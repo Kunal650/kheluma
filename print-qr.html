@@ -91,7 +91,9 @@
 </head>
 <body>
 
-<section class="controls no-print" aria-label="QR banao">
+<!-- Task 257: controls ka text Roman Hinglish hai, isliye lang="hi-Latn";
+       neeche wali sheet Hindi hai aur html lang="hi" se padhi jaati hai. -->
+<section class="controls no-print" lang="hi-Latn" aria-label="QR banao">
   <h2>🖨️ QR print sheet banao</h2>
   <p>Apna <strong>share link</strong> neeche paste karo — bada QR apne-aap
   ban jayega. Phir <strong>Print karo</strong> dabao, ya Ctrl/Cmd+P.
@@ -107,7 +109,7 @@
   <button id="print-btn" type="button">🖨️ Print karo</button>
 </section>
 
-<main class="sheet" aria-label="Print hone wali QR sheet">
+<main class="sheet" aria-label="छपने वाली QR शीट">
   <h1>खेलुमा 🎮</h1>
   <p class="descriptor" lang="en">Kheluma: make 2D games in your browser</p>
   <p class="tagline">फ़ोन के browser में ही अपना 2D गेम बनाओ —
@@ -854,6 +856,7 @@ function printQrLinkCheck(rawLink) {
     if (!link) {
       box.innerHTML = '';
       printed.textContent = '';
+      status.lang = 'hi-Latn';
       status.textContent = 'Pehle share link paste karo — QR yahin banega.';
       status.className = 'error';
       return;
@@ -865,6 +868,7 @@ function printQrLinkCheck(rawLink) {
     if (!check.ok) {
       box.innerHTML = '';
       printed.textContent = '';
+      status.lang = 'hi'; // error Devanagari Hindi hai
       status.textContent = check.error;
       status.className = 'error';
       return;
@@ -874,6 +878,7 @@ function printQrLinkCheck(rawLink) {
     if (!result.ok) {
       box.innerHTML = '';
       printed.textContent = '';
+      status.lang = 'hi-Latn'; // QR error Hinglish+English hai
       status.textContent = result.error.message;
       status.className = 'error';
       return;
@@ -883,6 +888,7 @@ function printQrLinkCheck(rawLink) {
     // dikhta hai, isliye paste kiya hua HTML chal nahi sakta.
     box.innerHTML = result.svg;
     printed.textContent = link;
+    status.lang = 'hi-Latn';
     status.className = '';
     status.textContent =
       'QR taiyaar hai ✓ (version ' + result.version + ', ' +

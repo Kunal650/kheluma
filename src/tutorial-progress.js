@@ -16,10 +16,12 @@ export const TUTORIAL_PROGRESS_VERSION = 1;
 /** UI labels (Hindi first; en/hinglish alongside, like onboarding). */
 export const TUTORIAL_PROGRESS_LABELS = triTable({
   done: ["✓ पूरा हुआ", "✓ Completed", "✓ Poora hua"],
+  // Wave 39 Task 259: done=1 par ekvachan kriya (पूरा हुआ /
+  // poora hua); 0 aur 2+ par purana bahuvachan roop waisa hi.
   progress: [(done, total) =>
-      `📖 सीखो गाइड: ${done}/${total} पूरे हुए — ये निशान सिर्फ़ इसी फ़ोन/ब्राउज़र में रहता है, कहीं भेजा नहीं जाता।`, (done, total) =>
+      `📖 सीखो गाइड: ${done}/${total} ${done === 1 ? 'पूरा हुआ' : 'पूरे हुए'} — ये निशान सिर्फ़ इसी फ़ोन/ब्राउज़र में रहता है, कहीं भेजा नहीं जाता।`, (done, total) =>
       `📖 Tutorial progress: ${done}/${total} completed — this mark stays only on this phone/browser and is never sent anywhere.`, (done, total) =>
-      `📖 Seekho guide: ${done}/${total} poore hue — ye nishaan sirf isi phone/browser me rehta hai, kahin bheja nahi jata.`],
+      `📖 Seekho guide: ${done}/${total} ${done === 1 ? 'poora hua' : 'poore hue'} — ye nishaan sirf isi phone/browser me rehta hai, kahin bheja nahi jata.`],
   reset: ["↺ सीखो गाइड के ✓ निशान मिटाओ", "↺ Clear tutorial ✓ marks", "↺ Seekho guide ke ✓ nishaan mitao"],
   resetConfirm: ["सीखो गाइड के सारे ✓ निशान मिटा दें? तुम्हारे गेम नहीं मिटेंगे।", "Clear all tutorial ✓ marks? Your games will not be deleted.", "Seekho guide ke saare ✓ nishaan mita dein? Tumhare game nahi mitenge."],
 });

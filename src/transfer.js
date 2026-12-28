@@ -170,7 +170,7 @@ function sanitizeRules(rules, warnings) {
       const left = rules.length - i;
       dropped += left;
       noteLoss(warn(warnings, 'TRUNCATED', 'rules',
-        `rules truncated to ${MAX_RULES}; ${left} rule(s) left out`));
+        `rules truncated to ${MAX_RULES}; ${left} rule${left === 1 ? '' : 's'} left out`));
       break;
     }
     const rule = rules[i];

@@ -127,7 +127,7 @@ test('notice: cap se zyada — count = seema ke bahar wale, 100 bache', () => {
   assert.equal(lossCount(r), 5);
   const trunc = r.warnings.find((w) =>
     w.code === 'TRUNCATED' && w.path === 'rules');
-  assert.match(trunc.message, /truncated to 100; 5 rule\(s\) left out/,
+  assert.match(trunc.message, /truncated to 100; 5 rules left out/,
     'andar ka warning message bhi count sach bole');
   for (const lang of LANGS) {
     const text = formatRulesImportNotice(r.warnings, lang);

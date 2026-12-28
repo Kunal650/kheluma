@@ -9,11 +9,14 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 252/100,000 PASS
-(Waves 1–38; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 257/100,000 PASS
+(Waves 1–39; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 39 — door id reuse/lang attribute sab pages/print layer/count form/docs sweep (tasks 256–260 PASS, 2026-12-29)
+- Door id reuse jaanch mein asal bug fix — import/share se aayi huge id par naya darwaza rakhte hi editor infinite loop mein atak jata tha, ab BigInt + cap fallback, hash pins barkarar; sab 13 pages + export HTML ka lang attribute jaancha, 6 jagah fix (Hinglish lang="hi-Latn", English lang="en" — real screen-reader UNTESTED); print guard @layer ke 5 chhed synthetic saabit karke band (escaped/galat naam, @import layer() grammar, shart wali ghoshna, galat media query; mutation proof, asal print UNTESTED); count form sab jagah — tutorial/verify/import copy ekvachan fix teeno bhasha; docs stale sweep 7 fix + guard sakht. Real phone UNTESTED. Users 0, revenue ₹0.
 
 ### Wave 38 — door resurrect/card lang attribute/print cascade/Hindi ank copy/retrospective (tasks 251–255 PASS, 2026-12-29)
 - Door resurrect gehri jaanch mein asal bug fix — openDoor ghost stale opened id saaf nahi karta tha, wahi id ka darwaza bina chaabi khula resurrect ho sakta tha, hash pins barkarar; card lang attribute jaanch mein 5 bug fix (tour ka invalid lang="hinglish" → hi-Latn, signboard user text script se lang, ek-tarfa rule text par asal bhasha ka lang — real screen-reader UNTESTED); print guard cascade aur sakht (shart-wala override/@layer/CSS var/:focus chhed band, mutation proof, asal page leak fix sirf print CSS mein — asal print UNTESTED); Hindi ank copy — rule vaakya ekvachan/bahuvachan count par sahi, teeno bhasha; Wave 36–37 retrospective gate 0/10 sach. Size dobara naap initial 613.7 KiB total 867.2 KiB cap nahi badhaya. Real phone UNTESTED. Users 0, revenue ₹0.

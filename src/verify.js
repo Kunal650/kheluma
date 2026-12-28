@@ -77,7 +77,7 @@ export function checkTapTargets(sizes, minPx = MIN_TAP_TARGET_PX) {
     ? result('pilot-touch-48', FAIL,
       `under ${minPx}px: ${small.map((r) => `${r.id} ${r.width}x${r.height}`).join(', ')}`)
     : result('pilot-touch-48', PASS,
-      `all ${rows.length} tap targets >= ${minPx}px (measured on device)`);
+      `all ${rows.length} tap target${rows.length === 1 ? '' : 's'} >= ${minPx}px (measured on device)`);
 }
 
 // Low-end FPS verdict thresholds. A cheap phone sustaining ~30 FPS
@@ -132,7 +132,7 @@ export function measureFrameTimes(timestamps, thresholds = FPS_THRESHOLDS) {
   };
   if (m.frames < t.minFrames) {
     return { ...m, status: UNTESTED, verdict: 'untested',
-      detail: `only ${m.frames} frames measured (need >= ${t.minFrames}) — measure longer on the phone` };
+      detail: `only ${m.frames} frame${m.frames === 1 ? '' : 's'} measured (need >= ${t.minFrames}) — measure longer on the phone` };
   }
   // 1e-6 epsilon: exactly-30-FPS stamps must not fail on float dust.
   const pass = m.avgFps + 1e-6 >= t.passAvgFps && m.p95FrameMs <= t.passP95Ms + 1e-6;
@@ -140,7 +140,7 @@ export function measureFrameTimes(timestamps, thresholds = FPS_THRESHOLDS) {
     : (m.avgFps + 1e-6 >= t.smoothAvgFps && m.p95FrameMs <= t.smoothP95Ms + 1e-6)
       ? 'smooth' : 'ok';
   return { ...m, status: pass ? PASS : FAIL, verdict,
-    detail: `${m.frames} frames on this device: avg ${m.avgFps.toFixed(1)} FPS `
+    detail: `${m.frames} frame${m.frames === 1 ? '' : 's'} on this device: avg ${m.avgFps.toFixed(1)} FPS `
       + `(${avgFrameMs.toFixed(1)} ms), p95 ${p95FrameMs.toFixed(1)} ms `
       + `(${m.p95Fps.toFixed(1)} FPS), jank ${m.jankFrames} — ${verdict} `
       + `(pass needs avg >= ${t.passAvgFps} FPS and p95 <= ${t.passP95Ms} ms)` };
@@ -238,7 +238,7 @@ export async function runCacheCheck({
     }
     return missing.length
       ? result('cache', FAIL, `missing from cache: ${missing.join(', ')}`)
-      : result('cache', PASS, `${ours.join(', ')} holds all ${expected.length} shell entries`);
+      : result('cache', PASS, `${ours.join(', ')} holds all ${expected.length} shell ${expected.length === 1 ? 'entry' : 'entries'}`);
   } catch (e) {
     return result('cache', FAIL, String(e?.message ?? e));
   }

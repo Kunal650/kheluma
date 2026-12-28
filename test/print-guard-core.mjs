@@ -2,9 +2,13 @@
 // Task 253 mein cascade kinaron ke liye sakht kiya gaya aur
 // test/print-contrast-guard.test.mjs se alag module bana
 // taaki test/print-cascade-wave38.test.mjs bhi wahi guard
-// jaanch sake. Sach: asal print UNTESTED hai, users 0,
-// revenue ₹0 — ye CSS-level sim hai, kagaz ka saboot nahi.
-// Detail: docs/PRINT-CASCADE-WAVE38.md.
+// jaanch sake. Wave 39 Task 258 mein @layer ke kinare
+// (escaped/galat naam, @import layer() grammar, shart
+// wali ghoshna ka kram) band kiye gaye. Sach: asal print
+// UNTESTED hai, users 0, revenue ₹0 — ye CSS-level sim
+// hai, kagaz ka saboot nahi.
+// Detail: docs/PRINT-CASCADE-WAVE38.md,
+// docs/PRINT-LAYER-WAVE39.md.
 import {
   readFileSync, readdirSync, mkdtempSync, mkdirSync,
   writeFileSync, rmSync,
@@ -394,11 +398,132 @@ const normSel = (s) =>
     .replace(/::?([a-zA-Z][a-zA-Z-]*)/g,
       (m, p) => m.slice(0, m.length - p.length) + p.toLowerCase());
 
+// CSS ident token (escape samet): \61 = a, a\-b = a-b.
+// Wave 39: escaped layer/at-rule/property naam purane guard
+// ko alag naam dikhta tha — @layer \61, b; ghoshna ke baad
+// @layer a print override naya (baad wala) layer maan kar
+// shield ban jaata tha, jabki kagaz par b ka safed jeet-ta
+// tha. Naam hamesha decode karke milao.
+function decodeEscapeAt(s, i) {
+  // s[i] === '\\'; newline/EOF ke baad escape galat hai.
+  if (i + 1 >= s.length || /[\n\r\f]/.test(s[i + 1])) return null;
+  const hex = /^[0-9a-fA-F]{1,6}/.exec(s.slice(i + 1));
+  if (hex) {
+    let end = i + 1 + hex[0].length;
+    // Ek whitespace escape ka terminator hai, naam ka hissa nahi.
+    if (end < s.length && /[ \t\n\r\f]/.test(s[end])) {
+      end += s[end] === '\r' && s[end + 1] === '\n' ? 2 : 1;
+    }
+    const cp = parseInt(hex[0], 16);
+    const value = cp === 0 || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)
+      ? '\uFFFD' : String.fromCodePoint(cp);
+    return { value, end };
+  }
+  return { value: s[i + 1], end: i + 2 };
+}
+function decodeCssEscapes(s) {
+  let out = '';
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] === '\\') {
+      const esc = decodeEscapeAt(s, i);
+      if (esc) { out += esc.value; i = esc.end - 1; continue; }
+    }
+    out += s[i];
+  }
+  return out;
+}
+const isIdentStart = (c) =>
+  c !== undefined && (/[a-zA-Z_]/.test(c) || c.codePointAt(0) >= 0x80);
+const isIdentChar = (c) =>
+  c !== undefined && (/[a-zA-Z0-9_-]/.test(c) || c.codePointAt(0) >= 0x80);
+function parseIdentToken(s, start = 0) {
+  let i = start;
+  let value = '';
+  if (s[i] === '-') {
+    const next = s[i + 1];
+    if (!(isIdentStart(next) || next === '-' || next === '\\')) return null;
+    value = '-';
+    i++;
+  } else if (isIdentStart(s[i])) {
+    value = s[i];
+    i++;
+  } else if (s[i] !== '\\') {
+    return null;
+  }
+  while (i < s.length) {
+    if (s[i] === '\\') {
+      const esc = decodeEscapeAt(s, i);
+      if (!esc) return null;
+      value += esc.value;
+      i = esc.end;
+    } else if (isIdentChar(s[i])) {
+      value += s[i];
+      i++;
+    } else break;
+  }
+  return value ? { value, end: i } : null;
+}
+// @layer naam: <ident> ('.' <ident>)* — dot ke aas-paas
+// whitespace nahi chalti (@layer a . b galat hai, browser
+// poora rule phenk deta hai; purana guard use parent layer
+// a maan kar shield bana deta tha — Wave 39).
+function parseLayerNameAt(s, start) {
+  const first = parseIdentToken(s, start);
+  if (!first) return null;
+  const segments = [first.value];
+  let i = first.end;
+  while (s[i] === '.') {
+    const seg = parseIdentToken(s, i + 1);
+    if (!seg) return null;
+    segments.push(seg.value);
+    i = seg.end;
+  }
+  return { segments, end: i };
+}
+const skipWs = (s, i) => { while (i < s.length && /\s/.test(s[i])) i++; return i; };
+// @layer block ka naam: khaali = anonymous, warna ek hi
+// layer-name aur kuch nahi (@layer a b / @layer a, b {}
+// galat hain). null = galat, fail-closed.
+function parseLayerBlockName(rest) {
+  const s = rest.trim();
+  if (!s) return { segments: null };
+  const name = parseLayerNameAt(s, 0);
+  if (!name || skipWs(s, name.end) !== s.length) return null;
+  return { segments: name.segments };
+}
+// @layer a, b.c; ghoshna: naam-soochi, trailing comma ya
+// bina-comma do naam galat hain. null = galat, fail-closed.
+function parseLayerStatementNames(rest) {
+  const names = [];
+  let i = skipWs(rest, 0);
+  if (i >= rest.length) return null;
+  for (;;) {
+    const name = parseLayerNameAt(rest, i);
+    if (!name) return null;
+    names.push(name.segments);
+    i = skipWs(rest, name.end);
+    if (i >= rest.length) return names;
+    if (rest[i] !== ',') return null;
+    i = skipWs(rest, i + 1);
+    if (i >= rest.length) return null;
+  }
+}
+// Prelude ka at-rule naam, escape decode karke (@lay\65r =
+// @layer). rest naam ke turant baad ka hissa hai.
+function parseAtPrelude(prelude) {
+  if (!prelude.startsWith('@')) return null;
+  const ident = parseIdentToken(prelude, 1);
+  if (!ident) return null;
+  return { at: ident.value.toLowerCase(), rest: prelude.slice(ident.end) };
+}
+
 function parseDeclaration(chunk, state) {
   const colon = topLevelIndex(chunk, ':');
   if (colon === -1) return null;
-  let prop = chunk.slice(0, colon).trim();
-  if (!prop) return null;
+  const propRaw = chunk.slice(0, colon).trim();
+  if (!propRaw) return null;
+  const ident = parseIdentToken(propRaw, 0);
+  let prop = ident && ident.end === propRaw.length ? ident.value : propRaw;
   if (!prop.startsWith('--')) prop = prop.toLowerCase();
   let value = chunk.slice(colon + 1).trim();
   let important = false;
@@ -468,8 +593,55 @@ function featurePrintState(inner) {
       return 'maybe';
   }
 }
+// Media query ka vyakaran: [only|not] [type] (and|or
+// (feature))* ya (feature) (and|or (feature))*. Galat
+// query ("print layer", "supports (display:grid)") browser
+// "not all" maan kar kabhi nahi lagata — purana guard type
+// dekh kar use pakka print shield bana deta tha (Wave 39).
+function validMediaQuery(q) {
+  const tokens = [];
+  let i = 0;
+  while (i < q.length) {
+    if (/\s/.test(q[i])) { i++; continue; }
+    if (q[i] === '(') {
+      let d = 0; let j = i;
+      for (; j < q.length; j++) {
+        if (q[j] === '(') d++;
+        else if (q[j] === ')' && --d === 0) break;
+      }
+      if (j >= q.length || !q.slice(i + 1, j).trim()) return false;
+      tokens.push('()');
+      i = j + 1;
+      continue;
+    }
+    const ident = parseIdentToken(q, i);
+    if (!ident) return false;
+    tokens.push(ident.value.toLowerCase());
+    i = ident.end;
+  }
+  let t = 0;
+  if (tokens[t] === 'only' || tokens[t] === 'not') {
+    const modifier = tokens[t++];
+    if (modifier === 'only' && (tokens[t] === '()' || !tokens[t])) return false;
+  }
+  if (tokens[t] && tokens[t] !== '()' && !['and', 'or'].includes(tokens[t])) t++;
+  else if (tokens[t] === '()') t++;
+  else return false;
+  while (t < tokens.length) {
+    if (!['and', 'or'].includes(tokens[t])) return false;
+    t++;
+    if (tokens[t] !== '()') return false;
+    t++;
+  }
+  return true;
+}
 function classifyQuery(query) {
-  let q = query.trim().toLowerCase();
+  // @media pr\69nt = print hai; escape decode na ho to
+  // anjaan type maan kar print ka safed adrishya ho jaata.
+  let q = decodeCssEscapes(query.trim()).toLowerCase();
+  if (!validMediaQuery(q)) {
+    return { canPrint: false, printOnly: false, sure: false };
+  }
   let negate = false;
   if (/^not\b/.test(q)) { negate = true; q = q.replace(/^not\b/, '').trim(); }
   if (/^only\b/.test(q)) q = q.replace(/^only\b/, '').trim();
@@ -547,31 +719,62 @@ const unsureCtx = (c) => ({ ctx: c.ctx, sure: false });
 // state: {order, rules, pageRules, onImport}
 // onImport(prelude, ctx, nested) — pageCss deta hai; synthetic
 // mein na ho to @import unresolved maana jaata hai.
-// Cascade layer registry (Wave 38): layer ka kram pehli
-// ghoshna se banta hai. Bina-layer normal declaration har
-// layered normal ko harata hai; !important mein ulta —
-// layered !important bina-layer ko, aur pehla layer baad
-// wale ko harata hai. Shart ke andar ghoshit layer ka kram
-// anishchit hai (uncertain) — us par shield nahi banta.
-function registerLayer(state, path, conditional) {
-  const segments = path.split('.');
+// Cascade layer registry (Wave 38, Wave 39 mein sakht):
+// layer ka kram pehli ghoshna se banta hai. Bina-layer
+// normal declaration har layered normal ko harata hai;
+// !important mein ulta — layered !important bina-layer ko,
+// aur pehla layer baad wale ko harata hai. Parent layer ke
+// apne rule uske sublayeron ko harate hain (beats mein
+// Infinity), !important mein ulta.
+//
+// Ghoshna ki shart (Wave 39): pakki shart (@media print,
+// all, portrait — har print mahaul mein sach) ke andar ki
+// ghoshna kagaz par pakki hai; shart wali (dark, supports)
+// ghoshna ka kram anishchit hai — us par shield nahi
+// banta; screen-only ghoshna kagaz par kram banati hi
+// nahi, isliye register hi nahi hoti (baad wali asal
+// ghoshna apni jagah legi). Pehle se bane layer ko shart
+// ke andar dobara ghoshit karna kram anishchit nahi karta.
+function layerMode(ctxObj) {
+  if (ctxObj.ctx === 'screen') return 'never';
+  return ctxObj.sure ? 'certain' : 'uncertain';
+}
+function registerLayer(state, segments, mode) {
   const rank = [];
+  const prefixKeys = [];
   let parent = '';
   for (const seg of segments) {
+    const segKey = typeof seg === 'string' ? `n:${seg}` : `a:${seg.anon}`;
+    const prefix = parent ? `${parent}\0${segKey}` : segKey;
+    prefixKeys.push(prefix);
     if (!state.layerParents.has(parent)) state.layerParents.set(parent, new Map());
     const siblings = state.layerParents.get(parent);
-    if (!siblings.has(seg)) siblings.set(seg, siblings.size);
-    rank.push(siblings.get(seg));
-    parent = parent ? `${parent}.${seg}` : seg;
-    if (conditional) state.layerUncertain.add(parent);
+    if (mode === 'never') {
+      // Kagaz par ye ghoshna hui hi nahi — jagah mat ghiro.
+      rank.push(siblings.has(segKey) ? siblings.get(segKey) : Infinity);
+    } else {
+      if (!siblings.has(segKey)) {
+        siblings.set(segKey, siblings.size);
+        if (mode === 'uncertain') state.layerUncertain.add(prefix);
+      }
+      rank.push(siblings.get(segKey));
+    }
+    parent = prefix;
   }
-  return { path, rank, uncertain: state.layerUncertain.has(path) };
+  return {
+    path: parent,
+    segments,
+    rank,
+    uncertain: mode === 'never' ||
+      prefixKeys.some((k) => state.layerUncertain.has(k)),
+  };
 }
-function layerInfoFor(state, parentLayer, name, ctxObj) {
-  const seg = name || ` anon${state.anonLayers++}`;
-  const path = parentLayer ? `${parentLayer.path}.${seg}` : seg;
-  const conditional = !ctxObj.sure || ctxObj.ctx !== 'leak';
-  return registerLayer(state, path, conditional);
+function layerInfoFor(state, parentLayer, segments, ctxObj) {
+  const segs = [
+    ...(parentLayer ? parentLayer.segments : []),
+    ...(segments || [{ anon: state.anonLayers++ }]),
+  ];
+  return registerLayer(state, segs, layerMode(ctxObj));
 }
 function parseStylesheet(cssRaw, ctxObj, state, nested = false, layer = null) {
   const css = stripComments(cssRaw);
@@ -603,9 +806,9 @@ function parseStylesheet(cssRaw, ctxObj, state, nested = false, layer = null) {
 // Statement (@import/@charset/...) — true agar ye "rule" gina
 // jaaye (iske baad @import browser ignore karta hai).
 function handleStatement(prelude, ctxObj, state, nested, seenRule, layer = null) {
-  const m = /^@([a-z-]+)\b/i.exec(prelude);
-  if (!m) return true;
-  const at = m[1].toLowerCase();
+  const parsed = parseAtPrelude(prelude);
+  if (!parsed) return true;
+  const { at, rest } = parsed;
   if (at === 'charset') return false;
   if (at === 'import') {
     if (state.onImport) state.onImport(prelude, ctxObj, nested || seenRule, layer);
@@ -613,10 +816,17 @@ function handleStatement(prelude, ctxObj, state, nested, seenRule, layer = null)
     return false;
   }
   if (at === 'layer') {
-    // @layer a, b; kram ghoshna hai; iske baad import chal sakta hai.
-    for (const name of prelude.slice(m[0].length).split(',').map((x) => x.trim()).filter(Boolean)) {
-      layerInfoFor(state, layer, name, ctxObj);
+    // @layer a, b; kram ghoshna hai; iske baad import chal
+    // sakta hai. Galat ghoshna (@layer; @layer b, a c;)
+    // browser phenk deta hai — kram mat banao, fail-closed
+    // ullanghan jodo (Wave 39: phantom naam kram badal kar
+    // safed ko shield ke peeche chhupa deta tha).
+    const names = parseLayerStatementNames(rest);
+    if (!names) {
+      state.unresolvedImports?.push(`@layer guard jaanch nahi sakta: ${prelude}`);
+      return false;
     }
+    for (const segments of names) layerInfoFor(state, layer, segments, ctxObj);
     return false;
   }
   return true;
@@ -626,14 +836,22 @@ const SKIP_BLOCKS = new Set([
   'viewport', '-ms-viewport', 'color-profile', 'font-palette-values',
 ]);
 function handleBlock(prelude, body, ctxObj, state, layer = null) {
-  const m = /^@([a-z-]+)\b/i.exec(prelude);
-  if (m) {
-    const at = m[1].toLowerCase();
-    const rest = prelude.slice(m[0].length).trim();
+  const parsed = parseAtPrelude(prelude);
+  if (parsed) {
+    const { at } = parsed;
+    const rest = parsed.rest.trim();
     if (at === 'media') {
       parseStylesheet(body, combineCtx(ctxObj, mediaCtx(rest)), state, true, layer);
     } else if (at === 'layer') {
-      const info = layerInfoFor(state, layer, rest.split(/\s+/)[0] || null, ctxObj);
+      // Galat naam wala block (@layer a b / a, b / a . b /
+      // .a / 123) browser phenk deta hai — andar ka kaala
+      // shield nahi hai, fail-closed ullanghan jodo.
+      const name = parseLayerBlockName(rest);
+      if (!name) {
+        state.unresolvedImports?.push(`@layer guard jaanch nahi sakta: ${prelude}`);
+        return;
+      }
+      const info = layerInfoFor(state, layer, name.segments, ctxObj);
       parseStylesheet(body, ctxObj, state, true, info);
     } else if (at === 'supports' || at === 'container' || at === 'scope') {
       // Shart sach ho sakti hai — andar ke rang kagaz par
@@ -720,16 +938,23 @@ function parsePageBody(body, sel, ctxObj, state, layer) {
       const inner = body.slice(item.at + 1, close);
       i = close + 1;
       flush();
-      const at = /^@([a-z-]+)\b/i.exec(chunk);
-      if (at && at[1].toLowerCase() === 'media') {
-        parsePageBody(inner, sel, combineCtx(ctxObj, mediaCtx(chunk.slice(at[0].length))), state, layer);
+      const at = parseAtPrelude(chunk);
+      if (at && at.at === 'media') {
+        parsePageBody(inner, sel, combineCtx(ctxObj, mediaCtx(at.rest)), state, layer);
       } else if (chunk) {
         parsePageBody(inner, `${sel} ${chunk}`, ctxObj, state, layer);
       }
     } else {
       if (chunk) {
-        const decl = parseDeclaration(chunk, state);
-        if (decl) decls.push(decl);
+        const at = parseAtPrelude(chunk);
+        if (at && (at.at === 'layer' || at.at === 'import')) {
+          // @page ke andar layer/import ghoshna guard ke
+          // kram mein nahi aati — fail-closed.
+          state.unresolvedImports?.push(`@${at.at} guard jaanch nahi sakta: ${chunk}`);
+        } else {
+          const decl = parseDeclaration(chunk, state);
+          if (decl) decls.push(decl);
+        }
       }
       i = item.at + 1;
       if (item.kind === 'eof') break;
@@ -761,14 +986,19 @@ function parseRuleBody(body, selectors, selListRaw, ctxObj, state, layer = null)
       i = close + 1;
       if (!chunk) continue;
       flush();
-      const at = /^@([a-z-]+)\b/i.exec(chunk);
-      if (at && at[1].toLowerCase() === 'media') {
-        const ctx2 = combineCtx(ctxObj, mediaCtx(chunk.slice(at[0].length)));
+      const at = parseAtPrelude(chunk);
+      if (at && at.at === 'media') {
+        const ctx2 = combineCtx(ctxObj, mediaCtx(at.rest));
         parseRuleBody(inner, selectors, selListRaw, ctx2, state, layer);
-      } else if (at && at[1].toLowerCase() === 'layer') {
-        const info = layerInfoFor(state, layer, chunk.slice(at[0].length).trim().split(/\s+/)[0] || null, ctxObj);
+      } else if (at && at.at === 'layer') {
+        const name = parseLayerBlockName(at.rest);
+        if (!name) {
+          state.unresolvedImports?.push(`@layer guard jaanch nahi sakta: ${chunk}`);
+          continue;
+        }
+        const info = layerInfoFor(state, layer, name.segments, ctxObj);
         parseRuleBody(inner, selectors, selListRaw, ctxObj, state, info);
-      } else if (at && ['supports', 'container', 'scope'].includes(at[1].toLowerCase())) {
+      } else if (at && ['supports', 'container', 'scope'].includes(at.at)) {
         parseRuleBody(inner, selectors, selListRaw, unsureCtx(ctxObj), state, layer);
       } else if (at) {
         // Unknown at-rule rule ke andar (@starting-style):
@@ -787,8 +1017,16 @@ function parseRuleBody(body, selectors, selListRaw, ctxObj, state, layer = null)
       }
     } else {
       if (chunk) {
-        const decl = parseDeclaration(chunk, state);
-        if (decl) decls.push(decl);
+        const at = parseAtPrelude(chunk);
+        if (at && (at.at === 'layer' || at.at === 'import')) {
+          // Style rule ke andar @layer ghoshna ka kram guard
+          // nahi bana sakta — chupchaap chhodne se phantom
+          // kram shield bana sakta tha, fail-closed rakho.
+          state.unresolvedImports?.push(`@${at.at} guard jaanch nahi sakta: ${chunk}`);
+        } else {
+          const decl = parseDeclaration(chunk, state);
+          if (decl) decls.push(decl);
+        }
       }
       i = item.at + 1;
       if (item.kind === 'eof') break;
@@ -1198,7 +1436,8 @@ function findViolationsInCss(css, hidden = {}) {
   const state = newState(null);
   parseStylesheet(css, BASE_CTX, state);
   return [
-    ...state.unresolvedImports.map((p) => `@import guard jaanch nahi sakta: ${p}`),
+    ...state.unresolvedImports.map((p) =>
+      p.includes('guard jaanch nahi sakta') ? p : `@import guard jaanch nahi sakta: ${p}`),
     ...findViolationsFromRules(state.rules, hidden),
   ];
 }
@@ -1209,7 +1448,8 @@ function findViolations(screenCss, printCss, hidden = {}) {
   parseStylesheet(screenCss, BASE_CTX, state);
   if (printCss) parseStylesheet(printCss, PRINT_CTX, state);
   return [
-    ...state.unresolvedImports.map((p) => `@import guard jaanch nahi sakta: ${p}`),
+    ...state.unresolvedImports.map((p) =>
+      p.includes('guard jaanch nahi sakta') ? p : `@import guard jaanch nahi sakta: ${p}`),
     ...findViolationsFromRules(state.rules, hidden),
   ];
 }
@@ -1272,7 +1512,19 @@ function pageCss(page, base = root) {
         state.unresolvedImports.push(`${prelude} (der se @import — browser ignore karega)`);
         return;
       }
-      const { href, media, layer: importLayerName, supports } = parsed;
+      const { href, media, layer: importLayerSegments, supports } = parsed;
+      // @import layer/supports (Wave 38/39): layered imported
+      // override bina-layer base ko nahi harata; supports
+      // shart pakki nahi hai. Layer kram import ki sharton
+      // ke adheen hai — screen/dark import kagaz par kram
+      // pakka nahi banata, print import banata hai. File
+      // na mile/bahari ho tab bhi layer kram mein aata hai
+      // (ullanghan alag se fail-closed hai).
+      let ctx2 = combineCtx(importCtx, mediaCtx(media));
+      if (supports) ctx2 = unsureCtx(ctx2);
+      const layer2 = importLayerSegments !== undefined
+        ? layerInfoFor(state, importLayer, importLayerSegments, ctx2)
+        : importLayer;
       if (/^(https?:)?\/\//i.test(href) || /^data:/i.test(href)) {
         externalStylesheets.push(href);
         return;
@@ -1292,14 +1544,6 @@ function pageCss(page, base = root) {
         missingStylesheets.push(href);
         return;
       }
-      // @import layer/supports (Wave 38): layered imported
-      // override bina-layer base ko nahi harata; supports
-      // shart pakki nahi hai.
-      let ctx2 = combineCtx(importCtx, mediaCtx(media));
-      if (supports) ctx2 = unsureCtx(ctx2);
-      const layer2 = importLayerName !== undefined
-        ? layerInfoFor(state, importLayer, importLayerName, importCtx)
-        : importLayer;
       loadCss(imported, ctx2, target, [...stack, target.href], layer2);
     };
     parseStylesheet(css, ctxObj, state, false, layer);
@@ -1371,9 +1615,18 @@ function pageCss(page, base = root) {
   };
 }
 function parseImport(prelude) {
-  // @import "x.css" print; / @import url(x.css) screen and (...);
-  // @import url("x.css") layer supports(...) print;
-  let rest = prelude.replace(/^@import\b/i, '').trim();
+  // Asal grammar (Wave 39): @import <url|string>
+  //   [layer | layer(<layer-name>)] [supports(...)]
+  //   <media-query-list>;
+  // Kram yahi hai. Purana guard "layer b" ko naam wala
+  // layer maanta tha — asal mein woh anonymous layer +
+  // anjaan media type "b" hai, import kabhi lagta hi nahi,
+  // aur uska kaala print override shield ban jaata tha.
+  // layer() ke andar naam zaroori hai, layer aur ( ke
+  // beech whitespace ho to function token banta hi nahi.
+  const at = parseAtPrelude(prelude);
+  if (!at || at.at !== 'import') return null;
+  let rest = at.rest.trim();
   let href = null;
   const urlMatch = /^url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\)/i.exec(rest);
   const strMatch = /^(?:"([^"]*)"|'([^']*)')/.exec(rest);
@@ -1386,31 +1639,40 @@ function parseImport(prelude) {
   } else {
     return null;
   }
-  // layer [naam] / supports(...) (balanced) nikalo; baaki
-  // media query hai. layer bina naam = anonymous layer
-  // (layer: null, undefined se alag — Wave 38).
+  // layer: undefined = layer nahi, null = anonymous,
+  // segments = naam wala (a.b nested samet).
   let layer;
   let supports = false;
-  for (;;) {
-    const layerMatch = /^layer(?:\s+([a-zA-Z_][a-zA-Z0-9_-]*(?:\.[a-zA-Z_][a-zA-Z0-9_-]*)*))?\s*/i.exec(rest);
-    if (layerMatch && layer === undefined) {
-      layer = layerMatch[1] ?? null;
-      rest = rest.slice(layerMatch[0].length).trim();
-      continue;
+  const headIdent = parseIdentToken(rest, 0);
+  if (headIdent && headIdent.value.toLowerCase() === 'layer') {
+    if (rest[headIdent.end] === '(') {
+      let i = skipWs(rest, headIdent.end + 1);
+      const name = parseLayerNameAt(rest, i);
+      if (!name) return null;
+      i = skipWs(rest, name.end);
+      if (rest[i] !== ')') return null;
+      layer = name.segments;
+      rest = rest.slice(i + 1).trim();
+    } else {
+      layer = null;
+      rest = rest.slice(headIdent.end).trim();
     }
-    if (/^supports\s*\(/i.test(rest)) {
-      supports = true;
-      const open = rest.indexOf('(');
-      let d = 0; let j = open;
-      for (; j < rest.length; j++) {
-        if (rest[j] === '(') d++;
-        else if (rest[j] === ')' && --d === 0) break;
-      }
-      rest = rest.slice(Math.min(j + 1, rest.length)).trim();
-      continue;
-    }
-    break;
   }
+  const supIdent = parseIdentToken(rest, 0);
+  if (supIdent && supIdent.value.toLowerCase() === 'supports' &&
+      rest[supIdent.end] === '(') {
+    supports = true;
+    let d = 0; let j = supIdent.end;
+    for (; j < rest.length; j++) {
+      if (rest[j] === '(') d++;
+      else if (rest[j] === ')' && --d === 0) break;
+    }
+    if (j >= rest.length) return null;
+    rest = rest.slice(j + 1).trim();
+  }
+  // Media ki jagah layer()/supports() dobara aaye to woh
+  // galat media query hai — mediaCtx use kabhi-na-lagne
+  // wala maanta hai, shield nahi banta.
   return { href, media: rest, layer, supports };
 }
 

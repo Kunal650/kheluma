@@ -1,5 +1,12 @@
 # Print Guard: CSS Kinare — Wave 37 Task 248
 
+> **Wave 39 sweep note:** neeche wala cascade model (winner =
+> `!important`, phir order) Wave 38 Task 253 mein badal gaya hai —
+> ab har rule ke saath certainty (pakka / shart wala) hai, aur
+> shart wala print override shield nahi maana jaata
+> (`docs/PRINT-CASCADE-WAVE38.md`). Ye doc us samay ka record hai;
+> asal print ab bhi UNTESTED hai.
+
 Wave 35 ka print contrast guard
 (`docs/PRINT-CONTRAST-GUARD-WAVE35.md`) aur Wave 36 ki
 auto-discovery (`docs/PRINT-GUARD-NEW-PAGE-WAVE36.md`) ke

@@ -1,5 +1,12 @@
 # Khula Card Bhasha — Kinare Aur — Wave 37 (Task 246)
 
+> **Wave 39 sweep note:** is doc ne khule card ka re-render
+> jaancha tha, `lang` attribute nahi. Wave 38 Task 252 mein
+> `lang` jaanch par paanch bug mile aur fix hue (tour card
+> `lang="hinglish"`, signboard/rule user-text par galat lang
+> aadi — `docs/CARD-LANG-ATTRIBUTE-WAVE38.md`). Ye doc us samay
+> ka record hai; real screen-reader ab bhi UNTESTED hai.
+
 Wave 36 (`docs/OPEN-CARD-LANGUAGE-WAVE36.md`, Task 241) ne khula
 card bhasha badalne par re-render kiya tha. Is task mein uske
 kinare jaanche: har card type × bhasha jodi (hi→en, en→hinglish,

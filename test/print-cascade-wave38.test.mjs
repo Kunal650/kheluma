@@ -285,8 +285,10 @@ test('Wave 38 cascade: @import layer/supports/media shart', () => {
       ['<style>@import "p.css" layer; .x{color:#ffffff !important}</style>',
         { 'p.css': '@media print{.x{color:#000 !important}}' }],
       // Layer kram pehle ghoshit: b layer ka print kaala
-      // a layer ke safed ko harata hai.
-      ['<style>@layer a, b; @import "p.css" layer b; @layer a{.x{color:#ffffff}}</style>',
+      // a layer ke safed ko harata hai. (Wave 39 sudhaar:
+      // asal syntax layer(b) hai; "layer b" anonymous layer
+      // + anjaan media type hai, import lagta hi nahi.)
+      ['<style>@layer a, b; @import "p.css" layer(b); @layer a{.x{color:#ffffff}}</style>',
         printBlack],
     ];
     for (const [head, files] of goodCases) assert.deepEqual(run(head, files), [], head);

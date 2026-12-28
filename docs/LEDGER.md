@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 252 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 257 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-29. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -616,3 +616,15 @@ Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/dow
 | 255 | Wave 36-37 retrospective | PASS | docs/RETROSPECTIVE-WAVE36-37.md ledger 237→247 sach, gate 0/10, deferred 104/106/107 barkarar, Captain650 sign-off pending sach, UNTESTED list; 12 tests |
 
 Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **252 / 100,000 PASS**. Coordinator: size dobara naap initial 613.7 KiB total 867.2 KiB headroom 52.8 KiB cap nahi badhaya, demo export 99.8 KiB sabse bada 101.9 KiB.
+
+## Wave 39 — door id reuse/lang attribute sab pages/print layer/count form/docs sweep (Tasks 256-260 PASS)
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 256 | Door id reuse test aur + fix | PASS | test/door-id-reuse-wave39.test.mjs 16 tests; asal bug fix — import/share se aayi huge id (door-1e+21, 2^53, 128-char) par nextEntityId infinite loop, editor atak jata tha; BigInt + cap fallback, hash pins barkarar; docs/DOOR-ID-REUSE-WAVE39.md, real phone UNTESTED |
+| 257 | Lang attribute sab pages + fix | PASS | test/lang-attribute-pages-wave39.test.mjs 10 tests, 13 pages recursive auto-discover + export HTML teeno bhasha; 6 jagah asal bug fix (print-qr/pilot-invite/poster Hinglish lang="hi-Latn", verify/pilot-pack/pilot-backup/sample-pack English lang="en"); docs/LANG-ATTRIBUTE-PAGES-WAVE39.md, real screen-reader UNTESTED |
+| 258 | Print layer test aur + guard fix | PASS | test/print-layer-wave39.test.mjs 9 tests; 5 chhed synthetic saabit + band (escaped naam, galat layer naam, @import layer() grammar, shart wali ghoshna kram, galat media query), mutation proof, asal page leak koi nahi; docs/PRINT-LAYER-WAVE39.md, asal print UNTESTED |
+| 259 | Count form sab jagah + fix | PASS | test/count-form-wave39.test.mjs 16 tests; 3 jagah asal copy bug fix (tutorial progress 1/3 पूरा हुआ, verify target/frame/entry, import 1 rule left out), teeno bhasha, ank Latin pin; docs/COUNT-FORM-WAVE39.md, real phone UNTESTED |
+| 260 | Docs stale sweep + guard | PASS | 7 stale fix (PERF/LOAD/README size Wave 39 re-naap, Wave 37 supersede notes), guard sakht 7 naye test (size attribution, per-module disk-naap, template/entity ginati), mutation proof; docs/DOCS-STALE-SWEEP-WAVE39.md |
+
+Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **257 / 100,000 PASS**.

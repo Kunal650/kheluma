@@ -215,7 +215,7 @@ test('kadam aur guide pragati: count sahi jagah teeno bhasha', () => {
   assert.match(TUTORIAL_PROGRESS_LABELS.hi.progress(0, 3), /0\/3 पूरे हुए/);
   assert.match(TUTORIAL_PROGRESS_LABELS.hi.progress(3, 3), /3\/3 पूरे हुए/);
   assert.match(TUTORIAL_PROGRESS_LABELS.en.progress(1, 3), /1\/3 completed/);
-  assert.match(TUTORIAL_PROGRESS_LABELS.hinglish.progress(1, 3), /1\/3 poore hue/);
+  assert.match(TUTORIAL_PROGRESS_LABELS.hinglish.progress(1, 3), /1\/3 poora hua/); // Wave 39: ekvachan
 });
 
 // ------------------------------------------------ pratishat

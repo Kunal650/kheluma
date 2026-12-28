@@ -1,5 +1,12 @@
 # Kheluma — Door Ghost Aur Kinare (Wave 37, Task 247)
 
+> **Wave 39 sweep note:** neeche `openDoor` ghost fix ka ek kinara
+> bacha tha — pehle se ghusa stale opened id dangling `openDoor`
+> rule saaf nahi karta tha, isliye bina tick remove+re-add par
+> darwaza khula resurrect ho sakta tha. Ye Wave 38 Task 251 mein
+> fix ho gaya hai (`docs/DOOR-RESURRECT-WAVE38.md`) — ye doc us
+> samay ka record hai, current seema nahi.
+
 Wave 35 (Task 236) ke door index aur Wave 36 (Task 242) ke
 stacked representative fix ke aur kinare test hue: door
 add/remove/swap/in-place edit mid-sim, rule `openDoor`/

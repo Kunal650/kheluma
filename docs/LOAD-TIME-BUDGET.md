@@ -1,6 +1,6 @@
 # Kheluma — Editor Load-Time Budget (Wave 23, Task 176)
 
-Measured 2026-12-29 (Wave 37 Task 250 docs stale sweep re-naap — parallel Wave 37 src badlaav se Wave 36 numbers stale ho gaye the; pehle Wave 35 Task 240 sweep, Task 230 sweep),
+Measured 2026-12-29 (Wave 39 Task 260 docs stale sweep re-naap — parallel Wave 39 src badlaav se Wave 38 numbers stale ho gaye the; pehle Wave 38 integration re-naap, Wave 37 Task 250 sweep, Wave 35 Task 240 sweep, Task 230 sweep),
 pehle Wave 23 Task 176) from the files on disk by
 `test/load-time-budget.test.mjs` (Node `gzipSync` level 9, per-file
 sums). This is a byte/request budget, **not** a device timing claim:
@@ -29,8 +29,8 @@ ke liye fetch hota hai, editor boot ke liye nahi).
 
 | Gate | Budget | Measured (2026-12-29) | Verdict |
 | --- | ---: | ---: | --- |
-| Initial load, raw | ≤ 650 KiB | 591,159 B (577.3 KiB) | PASS |
-| Initial load, gzip-sum | ≤ 216 KiB | 189,707 B (185.3 KiB) | PASS |
+| Initial load, raw | ≤ 650 KiB | 592,586 B (578.7 KiB) | PASS |
+| Initial load, gzip-sum | ≤ 216 KiB | 190,352 B (185.9 KiB) | PASS |
 | Initial requests (files) | ≤ 40 requests | 38 requests | PASS |
 | Import-graph depth | ≤ 8 edges | 7 edges | PASS |
 | External boot resources | 0 | 0 | PASS |

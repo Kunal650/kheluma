@@ -33,13 +33,25 @@
 // form ("ledger 237", bina /100,000) bhi current pin se bandhe;
 // baaki naye pins test/docs-stale-sweep-wave37.test.mjs mein.
 //
+// Task 260 (Wave 39): saatvi sweep — PERF/LOAD header par Wave 37
+// attribution jabki table numbers Wave 38 integration re-naap ke
+// the, README "Wave 37 re-measure" (99.8 KiB Wave 38 naap hai),
+// aur Wave 37 docs (door-ghost/print-guard/open-card) bina
+// supersede note ke jabki Wave 38 mein unke kinare fix/model
+// badle. Sab fix. Guard sakht: size attribution header table ke
+// sabse naye re-naap wave se bandha, per-module size disk-naap
+// se, template ginati ke positive daave (chhah/six/6 validator-
+// passed) TEMPLATES se, README entity-type ginati ENTITY_TYPES
+// se, aur "tests pin N" form bhi current pin se. Is file ke apne
+// purane comment (2031 pin, 212/Waves 1–31) bhi sach kiye.
+//
 // Current sach (coordinator board update par yahan bhi badlo — ledger,
-// tests aur CURRENT_WAVE teeno; saath mein docs ke 212/Waves 1–31 daave
+// tests aur CURRENT_WAVE teeno; saath mein docs ke 252/Waves 1–38 daave
 // aur neeche size pins):
 //   ledger 252/100,000 PASS (Waves 1–38), tests 2154/2154,
 //   users 0, revenue ₹0, cost ₹0.
 // BOARD.md/README.md mein ledger+users+revenue chhapa hai; tests count
-// wahan chhapa NAHI hai (sweep mein verify hua), isliye 2031 ka pin
+// wahan chhapa NAHI hai (sweep mein verify hua), isliye 2154 ka pin
 // yahan CURRENT_TESTS constant mein hai aur neeche guard hai ki koi
 // current doc usse alag test-count daava na kare.
 //
@@ -60,9 +72,9 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => readFileSync(join(root, rel), "utf8");
 
-const CURRENT_LEDGER = 252;
-const CURRENT_TESTS = 2154;
-const CURRENT_WAVE = 38;
+const CURRENT_LEDGER = 257;
+const CURRENT_TESTS = 2212;
+const CURRENT_WAVE = 39;
 
 // Task 185 mein fix ki gayi files: purana stale number -> 192 (coordinator
 // baad mein 212 tak le aaya; neeche check current pin se hota hai).
@@ -78,7 +90,7 @@ const FIXED_FILES = [
   "docs/RESERVE-OUTREACH-PACK.md", // 132 -> 192
   "docs/RELEASE-CHECKLIST.md", // 100 -> 192; Wave 27 Task 200: Waves 1–25 -> 1–26
 ];
-const STALE_LEDGER = [90, 100, 117, 132, 182, 192, 197, 202, 207, 212, 217, 222, 227, 232, 237, 242, 247];
+const STALE_LEDGER = [90, 100, 117, 132, 182, 192, 197, 202, 207, 212, 217, 222, 227, 232, 237, 242, 247, 252];
 
 // Historical allowlist: file -> us samay ke sahi ledger numbers.
 const HISTORICAL_LEDGER = {
@@ -99,6 +111,7 @@ const HISTORICAL_LEDGER = {
   "docs/RETROSPECTIVE-WAVE32-33.md": new Set([217, 222, 227]), // shuruaat 217, Wave 32 ant 222, ant 227 (Wave 33 ant, ab historical)
   "docs/DOCS-STALE-SWEEP-WAVE35.md": new Set([232]), // sweep ke samay ka board, integration par 237 hua
   "docs/DOCS-STALE-SWEEP-WAVE37.md": new Set([242]), // sweep ke samay ka board (Task 250), integration par coordinator aage badhayega
+  "docs/DOCS-STALE-SWEEP-WAVE39.md": new Set([252]), // sweep ke samay ka board (Task 260), integration par coordinator 257 karega
   "docs/RETROSPECTIVE-WAVE34-35.md": new Set([227, 232, 237]), // shuruaat 227, Wave 34 ant 232, ant 237 (Wave 35 ant, ab historical)
   "docs/RETROSPECTIVE-WAVE36-37.md": new Set([237, 242, 247]), // shuruaat 237, Wave 36 ant 242, ant 247 (Wave 37 ant, ab historical)
 };
@@ -118,6 +131,9 @@ const HISTORICAL_TEST_COUNTS = new Set([
   "docs/RETROSPECTIVE-WAVE32-33.md", // 1680/1795 merge-time counts (Wave 33 ant, ab historical)
   "docs/RETROSPECTIVE-WAVE34-35.md", // 1795/1862/1972 merge-time counts (Wave 35 ant, ab historical)
   "docs/RETROSPECTIVE-WAVE36-37.md", // 1972/2031/2092 merge-time counts (Wave 37 ant, ab historical)
+  "docs/DOCS-STALE-SWEEP-WAVE37.md", // sweep ke samay ka tests pin 2031 (Task 260: "tests pin N" form guard mein aaya)
+  "docs/DOCS-STALE-SWEEP-WAVE39.md", // sweep ke samay ka tests pin 2154, integration par coordinator aage badhayega
+  "docs/COUNT-FORM-WAVE39.md", // sambandhit-batch subset count 141/141 pass, full-suite daava nahi (Task 260 sweep ke dauraan parallel doc aaya)
 ]);
 
 // Historical "Waves 1–N" range daave: file -> us samay ke sahi N.
@@ -136,6 +152,7 @@ const HISTORICAL_WAVE_RANGES = {
   "docs/RETROSPECTIVE-WAVE32-33.md": new Set([31, 33]), // pichla retrospective 1–31, ye 1–33 (Wave 33 ant)
   "docs/DOCS-STALE-SWEEP-WAVE35.md": new Set([34]), // sweep ke samay ka wave-range
   "docs/DOCS-STALE-SWEEP-WAVE37.md": new Set([36]), // sweep ke samay ka wave-range, integration par 37 hua
+  "docs/DOCS-STALE-SWEEP-WAVE39.md": new Set([38]), // sweep ke samay ka wave-range, integration par 39 hoga
   "docs/RETROSPECTIVE-WAVE34-35.md": new Set([33, 35]), // pichla retrospective 1–33, ye 1–35 (Wave 35 ant)
   "docs/RETROSPECTIVE-WAVE36-37.md": new Set([35, 37]), // pichla retrospective 1–35, ye 1–37 (Wave 37 ant)
 };
@@ -162,7 +179,7 @@ const docFiles = [
     .map((f) => `.github/ISSUE_TEMPLATE/${f}`),
 ];
 
-test("BOARD/README current numbers pin: 252/100,000, users 0, ₹0", () => {
+test("BOARD/README current numbers pin: 257/100,000, users 0, ₹0", () => {
   for (const rel of ["docs/BOARD.md", "README.md"]) {
     const text = read(rel);
     assert.ok(
@@ -175,9 +192,9 @@ test("BOARD/README current numbers pin: 252/100,000, users 0, ₹0", () => {
   }
 });
 
-test("current tests pin 2154 hai (docs mein chhapa nahi, daava bhi alag nahi)", () => {
-  assert.equal(CURRENT_TESTS, 2154);
-  // "N/N tests|pass" ya "tests N/N" form ka current daava sirf 2031 ho sakta hai.
+test("current tests pin 2212 hai (docs mein chhapa nahi, daava bhi alag nahi)", () => {
+  assert.equal(CURRENT_TESTS, 2212);
+  // "N/N tests|pass" ya "tests N/N" form ka current daava sirf CURRENT_TESTS ho sakta hai.
   const claim = /\b(\d{3,4})\/(\d{3,4})\s+(?:tests?\s+)?pass\b|\btests?\s+(\d{3,4})\/(\d{3,4})\b/gi;
   for (const rel of docFiles) {
     if (HISTORICAL_TEST_COUNTS.has(rel)) continue;
@@ -335,23 +352,23 @@ test("koi doc/html nonzero users/revenue daava nahi karta (Task 230)", () => {
 // purana number current bolkar chhapa na rahe.
 const SIZE_PINS = {
   "docs/PERF-GATE.md": {
-    must: ["613.7 KiB", "867.2 KiB", "99.8 KiB", "101.9 KiB", "849–1,482"], // Wave 38 integration re-naap
-    stale: ["638.1 KiB", "899.9 KiB", "~854 KiB", "849–1,480", "627.1 KiB", "882.8 KiB", "611.0 KiB", "864.2 KiB"], // Wave 37 integration: purane naap stale
+    must: ["615.2 KiB", "868.7 KiB", "99.8 KiB", "101.9 KiB", "849–1,482"], // Wave 39 Task 260 sweep re-naap
+    stale: ["638.1 KiB", "899.9 KiB", "~854 KiB", "849–1,480", "627.1 KiB", "882.8 KiB", "611.0 KiB", "864.2 KiB", "613.7 KiB", "867.2 KiB"], // Wave 39: Wave 38 naap stale
   },
   "README.md": {
-    must: ["613.7 KiB", "867.2 KiB", "99.8 KiB", "6 validator-passed templates"],
+    must: ["615.2 KiB", "868.7 KiB", "99.8 KiB", "6 validator-passed templates"],
     stale: ["288.9 KiB", "~103 KiB", "3 validator-passed templates"],
   },
   "docs/LOAD-TIME-BUDGET.md": {
-    must: ["591,159 B (577.3 KiB)", "189,707 B (185.3 KiB)", "38 requests"], // Wave 38 integration boot re-naap
-    stale: ["603,950 B", "196,878 B", "608,567 B", "594.3 KiB", "37 requests", "585,275 B", "589,161 B", "592,387 B", "588,115 B", "192,468 B", "590,667 B", "193,270 B", "585,618 B", "187,577 B", "588,438 B", "188,518 B", "588,825 B", "188,679 B"],
+    must: ["592,586 B (578.7 KiB)", "190,352 B (185.9 KiB)", "38 requests"], // Wave 39 Task 260 sweep boot re-naap
+    stale: ["603,950 B", "196,878 B", "608,567 B", "594.3 KiB", "37 requests", "585,275 B", "589,161 B", "592,387 B", "588,115 B", "192,468 B", "590,667 B", "193,270 B", "585,618 B", "187,577 B", "588,438 B", "188,518 B", "588,825 B", "188,679 B", "591,159 B", "189,707 B"],
   },
   "docs/OFFLINE-INSTALL-HINDI.md": {
     must: ["लगभग 100 KiB"], // Wave 37: demo export 99.8 KiB
     stale: ["लगभग 104 KiB", "लगभग 89 KiB", "लगभग 91 KiB", "लगभग 92 KiB", "लगभग 98 KiB", "लगभग 99 KiB"],
   },
   "docs/RELEASE-CHECKLIST.md": {
-    must: ["headroom ~58 KiB"], // Wave 38: 160-101.9=58.1
+    must: ["headroom ~58 KiB"], // Wave 39: 160-101.9=58.1
     stale: ["headroom patla", "headroom ~69 KiB hai", "headroom ~67 KiB hai", "headroom ~66 KiB hai", "headroom ~65 KiB hai"],
   },
   // Task 230: Wave 28 ka +2 share table mein fisla tha.
@@ -450,5 +467,156 @@ test("shell/export size daave disk-naap se milte hain (Task 230)", async () => {
       readme.includes(value),
       `README mein ${label} ka disk-naap ${value} nahi hai — docs stale hain, dobara naap kar likho`,
     );
+  }
+});
+
+// Task 260: size attribution bhi stale ho sakta hai — PERF/LOAD
+// header Wave 37 bol raha tha jabki table numbers Wave 38
+// integration re-naap ke the, README "Wave 37 re-measure" bol raha
+// tha. Header ka pehla Wave table ke sabse naye re-naap wave se
+// bandha hai: size dobara naapo to header saath badalna padega,
+// aur header akele badlo to bhi fail hoga.
+test("size attribution header table ke re-naap wave se mel khata hai (Task 260)", () => {
+  const perf = read("docs/PERF-GATE.md");
+  const waves = [...perf.matchAll(/Wave (\d+) re-naap/g)].map((m) => Number(m[1]));
+  assert.ok(waves.length >= 3, "PERF-GATE table mein re-naap wave mile nahi");
+  const latest = Math.max(...waves);
+  for (const rel of ["docs/PERF-GATE.md", "docs/LOAD-TIME-BUDGET.md"]) {
+    const line = read(rel).split("\n").find(
+      (l) => /re-naap/.test(l) && /Wave \d+/.test(l),
+    );
+    assert.ok(line, `${rel} mein size attribution line nahi hai`);
+    assert.equal(
+      Number(line.match(/Wave (\d+)/)[1]),
+      latest,
+      `${rel} header attribution stale hai: "${line.trim()}" (table ka naap Wave ${latest} ka hai)`,
+    );
+  }
+  const readmeWave = read("README.md").match(/Wave (\d+) re-measure/);
+  assert.ok(readmeWave, "README mein export re-measure wave nahi hai");
+  assert.equal(
+    Number(readmeWave[1]),
+    latest,
+    `README export attribution stale hai: Wave ${readmeWave[1]} re-measure (naap Wave ${latest} ka hai)`,
+  );
+});
+
+// Task 260: per-module size daave (PERF KiB list, LOAD byte list)
+// disk se bandhe nahi the — app/sim wave35 guard mein the, baaki
+// chupke se stale reh sakte the.
+test("per-module size daave disk-naap se milte hain (Task 260)", () => {
+  const perf = read("docs/PERF-GATE.md");
+  const load = read("docs/LOAD-TIME-BUDGET.md");
+  const kib = (b) => (b / 1024).toFixed(1);
+  const fmt = (b) => b.toLocaleString("en-US");
+  for (const name of ["rules", "share", "strings"]) {
+    const bytes = readFileSync(join(root, `src/${name}.js`)).length;
+    assert.ok(
+      perf.includes(`src/${name}.js\` ${kib(bytes)} KiB`),
+      `PERF-GATE mein src/${name}.js ka disk-naap ${kib(bytes)} KiB nahi hai — dobara naap kar likho`,
+    );
+  }
+  for (const name of ["app", "rules", "share"]) {
+    const bytes = readFileSync(join(root, `src/${name}.js`)).length;
+    assert.ok(
+      load.includes(`src/${name}.js\` ${fmt(bytes)} B`),
+      `LOAD-TIME mein src/${name}.js ka disk-naap ${fmt(bytes)} B nahi hai — dobara naap kar likho`,
+    );
+  }
+});
+
+// Task 260: template ginati ka positive daava (chhah/six/6
+// validator-passed) TEMPLATES se bandha nahi tha — saatva template
+// judta to docs chupke se chhah bolte rehte. Sample-pack ke
+// "2 template" jaise subset daave is pattern se bahar hain.
+test("template ginati ke positive daave TEMPLATES se bandhe hain (Task 260)", async () => {
+  const { TEMPLATES } = await import("../src/templates.js");
+  const n = TEMPLATES.length;
+  const wordCount = {
+    teen: 3, three: 3, chhah: 6, six: 6, saat: 7, seven: 7, aath: 8, eight: 8,
+  };
+  const currentDocs = [
+    "README.md",
+    "docs/CREATOR-GUIDE.md",
+    "docs/ITCH-PAGE-DRAFT.md",
+    "docs/CREATOR-GUIDE-VIDEO-SCRIPT.md",
+    "docs/RELEASE-CHECKLIST.md",
+    "docs/TEMPLATE-GALLERY.md",
+    "docs/THEMES-MUSIC-DEVICE-RISK.md",
+    "docs/SHARE-COMPRESSION.md",
+  ];
+  let claims = 0;
+  for (const rel of currentDocs) {
+    const text = read(rel);
+    for (const m of text.matchAll(/(\d+) validator-passed templates/g)) {
+      claims++;
+      assert.equal(Number(m[1]), n, `${rel} mein stale template ginati: ${m[0]} (asal ${n})`);
+    }
+    for (const m of text.matchAll(
+      /\b(teen|three|chhah|six|saat|seven|aath|eight)\s+(?:ready\s+)?templates?\b/gi,
+    )) {
+      claims++;
+      assert.equal(
+        wordCount[m[1].toLowerCase()],
+        n,
+        `${rel} mein stale template ginati: ${m[0]} (asal ${n})`,
+      );
+    }
+  }
+  assert.ok(claims >= 8, `template ginati daave mile hi nahi (${claims}) — pattern toota hai`);
+});
+
+// Task 260: README "11 entity types" daava ENTITY_TYPES se bandha
+// nahi tha (error-code ginati wave35 guard mein pehle se bandhi hai).
+test("README entity-type ginati ENTITY_TYPES se bandhi hai (Task 260)", async () => {
+  const { ENTITY_TYPES } = await import("../src/schema.js");
+  const m = read("README.md").match(/(\d+) entity types/);
+  assert.ok(m, "README mein entity-type ginati daava nahi hai");
+  assert.equal(
+    Number(m[1]),
+    ENTITY_TYPES.length,
+    `README entity-type ginati stale hai: ${m[0]} (asal ${ENTITY_TYPES.length})`,
+  );
+});
+
+// Task 260: "tests pin N" / "tests N" form guard se bahar tha —
+// sweep docs yahi form istemaal karte hain, current doc mein purana
+// pin chupke se reh sakta tha.
+test("tests pin N form bhi current pin se bandha hai (Task 260)", () => {
+  for (const rel of docFiles) {
+    if (HISTORICAL_TEST_COUNTS.has(rel)) continue;
+    for (const m of read(rel).matchAll(/\btests?\s+(?:pin\s+)?(\d{4}|\d{1,2},\d{3})\b/gi)) {
+      assert.equal(
+        Number(m[1].replace(",", "")),
+        CURRENT_TESTS,
+        `${rel} mein stale tests-pin daava: ${m[0]} (current ${CURRENT_TESTS})`,
+      );
+    }
+  }
+});
+
+// Task 260: Wave 37 docs ke woh kinare jo Wave 38 mein fix/model
+// badle, supersede note ke bina current seema lagte the.
+test("Wave 37 docs Wave 38 fixon ke supersede note ke saath hain (Task 260)", () => {
+  const pairs = [
+    ["docs/DOOR-GHOST-WAVE37.md", "docs/DOOR-RESURRECT-WAVE38.md"],
+    ["docs/PRINT-GUARD-CSS-WAVE37.md", "docs/PRINT-CASCADE-WAVE38.md"],
+    ["docs/OPEN-CARD-LANGUAGE-WAVE37.md", "docs/CARD-LANG-ATTRIBUTE-WAVE38.md"],
+  ];
+  for (const [oldDoc, newDoc] of pairs) {
+    const text = read(oldDoc);
+    assert.ok(
+      text.includes("Wave 39 sweep note") && text.includes(newDoc),
+      `${oldDoc} mein supersede note (${newDoc}) nahi hai — purani seema current lagegi`,
+    );
+  }
+});
+
+test("Wave 39 sweep doc hai aur board sach (0/₹0/UNTESTED) barkaraar hai (Task 260)", () => {
+  const doc = read("docs/DOCS-STALE-SWEEP-WAVE39.md");
+  assert.ok(doc.includes("users 0") && doc.includes("revenue ₹0"));
+  assert.ok(doc.includes("UNTESTED"));
+  for (const rel of ["README.md", "docs/BOARD.md", "index.html", "pilot-pack.html"]) {
+    assert.ok(doc.includes(rel), `sweep doc ki coordinator list mein ${rel} nahi hai`);
   }
 });
