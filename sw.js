@@ -7,7 +7,7 @@
 // the page's update prompt is accepted and posts SKIP_WAITING (below),
 // or all tabs close. First install still activates on its own.
 
-const CACHE_VERSION = 'v19'; // v19: Task 154 offline-install Hindi guide precached + help link
+const CACHE_VERSION = 'v20'; // v20: Wave 19 share fallback + help entry
 const CACHE_NAME = `kheluma-cache-${CACHE_VERSION}`;
 
 // App shell. MUST cover index, styles, manifest, icon and every src/*.js

@@ -112,6 +112,11 @@ p, li, h1, h2, .descriptor, .board, #status, .help { overflow-wrap: break-word; 
 #share-card-img { display: block; width: 100%; max-width: 560px; height: auto; border: 2px solid #2b2118; border-radius: 10px; }
 #share-card-caption { margin: 8px 0; overflow-wrap: break-word; }
 #share-card button { margin: 0 6px 6px 0; }
+/* Task 158: haath se copy wala dabba — poori chaudaai, 48px tap. */
+#share-card-manual { margin-top: 6px; }
+#share-card-manual[hidden] { display: none; }
+#share-card-copy-label { display: block; margin-bottom: 6px; font-weight: 700; }
+#share-card-copy { box-sizing: border-box; width: 100%; max-width: 100%; min-height: 48px; padding: 8px; border: 2px solid #c98f2e; border-radius: 12px; font: inherit; }
 #share-qr svg { display: block; max-width: 100%; height: auto; }
 #update-banner { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; max-width: 100%; }
 #update-banner[hidden] { display: none; }

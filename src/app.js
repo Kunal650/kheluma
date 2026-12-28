@@ -989,6 +989,25 @@ export function boot(doc = document) {
     lastShareCard = null;
     const panel = doc.getElementById('share-card');
     if (panel) panel.hidden = true;
+    const manual = doc.getElementById('share-card-manual');
+    if (manual) manual.hidden = true;
+  }
+  // Task 158: clipboard bhi fail ho to link wala dabba dikhao aur
+  // poora link chun do, taaki phone par long-press karke copy ho.
+  function showManualCopyBox(url) {
+    const manual = doc.getElementById('share-card-manual');
+    const input = doc.getElementById('share-card-copy');
+    if (input && url) input.value = url;
+    if (manual) manual.hidden = false;
+    try { input?.focus?.(); input?.select?.(); } catch { /* dabba dikh raha hai, haath se chuno */ }
+  }
+  function applyShareCardResult(res) {
+    status.textContent = res.message;
+    if (res.manualCopy) showManualCopyBox(res.url);
+    else if (res.method === 'copy') {
+      const manual = doc.getElementById('share-card-manual');
+      if (manual) manual.hidden = true;
+    }
   }
   // Game naam/theme/QR/link-text wala card canvas se banakar preview
   // dikhao (drawing thumbnail.js, flow share-card.js — dono lazy).
@@ -1009,6 +1028,11 @@ export function boot(doc = document) {
         caption.textContent = `${card.name} • ${lang === 'en' ? card.theme.labelEn : card.theme.labelHi}` +
           (card.linkText ? ` • ${card.linkText}` : '');
       }
+      // Task 158: taaza card = purana manual dabba band, link taaza.
+      const manual = doc.getElementById('share-card-manual');
+      if (manual) manual.hidden = true;
+      const copyInput = doc.getElementById('share-card-copy');
+      if (copyInput) copyInput.value = lastShareCard.url;
       if (panel) panel.hidden = false;
       return card;
     } catch { return null; }
@@ -1042,21 +1066,36 @@ export function boot(doc = document) {
     sfx.play('tap');
     if (res.method !== 'cancelled') maybeBackupReminder('share'); // Task 148
   });
+  // Task 158: download sach mein fail ho (phone par aksar) to jhootha
+  // 'utar gaya' nahi — link copy, warna haath se copy wala dabba.
+  async function downloadCardOrFallback(card) {
+    if (shareCardModule?.downloadShareCard(doc, card)) {
+      status.textContent = card.qr.drawn ? S.thumbnailDone : S.thumbnailDoneNoQr;
+      return;
+    }
+    const res = await shareCardModule.shareCardFlow({
+      navigator: null,
+      clipboard: doc.defaultView?.navigator?.clipboard,
+      card,
+      url: lastShareCard?.url || '',
+      lang,
+      download: () => false,
+    });
+    applyShareCardResult(res);
+  }
   // Share card button: card banao, preview dikhao aur tasveer utaaro
   // (purana thumbnail download wala vyavhaar bana raha).
   doc.getElementById('thumbnail')?.addEventListener('click', async () => {
     const { card } = await freshShareCard();
     if (!card) { status.textContent = S.thumbnailFailed; return; }
-    shareCardModule?.downloadShareCard(doc, card);
-    status.textContent = card.qr.drawn ? S.thumbnailDone : S.thumbnailDoneNoQr;
+    await downloadCardOrFallback(card);
   });
   // Preview ke button: download hamesha taaza card (naam/theme/link
   // abhi ke), share preview wala hi card bhejta hai jo dikh raha hai.
   doc.getElementById('share-card-download')?.addEventListener('click', async () => {
     const { card } = await freshShareCard();
     if (!card) { status.textContent = S.thumbnailFailed; return; }
-    shareCardModule?.downloadShareCard(doc, card);
-    status.textContent = card.qr.drawn ? S.thumbnailDone : S.thumbnailDoneNoQr;
+    await downloadCardOrFallback(card);
   });
   doc.getElementById('share-card-share')?.addEventListener('click', async () => {
     if (!lastShareCard || !shareCardModule) {
@@ -1065,6 +1104,7 @@ export function boot(doc = document) {
     }
     const res = await shareCardModule.shareCardFlow({
       navigator: doc.defaultView?.navigator,
+      clipboard: doc.defaultView?.navigator?.clipboard,
       card: lastShareCard.card,
       url: lastShareCard.url,
       title: editor.game.name,
@@ -1072,7 +1112,13 @@ export function boot(doc = document) {
       lang,
       download: (c) => shareCardModule.downloadShareCard(doc, c),
     });
-    status.textContent = res.message;
+    // Task 158: copy ho to Hindi confirm, manual ho to link dabba.
+    applyShareCardResult(res);
+  });
+  // Manual dabbe par tap = poora link phir se chun jaye (phone par
+  // aadha link copy hone se bache).
+  doc.getElementById('share-card-copy')?.addEventListener('click', (ev) => {
+    try { ev.target?.select?.(); } catch { /* haath se chuno */ }
   });
   remixBtn?.addEventListener('click', () => {
     if (!sharedGame) return;

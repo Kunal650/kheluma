@@ -9,11 +9,14 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 142/100,000 PASS
-(Waves 1–16; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 157/100,000 PASS
+(Waves 1–19; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 19 — captions/QR scan/share fallback/weekly snapshot/retrospective (tasks 156–160 PASS, 2026-12-28)
+- Hindi SRT captions demo video ke liye, poster QR independent decode verify + phone-scan docs (UNTESTED), share card copy-link/manual fallback, weekly board snapshot script (cron schedule nahi), Wave 16–18 retrospective. Users 0, revenue ₹0.
 
 ### Wave 16 — jam demo/screenshots/SEO/tab warning/share notice (tasks 141–145 PASS, 2026-12-28)
 - Theme-agnostic jam demo taiyaari (tools/jam-demo.mjs, validator PASS, koi submission nahi), asal-render itch draft screenshots, honest SEO meta (0 users, ₹0, early prototype), do-tab autosave warning, share-link expiry-nahi notice UI mein.

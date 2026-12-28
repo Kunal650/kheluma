@@ -68,8 +68,8 @@
   <h1>खेलुमा <span>— ब्राउज़र में 2D गेम बनाओ</span></h1>
   <p class="descriptor">Kheluma: make 2D games in your browser · Apna khel banao, link se sabko khilao.</p>
   <!-- Honest board: numbers yahin hain, coordinator yahin se bump karta
-       hai (Ledger 152/100,000). Explainer line sirf matlab samjhati hai. -->
-  <p class="board">Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 152/100,000 PASS · Wave 1-18</p>
+       hai (Ledger 157/100,000). Explainer line sirf matlab samjhati hai. -->
+  <p class="board">Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 157/100,000 PASS · Wave 1-19</p>
   <p class="board-explainer" id="board-explainer">ऊपर वाली लाइन खेलुमा की सच्ची रिपोर्ट है — कितने यूज़र हैं, कितनी कमाई हुई, कितना काम हुआ। गेम बनाने या खेलने के लिए इसे पढ़ना ज़रूरी नहीं है।</p>
 </header>
 <main>
@@ -173,6 +173,13 @@
       <p id="share-card-caption" aria-live="polite"></p>
       <button id="share-card-download" type="button" aria-label="कार्ड तस्वीर उतारो — Download card picture">⬇ कार्ड तस्वीर उतारो</button>
       <button id="share-card-share" type="button" aria-label="कार्ड तस्वीर भेजो — Send card picture">📤 कार्ड तस्वीर भेजो</button>
+      <!-- Wave 19 Task 158: phone par native share/download/clipboard
+           sab fail ho to haath se copy karne wala dabba (app.js
+           link bhar kar dikhata hai, pehle hidden). -->
+      <div id="share-card-manual" hidden>
+        <label id="share-card-copy-label" for="share-card-copy">📋 लिंक हाथ से कॉपी करो — डिब्बे पर टैप करके पूरा लिंक चुनो</label>
+        <input id="share-card-copy" type="text" readonly aria-label="लिंक हाथ से कॉपी करो — डिब्बे पर टैप करके पूरा लिंक चुनो, Copy the link by hand">
+      </div>
     </div>
     <div id="share-notice"></div>
     <select id="projects" aria-label="मेरे गेम My games"></select>

@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 152 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 157 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -343,3 +343,16 @@ Honest limits: real phone UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost
 | 155 | Daily board snapshot tool | PASS | tools/board-snapshot.mjs + docs/board-history.csv |
 
 Honest limits: real phone UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **152/100,000 PASS**.
+
+## Wave 19 — captions/QR scan/share fallback/weekly snapshot/retrospective (Tasks 156-160 PASS)
+5 specialists, boss-check full suite re-run. Pilot-serving only, claims/pricing unchanged.
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 156 | Demo video Hindi SRT captions | PASS | docs/assets/kheluma-demo-hindi.srt 14 cues, silence-measured timing, VO exact-match tests |
+| 157 | Poster QR scan test script/docs | PASS | tools/verify-poster-qr.mjs independent decode PASS exact URL, phone scan UNTESTED docs |
+| 158 | Share card phone fallback copy-link | PASS | native→download→copy→manual box hi/en/hinglish, 10 tests, real phone UNTESTED |
+| 159 | Board weekly snapshot cron-ready | PASS | tools/board-weekly-snapshot.mjs duplicate-week guard, seed row 152/0/0/0 sach, cron schedule nahi lagaya |
+| 160 | Wave 16-18 retrospective | PASS | docs/RETROSPECTIVE-WAVE16-18.md gate 0/10, UNTESTED list, sign-off invent nahi |
+
+Honest limits: real phone UNTESTED (QR scan/share/clipboard), pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **157/100,000 PASS**.

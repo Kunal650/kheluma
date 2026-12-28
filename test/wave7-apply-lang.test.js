@@ -77,6 +77,7 @@ function buildPage() {
     'import', 'import-file', 'share', 'remix', 'export-html', 'share-link',
     'share-qr', 'thumbnail', 'share-card-heading', 'share-card-img',
     'share-card-download', 'share-card-share',
+    'share-card-copy-label', 'share-card-copy', // Task 158 manual dabba
     'projects', 'rule-when', 'rule-then', 'rule-add', 'rules-list',
     'fb-easy', 'fb-hard', 'fb-phone', 'feedback-copy', 'help-text'];
   const byId = Object.fromEntries(ids.map((id) => [id, el('button', { id })]));

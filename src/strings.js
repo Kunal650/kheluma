@@ -34,7 +34,7 @@ export const STRINGS = {
     won: '🎉 मंज़िल मिल गई!',
     dead: '💥 ओह! फिर कोशिश करो — बनाओ दबाकर फिर खेलो',
     help: 'फ़ोन पर नीचे वाले बटन दबाओ। बनाओ मोड में गेम पर टैप करके टाइल या चीज़ रखो, फिर ▶ खेलो दबाओ। कीबोर्ड: ← → चलो, ↑ / Space कूदो। कीबोर्ड की पूरी मदद के लिए पहले गेम पर टैप या क्लिक करके उसे चुनो, फिर ? दबाओ — बिना चुने ? काम नहीं करेगा।',
-    board: 'Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 152/100,000',
+    board: 'Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 157/100,000',
     validate: '🔍 जाँचो',
     levelOk: 'लेवल पूरा हो सकता है!',
     levelBad: 'लेवल में दिक्कत है',
@@ -205,6 +205,7 @@ export const STRINGS = {
     shareCardReady: '🖼 शेयर कार्ड बन गया — QR स्कैन करके गेम खेलो, या तस्वीर उतारकर भेजो!',
     shareCardReadyNoQr: '🖼 शेयर कार्ड बन गया, पर लिंक बहुत लंबा है इसलिए QR नहीं आया — लिंक अलग से भेजो।',
     shareCardAlt: 'गेम के नाम वाला शेयर कार्ड',
+    shareCardCopyLabel: '📋 लिंक हाथ से कॉपी करो — डिब्बे पर टैप करके पूरा लिंक चुनो',
   },
   en: {
     title: 'Kheluma — make 2D games in your browser',
@@ -228,7 +229,7 @@ export const STRINGS = {
     won: '🎉 You reached the goal!',
     dead: '💥 Ouch! Try again — press Edit, then Play',
     help: 'On a phone use the buttons below the game. In Edit mode tap the canvas to place tiles/entities, then press ▶ Play. Keyboard: ← → move, ↑ / Space jump. For full keyboard help, first tap or click the game (canvas) to select it, then press ? — ? will not work until the game is selected.',
-    board: 'Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 152/100,000',
+    board: 'Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 157/100,000',
     validate: '🔍 Check',
     levelOk: 'Level can be finished!',
     levelBad: 'Level has a problem',
@@ -390,6 +391,7 @@ export const STRINGS = {
     shareCardReady: '🖼 Share card made — scan the QR to play, or download and send the picture!',
     shareCardReadyNoQr: '🖼 Share card made, but the link is too long for a QR — send the link separately.',
     shareCardAlt: 'Share card with the game name',
+    shareCardCopyLabel: '📋 Copy the link by hand — tap the box to select the whole link',
   },
   hinglish: {
     title: 'Kheluma — browser me 2D game banao',
@@ -413,7 +415,7 @@ export const STRINGS = {
     won: '🎉 Manzil mil gayi!',
     dead: '💥 Oh! Phir koshish karo — Banao dabakar phir khelo',
     help: 'Phone par game ke neeche wale button dabao. Banao mode me game par tap karke tile ya cheez rakho, phir ▶ Khelo dabao. Keyboard: ← → chalo, ↑ / Space koodo. Keyboard ki poori madad ke liye pehle game par tap ya click karke use chuno, phir ? dabao — bina chune ? kaam nahi karega.',
-    board: 'Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 152/100,000',
+    board: 'Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 157/100,000',
     validate: '🔍 Jaancho',
     levelOk: 'Level poora ho sakta hai!',
     levelBad: 'Level me dikkat hai',
@@ -575,6 +577,7 @@ export const STRINGS = {
     shareCardReady: '🖼 Share card ban gaya — QR scan karke game khelo, ya tasveer utaarkar bhejo!',
     shareCardReadyNoQr: '🖼 Share card ban gaya, par link bahut lamba hai isliye QR nahi aaya — link alag se bhejo.',
     shareCardAlt: 'Game ke naam wala share card',
+    shareCardCopyLabel: '📋 Link haath se copy karo — dabbe par tap karke poora link chuno',
   },
 };
 

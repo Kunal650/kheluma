@@ -154,6 +154,9 @@ export const LANG_BINDINGS = Object.freeze([
   aria(byId('share-card-download'), 'shareCardDownload'),
   { ...byId('share-card-share'), key: 'shareCardShare' },
   aria(byId('share-card-share'), 'shareCardShare'),
+  // Task 158: haath se copy wale dabbe ka label + aria.
+  { ...byId('share-card-copy-label'), key: 'shareCardCopyLabel' },
+  aria(byId('share-card-copy'), 'shareCardCopyLabel'),
   aria(byId('projects'), 'myProjects'),
 
   // --- Rules section ---
