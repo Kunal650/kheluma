@@ -6,16 +6,38 @@
 <title>खेलुमा — ब्राउज़र में 2D गेम बनाओ | Kheluma: make 2D games in your browser</title>
 <meta name="description" content="Kheluma: make 2D games in your browser. No-code Hindi-first 2D platformer maker, offline, free and open source.">
 <link rel="stylesheet" href="styles.css">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#2e9e5b">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
 </head>
 <body>
 <header>
   <h1>खेलुमा <span>— ब्राउज़र में 2D गेम बनाओ</span></h1>
   <p class="descriptor">Kheluma: make 2D games in your browser · Apna khel banao, link se sabko khilao.</p>
-  <p class="board">Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 20/100,000 PASS · Wave 1</p>
+  <p class="board">Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 30/100,000 PASS · Wave 1</p>
 </header>
 <main>
+  <section class="landing" aria-label="Kheluma">
+    <h2 id="landing-title">अपना 2D गेम बनाओ, लिंक से सबको खिलाओ</h2>
+    <p id="landing-subtitle">कोडिंग नहीं चाहिए। फ़ोन पर ही टाइल रखो, नियम बनाओ, खेलो और दोस्तों को भेजो।</p>
+    <ul class="landing-points">
+      <li id="landing-free">मुफ़्त है — एडिटर हमेशा मुफ़्त रहेगा</li>
+      <li id="landing-offline">इंटरनेट के बिना भी चलता है</li>
+      <li id="landing-noaccount">खाता बनाने की ज़रूरत नहीं</li>
+    </ul>
+    <p class="pilot"><strong id="pilot-title">पायलट</strong> <span id="pilot-body"></span> <span id="pilot-note"></span>
+    <a href="docs/CREATOR-GUIDE.md" id="guide-link">बनाने की गाइड</a> · <a href="docs/PILOT-SCORECARD.md">Pilot scorecard</a></p>
+  </section>
+  <section class="templates" aria-label="Templates">
+    <h2 id="templates-title">🎮 तैयार गेम (टेम्पलेट)</h2>
+    <div id="template-list" class="template-list"></div>
+    <div id="tutorial" class="tutorial" hidden></div>
+  </section>
   <div class="toolbar" role="toolbar" aria-label="Editor">
     <button id="mode" type="button" class="primary">▶ खेलो</button>
+    <select id="lang" aria-label="भाषा Language"></select>
+    <button id="mute" type="button" aria-pressed="false">🔊 आवाज़</button>
+    <button id="install" type="button" hidden>📲 ऐप लगाओ</button>
     <button id="undo" type="button">↩ वापस</button>
     <button id="redo" type="button">↪ फिर से</button>
     <span class="group" aria-label="Tool">
@@ -44,6 +66,10 @@
     <button id="export" type="button">⬇ JSON निकालो</button>
     <button id="import" type="button">⬆ JSON लाओ</button>
     <input id="import-file" type="file" accept="application/json,.json" hidden>
+    <button id="share" type="button">🔗 साझा करो</button>
+    <button id="remix" type="button" hidden>♻️ रीमिक्स करो — अपनी कॉपी बनाओ</button>
+    <button id="export-html" type="button">⬇ HTML गेम निकालो</button>
+    <input id="share-link" type="text" readonly hidden aria-label="Share link">
     <select id="projects" aria-label="मेरे गेम My games"></select>
     <span id="save-status" role="status"></span>
   </div>
@@ -59,7 +85,7 @@
   Keyboard: ← → move, ↑ / Space jump. Edit mode: tap canvas to paint tiles / place entities, then press खेलो.</p>
 </main>
 <footer>
-  <p>MIT open source · Editor free forever · Maker tool — never play-and-earn. · <a href="docs/BOARD.md">Honest board</a></p>
+  <p>MIT open source · Editor free forever · Maker tool — never play-and-earn. · <a href="docs/BOARD.md">Honest board</a> · <a href="docs/CREATOR-GUIDE.md">Creator guide</a> · <a href="docs/PERF-GATE.md">Perf gate</a></p>
 </footer>
 <script type="module" src="src/app.js"></script>
 </body>

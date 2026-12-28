@@ -21,7 +21,7 @@ players or creators.
 | Users | 0 |
 | Revenue | ₹0 |
 | Cost | ₹0 |
-| Ledger | 20/100,000 PASS (Wave 1 tasks 1-20) |
+| Ledger | 30/100,000 PASS (Wave 1 tasks 1-30) |
 
 Zeros are shown on purpose. The code is public on GitHub, but the product
 is not launched for the public yet, no one has paid for anything, and no
@@ -43,10 +43,10 @@ at once), each checked PASS / REWORK / REJECT before it counts.
 
 ## Pricing plan / कीमत की योजना (roadmap, not yet live)
 
-- **Editor: free forever.** Unlimited HTML export is on the roadmap
-  (planned, not yet shipped — do not treat it as available today).
+- **Editor: free forever**, including single-file HTML export (shipped in
+  Wave 1; no export limits, no watermark).
 - Optional asset/template **packs: ₹199–499** each. **Bundle: ₹999.**
-- एडिटर हमेशा मुफ़्त रहेगा। असीमित HTML एक्सपोर्ट रोडमैप में है, अभी उपलब्ध नहीं।
+- एडिटर हमेशा मुफ़्त रहेगा, HTML एक्सपोर्ट समेत — कोई सीमा नहीं, कोई वॉटरमार्क नहीं।
 
 ### Gross math (labelled gross, before fees and taxes)
 
@@ -80,7 +80,7 @@ before commercial launch.
 ट्रेडमार्क, डोमेन और हैंडल की अंतिम जाँच बाकी है। वेब/GitHub पर कुछ न मिलना
 कानूनी मंज़ूरी नहीं है।
 
-## What works today / आज क्या चलता है (Wave 1 tasks 1-20)
+## What works today / आज क्या चलता है (Wave 1 tasks 1-30)
 
 - Tile/entity editor (paint/erase/fill, 3 layers, 11 entity types incl.
   switch, undo/redo), edit⇄play, keyboard + touch controls.
@@ -93,24 +93,36 @@ before commercial launch.
   a proof — moving platforms/enemies are not simulated).
 - Autosave + project list (IndexedDB in browser; real-browser persistence
   still needs a manual check), sanitised JSON export/import round-trip.
-- Not yet: share links, single-file HTML export, PWA, templates, sound
-  (Wave 1 tasks 21-30). Not yet tested on a real low-end phone.
+- Share links (game compressed into the URL hash; opening one plays the
+  game and offers a remix copy), single-file HTML export (~121 KiB for the
+  demo, zero external requests, plays offline), PWA manifest + service
+  worker, Hindi/English/Hinglish UI, 3 validator-passed templates with
+  tutorials (Monsoon Gali, Haveli escape, Bazaar coin-run), WebAudio synth
+  SFX with mute, landing + pilot pack (creator guide + scorecard).
+- Performance/accessibility gate measured: editor shell 288.9 KiB raw /
+  96.9 KiB gzip (budget 1.5 MiB), all contrast pairs AA — see
+  `docs/PERF-GATE.md`.
+- Not yet proven: real low-end phone test (FPS, airplane-mode reload,
+  IndexedDB persistence in a real browser), install prompt on Chrome
+  (SVG-only icon), founding pilot (0 creators so far — no outreach sent).
 
-## Honest limits / ईमानदार सीमाएँ (what is NOT built yet)
+## Honest limits / ईमानदार सीमाएँ
 
-Early prototype (Wave 1 tasks 1-20 of 30), not a finished maker:
+Wave 1 prototype complete (30 tasks), not a finished product:
 
-- Share link, single-file HTML export, PWA install, templates and synth
-  sound are **not built yet** (Wave 1 tasks 21-30).
-- **No real-phone test yet**, and real-browser IndexedDB persistence is
-  not yet manually verified — evidence so far is unit tests and local
-  checks.
+- **No real low-end phone test yet**: FPS, airplane-mode PWA reload,
+  real-browser IndexedDB, clipboard share and install prompt are unverified
+  on hardware. Evidence so far is unit tests (273) and local checks.
+- **Pilot not started**: 0 creators tried it, users 0, revenue ₹0. No
+  checkout, no pack for sale; pricing above is a plan, not live.
+- Share links have no expiry or revocation (no server, by design);
+  anyone with a link can play and remix.
 - Validator is a physics approximation, not a proof: moving platforms and
   enemies are not simulated, so false-unreachable warnings are possible.
-- No checkout and no pack is for sale yet; pricing above is a plan, not live.
+- Exported HTML player is play-only with fixed Hindi UI.
 
-यह शुरुआती प्रोटोटाइप है, तैयार मेकर नहीं। शेयर लिंक, एक्सपोर्ट,
-टेम्पलेट और आवाज़ अभी नहीं बने हैं, और असली फ़ोन पर टेस्ट भी बाकी है।
+यह शुरुआती प्रोटोटाइप है। असली फ़ोन पर टेस्ट और पायलट अभी बाकी हैं,
+यूज़र 0 और कमाई ₹0 है।
 
 ## Run locally / अपने कंप्यूटर पर चलाओ
 
@@ -145,6 +157,9 @@ Tests use Node's built-in test runner (`node:test`). No dependencies.
 - [`docs/IDEA-LOCK.md`](docs/IDEA-LOCK.md) — idea lock and pilot gate
 - [`docs/WAVE1-PLAN.md`](docs/WAVE1-PLAN.md) — Wave 1 build plan
 - [`docs/BOARD.md`](docs/BOARD.md) — honest board and pilot gate summary
+- [`docs/CREATOR-GUIDE.md`](docs/CREATOR-GUIDE.md) — Hindi/English/Hinglish creator guide
+- [`docs/PILOT-SCORECARD.md`](docs/PILOT-SCORECARD.md) — founding-pilot scorecard
+- [`docs/PERF-GATE.md`](docs/PERF-GATE.md) — measured performance/accessibility gate
 
 ## Licence
 

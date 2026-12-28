@@ -1,4 +1,4 @@
-// Kheluma app wiring — Wave 1 integration (Tasks 1-20 playable slice).
+// Kheluma app wiring — Wave 1 complete (Tasks 1-30).
 // Vanilla JS + Canvas 2D, no dependencies, offline. Hindi-first UI.
 import { createEmptyGame, validateGame } from './schema.js';
 import { createEditor, paintTile, eraseTile, fillTiles, placeEntity, undo, redo, ENTITY_PALETTE } from './editor.js';
@@ -11,7 +11,12 @@ import { RULE_EVENTS, RULE_ACTIONS, createRuleDraft, setWhen, setThen, draftToRu
 import { validateLevel } from './validator.js';
 import { createProjectStore, createAutosaver } from './storage.js';
 import { exportGameJSON, importGameJSON } from './transfer.js';
-import { STRINGS } from './strings.js';
+import { STRINGS, LANGS, normalizeLang } from './strings.js';
+import { encodeShareLink, decodeShareHash, isShareHash, remixCopy } from './share.js';
+import { buildExportHtml, EXPORT_REQUIRED_MODULES } from './exporter.js';
+import { registerServiceWorker, createInstallPrompt } from './pwa.js';
+import { TEMPLATES, templateCopy } from './templates.js';
+import { createSfx, soundForEvent } from './sfx.js';
 
 /** Demo level: monsoon gali — platforms, coins, key+door, enemy, goal. */
 export function createDemoGame() {
@@ -57,8 +62,10 @@ const EVENT_TO_RULE = {
 };
 
 export function boot(doc = document) {
-  const lang = 'hi';
-  const S = STRINGS[lang];
+  let lang = 'hi';
+  try { lang = normalizeLang(doc.defaultView?.localStorage?.getItem('kheluma-lang')); } catch { /* file:// */ }
+  let S = STRINGS[lang];
+  const sfx = createSfx();
   const canvas = doc.getElementById('game');
   const ctx = canvas.getContext('2d');
   const editor = createEditor(createDemoGame());
@@ -175,22 +182,30 @@ export function boot(doc = document) {
       if (text) showCard(signboardCardHTML({ id: 'rule-text', text, lang }, lang));
       sim.pendingText = null;
     }
-    // pendingSound is recorded by the engine; synth SFX land in Task 28.
-    if (sim.pendingSound) sim.pendingSound = null;
+    const types = new Set((sim.events || []).map((e) => e.type));
+    for (const ev of sim.events || []) {
+      if (ev.type === 'hurt' && types.has('lose')) continue;
+      const name = soundForEvent(ev.type);
+      if (name) sfx.play(name);
+    }
+    if (sim.pendingSound) { sfx.play(sim.pendingSound); sim.pendingSound = null; }
   }
 
-  modeBtn.addEventListener('click', () => {
-    if (session.mode === 'play') { exitToEdit(session); modeBtn.textContent = S.play; hideCard(); }
-    else {
-      syncSessionGame();
-      const check = validateGame(session.game);
-      if (!check.ok) { status.textContent = '⚠️ ' + check.errors.map((e) => e.code).join(', '); return; }
-      enterPlay(session); modeBtn.textContent = S.edit;
-      stomps = 0;
-      ruleEngine = createRuleEngine(session.game.rules ?? []);
-      if (ruleEngine.ok) ruleEngine.fire('gameStart', {}, session.sim);
-    }
+  function enterPlayMode() {
+    syncSessionGame();
+    const check = validateGame(session.game);
+    if (!check.ok) { status.textContent = '⚠️ ' + check.errors.map((e) => e.code).join(', '); return false; }
+    enterPlay(session); modeBtn.textContent = S.edit;
+    stomps = 0;
+    ruleEngine = createRuleEngine(session.game.rules ?? []);
+    if (ruleEngine.ok) ruleEngine.fire('gameStart', {}, session.sim);
+    sfx.unlock();
     draw();
+    return true;
+  }
+  modeBtn.addEventListener('click', () => {
+    if (session.mode === 'play') { exitToEdit(session); modeBtn.textContent = S.play; hideCard(); draw(); }
+    else enterPlayMode();
   });
   doc.getElementById('undo').addEventListener('click', () => { undo(editor); queueAutosave(); draw(); });
   doc.getElementById('redo').addEventListener('click', () => { redo(editor); queueAutosave(); draw(); });
@@ -326,13 +341,174 @@ export function boot(doc = document) {
     painting = false;
   });
 
+  // --- Language switcher (Task 24) ---
+  const langSelect = doc.getElementById('lang');
+  function applyLang() {
+    S = STRINGS[lang];
+    if (doc.documentElement) doc.documentElement.lang = lang === 'hinglish' ? 'hi-Latn' : lang;
+    const setText = (id, text) => { const el = doc.getElementById(id); if (el && text) el.textContent = text; };
+    setText('landing-title', S.landingTitle); setText('landing-subtitle', S.landingSubtitle);
+    setText('landing-free', S.landingFree); setText('landing-offline', S.landingOffline);
+    setText('landing-noaccount', S.landingNoAccount);
+    setText('pilot-title', S.pilotTitle); setText('pilot-body', S.pilotBody); setText('pilot-note', S.pilotNote);
+    setText('templates-title', S.templates);
+    modeBtn.textContent = session.mode === 'play' ? S.edit : S.play;
+    setText('undo', S.undo); setText('redo', S.redo); setText('validate', S.validate);
+    setText('export', S.export); setText('import', S.import); setText('share', S.share);
+    setText('remix', S.remix); setText('export-html', S.exportHtml); setText('install', S.install);
+    setText('rule-add', S.ruleAdd);
+    const touchEl = doc.getElementById('touch');
+    touchEl.innerHTML = touchControlsHTML(lang === 'en' ? 'en' : 'hi');
+    bindTouchButtons(touchEl, input);
+    syncMute(); renderTemplates(); renderRules(); refreshProjects(); draw();
+  }
+  if (langSelect) {
+    langSelect.innerHTML = LANGS.map((l) =>
+      `<option value="${l.code}">${escapeHTML(STRINGS[lang][l.labelKey] || l.label)}</option>`).join('');
+    langSelect.value = lang;
+    langSelect.addEventListener('change', () => {
+      lang = normalizeLang(langSelect.value);
+      try { doc.defaultView?.localStorage?.setItem('kheluma-lang', lang); } catch { /* ignore */ }
+      applyLang();
+    });
+  }
+
+  // --- Sound mute (Task 28) ---
+  const muteBtn = doc.getElementById('mute');
+  function syncMute() {
+    if (!muteBtn) return;
+    muteBtn.textContent = sfx.isMuted() ? S.unmute : S.mute;
+    muteBtn.setAttribute('aria-pressed', String(sfx.isMuted()));
+  }
+  muteBtn?.addEventListener('click', () => {
+    sfx.setMuted(!sfx.isMuted()); syncMute();
+    if (!sfx.isMuted()) sfx.play('tap');
+  });
+
+  // --- PWA (Task 23) ---
+  registerServiceWorker();
+  const installBtn = doc.getElementById('install');
+  if (installBtn && doc.defaultView) {
+    const install = createInstallPrompt(doc.defaultView, {
+      onChange: (can) => { installBtn.hidden = !can; },
+    });
+    installBtn.addEventListener('click', () => install.promptInstall());
+  }
+
+  // --- Templates + tutorial (Tasks 25-27) ---
+  function renderTemplates() {
+    const list = doc.getElementById('template-list');
+    if (!list) return;
+    list.innerHTML = '';
+    for (const tpl of TEMPLATES) {
+      const card = doc.createElement('div');
+      card.className = 'template-card';
+      const name = tpl.name[lang] || tpl.name.hi;
+      const desc = tpl.description[lang] || tpl.description.hi;
+      card.innerHTML = `<strong>${escapeHTML(name)}</strong><p>${escapeHTML(desc)}</p>` +
+        `<p class="template-meta">${escapeHTML(tpl.difficulty)} · ~${tpl.tutorialEstimateMinutes} min*</p>`;
+      const btn = doc.createElement('button');
+      btn.type = 'button'; btn.textContent = S.templateUse;
+      btn.addEventListener('click', () => {
+        const game = templateCopy(tpl.id);
+        if (!game) return;
+        editor.game = game;
+        if (session.mode === 'play') { exitToEdit(session); modeBtn.textContent = S.play; hideCard(); }
+        renderRules(); queueAutosave(); draw();
+        const tut = doc.getElementById('tutorial');
+        if (tut) {
+          tut.hidden = false;
+          tut.innerHTML = `<strong>${escapeHTML(S.tutorial)} — ${escapeHTML(name)}</strong><ol>` +
+            tpl.tutorialSteps.map((s) => `<li>${escapeHTML(s[lang] || s.hi)}</li>`).join('') +
+            `</ol><p>*${escapeHTML(tpl.tutorialEstimateNote[lang] || tpl.tutorialEstimateNote.hi)}</p>`;
+        }
+      });
+      card.appendChild(btn);
+      list.appendChild(card);
+    }
+  }
+
+  // --- Share link + remix (Task 21) ---
+  let sharedGame = null;
+  const remixBtn = doc.getElementById('remix');
+  doc.getElementById('share')?.addEventListener('click', async () => {
+    const base = (doc.defaultView?.location?.href || '').split('#')[0];
+    const link = encodeShareLink(editor.game, base);
+    if (!link.ok) { status.textContent = '⚠️ ' + link.errors.map((e) => e.code).join(', '); return; }
+    const inputEl = doc.getElementById('share-link');
+    if (inputEl) { inputEl.hidden = false; inputEl.value = link.url; inputEl.select?.(); }
+    let copied = false;
+    try { await doc.defaultView.navigator.clipboard.writeText(link.url); copied = true; } catch { /* visible input fallback */ }
+    status.textContent = (copied ? S.copied : S.copyFailed) +
+      (link.overCap ? ' ⚠️ ' + (link.warning[lang] || link.warning.hi) : '');
+    sfx.play('tap');
+  });
+  remixBtn?.addEventListener('click', () => {
+    if (!sharedGame) return;
+    const remix = remixCopy(sharedGame, { lang });
+    editor.game = remix;
+    sharedGame = null;
+    remixBtn.hidden = true;
+    if (session.mode === 'play') { exitToEdit(session); modeBtn.textContent = S.play; hideCard(); }
+    renderRules();
+    autosaver.schedule(remix, { id: remix.id });
+    autosaver.flush().then(refreshProjects).catch(() => { if (saveStatus) saveStatus.textContent = S.saveFailed; });
+    draw();
+  });
+
+  // --- Single-file HTML export (Task 22) ---
+  let runtimeCache = null;
+  async function loadRuntimeSources() {
+    if (runtimeCache) return runtimeCache;
+    const jsModules = {};
+    for (const name of [...EXPORT_REQUIRED_MODULES, 'sfx']) {
+      jsModules[name] = await (await fetch(`src/${name}.js`)).text();
+    }
+    runtimeCache = { css: await (await fetch('styles.css')).text(), jsModules };
+    return runtimeCache;
+  }
+  doc.getElementById('export-html')?.addEventListener('click', async () => {
+    try {
+      const out = buildExportHtml(editor.game, await loadRuntimeSources());
+      if (!out.ok) { status.textContent = '⚠️ ' + out.errors.map((e) => e.code).join(', '); return; }
+      const a = doc.createElement('a');
+      a.href = URL.createObjectURL(new Blob([out.html], { type: 'text/html' }));
+      a.download = out.filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      status.textContent = '⬇ ' + (out.sizeReport[lang] || out.sizeReport.hi);
+    } catch {
+      status.textContent = '⚠️ HTML export: page ko server se kholo (file:// par source nahi milta)';
+    }
+  });
+
+  applyLang();
+
+  // Open a shared game straight into play + remix invitation (Task 21).
+  const hash = doc.defaultView?.location?.hash || '';
+  if (isShareHash(hash)) {
+    const opened = decodeShareHash(hash);
+    if (opened.ok) {
+      sharedGame = opened.game;
+      editor.game = JSON.parse(JSON.stringify(opened.game));
+      renderRules();
+      if (remixBtn) remixBtn.hidden = false;
+      enterPlayMode();
+    } else {
+      status.textContent = '⚠️ ' + opened.errors.map((e) => e.code).join(', ');
+    }
+  }
+
   // Fixed-timestep play loop; signboard/rule card pauses the sim.
   let last = performance.now(); let acc = 0;
   function frame(now) {
     acc += Math.min(0.1, (now - last) / 1000); last = now;
     if (session.mode === 'play' && !cardOpen) {
       while (acc >= 1 / 60) {
+        const pl = session.sim.player;
+        const willJump = input.jump && pl && !pl.jumpHeld && (pl.onGround || pl.coyote > 0);
         stepSession(session, input, 1 / 60);
+        if (willJump) sfx.play('jump');
         handleSimEvents();
         acc -= 1 / 60;
         if (cardOpen) break;

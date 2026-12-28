@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 20 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 30 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -9,7 +9,7 @@ Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — C
 ## Wave 0 — Idea hunt (not counted)
 14 angle hunters + red-team/naming/market verifiers + 8 big-platform hunters + lock specialists ran 2026-12-28. Kunal vetoed Captain650 round 1+2 ten small service/factory ideas, picked Browser Game Maker. Files: IDEA-LOCK.md, GAME-MAKER-MARKET.md, PROJECT.md, WAVE1-PLAN.md.
 
-## Wave 1 — MVP platformer slice (Tasks 1-20 PASS, 21-30 planned)
+## Wave 1 — MVP platformer slice (Tasks 1-30 PASS — Wave 1 complete)
 Built 2026-12-28 in repo/ by specialists in parallel batches + coordinator integration. Tasks 1-10: boss re-ran 86/86. Tasks 11-20: 4 specialists (gameplay/signboard+rules/validator/storage+transfer), coordinator re-ran full suite 183/183 tests pass (node --test).
 
 | # | Task | Verdict | Evidence |
@@ -34,12 +34,23 @@ Built 2026-12-28 in repo/ by specialists in parallel batches + coordinator integ
 | 18 | Validator spawn safety/fall/soft-lock/unreachable report | PASS | validator tests; enemy-on-spawn FAIL, pit soft-lock, unreachable listed hi/en |
 | 19 | IndexedDB autosave + project list | PASS | storage tests 16; CRUD/rename/delete/autosave, memory fallback; real-browser IDB untested |
 | 20 | JSON export/import sanitised round-trip | PASS | transfer tests 15; hash-identical round-trip, __proto__/oversize/hostile rejected |
-| 21-30 | Share link, HTML export, PWA, i18n, templates, SFX, perf gate, pilot pack | PLANNED | WAVE1-PLAN.md |
+| 21 | Share link compress JSON to URL hash + remix invitation | PASS | share tests 16; demo link 1,553 chars, templates ≤2,113, over-cap warns hi/en, hostile/oversize/zip-bomb caps rejected, open-into-play + remix copy wired |
+| 22 | Single-file HTML export ≤2MB zero external requests | PASS | exporter tests 10; demo 121.3 KiB, templates ≤123.2 KiB, 0 external refs, fake-DOM execution boots/plays/pauses/restarts |
+| 23 | PWA manifest + service worker offline shell | PASS | pwa tests 10; precache covers index/styles/manifest/icon/all src, versioned cleanup; real airplane reload UNTESTED |
+| 24 | i18n Hindi default + English + Hinglish | PASS | i18n tests 9; 92 keys identical sets, missing-key detector, language switcher wired + persisted |
+| 25 | Template 1 Monsoon Gali + tutorial | PASS | templates tests; validator PASS no warnings, 8 coins, tutorial 6 steps ~9 min ESTIMATE labelled |
+| 26 | Template 2 Haveli key-door escape, guard enemy | PASS | validator PASS no warnings, chase guard, key-before-door, completable evidence validator+sim |
+| 27 | Template 3 Bazaar coin-run, moving platforms | PASS | validator PASS (MOVING_PLATFORM_NOT_MODELED warning by design), 12 coins, switch platform, 90s timer |
+| 28 | WebAudio synth SFX + mute | PASS | sfx tests 12 fake-AudioContext; 11 sounds, zero audio files, mute persisted, wired to sim events + jump |
+| 29 | Performance/accessibility gate measured | PASS | docs/PERF-GATE.md; editor 288.9 KiB raw/96.9 gzip vs 1.5MiB, export 121.3 KiB vs 2MiB, contrast all AA (primary darkened 3.41→5.35); real-phone FPS UNTESTED |
+| 30 | Pilot pack landing/guide/board/scorecard | PASS | landing+pilot section in index, CREATOR-GUIDE hi/en/hinglish, PILOT-SCORECARD blank gate table, board matches ledger; NO outreach sent |
 
-Integration (11-20): demo level now showcases key+door, patrol enemy, switch+moving platform, checkpoint, signboard, timer/lives HUD, Jab/Agar/Toh rule (3 coins → +1 life), validator button (demo PASS, moving-platform-not-modeled warning), autosave + project list, JSON export/import, rule builder selects. Integration tests 5. Honest limits: real-browser IndexedDB untested in Node (fake-IDB + memory fallback tested), validator is physics approximation not proof (moving platforms/enemies not simulated), enemies float at spawn height (no gravity/walls), no share link/HTML export/PWA/templates/SFX yet (Tasks 21-30), not phone-tested on real device.
+Integration (11-20): demo level now showcases key+door, patrol enemy, switch+moving platform, checkpoint, signboard, timer/lives HUD, Jab/Agar/Toh rule (3 coins → +1 life), validator button (demo PASS, moving-platform-not-modeled warning), autosave + project list, JSON export/import, rule builder selects. Integration tests 5. Honest limits: real-browser IndexedDB untested in Node (fake-IDB + memory fallback tested), validator is physics approximation not proof (moving platforms/enemies not simulated), enemies float at spawn height (no gravity/walls), share/export/PWA/templates/SFX landed in Tasks 21-30; still not phone-tested on real device.
+
+Integration (21-30): 4 specialists (share+export / PWA+i18n / templates / SFX+perf+pilot-docs) + coordinator wiring in app.js/index.html (share→copy link, open hash into play + remix, HTML export download, language switcher hi/en/hinglish persisted, template cards + tutorial, mute button, install prompt, landing/pilot section), primary-button contrast fix, sw precache completed + CACHE_VERSION v2, board bumped 20→30 everywhere (index/strings/BOARD/README/guide/scorecard/perf-gate). Coordinator re-ran FULL suite: **273/273 pass** (node --test; was 183). HTTP smoke: index/styles/manifest/icon/sw/src/docs all 200. Secret scan clean. Honest limits: real-phone FPS/airplane-reload/IndexedDB/clipboard/install-prompt untested (Node + fake-DOM/fake-AudioContext evidence only), SVG-only PWA icon may block Chrome install prompt, exported player Hindi-UI play-only, validator approximation, tutorial minutes are estimates, pilot gate NOT started (0 creators, no outreach — Kunal approval needed).
 
 | Wave | Planned | PASS | REWORK | REJECT | Notes |
 |---|---:|---:|---:|---:|---|
 | 0 hunt | — | 0 counted | — | — | research only |
-| 1 MVP slice | 30 | 20 | 0 | 0 | tasks 1-20 PASS, 183/183 tests |
-| **Total** | | **20 / 100,000** | | | users 0, ₹0/₹0 |
+| 1 MVP slice | 30 | 30 | 0 | 0 | Wave 1 complete, 273/273 tests coordinator re-ran |
+| **Total** | | **30 / 100,000** | | | users 0, ₹0/₹0 |

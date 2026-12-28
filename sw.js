@@ -1,0 +1,84 @@
+// Kheluma service worker — Task 23 (PWA offline).
+// Versioned cache: bump CACHE_VERSION on every app-shell change so old
+// caches are cleaned up on activate. Cache-first for the app shell,
+// network fallback + runtime cache for other same-origin GETs.
+// No external URLs: everything precached is same-origin and relative.
+
+const CACHE_VERSION = 'v2';
+const CACHE_NAME = `kheluma-cache-${CACHE_VERSION}`;
+
+// App shell. MUST cover index, styles, manifest, icon and every src/*.js
+// (enforced by test/pwa.test.js against the files on disk).
+const PRECACHE_URLS = [
+  './',
+  './index.html',
+  './styles.css',
+  './manifest.webmanifest',
+  './icon.svg',
+  './src/app.js',
+  './src/editor.js',
+  './src/exporter.js',
+  './src/input.js',
+  './src/perf.js',
+  './src/pwa.js',
+  './src/renderer.js',
+  './src/rules.js',
+  './src/schema.js',
+  './src/share.js',
+  './src/session.js',
+  './src/sfx.js',
+  './src/signboard.js',
+  './src/sim.js',
+  './src/storage.js',
+  './src/strings.js',
+  './src/templates.js',
+  './src/touch.js',
+  './src/transfer.js',
+  './src/validator.js',
+];
+
+self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME)
+      .then((cache) => cache.addAll(PRECACHE_URLS))
+      .then(() => self.skipWaiting()),
+  );
+});
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil(
+    caches.keys()
+      .then((names) => Promise.all(
+        names
+          .filter((name) => name.startsWith('kheluma-cache-') && name !== CACHE_NAME)
+          .map((name) => caches.delete(name)),
+      ))
+      .then(() => self.clients.claim()),
+  );
+});
+
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+  if (request.method !== 'GET') return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return; // never proxy/cache cross-origin
+
+  event.respondWith(
+    caches.match(request, { ignoreSearch: true }).then((cached) => {
+      if (cached) return cached; // cache-first: offline app shell
+      return fetch(request)
+        .then((response) => {
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(() => {
+          // Offline navigation fallback: serve the cached app shell.
+          if (request.mode === 'navigate') return caches.match('./index.html');
+          return Response.error();
+        });
+    }),
+  );
+});

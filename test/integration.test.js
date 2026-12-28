@@ -89,13 +89,13 @@ test('demo survives storage save/load and export/import hash-identical', async (
   assert.equal(gameHash(back.game), gameHash(g));
 });
 
-test('index wires validator/rules/projects/export controls; board shows 20', () => {
+test('index wires validator/rules/projects/export controls; board shows 30', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   for (const id of ['validate', 'export', 'import', 'import-file', 'projects', 'rule-when', 'rule-then', 'rule-add', 'rules-list', 'card']) {
     assert.match(html, new RegExp(`id="${id}"`), `index has #${id}`);
   }
-  assert.match(html, /Ledger 20\/100,000/);
+  assert.match(html, /Ledger 30\/100,000/);
   assert.doesNotMatch(html, /https?:\/\//);
   const strings = readFileSync(new URL('../src/strings.js', import.meta.url), 'utf8');
-  assert.match(strings, /Ledger 20\/100,000/);
+  assert.match(strings, /Ledger 30\/100,000/);
 });

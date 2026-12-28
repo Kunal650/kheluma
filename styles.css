@@ -10,7 +10,7 @@ h1 span { font-size: 18px; font-weight: 600; }
 .group { display: inline-flex; gap: 6px; padding-left: 8px; border-left: 2px solid #e5d5b8; }
 button { min-height: 48px; min-width: 48px; padding: 8px 12px; border: 2px solid #c98f2e; border-radius: 12px; background: #fff; font: inherit; font-size: 15px; cursor: pointer; touch-action: manipulation; }
 button.on { background: #ffd97a; }
-button.primary { background: #2e9e5b; border-color: #207a44; color: #fff; font-weight: 700; }
+button.primary { background: #207a44; border-color: #207a44; color: #fff; font-weight: 700; }
 canvas#game { display: block; width: 100%; height: auto; border: 3px solid #2b2118; border-radius: 12px; background: #bfe8ff; touch-action: none; }
 #status { min-height: 24px; font-weight: 700; margin: 8px 2px; }
 .touch-controls { display: flex; justify-content: space-between; gap: 10px; margin: 8px 0; }
@@ -27,3 +27,16 @@ select { min-height: 48px; padding: 8px; border: 2px solid #c98f2e; border-radiu
 #rules-list { margin: 6px 0; padding-left: 22px; line-height: 1.6; }
 footer { font-size: 13px; opacity: .85; }
 @media (max-width: 420px) { h1 { font-size: 23px; } button { padding: 8px 9px; font-size: 14px; } }
+
+.landing { border: 3px solid #207a44; border-radius: 14px; background: #eef8f0; padding: 10px 14px; margin: 8px 0; }
+.landing h2 { margin: 4px 0; font-size: 22px; }
+.landing-points { display: flex; flex-wrap: wrap; gap: 6px 18px; padding-left: 20px; margin: 6px 0; font-weight: 700; }
+.pilot { font-size: 14px; line-height: 1.5; }
+.templates h2 { font-size: 18px; margin: 10px 0 6px; }
+.template-list { display: flex; flex-wrap: wrap; gap: 8px; }
+.template-card { flex: 1 1 220px; border: 2px solid #c98f2e; border-radius: 12px; background: #fff; padding: 10px 12px; }
+.template-card p { margin: 6px 0; line-height: 1.45; }
+.template-meta { font-size: 13px; opacity: .8; }
+.tutorial { border: 3px solid #6b4423; border-radius: 12px; background: #fff3d6; padding: 10px 14px; margin: 8px 0; line-height: 1.55; }
+#share-link { flex: 1 1 240px; min-height: 48px; padding: 8px; border: 2px solid #c98f2e; border-radius: 12px; font: inherit; }
+:focus-visible { outline: 3px solid #1c6b3c; outline-offset: 2px; }

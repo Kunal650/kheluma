@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Kheluma">
+  <title>Kheluma</title>
+  <!-- Original mark: gamepad + gold coin on warm paper. No external refs. -->
+  <rect x="16" y="16" width="480" height="480" rx="96" fill="#fff8ec"/>
+  <rect x="16" y="16" width="480" height="480" rx="96" fill="none" stroke="#2b2118" stroke-width="16"/>
+  <!-- coin -->
+  <circle cx="384" cy="128" r="62" fill="#ffd97a" stroke="#c98f2e" stroke-width="14"/>
+  <circle cx="384" cy="128" r="34" fill="none" stroke="#c98f2e" stroke-width="10"/>
+  <!-- gamepad body -->
+  <path d="M150 190 h212 a86 86 0 0 1 84 104 l-14 62 a48 48 0 0 1 -82 24 l-34 -34 H196 l-34 34 a48 48 0 0 1 -82 -24 l-14 -62 a86 86 0 0 1 84 -104 z"
+        fill="#2e9e5b" stroke="#207a44" stroke-width="14" stroke-linejoin="round"/>
+  <!-- d-pad -->
+  <path d="M150 258 h34 v-34 h40 v34 h34 v40 h-34 v34 h-40 v-34 h-34 z" fill="#fff8ec"/>
+  <!-- buttons -->
+  <circle cx="352" cy="262" r="22" fill="#ffd97a"/>
+  <circle cx="402" cy="306" r="22" fill="#fff8ec"/>
+  <circle cx="352" cy="350" r="22" fill="#fff8ec"/>
+  <circle cx="302" cy="306" r="22" fill="#ffd97a"/>
+</svg>

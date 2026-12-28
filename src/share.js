@@ -1,0 +1,492 @@
+// Kheluma share links + remix — Wave 1 Tasks 21 (share) / 22 (remix copy).
+// Compress a game into a URL hash so a link alone carries the whole game:
+// no server, no account, works offline once the page is loaded.
+//
+// Codec: pure JS, no dependencies, synchronous, deterministic — identical
+// in browser and Node (no CompressionStream, whose async API and output
+// vary by engine). Pipeline:
+//   game -> validate + sanitise (transfer.js) -> JSON -> UTF-8 bytes
+//        -> LZ77 (or stored raw when that is smaller) -> frame -> base64url
+//
+// Hash format:  #g=g1.<base64url(frame)>
+// Frame bytes:  [0x4B 'K', version=1, method (0=raw, 1=lz77),
+//                varint originalLength, crc32(original) big-endian x4,
+//                payload...]
+// LZ77 tokens are grouped 8 per flag byte (bit=1 literal byte,
+// bit=0 match: offset u16 BE (1..65535), length code byte where
+// length = code + 3, code 255 escapes to a varint extra length).
+//
+// Decode is a hostile-input boundary, same policy as transfer.js:
+//   - payload char cap is checked BEFORE base64 decoding;
+//   - originalLength cap (MAX_JSON_BYTES) is checked from the frame
+//     header BEFORE decompressing, and the decompressor never writes
+//     past originalLength (no zip-bomb allocation);
+//   - CRC32 catches truncation/corruption; strict base64url alphabet;
+//   - the recovered JSON still goes through importGameJSON(), so
+//     sanitisation + schema validation are identical to file import.
+// Named error codes: SHARE_EMPTY, SHARE_TOO_LARGE, SHARE_BAD_FORMAT,
+// SHARE_BAD_ENCODING, SHARE_CORRUPT, SHARE_BAD_UTF8, plus schema /
+// BAD_JSON codes propagated from importGameJSON().
+//
+// Vanilla JS, no dependencies, browser + Node compatible.
+import { validateGame, MAX_JSON_BYTES } from './schema.js';
+import { sanitizeGame, importGameJSON } from './transfer.js';
+
+/** Warn (but still return the link) when the full URL exceeds this. */
+export const SHARE_URL_CAP = 8000;
+/**
+ * Hard cap on the base64url payload length, checked before decoding.
+ * Sized to admit the largest legal game stored raw:
+ * ceil((512 KiB frame) * 4/3) ~= 699,064 chars, plus headroom.
+ */
+export const MAX_SHARE_PAYLOAD_CHARS = 720000;
+export const SHARE_HASH_PREFIX = '#g=g1.';
+const FRAME_MAGIC = 0x4b; // 'K'
+const FRAME_VERSION = 1;
+const METHOD_RAW = 0;
+const METHOD_LZ77 = 1;
+const MAX_NAME_CHARS = 80;
+
+function err(code, message) {
+  return { code, path: '', message };
+}
+
+function byteLength(text) {
+  return new TextEncoder().encode(text).length;
+}
+
+// ---------------------------------------------------------------- CRC32
+const CRC_TABLE = (() => {
+  const table = new Int32Array(256);
+  for (let n = 0; n < 256; n++) {
+    let c = n;
+    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+    table[n] = c;
+  }
+  return table;
+})();
+
+function crc32(bytes) {
+  let crc = -1;
+  for (let i = 0; i < bytes.length; i++) {
+    crc = (crc >>> 8) ^ CRC_TABLE[(crc ^ bytes[i]) & 0xff];
+  }
+  return (crc ^ -1) >>> 0;
+}
+
+// ------------------------------------------------------------- base64url
+const B64_ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+const B64_VALUES = (() => {
+  const map = new Int16Array(128).fill(-1);
+  for (let i = 0; i < B64_ALPHABET.length; i++) map[B64_ALPHABET.charCodeAt(i)] = i;
+  return map;
+})();
+
+function base64UrlEncode(bytes) {
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 3) {
+    const b0 = bytes[i];
+    const has1 = i + 1 < bytes.length;
+    const has2 = i + 2 < bytes.length;
+    const b1 = has1 ? bytes[i + 1] : 0;
+    const b2 = has2 ? bytes[i + 2] : 0;
+    out += B64_ALPHABET[b0 >> 2];
+    out += B64_ALPHABET[((b0 & 3) << 4) | (b1 >> 4)];
+    if (has1) out += B64_ALPHABET[((b1 & 15) << 2) | (b2 >> 6)];
+    if (has2) out += B64_ALPHABET[b2 & 63];
+  }
+  return out;
+}
+
+/** Strict decode; returns Uint8Array or null on any invalid input. */
+function base64UrlDecode(text) {
+  let s = text;
+  // Tolerate canonical padding, but nothing else outside the alphabet.
+  if (s.endsWith('==')) s = s.slice(0, -2);
+  else if (s.endsWith('=')) s = s.slice(0, -1);
+  if (s.length === 0 || s.length % 4 === 1) return null;
+  const out = new Uint8Array(Math.floor((s.length * 6) / 8));
+  let acc = 0;
+  let accBits = 0;
+  let pos = 0;
+  for (let i = 0; i < s.length; i++) {
+    const code = s.charCodeAt(i);
+    const value = code < 128 ? B64_VALUES[code] : -1;
+    if (value < 0) return null;
+    acc = (acc << 6) | value;
+    accBits += 6;
+    if (accBits >= 8) {
+      accBits -= 8;
+      out[pos++] = (acc >> accBits) & 0xff;
+    }
+  }
+  // Leftover bits must be zero padding, not smuggled data.
+  if (accBits > 0 && (acc & ((1 << accBits) - 1)) !== 0) return null;
+  return pos === out.length ? out : out.slice(0, pos);
+}
+
+// ---------------------------------------------------------------- varint
+function writeVarint(out, value) {
+  let v = value;
+  do {
+    let byte = v & 0x7f;
+    v = Math.floor(v / 128);
+    if (v > 0) byte |= 0x80;
+    out.push(byte);
+  } while (v > 0);
+}
+
+/** Returns { value, next } or null when truncated / absurdly long. */
+function readVarint(bytes, start) {
+  let value = 0;
+  let shift = 1;
+  for (let i = start; i < bytes.length && i < start + 5; i++) {
+    const byte = bytes[i];
+    value += (byte & 0x7f) * shift;
+    if ((byte & 0x80) === 0) return { value, next: i + 1 };
+    shift *= 128;
+  }
+  return null;
+}
+
+// ------------------------------------------------------------------ LZ77
+const LZ_WINDOW = 65535;
+const LZ_MIN_MATCH = 3;
+const LZ_HASH_BITS = 15;
+const LZ_HASH_SIZE = 1 << LZ_HASH_BITS;
+const LZ_MAX_CHAIN = 32;
+
+function lzHash(bytes, i) {
+  const v = (bytes[i] << 16) ^ (bytes[i + 1] << 8) ^ bytes[i + 2];
+  return (v * 2654435761 >>> 0) >> (32 - LZ_HASH_BITS);
+}
+
+/**
+ * Greedy LZ77 with hash chains. Deterministic: same input, same output,
+ * on every engine. Game JSON (long tile runs, repeated keys) compresses
+ * well; incompressible input is stored raw by the caller instead.
+ */
+function lzCompress(bytes) {
+  const n = bytes.length;
+  const out = [];
+  const head = new Int32Array(LZ_HASH_SIZE).fill(-1);
+  const prev = new Int32Array(n).fill(-1);
+  const insert = (i) => {
+    if (i + LZ_MIN_MATCH > n) return;
+    const h = lzHash(bytes, i);
+    prev[i] = head[h];
+    head[h] = i;
+  };
+
+  let flagPos = -1;
+  let flagBit = 0;
+  const beginToken = (isLiteral) => {
+    if (flagBit === 0) {
+      flagPos = out.length;
+      out.push(0);
+    }
+    if (isLiteral) out[flagPos] |= 1 << flagBit;
+    flagBit = (flagBit + 1) & 7;
+  };
+
+  let i = 0;
+  while (i < n) {
+    let bestLen = 0;
+    let bestOffset = 0;
+    if (i + LZ_MIN_MATCH <= n) {
+      let candidate = head[lzHash(bytes, i)];
+      let chain = 0;
+      while (candidate >= 0 && chain < LZ_MAX_CHAIN) {
+        const offset = i - candidate;
+        if (offset > LZ_WINDOW) break; // chain is newest-first
+        let len = 0;
+        const maxLen = n - i;
+        while (len < maxLen && bytes[candidate + len] === bytes[i + len]) len++;
+        if (len > bestLen) {
+          bestLen = len;
+          bestOffset = offset;
+          if (len >= maxLen) break;
+        }
+        candidate = prev[candidate];
+        chain++;
+      }
+    }
+    if (bestLen >= LZ_MIN_MATCH) {
+      beginToken(false);
+      out.push((bestOffset >> 8) & 0xff, bestOffset & 0xff);
+      const code = bestLen - LZ_MIN_MATCH;
+      if (code < 255) {
+        out.push(code);
+      } else {
+        out.push(255);
+        writeVarint(out, code - 255);
+      }
+      for (let j = i; j < i + bestLen; j++) insert(j);
+      i += bestLen;
+    } else {
+      beginToken(true);
+      out.push(bytes[i]);
+      insert(i);
+      i += 1;
+    }
+  }
+  return Uint8Array.from(out);
+}
+
+/**
+ * Decompress into exactly `expectedLength` bytes. Returns null on any
+ * inconsistency (truncation, bad offset, overrun, trailing garbage) —
+ * output is preallocated at the capped expected length, never grown.
+ */
+function lzDecompress(payload, expectedLength) {
+  const out = new Uint8Array(expectedLength);
+  let pos = 0; // write position
+  let i = 0; // read position
+  while (pos < expectedLength) {
+    if (i >= payload.length) return null;
+    const flag = payload[i++];
+    for (let bit = 0; bit < 8 && pos < expectedLength; bit++) {
+      if (flag & (1 << bit)) {
+        if (i >= payload.length) return null;
+        out[pos++] = payload[i++];
+      } else {
+        if (i + 2 >= payload.length) return null;
+        const offset = (payload[i] << 8) | payload[i + 1];
+        const code = payload[i + 2];
+        i += 3;
+        let length = code + LZ_MIN_MATCH;
+        if (code === 255) {
+          const extra = readVarint(payload, i);
+          if (!extra) return null;
+          length += extra.value;
+          i = extra.next;
+        }
+        if (offset < 1 || offset > pos) return null;
+        if (pos + length > expectedLength) return null;
+        for (let j = 0; j < length; j++) {
+          out[pos] = out[pos - offset];
+          pos++;
+        }
+      }
+    }
+  }
+  return i === payload.length ? out : null;
+}
+
+// ----------------------------------------------------------------- frame
+function encodeFrame(bytes) {
+  const compressed = lzCompress(bytes);
+  const useLz = compressed.length < bytes.length;
+  const payload = useLz ? compressed : bytes;
+  const header = [FRAME_MAGIC, FRAME_VERSION, useLz ? METHOD_LZ77 : METHOD_RAW];
+  writeVarint(header, bytes.length);
+  const crc = crc32(bytes);
+  header.push((crc >>> 24) & 0xff, (crc >>> 16) & 0xff, (crc >>> 8) & 0xff, crc & 0xff);
+  const frame = new Uint8Array(header.length + payload.length);
+  frame.set(header, 0);
+  frame.set(payload, header.length);
+  return frame;
+}
+
+/** Returns { bytes } or { error } — caps enforced before decompression. */
+function decodeFrame(frame) {
+  if (frame.length < 4) return { error: err('SHARE_CORRUPT', 'share payload too short') };
+  if (frame[0] !== FRAME_MAGIC || frame[1] !== FRAME_VERSION) {
+    return { error: err('SHARE_BAD_FORMAT', 'not a Kheluma share payload (bad magic/version)') };
+  }
+  const method = frame[2];
+  if (method !== METHOD_RAW && method !== METHOD_LZ77) {
+    return { error: err('SHARE_BAD_FORMAT', `unknown share compression method ${method}`) };
+  }
+  const lengthField = readVarint(frame, 3);
+  if (!lengthField) return { error: err('SHARE_CORRUPT', 'truncated share header') };
+  const originalLength = lengthField.value;
+  // Size cap from the header, before allocating/decompressing anything.
+  if (originalLength > MAX_JSON_BYTES) {
+    return {
+      error: err('SHARE_TOO_LARGE', `shared game exceeds ${MAX_JSON_BYTES} bytes`),
+    };
+  }
+  const crcStart = lengthField.next;
+  if (crcStart + 4 > frame.length) {
+    return { error: err('SHARE_CORRUPT', 'truncated share header') };
+  }
+  const expectedCrc =
+    ((frame[crcStart] << 24) |
+      (frame[crcStart + 1] << 16) |
+      (frame[crcStart + 2] << 8) |
+      frame[crcStart + 3]) >>>
+    0;
+  const payload = frame.slice(crcStart + 4);
+  let bytes;
+  if (method === METHOD_RAW) {
+    if (payload.length !== originalLength) {
+      return { error: err('SHARE_CORRUPT', 'share payload length mismatch') };
+    }
+    bytes = payload;
+  } else {
+    bytes = lzDecompress(payload, originalLength);
+    if (!bytes) return { error: err('SHARE_CORRUPT', 'share payload is corrupt or truncated') };
+  }
+  if (crc32(bytes) !== expectedCrc) {
+    return { error: err('SHARE_CORRUPT', 'share payload checksum mismatch (link damaged?)') };
+  }
+  return { bytes };
+}
+
+// -------------------------------------------------------------- public API
+/**
+ * Build a share link for `game`.
+ * Returns { ok, url, hash, bytes, overCap, warning, errors, warnings }.
+ * - `hash` is '#g=g1....'; `url` is baseUrl (any existing #fragment
+ *   stripped) + hash. With no baseUrl, url === hash.
+ * - `bytes` is the UTF-8 byte length of the full url.
+ * - `overCap` is true when the url exceeds SHARE_URL_CAP chars; the
+ *   link is still returned, with `warning: { hi, en }` (null otherwise).
+ *   Some apps/browsers truncate very long links — suggest HTML export.
+ * - Invalid games return ok:false with schema errors and url/hash null.
+ * The encoded game is the sanitised form (transfer.js), so decoding a
+ * clean game reproduces it identically (same canonical hash).
+ */
+export function encodeShareLink(game, baseUrl = '') {
+  const fail = (errors, warnings = []) => ({
+    ok: false,
+    url: null,
+    hash: null,
+    bytes: 0,
+    overCap: false,
+    warning: null,
+    errors,
+    warnings,
+  });
+
+  if (typeof baseUrl !== 'string' || /[\s\u0000-\u001f\u007f]/.test(baseUrl)) {
+    return fail([err('SHARE_BAD_BASE', 'baseUrl must be a string without spaces/control chars')]);
+  }
+  const { ok, errors } = validateGame(game);
+  if (!ok) return fail(errors);
+
+  const { game: clean, warnings } = sanitizeGame(game);
+  const json = JSON.stringify(clean);
+  const jsonBytes = new TextEncoder().encode(json);
+  if (jsonBytes.length > MAX_JSON_BYTES) {
+    return fail(
+      [err('SHARE_TOO_LARGE', `game exceeds ${MAX_JSON_BYTES} bytes`)],
+      warnings
+    );
+  }
+  const hash = SHARE_HASH_PREFIX + base64UrlEncode(encodeFrame(jsonBytes));
+  const base = baseUrl.split('#')[0];
+  const url = base + hash;
+  const overCap = url.length > SHARE_URL_CAP;
+  return {
+    ok: true,
+    url,
+    hash,
+    bytes: byteLength(url),
+    overCap,
+    warning: overCap
+      ? {
+          hi: `लिंक बहुत लंबा है (${url.length} अक्षर) — कुछ ऐप इसे काट सकते हैं। छोटा लेवल बनाओ या HTML फ़ाइल निकालकर भेजो।`,
+          en: `This link is very long (${url.length} chars) — some apps may truncate it. Make the level smaller or send the exported HTML file instead.`,
+        }
+      : null,
+    errors: [],
+    warnings,
+  };
+}
+
+/** Extract the 'g1....' payload from a hash / full URL / bare payload. */
+function extractPayload(input) {
+  let s = input.trim();
+  const hashIndex = s.indexOf('#');
+  if (hashIndex >= 0) s = s.slice(hashIndex + 1);
+  // Hash params: g=<payload> possibly among others (a=1&g=...).
+  for (const part of s.split('&')) {
+    if (part.startsWith('g=')) return part.slice(2);
+  }
+  return s; // bare payload, e.g. 'g1....'
+}
+
+/**
+ * Decode a share hash (accepts '#g=g1....', a full URL containing it,
+ * 'g=g1....', or the bare 'g1....' payload).
+ * Returns { ok, game, errors, warnings } mirroring importGameJSON():
+ * `game` is the sanitised, schema-valid game, or null when ok is false.
+ * Hostile/oversize/corrupt input is rejected with named error codes;
+ * size caps are enforced before decoding/decompressing.
+ */
+export function decodeShareHash(input) {
+  const fail = (errors, warnings = []) => ({ ok: false, game: null, errors, warnings });
+  if (typeof input !== 'string' || input.trim().length === 0) {
+    return fail([err('SHARE_EMPTY', 'no share payload found')]);
+  }
+  const payload = extractPayload(input);
+  if (!payload.startsWith('g1.')) {
+    return fail([err('SHARE_BAD_FORMAT', 'share payload must start with "g1."')]);
+  }
+  const encoded = payload.slice(3);
+  // Pre-decode size cap: reject before allocating anything sizeable.
+  if (encoded.length > MAX_SHARE_PAYLOAD_CHARS) {
+    return fail([
+      err('SHARE_TOO_LARGE', `share payload exceeds ${MAX_SHARE_PAYLOAD_CHARS} chars`),
+    ]);
+  }
+  const frame = base64UrlDecode(encoded);
+  if (!frame) {
+    return fail([err('SHARE_BAD_ENCODING', 'share payload is not valid base64url')]);
+  }
+  const decoded = decodeFrame(frame);
+  if (decoded.error) return fail([decoded.error]);
+
+  let text;
+  try {
+    text = new TextDecoder('utf-8', { fatal: true }).decode(decoded.bytes);
+  } catch {
+    return fail([err('SHARE_BAD_UTF8', 'share payload is not valid UTF-8')]);
+  }
+  // Same sanitisation + validation boundary as JSON file import.
+  return importGameJSON(text);
+}
+
+/** True when a location hash looks like a Kheluma share link. */
+export function isShareHash(input) {
+  return (
+    typeof input === 'string' &&
+    extractPayload(input).startsWith('g1.') &&
+    extractPayload(input).length > 3
+  );
+}
+
+let remixCounter = 0;
+function defaultRemixId() {
+  remixCounter += 1;
+  const rand = Math.floor(Math.random() * 0xffffff).toString(36);
+  return `remix-${Date.now().toString(36)}-${remixCounter.toString(36)}-${rand}`;
+}
+
+/**
+ * Deep-copy `game` as a remix: fresh objects everywhere (mutating the
+ * copy never touches the original), a new local project `id`, and the
+ * name suffixed ' (रीमिक्स)' (lang 'hi', default) or ' (Remix)' ('en').
+ * The 80-char schema name cap is respected by trimming the base name.
+ *
+ * Note: schema v1 has no `id` field — the id here is the local project
+ * id for storage.saveProject(copy, { id: copy.id }); transfer/share
+ * sanitisation strips it, so it never leaks into exported/shared games.
+ * Options: { lang = 'hi', idGen } (idGen injectable for tests).
+ * Throws TypeError on a non-object game; otherwise returns the copy
+ * (validate with validateGame() if the source was untrusted — a copy
+ * of a decodeShareHash() result is already sanitised and valid).
+ */
+export function remixCopy(game, { lang = 'hi', idGen } = {}) {
+  if (typeof game !== 'object' || game === null || Array.isArray(game)) {
+    throw new TypeError('remixCopy: game must be an object');
+  }
+  const { game: copy } = sanitizeGame(game);
+  const suffix = lang === 'en' ? ' (Remix)' : ' (रीमिक्स)';
+  const baseName = typeof copy.name === 'string' && copy.name ? copy.name : 'मेरा गेम';
+  copy.name = baseName.slice(0, MAX_NAME_CHARS - suffix.length).trimEnd() + suffix;
+  copy.id = typeof idGen === 'function' ? idGen() : defaultRemixId();
+  return copy;
+}
