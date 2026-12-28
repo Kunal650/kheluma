@@ -21,7 +21,7 @@ players or creators.
 | Users | 0 |
 | Revenue | ₹0 |
 | Cost | ₹0 |
-| Ledger | 80/100,000 PASS (Wave 1-6 tasks 1-80) |
+| Ledger | 90/100,000 PASS (Wave 1-7 tasks 1-90) |
 
 Zeros are shown on purpose. The code is public on GitHub, but the product
 is not launched for the public yet, no one has paid for anything, and no
@@ -110,6 +110,12 @@ before commercial launch.
   paid-pack spec and itch.io page draft (draft only), video script
   outline, template gallery, QR print sheet, issue templates,
   CONTRIBUTING/code of conduct, release checklist + changelog.
+- Wave 5-7 quality + novice fixes: security/perf/mobile/sound audits,
+  one-screen play layout, editor zoom + one-finger pan, tour highlight,
+  native share, signboard text + edit-later, naya game + naam, palette
+  sirf entity tool par, poori UI bhasha badalti hai, erase se entity,
+  rule delete, Hindi error messages; pilot reserve drafts + reply
+  playbook taiyaar (bheje nahi).
 - Performance/accessibility gate measured: editor shell 288.9 KiB raw /
   96.9 KiB gzip (budget 1.5 MiB), all contrast pairs AA — see
   `docs/PERF-GATE.md`.
@@ -119,12 +125,12 @@ before commercial launch.
 
 ## Honest limits / ईमानदार सीमाएँ
 
-Prototype (Wave 1-6, 80 tasks), not a finished product:
+Prototype (Wave 1-7, 90 tasks), not a finished product:
 
 - **No real low-end phone test yet**: FPS, airplane-mode PWA reload,
   real-browser IndexedDB, QR scan/print and install prompt are unverified on
   hardware (verify.html harness exists to measure). Evidence is unit
-  tests (610) and local checks.
+  tests (723) and local checks.
 - **Pilot in progress**: Wave A tutor + Wave B community outreach sent,
   replies awaited, users 0, revenue ₹0. No checkout, no pack for sale;
   paid-pack spec and itch.io page are drafts only, pricing is a plan.
@@ -132,9 +138,6 @@ Prototype (Wave 1-6, 80 tasks), not a finished product:
 - Validator is a physics approximation, not a proof.
 - Export minifier is heuristic (probe-tested); bazaar export now
   ~106 KiB vs 160 KiB gate.
-
-यह शुरुआती प्रोटाइप है। असली फ़ोन टेस्ट और पायलट जवाब बाकी हैं,
-यूज़र 0 और कमाई ₹0 है।
 
 ## Run locally / अपने कंप्यूटर पर चलाओ
 

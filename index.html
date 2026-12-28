@@ -26,7 +26,7 @@
 <header>
   <h1>खेलुमा <span>— ब्राउज़र में 2D गेम बनाओ</span></h1>
   <p class="descriptor">Kheluma: make 2D games in your browser · Apna khel banao, link se sabko khilao.</p>
-  <p class="board">Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 80/100,000 PASS · Wave 1-6</p>
+  <p class="board">Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 90/100,000 PASS · Wave 1-7</p>
 </header>
 <main>
   <section class="landing" aria-label="Kheluma">
@@ -46,7 +46,7 @@
     <div id="template-list" class="template-list" role="group" aria-label="तैयार गेम सूची Template list"></div>
     <div id="tutorial" class="tutorial" hidden aria-live="polite"></div>
   </section>
-  <div class="toolbar" role="toolbar" aria-label="Editor">
+  <div class="toolbar" id="toolbar-editor" role="toolbar" aria-label="Editor">
     <button id="mode" type="button" class="primary" aria-label="खेलो या बनाओ — Play or Edit mode">▶ खेलो</button>
     <select id="lang" aria-label="भाषा Language"></select>
     <button id="mute" type="button" aria-pressed="false" aria-label="आवाज़ चालू या बंद करो — Sound on or off">🔊 आवाज़</button>
@@ -54,29 +54,32 @@
     <button id="install" type="button" hidden aria-label="ऐप लगाओ — Install app">📲 ऐप लगाओ</button>
     <button id="undo" type="button" disabled aria-label="वापस — Undo">↩ वापस</button>
     <button id="redo" type="button" disabled aria-label="फिर से — Redo">↪ फिर से</button>
-    <span class="group" role="group" aria-label="ज़ूम Zoom">
+    <span class="group" id="group-zoom" role="group" aria-label="ज़ूम Zoom">
       <button id="zoom-in" type="button" aria-label="बड़ा करो — Zoom in">🔍 बड़ा करो</button>
       <button id="zoom-out" type="button" aria-label="छोटा करो — Zoom out">🔎 छोटा करो</button>
       <button id="zoom-reset" type="button" aria-label="पूरा दिखाओ — Show all">पूरा दिखाओ</button>
+      <button id="pan-toggle" type="button" aria-pressed="false" aria-label="घुमाओ — Pan mode">✋ घुमाओ</button>
+      <span id="pan-hint" aria-live="polite"></span>
     </span>
-    <span class="group" role="group" aria-label="औज़ार Tool">
+    <span class="group" id="group-tool" role="group" aria-label="औज़ार Tool">
       <button type="button" data-tool="paint" aria-pressed="true" aria-label="रंगो Paint" class="on">रंगो</button>
       <button type="button" data-tool="erase" aria-pressed="false" aria-label="मिटाओ Erase">मिटाओ</button>
       <button type="button" data-tool="fill" aria-pressed="false" aria-label="भरो Fill">भरो</button>
       <button type="button" data-tool="entity" aria-pressed="false" aria-label="चीज़ रखो Place entity">चीज़ रखो</button>
     </span>
-    <span class="group" role="group" aria-label="परत Layer">
+    <span class="group" id="group-layer" role="group" aria-label="परत Layer">
       <button type="button" data-layer="background" aria-pressed="false" aria-label="पीछे वाली परत Background layer">पीछे</button>
       <button type="button" data-layer="solid" aria-pressed="true" aria-label="ज़मीन परत Solid layer" class="on">ज़मीन</button>
       <button type="button" data-layer="foreground" aria-pressed="false" aria-label="आगे वाली परत Foreground layer">आगे</button>
     </span>
-    <span class="group" role="group" aria-label="टाइल Tile">
+    <span class="group" id="group-tile" role="group" aria-label="टाइल Tile">
       <button type="button" data-tile="1" aria-pressed="true" aria-label="ईंट टाइल Brick tile" class="on">ईंट</button>
       <button type="button" data-tile="2" aria-pressed="false" aria-label="प्लेटफ़ॉर्म टाइल Platform tile">प्लेटफ़ॉर्म</button>
       <button type="button" data-tile="3" aria-pressed="false" aria-label="सजावट टाइल Decor tile">सजावट</button>
     </span>
   </div>
-  <div id="palette" class="palette" role="group" aria-label="चीज़ें Entities"></div>
+  <div id="palette" class="palette" role="group" aria-label="चीज़ें Entities" hidden></div>
+  <p id="palette-hint" aria-live="polite"></p>
   <canvas id="game" width="1024" height="448" role="img" tabindex="0" aria-describedby="help-text" aria-label="गेम कैनवस — बनाओ मोड में टैप करके टाइल रखो, खेलो मोड में ← → चलो और ↑ कूदो · Game canvas — tap to place tiles in Edit mode; in Play mode use arrow keys to move and jump"></canvas>
   <!-- Wave 6 Task 71 (audit F1): touch controls directly under the
        canvas so both fit one phone screen in play mode; sticky-bottom
@@ -85,7 +88,9 @@
   <div id="card" hidden aria-live="polite"></div>
   <div id="update-banner" hidden role="status" aria-live="polite"></div>
   <p id="status" role="status" aria-live="polite"></p>
-  <div class="toolbar" role="toolbar" aria-label="जाँच और फ़ाइल Check and file">
+  <div class="toolbar" id="toolbar-file" role="toolbar" aria-label="जाँच और फ़ाइल Check and file">
+    <button id="new-game" type="button" aria-label="नया गेम — New game">➕ नया गेम</button>
+    <button id="rename-game" type="button" aria-label="नाम बदलो — Rename game">✏️ नाम बदलो</button>
     <button id="validate" type="button" aria-label="लेवल जाँचो — Check level">🔍 जाँचो</button>
     <button id="export" type="button" aria-label="JSON निकालो — Export JSON">⬇ JSON निकालो</button>
     <button id="import" type="button" aria-label="JSON लाओ — Import JSON">⬆ JSON लाओ</button>
@@ -100,8 +105,8 @@
   </div>
   <section class="rules" aria-label="नियम Rules">
     <h2>नियम — जब / अगर / तो</h2>
-    <label for="rule-when">जब <select id="rule-when" aria-label="जब — When"></select></label>
-    <label for="rule-then">तो <select id="rule-then" aria-label="तो — Then"></select></label>
+    <label for="rule-when"><span id="rule-when-label">जब</span> <select id="rule-when" aria-label="जब — When"></select></label>
+    <label for="rule-then"><span id="rule-then-label">तो</span> <select id="rule-then" aria-label="तो — Then"></select></label>
     <div id="rule-when-params"></div><div id="rule-then-params"></div><p id="rule-preview" aria-live="polite"></p>
     <button id="rule-add" type="button" aria-label="नियम जोड़ो — Add rule">नियम जोड़ो</button>
     <ul id="rules-list" aria-label="बने नियम Rules list"></ul>
@@ -116,10 +121,10 @@
       <label><input type="radio" name="fb-rating" value="4" aria-label="Rating 4">4</label>
       <label><input type="radio" name="fb-rating" value="5" aria-label="Rating 5">5</label>
     </fieldset>
-    <label>क्या आसान था? <input id="fb-easy" type="text" maxlength="500" aria-label="क्या आसान था What was easy"></label>
-    <label>क्या मुश्किल था? <input id="fb-hard" type="text" maxlength="500" aria-label="क्या मुश्किल था What was hard"></label>
-    <label>फ़ोन model (optional) <input id="fb-phone" type="text" maxlength="60" aria-label="फ़ोन model Phone model optional"></label>
-    <label>दोबारा आओगे? <select id="fb-return" aria-label="दोबारा आओगे Will you return"><option value="">चुनो</option><option value="haan">हाँ</option><option value="na">ना</option></select></label>
+    <label><span id="fb-easy-label">क्या आसान था?</span> <input id="fb-easy" type="text" maxlength="500" aria-label="क्या आसान था What was easy"></label>
+    <label><span id="fb-hard-label">क्या मुश्किल था?</span> <input id="fb-hard" type="text" maxlength="500" aria-label="क्या मुश्किल था What was hard"></label>
+    <label><span id="fb-phone-label">फ़ोन model (optional)</span> <input id="fb-phone" type="text" maxlength="60" aria-label="फ़ोन model Phone model optional"></label>
+    <label><span id="fb-return-label">दोबारा आओगे?</span> <select id="fb-return" aria-label="दोबारा आओगे Will you return"><option value="">चुनो</option><option value="haan">हाँ</option><option value="na">ना</option></select></label>
     <button id="feedback-copy" type="button" aria-label="राय summary copy करो Copy feedback summary">राय summary copy करो</button>
     <p id="feedback-status" role="status" aria-live="polite"></p>
   </section>

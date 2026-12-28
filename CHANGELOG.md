@@ -9,11 +9,20 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 80/100,000 PASS
-(Waves 1–5, tasks 1–70). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 90/100,000 PASS
+(Waves 1–7, tasks 1–90). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 7 — MEDIUM frictions + pilot reserve (tasks 81–90 PASS, 2026-12-28)
+
+- Naya khaali game + naam badalna, palette sirf चीज़ रखो tool par,
+  bhasha badalne par poori UI, मिटाओ se entity hatana (aakhri
+  start/goal surakshit), rule हटाओ, error message Hindi mein,
+  board ka sandesh baad mein badalna, ✋ घुमाओ one-finger pan.
+- Pilot reserve outreach drafts + reply playbook taiyaar (docs only,
+  kuch bheja nahi). Users 0, revenue ₹0, real phone UNTESTED.
 
 ### Wave 5 — quality audits + fixes (tasks 61–70 PASS, 2026-12-28)
 

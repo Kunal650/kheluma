@@ -1,12 +1,12 @@
 // Kheluma app wiring — Wave 1 complete (Tasks 1-30).
 // Vanilla JS + Canvas 2D, no dependencies, offline. Hindi-first UI.
 import { createEmptyGame, validateGame } from './schema.js';
-import { createEditor, paintTile, eraseTile, fillTiles, placeEntity, undo, redo, ENTITY_PALETTE } from './editor.js';
+import { createEditor, paintTile, eraseTile, fillTiles, placeEntity, removeEntityAt, undo, redo, ENTITY_PALETTE } from './editor.js';
 import { createSession, enterPlay, exitToEdit, stepSession } from './session.js';
 import { drawGame, capDpr } from './renderer.js';
 import { createInputState, attachKeyboard } from './input.js';
 import { touchControlsHTML, bindTouchButtons } from './touch.js';
-import { createTextCard, signboardCardHTML, escapeHTML, setSignboardText, SIGNBOARD_LABELS } from './signboard.js';
+import { createTextCard, signboardCardHTML, escapeHTML, setSignboardText, SIGNBOARD_LABELS, findSignboardAt, editSignboardText, getSignboardText, SIGNBOARD_EDIT_LABELS } from './signboard.js';
 import { RULE_EVENTS, RULE_ACTIONS, createRuleDraft, setWhen, setThen, draftToRule, ruleSentence, createRuleEngine, ruleParamFormHTML, collectRuleParams, updateRuleDraftParams, defaultRuleParams } from './rules.js';
 import { qrToSVG } from './qr.js';
 import { validateLevel } from './validator.js';
@@ -25,6 +25,13 @@ import { buildFeedbackSummary, validateFeedback } from './feedback.js';
 import { createEditorKeysState, handleEditorKey, helpText as editorKeysHelp } from './editor-keys.js';
 import { TEMPLATES, templateCopy } from './templates.js';
 import { createSfx, soundForEvent } from './sfx.js';
+import { createBlankGame, renameGame, NEW_GAME_LABELS, DEFAULT_GAME_NAME } from './new-game.js';
+import { paletteVisibility } from './palette-visibility.js';
+import { applyLangTo } from './apply-lang.js';
+import { eraseAt, eraseLabel } from './erase-entity.js';
+import { removeRule, ruleSummary, ruleDeleteLabels, ruleDeleteConfirmText } from './rule-delete.js';
+import { formatError, formatErrors } from './error-messages.js';
+import { createPanMode, togglePanMode, setPanMode, isPanMode, panBy as panZoomBy, pointerAction, shouldPan, panLabel, panHint } from './pan-mode.js';
 
 /** Demo level: monsoon gali — platforms, coins, key+door, enemy, goal. */
 export function createDemoGame() {
@@ -87,6 +94,9 @@ export function boot(doc = document) {
   let stomps = 0;
   let cardOpen = false;
   let zoom = createZoom(); // Wave 6 Task 72 editor zoom 1x-3x
+  let panMode = createPanMode(); // Wave 7 Task 88 one-finger pan
+  let panning = false;
+  let pendingStatus = null; // draw() ke baad dikhane wala message
 
   doc.getElementById('touch').innerHTML = touchControlsHTML(lang);
   bindTouchButtons(doc.getElementById('touch'), input);
@@ -158,7 +168,8 @@ export function boot(doc = document) {
         { edit: true, camera: zoomCamera(zoom), freshStats: true });
       ctx.setTransform(1, 0, 0, 1, 0, 0);
     }
-    status.textContent = inPlay ? hud() : `${S.edit} · ${editor.game.name}`;
+    status.textContent = pendingStatus ?? (inPlay ? hud() : `${S.edit} · ${editor.game.name}`);
+    pendingStatus = null;
   }
   function zoomBounds() {
     return { levelW: editor.game.width * editor.game.tileSize, levelH: editor.game.height * editor.game.tileSize, viewW: canvas.width, viewH: canvas.height };
@@ -226,7 +237,7 @@ export function boot(doc = document) {
   function enterPlayMode() {
     syncSessionGame();
     const check = validateGame(session.game);
-    if (!check.ok) { status.textContent = '⚠️ ' + check.errors.map((e) => e.code).join(', '); return false; }
+    if (!check.ok) { status.textContent = formatErrors(check.errors, lang); return false; }
     enterPlay(session); modeBtn.textContent = S.edit;
     stomps = 0;
     ruleEngine = createRuleEngine(session.game.rules ?? []);
@@ -258,7 +269,7 @@ export function boot(doc = document) {
   // --- Export / import (Task 20) ---
   doc.getElementById('export')?.addEventListener('click', () => {
     const out = exportGameJSON(editor.game);
-    if (!out.ok) { status.textContent = '⚠️ ' + out.errors.map((e) => e.code).join(', '); return; }
+    if (!out.ok) { status.textContent = formatErrors(out.errors, lang); return; }
     const blob = new Blob([out.text], { type: 'application/json' });
     const a = doc.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -272,7 +283,7 @@ export function boot(doc = document) {
     const file = importInput.files?.[0];
     if (!file) return;
     const result = importGameJSON(await file.text());
-    if (!result.ok) { status.textContent = '⚠️ ' + result.errors.map((e) => e.code).join(', '); return; }
+    if (!result.ok) { status.textContent = formatErrors(result.errors, lang); return; }
     editor.game = result.game;
     renderRules();
     queueAutosave();
@@ -292,8 +303,9 @@ export function boot(doc = document) {
   function renderRules() {
     if (!rulesList) return;
     const rules = editor.game.rules ?? [];
+    const L = ruleDeleteLabels(lang);
     rulesList.innerHTML = rules.length
-      ? rules.map((r) => `<li>${escapeHTML(ruleSentence(r, lang))}</li>`).join('')
+      ? rules.map((r, i) => `<li>${escapeHTML(ruleSummary(r, lang))} <button type="button" data-rule-remove="${i}" aria-label="${escapeHTML(L.removeAria)}">${escapeHTML(L.remove)}</button></li>`).join('')
       : `<li>${escapeHTML(S.noRules)}</li>`;
   }
   const whenParamsEl = doc.getElementById('rule-when-params');
@@ -325,19 +337,55 @@ export function boot(doc = document) {
   renderRuleParams();
   doc.getElementById('rule-add')?.addEventListener('click', () => {
     const { draft, errors: paramErrors } = currentDraft();
-    if (paramErrors.length) { status.textContent = '⚠️ ' + paramErrors.map((e) => e.code).join(', '); return; }
+    if (paramErrors.length) { status.textContent = formatErrors(paramErrors, lang); return; }
     const existing = editor.game.rules ?? [];
     const { ok, rule, errors } = draftToRule(draft, `rule-${existing.length + 1}`);
-    if (!ok) { status.textContent = '⚠️ ' + errors.map((e) => e.code).join(', '); return; }
+    if (!ok) { status.textContent = formatErrors(errors, lang); return; }
     editor.game.rules = [...existing, rule];
     renderRules();
     queueAutosave();
   });
   renderRules();
+  rulesList?.addEventListener('click', (ev) => {
+    const btn = ev.target?.closest?.('[data-rule-remove]');
+    if (!btn) return;
+    const index = Number(btn.dataset.ruleRemove);
+    const rule = (editor.game.rules ?? [])[index];
+    if (!rule) return;
+    if (!doc.defaultView?.confirm(ruleDeleteConfirmText(rule, lang))) return;
+    const r = removeRule(editor.game, index);
+    if (r.ok) { renderRules(); queueAutosave(); pendingStatus = ruleDeleteLabels(lang).removed; draw(); }
+    else status.textContent = formatErrors(r.errors, lang);
+  });
+
+  // --- Wave 7: palette visibility (F8) + pan toggle (Task 88) ---
+  const paletteEl = doc.getElementById('palette');
+  const paletteHint = doc.getElementById('palette-hint');
+  function applyPalette() {
+    const v = paletteVisibility(tool, lang);
+    if (paletteEl) { paletteEl.hidden = v.hidden; paletteEl.setAttribute('aria-hidden', String(v.ariaHidden)); }
+    if (paletteHint) paletteHint.textContent = v.hint;
+  }
+  const panBtn = doc.getElementById('pan-toggle');
+  const panHintEl = doc.getElementById('pan-hint');
+  function syncPan() {
+    if (panBtn) {
+      panBtn.setAttribute('aria-pressed', String(isPanMode(panMode)));
+      panBtn.classList.toggle('on', isPanMode(panMode));
+      panBtn.textContent = panLabel(lang, 'toggle');
+    }
+    if (panHintEl) panHintEl.textContent = isPanMode(panMode) ? panHint(panMode, lang) : '';
+  }
+  panBtn?.addEventListener('click', () => { panMode = togglePanMode(panMode); syncPan(); });
+  function panOff() { if (isPanMode(panMode)) { panMode = setPanMode(panMode, false); syncPan(); } }
 
   doc.querySelectorAll('[data-tool]').forEach((b) => b.addEventListener('click', () => {
     tool = b.dataset.tool;
-    doc.querySelectorAll('[data-tool]').forEach((x) => x.classList.toggle('on', x === b));
+    doc.querySelectorAll('[data-tool]').forEach((x) => {
+      x.classList.toggle('on', x === b);
+      x.setAttribute('aria-pressed', String(x === b));
+    });
+    panOff(); applyPalette();
   }));
   doc.querySelectorAll('[data-layer]').forEach((b) => b.addEventListener('click', () => {
     layer = b.dataset.layer;
@@ -346,14 +394,16 @@ export function boot(doc = document) {
   doc.querySelectorAll('[data-tile]').forEach((b) => b.addEventListener('click', () => {
     tile = Number(b.dataset.tile); tool = 'paint';
     doc.querySelectorAll('[data-tile]').forEach((x) => x.classList.toggle('on', x === b));
+    panOff(); applyPalette();
   }));
   const palette = doc.getElementById('palette');
   for (const item of ENTITY_PALETTE) {
     const b = doc.createElement('button');
-    b.type = 'button'; b.textContent = item.labelHi; b.title = item.labelEn;
+    b.type = 'button'; b.textContent = item.labelHi; b.title = item.labelEn; b.dataset.entityType = item.type;
     b.addEventListener('click', () => {
       entityType = item.type; tool = 'entity';
       palette.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+      panOff(); applyPalette();
     });
     palette.appendChild(b);
   }
@@ -372,14 +422,30 @@ export function boot(doc = document) {
     if (pointers.size === 2) {
       painting = false;
       const [a, b] = [...pointers.values()];
+      panning = false;
       pinch = { startDist: pinchDistance(a, b), startScale: zoom.scale, lastCenter: pinchCenter(a, b) };
       return;
     }
+    if (pointerAction(panMode, pointers.size) === 'pan') { panning = true; return; }
     painting = true;
     const { x, y } = canvasTile(ev);
     if (tool === 'paint') paintTile(editor, layer, x, y, tile);
-    else if (tool === 'erase') eraseTile(editor, layer, x, y);
+    else if (tool === 'erase') {
+      const r = eraseAt(editor.game, x, y);
+      if (r.removed === 'entity') removeEntityAt(editor, x, y);
+      else if (r.removed === 'tile') eraseTile(editor, layer, x, y);
+      pendingStatus = eraseLabel(r, lang);
+    }
     else if (tool === 'fill') fillTiles(editor, layer, x, y, tile);
+    else if (tool === 'entity' && entityType === 'signboard' && findSignboardAt(editor.game, x, y)) {
+      const labels = SIGNBOARD_EDIT_LABELS[lang] ?? SIGNBOARD_EDIT_LABELS.hi;
+      const old = getSignboardText(findSignboardAt(editor.game, x, y), lang);
+      const answer = doc.defaultView?.prompt(labels.prompt(old), old);
+      if (answer !== null && answer !== undefined) {
+        const r = editSignboardText(editor.game, x, y, answer);
+        if (r.ok) pendingStatus = r.text ? labels.done : labels.cleared;
+      }
+    }
     else if (tool === 'entity') {
       const placed = placeEntity(editor, entityType, x, y);
       if (placed?.type === 'signboard') {
@@ -395,6 +461,7 @@ export function boot(doc = document) {
   });
   canvas.addEventListener('pointermove', (ev) => {
     if (session.mode !== 'edit') return;
+    const prevPointer = pointers.get(ev.pointerId);
     if (pointers.has(ev.pointerId)) pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
     if (pinch && pointers.size === 2) {
       const [a, b] = [...pointers.values()];
@@ -411,6 +478,13 @@ export function boot(doc = document) {
       draw();
       return;
     }
+    if (panning && prevPointer && shouldPan(panMode, pointers.size)) {
+      const r = canvas.getBoundingClientRect();
+      zoom = panZoomBy(zoom, ((ev.clientX - prevPointer.x) / r.width) * canvas.width,
+        ((ev.clientY - prevPointer.y) / r.height) * canvas.height, zoomBounds());
+      draw();
+      return;
+    }
     if (!painting || (tool !== 'paint' && tool !== 'erase')) return;
     const { x, y } = canvasTile(ev);
     if (tool === 'paint') paintTile(editor, layer, x, y, tile); else eraseTile(editor, layer, x, y);
@@ -420,13 +494,34 @@ export function boot(doc = document) {
     pointers.delete(ev.pointerId);
     if (pointers.size < 2) pinch = null;
     if (painting) queueAutosave();
-    painting = false;
+    painting = false; panning = false;
   };
   canvas.addEventListener('pointerup', endPointer);
   canvas.addEventListener('pointercancel', endPointer);
   doc.defaultView?.addEventListener('pointerup', () => {
     if (painting) queueAutosave();
     painting = false;
+  });
+
+  // --- Wave 7 F6: naya game + naam badlo ---
+  doc.getElementById('new-game')?.addEventListener('click', async () => {
+    const L = NEW_GAME_LABELS[lang] ?? NEW_GAME_LABELS.hi;
+    if (!doc.defaultView?.confirm(L.confirmNewGame)) return;
+    try { await store.saveProject(editor.game); } catch { /* purana save na ho to bhi aage badho, confirm sach tha */ }
+    const naam = doc.defaultView?.prompt(L.namePrompt, DEFAULT_GAME_NAME);
+    if (naam === null || naam === undefined) return;
+    editor.game = createBlankGame(naam);
+    if (session.mode === 'play') { exitToEdit(session); hideCard(); }
+    renderRules(); queueAutosave(); refreshProjects();
+    pendingStatus = L.created; draw();
+  });
+  doc.getElementById('rename-game')?.addEventListener('click', () => {
+    const L = NEW_GAME_LABELS[lang] ?? NEW_GAME_LABELS.hi;
+    const naam = doc.defaultView?.prompt(L.renamePrompt, editor.game.name);
+    if (naam === null || naam === undefined) return;
+    const r = renameGame(editor.game, naam);
+    if (r.ok) { queueAutosave(); refreshProjects(); pendingStatus = L.renamed; draw(); }
+    else status.textContent = naam.trim() ? L.renameFailed : L.emptyName;
   });
 
   // --- Language switcher (Task 24) ---
@@ -449,6 +544,21 @@ export function boot(doc = document) {
     const touchEl = doc.getElementById('touch');
     touchEl.innerHTML = touchControlsHTML(lang === 'en' ? 'en' : 'hi');
     bindTouchButtons(touchEl, input);
+    applyLangTo(doc, lang);
+    const ng = NEW_GAME_LABELS[lang] ?? NEW_GAME_LABELS.hi;
+    setText('new-game', ng.newGameButton); setText('rename-game', ng.renameButton);
+    applyPalette(); syncPan(); syncCb();
+    // Rule option labels bhasha ke saath, chuni value bacha kar
+    if (whenSelect && thenSelect) {
+      const wv = whenSelect.value; const tv = thenSelect.value;
+      whenSelect.innerHTML = RULE_EVENTS.map((e) =>
+        `<option value="${e.id}">${escapeHTML(lang === 'hi' ? e.labelHi : e.labelEn)}</option>`).join('');
+      thenSelect.innerHTML = RULE_ACTIONS.map((a) =>
+        `<option value="${a.id}">${escapeHTML(lang === 'hi' ? a.labelHi : a.labelEn)}</option>`).join('');
+      if (wv) whenSelect.value = wv;
+      if (tv) thenSelect.value = tv;
+      renderRuleParams();
+    }
     syncMute(); renderTemplates(); renderRules(); refreshProjects(); draw();
   }
   if (langSelect) {
@@ -556,7 +666,7 @@ export function boot(doc = document) {
   doc.getElementById('share')?.addEventListener('click', async () => {
     const base = (doc.defaultView?.location?.href || '').split('#')[0];
     const link = encodeShareLink(editor.game, base);
-    if (!link.ok) { status.textContent = '⚠️ ' + link.errors.map((e) => e.code).join(', '); return; }
+    if (!link.ok) { status.textContent = formatErrors(link.errors, lang); return; }
     const inputEl = doc.getElementById('share-link');
     if (inputEl) { inputEl.hidden = false; inputEl.value = link.url; inputEl.select?.(); }
     const res = await shareFlow({ navigator: doc.defaultView?.navigator, url: link.url, title: editor.game.name, text: 'Mera game khelo!', lang });
@@ -566,7 +676,7 @@ export function boot(doc = document) {
     if (qrEl) {
       const qr = qrToSVG(link.url, { scale: 4 });
       if (qr.ok) { qrEl.innerHTML = qr.svg; qrEl.hidden = false; }
-      else { qrEl.hidden = true; status.textContent += ' QR: ' + qr.errors.map((e) => e.code).join(', '); }
+      else { qrEl.hidden = true; status.textContent += ' ' + formatError(qr.error?.code, lang); }
     }
     sfx.play('tap');
   });
@@ -597,7 +707,7 @@ export function boot(doc = document) {
   doc.getElementById('export-html')?.addEventListener('click', async () => {
     try {
       const out = buildExportHtml(editor.game, await loadRuntimeSources(), { lang });
-      if (!out.ok) { status.textContent = '⚠️ ' + out.errors.map((e) => e.code).join(', '); return; }
+      if (!out.ok) { status.textContent = formatErrors(out.errors, lang); return; }
       const a = doc.createElement('a');
       a.href = URL.createObjectURL(new Blob([out.html], { type: 'text/html' }));
       a.download = out.filename;
@@ -605,7 +715,7 @@ export function boot(doc = document) {
       URL.revokeObjectURL(a.href);
       status.textContent = '⬇ ' + (out.sizeReport[lang] || out.sizeReport.hi);
     } catch {
-      status.textContent = '⚠️ HTML export: page ko server se kholo (file:// par source nahi milta)';
+      status.textContent = formatError('EXPORT_MISSING_RUNTIME', lang);
     }
   });
 

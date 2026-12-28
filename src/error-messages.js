@@ -1,0 +1,183 @@
+// Kheluma error messages — Wave 7, Task 86 (NOVICE-AUDIT F12).
+//
+// Problem: app.js status line par raw error codes dikhata tha
+// ('⚠️ ' + errors.map((e) => e.code).join(', ')) — pehli baar aaya
+// creator "START_COUNT, BAD_PARAM" padhkar kuch nahi samajhta.
+// Ye module har us asal code ko, jo status tak pahunch sakta hai,
+// ek-line samjhaya message deta hai: kya galat hai + kya karein,
+// Hindi (default), English aur Hinglish mein.
+//
+// Pure module: no DOM, no imports, no Date/random. Coordinator
+// app.js mein wiring karega (formatError / formatErrors use karke).
+//
+// Codes kahan se aaye (grep, 2026-12-28 — koi code invent nahi):
+//   schema.js   validateGame — play (app.js enterPlayMode), JSON
+//               export/import, share link, HTML export sab yahi
+//               errors status par dikhate hain.
+//   rules.js    validateRules (schema ke through) + rule builder
+//               (updateRuleDraftParams / draftToRule).
+//   transfer.js TOO_LARGE / BAD_JSON (baaki schema codes).
+//   share.js    encodeShareLink + decodeShareHash (landing invalid).
+//   landing.js  parseLandingHash / landingRemix errors.
+//   qr.js       qrToSVG failure (app.js share handler).
+//   exporter.js buildExportHtml failures (baaki schema codes).
+//   storage.js  namedError codes (save indicator / autosave).
+//   remix.js    startRemix thrown codes (app.js abhi chup-chaap
+//               catch karta hai; message ready hai jab dikhana ho).
+//
+// Jaan-boojhkar NAHI liye (pehle se Hindi message hai):
+//   validator.js ke apne codes (messageHi/messageEn/messageHinglish),
+//   signboard.js ke SIGNBOARD_* (messageHi/...), feedback.js ke
+//   field codes (localized message), transfer/exporter warnings
+//   (status par dikhte hi nahi; EXPORT_OVER_CAP ka sizeReport
+//   pehle se teeno bhasha mein hai).
+//
+// Schema/rules/storage codes ki wording validator.js
+// VALIDATOR_MESSAGES aur storage.js STORAGE_ERROR_MESSAGES se
+// milti-julti rakhi hai taaki creator ko har jagah ek hi baat
+// sunai de. BAD_ID dono jagah aata hai (rule naam / project
+// pehchan), isliye uski line dono par chalti hai.
+
+const msg = (hi, en, hinglish) => Object.freeze({ hi, en, hinglish });
+
+export const ERROR_MESSAGE_LANGS = Object.freeze(['hi', 'en', 'hinglish']);
+
+export const ERROR_MESSAGES = Object.freeze({
+  // --- schema.js: validateGame (play / import / export / share) ---
+  BAD_GAME: msg('गेम की जानकारी पढ़ी नहीं जा रही — सही गेम फ़ाइल चुनो या नया गेम बनाओ।', 'The game could not be read — choose a valid game file or make a new game.', 'Game ki jaankari padhi nahi ja rahi — sahi game file chuno ya naya game banao.'),
+  BAD_VERSION: msg('यह गेम किसी और ढंग से बना है — खेलुमा में बना गेम चुनो।', 'This game was made in a different format — choose a game made in Kheluma.', 'Ye game kisi aur dhang se bana hai — Kheluma me bana game chuno.'),
+  BAD_NAME: msg('नाम खाली या बहुत लंबा है — छोटा-सा नाम रखो।', 'The name is empty or too long — add a short name.', 'Naam khaali ya bahut lamba hai — chhota-sa naam rakho.'),
+  BAD_TILE_SIZE: msg('टाइल का आकार सही नहीं है — गेम को खेलुमा में फिर बनाओ या सही फ़ाइल चुनो।', 'The tile size is wrong — make the game again in Kheluma or choose a valid file.', 'Tile ka aakaar sahi nahi hai — game ko Kheluma me phir banao ya sahi file chuno.'),
+  BAD_SIZE: msg('लेवल का आकार सही नहीं है — चौड़ाई और ऊँचाई 4 से 256 के बीच रखो।', 'The level size is wrong — keep the width and height between 4 and 256.', 'Level ka aakaar sahi nahi hai — chaudaai aur unchaai 4 se 256 ke beech rakho.'),
+  BAD_LAYERS: msg('लेवल की परतें ग़ायब हैं — गेम को खेलुमा में फिर बनाओ।', 'The level layers are missing — make the game again in Kheluma.', 'Level ki partein gaayab hain — game ko Kheluma me phir banao.'),
+  LAYER_LENGTH: msg('एक परत का आकार लेवल से मेल नहीं खाता — गेम को खेलुमा में फिर बनाओ।', 'One layer does not match the level size — make the game again in Kheluma.', 'Ek parat ka aakaar level se mel nahi khata — game ko Kheluma me phir banao.'),
+  BAD_TILE: msg('एक टाइल गलत है — उस टाइल को मिटाकर फिर बनाओ।', 'One tile is wrong — erase that tile and paint it again.', 'Ek tile galat hai — us tile ko mitaakar phir banao.'),
+  BAD_ENTITIES: msg('रखी हुई चीज़ों की जानकारी गलत है — गेम को खेलुमा में फिर बनाओ।', 'The placed things could not be read — make the game again in Kheluma.', 'Rakhi hui cheezon ki jaankari galat hai — game ko Kheluma me phir banao.'),
+  TOO_MANY_ENTITIES: msg('बहुत ज़्यादा चीज़ें रखी हैं — कुछ चीज़ें हटाओ।', 'Too many things are placed — remove some of them.', 'Bahut zyada cheezein rakhi hain — kuch cheezein hatao.'),
+  BAD_ENTITY: msg('एक रखी हुई चीज़ गलत है — उसे हटाकर फिर रखो।', 'One placed thing is wrong — remove it and place it again.', 'Ek rakhi hui cheez galat hai — use hataakar phir rakho.'),
+  BAD_ENTITY_ID: msg('एक चीज़ का नाम-टैग गलत है — उसे हटाकर फिर रखो।', 'One thing has a wrong name tag — remove it and place it again.', 'Ek cheez ka naam-tag galat hai — use hataakar phir rakho.'),
+  DUPLICATE_ID: msg('दो चीज़ों का नाम-टैग एक ही है — एक को हटाकर फिर रखो ताकि नाम अलग हो।', 'Two things share the same name tag — remove one and place it again so the names differ.', 'Do cheezon ka naam-tag ek hi hai — ek ko hataakar phir rakho taaki naam alag ho.'),
+  BAD_ENTITY_TYPE: msg('एक चीज़ पहचानी नहीं जा रही — उसे हटाकर सूची से चीज़ चुनो।', 'One thing is not recognised — remove it and choose a thing from the list.', 'Ek cheez pehchaani nahi ja rahi — use hataakar list se cheez chuno.'),
+  BAD_ENTITY_POS: msg('एक चीज़ की जगह गलत है — उसे लेवल के अंदर रखो।', 'One thing is in a wrong spot — place it inside the level.', 'Ek cheez ki jagah galat hai — use level ke andar rakho.'),
+  ENTITY_OUT_OF_BOUNDS: msg('एक चीज़ लेवल के बाहर है — उसे लेवल के अंदर रखो।', 'One thing is outside the level — move it inside the level.', 'Ek cheez level ke bahar hai — use level ke andar rakho.'),
+  BAD_ENTITY_PROPS: msg('एक चीज़ की सेटिंग गलत है — उसे हटाकर फिर रखो।', 'One thing has a wrong setting — remove it and place it again.', 'Ek cheez ki setting galat hai — use hataakar phir rakho.'),
+  START_COUNT: msg('शुरुआत ठीक एक होनी चाहिए — न हो तो एक लगाओ, ज़्यादा हों तो बाकी हटाओ।', 'There must be exactly one start — add one if missing, remove the extras.', 'Shuruaat theek ek honi chahiye — na ho to ek lagao, zyada hon to baaki hatao.'),
+  BAD_SETTINGS: msg('गेम की सेटिंग गलत है — जान और समय की सेटिंग ठीक रखो।', 'A game setting is wrong — check the lives and time settings.', 'Game ki setting galat hai — jaan aur samay ki setting theek rakho.'),
+  TOO_MANY_RULES: msg('बहुत ज़्यादा नियम हैं — कुछ नियम हटाओ।', 'There are too many rules — remove some rules.', 'Bahut zyada niyam hain — kuch niyam hatao.'),
+  TOO_LARGE: msg('गेम बहुत बड़ा हो गया है — कुछ चीज़ें हटाकर उसे छोटा करो, फिर कोशिश करो।', 'The game is too big — remove some things to make it smaller, then try again.', 'Game bahut bada ho gaya hai — kuch cheezein hataakar use chhota karo, phir koshish karo.'),
+  BAD_JSON: msg('फ़ाइल पढ़ी नहीं जा रही — खेलुमा से निकली सही गेम फ़ाइल चुनो।', 'The file could not be read — choose a valid game file exported from Kheluma.', 'File padhi nahi ja rahi — Kheluma se nikli sahi game file chuno.'),
+
+  // --- rules.js: Jab/Agar/Toh rule builder + validateRules ---
+  NOT_ARRAY: msg('नियमों की जानकारी गलत है — नियम हटाकर फिर बनाओ।', 'The rules could not be read — remove the rules and make them again.', 'Niyamon ki jaankari galat hai — niyam hataakar phir banao.'),
+  BAD_RULE: msg('एक नियम गलत है — उसे हटाकर फिर बनाओ।', 'One rule is wrong — remove it and make it again.', 'Ek niyam galat hai — use hataakar phir banao.'),
+  UNKNOWN_KEY: msg('नियम में एक अंजान हिस्सा है — वह हिस्सा हटाओ।', 'A rule has an unknown part — remove that part.', 'Niyam me ek anjaan hissa hai — woh hissa hatao.'),
+  BAD_ID: msg('एक नाम-पहचान गलत है — उसे हटाकर फिर बनाओ; नाम में सिर्फ़ अक्षर, अंक, - या _ रखो।', 'A name tag is wrong — remove it and make it again; use only letters, numbers, - or _.', 'Ek naam-pehchan galat hai — use hataakar phir banao; naam me sirf akshar, ank, - ya _ rakho.'),
+  MISSING_WHEN: msg("नियम में 'जब' वाला हिस्सा नहीं है — पहले 'जब' चुनो।", "A rule is missing its 'when' part — choose a 'when' first.", "Niyam me 'jab' wala hissa nahi hai — pehle 'jab' chuno."),
+  MISSING_THEN: msg("नियम में 'तो' वाला हिस्सा नहीं है — फिर 'तो' चुनो।", "A rule is missing its 'then' part — choose a 'then' part.", "Niyam me 'toh' wala hissa nahi hai — phir 'toh' chuno."),
+  BAD_WHEN: msg("'जब' वाला हिस्सा गलत है — 'जब' फिर से चुनो।", "The 'when' part is wrong — choose the 'when' again.", "'Jab' wala hissa galat hai — 'jab' phir se chuno."),
+  UNKNOWN_EVENT: msg("'जब' में अंजान घटना है — सूची से घटना चुनो।", "The 'when' has an unknown event — choose an event from the list.", "'Jab' me anjaan ghatna hai — list se ghatna chuno."),
+  BAD_THEN: msg("'तो' वाला हिस्सा गलत है — 'तो' फिर से चुनो।", "The 'then' part is wrong — choose the 'then' again.", "'Toh' wala hissa galat hai — 'toh' phir se chuno."),
+  UNKNOWN_ACTION: msg("'तो' में अंजान काम है — सूची से काम चुनो।", "The 'then' has an unknown action — choose an action from the list.", "'Toh' me anjaan kaam hai — list se kaam chuno."),
+  UNKNOWN_PARAM: msg('नियम में एक अंजान सेटिंग है — वह सेटिंग हटाओ।', 'A rule has an unknown setting — remove that setting.', 'Niyam me ek anjaan setting hai — woh setting hatao.'),
+  MISSING_PARAM: msg('नियम में एक ज़रूरी बात खाली है — वह बात भरो।', 'A rule is missing something it needs — fill that part in.', 'Niyam me ek zaroori baat khaali hai — woh baat bharo.'),
+  BAD_PARAM: msg('नियम की एक सेटिंग गलत है — उसे सही संख्या या सही शब्द से बदलो।', 'A rule setting is wrong — change it to a correct number or word.', 'Niyam ki ek setting galat hai — use sahi sankhya ya sahi shabd se badlo.'),
+  BAD_PARAMS: msg('नियम की सेटिंग गलत है — सेटिंग हटाकर फिर भरो।', 'The rule settings are wrong — remove them and fill them in again.', 'Niyam ki setting galat hai — setting hataakar phir bharo.'),
+  TEXT_TOO_LONG: msg('नियम का लिखा बहुत लंबा है — उसे छोटा करो।', 'The rule text is too long — make it shorter.', 'Niyam ka likha bahut lamba hai — use chhota karo.'),
+  DANGEROUS_STRING: msg('नियम के लिखे में मना किया गया निशान है — लिखा बदलकर सादा शब्द रखो।', 'The rule text has a banned symbol — change the text to plain words.', 'Niyam ke likhe me mana kiya gaya nishaan hai — likha badalkar saada shabd rakho.'),
+  TOO_DEEP: msg('नियम बहुत उलझा हुआ है — उसे हटाकर सादा नियम बनाओ।', 'A rule is tangled up too much — remove it and make a simple rule.', 'Niyam bahut uljha hua hai — use hataakar saada niyam banao.'),
+  CYCLE: msg('नियम खुद में ही घूम रहा है — उसे हटाकर फिर बनाओ।', 'A rule loops back into itself — remove it and make it again.', 'Niyam khud me hi ghoom raha hai — use hataakar phir banao.'),
+  FORBIDDEN_KEY: msg('नियम में मना किया गया हिस्सा है — वह हिस्सा हटाओ।', 'A rule has a banned part — remove that part.', 'Niyam me mana kiya gaya hissa hai — woh hissa hatao.'),
+  UNKNOWN_TARGET: msg('नियम जिस चीज़ की ओर इशारा करता है वह नहीं मिली — सूची से सही चीज़ चुनो।', 'The rule points at something that is not in the game — choose the right thing from the list.', 'Niyam jis cheez ki ore ishaara karta hai woh nahi mili — list se sahi cheez chuno.'),
+
+  // --- share.js: link banana (encode) + link kholna (decode) ---
+  SHARE_BAD_BASE: msg('शेयर लिंक बन नहीं पाया — पेज को फिर खोलकर कोशिश करो।', 'The share link could not be made — reload the page and try again.', 'Share link ban nahi paaya — page ko phir kholkar koshish karo.'),
+  SHARE_TOO_LARGE: msg('गेम शेयर लिंक के लिए बहुत बड़ा है — लेवल छोटा करो या गेम फ़ाइल निकालकर भेजो।', 'The game is too big for a share link — make the level smaller or send the exported game file.', 'Game share link ke liye bahut bada hai — level chhota karo ya game file nikaalkar bhejo.'),
+  SHARE_EMPTY: msg('लिंक में कोई गेम नहीं है — पूरा शेयर लिंक फिर से माँगो और खोलो।', 'This link carries no game — ask for the full share link and open that.', 'Link me koi game nahi hai — poora share link phir se maango aur kholo.'),
+  SHARE_BAD_FORMAT: msg('यह खेलुमा का शेयर लिंक नहीं लगता — सही शेयर लिंक खोलो।', 'This does not look like a Kheluma share link — open a proper share link.', 'Ye Kheluma ka share link nahi lagta — sahi share link kholo.'),
+  SHARE_BAD_ENCODING: msg('लिंक बीच में टूट गया है — पूरा लिंक कॉपी करके फिर खोलो।', 'The link got broken on the way — copy the whole link and open it again.', 'Link beech me toot gaya hai — poora link copy karke phir kholo.'),
+  SHARE_BAD_UTF8: msg('लिंक का गेम पढ़ा नहीं जा रहा — पूरा लिंक फिर से माँगो।', 'The game in this link could not be read — ask for the link again.', 'Link ka game padha nahi ja raha — poora link phir se maango.'),
+  SHARE_CORRUPT: msg('लिंक खराब हो गया है — भेजने वाले से नया लिंक माँगो।', 'This link is damaged — ask the sender for a fresh link.', 'Link kharab ho gaya hai — bhejne wale se naya link maango.'),
+
+  // --- landing.js: share link se aana ---
+  LANDING_BAD_INPUT: msg('यह लिंक ठीक नहीं है — खेलुमा का सही शेयर लिंक खोलो।', 'This link is not right — open a proper Kheluma share link.', 'Ye link theek nahi hai — Kheluma ka sahi share link kholo.'),
+  LANDING_DUPLICATE_GAME: msg('लिंक में दो गेम घुस गए हैं — एक गेम वाला साफ़ लिंक माँगो।', 'This link carries two games — ask for a clean link with one game.', 'Link me do game ghus gaye hain — ek game wala saaf link maango.'),
+  LANDING_NO_SHARED_GAME: msg('रीमिक्स के लिए पहले शेयर लिंक से आया गेम खोलो।', 'To remix, first open a game that came from a share link.', 'Remix ke liye pehle share link se aaya game kholo.'),
+
+  // --- qr.js: share QR ---
+  QR_EMPTY: msg('QR बनाने के लिए लिंक खाली है — पहले शेयर लिंक बनाओ।', 'There is no link to make a QR from — make the share link first.', 'QR banane ke liye link khaali hai — pehle share link banao.'),
+  QR_TOO_LARGE: msg('यह लिंक QR के लिए बहुत लंबा है — लिंक कॉपी करके भेजो या गेम फ़ाइल निकालकर भेजो।', 'This link is too long for a QR code — copy and send the link, or send the exported game file.', 'Ye link QR ke liye bahut lamba hai — link copy karke bhejo ya game file nikaalkar bhejo.'),
+
+  // --- exporter.js: ek-file HTML export ---
+  EXPORT_TOO_LARGE: msg('HTML फ़ाइल बहुत बड़ी बन रही है — लेवल छोटा करो या गेम फ़ाइल निकालकर भेजो।', 'The HTML file would be too big — make the level smaller or send the exported game file.', 'HTML file bahut badi ban rahi hai — level chhota karo ya game file nikaalkar bhejo.'),
+  EXPORT_MISSING_RUNTIME: msg('HTML फ़ाइल बन नहीं पाई — पेज को सर्वर से खोलकर फिर कोशिश करो, या गेम फ़ाइल निकाल लो।', 'The HTML file could not be built — open the page from a server and try again, or export the game file instead.', 'HTML file ban nahi paayi — page ko server se kholkar phir koshish karo, ya game file nikaal lo.'),
+  EXPORT_UNSUPPORTED_SOURCE: msg('HTML फ़ाइल बन नहीं पाई — पेज को फिर खोलकर कोशिश करो, या गेम फ़ाइल निकाल लो।', 'The HTML file could not be built — reload the page and try again, or export the game file instead.', 'HTML file ban nahi paayi — page ko phir kholkar koshish karo, ya game file nikaal lo.'),
+  EXPORT_CYCLE: msg('HTML फ़ाइल बन नहीं पाई — पेज को फिर खोलकर कोशिश करो, या गेम फ़ाइल निकाल लो।', 'The HTML file could not be built — reload the page and try again, or export the game file instead.', 'HTML file ban nahi paayi — page ko phir kholkar koshish karo, ya game file nikaal lo.'),
+  EXPORT_EXTERNAL_REF: msg('HTML फ़ाइल इंटरनेट के बिना नहीं चलेगी, इसलिए रोकी गई — गेम फ़ाइल निकालकर भेजो।', 'The HTML file would need the internet, so it was stopped — send the exported game file instead.', 'HTML file internet ke bina nahi chalegi, isliye roki gayi — game file nikaalkar bhejo.'),
+
+  // --- storage.js: save / project (BAD_ID, BAD_NAME upar hain) ---
+  QUOTA_EXCEEDED: msg('फ़ोन/ब्राउज़र में जगह भर गई है — कुछ पुराने प्रोजेक्ट हटाओ, फिर सेव होगा।', 'Storage is full — delete some old projects, then saving will work.', 'Phone/browser mein jagah bhar gayi hai — kuch purane project hatao, phir save hoga.'),
+  STORAGE_UNAVAILABLE: msg('सेव वाली जगह अभी खुल नहीं पाई — गेम खेलते रहो, थोड़ी देर में फिर कोशिश करो।', 'Storage could not be opened right now — keep playing and try again in a bit.', 'Save wali jagah abhi khul nahi paayi — khelte raho, thodi der mein phir koshish karo.'),
+  CORRUPT_PROJECT: msg('ये प्रोजेक्ट खराब हो गया है और खुल नहीं पाया। बाकी प्रोजेक्ट ठीक हैं — चाहो तो इसे हटा दो।', 'This project is damaged and could not be opened. Your other projects are fine — you can delete this one.', 'Ye project kharab ho gaya hai aur khul nahi paaya. Baaki project theek hain — chaho to ise hata do.'),
+  PROJECT_LIMIT: msg('प्रोजेक्ट की सीमा पूरी हो गई है — नया बनाने से पहले कोई पुराना प्रोजेक्ट हटाओ।', 'Project limit reached — delete an old project before making a new one.', 'Project ki seema poori ho gayi hai — naya banane se pehle koi purana project hatao.'),
+  INVALID_GAME: msg('गेम में कुछ गड़बड़ है, इसलिए सेव नहीं हुआ — जाँच (🔍) दबाकर देखो क्या ठीक करना है।', 'The game has a problem, so it was not saved — press the check (🔍) button to see what to fix.', 'Game mein kuch gadbad hai, isliye save nahi hua — jaanch (🔍) dabaakar dekho kya theek karna hai.'),
+
+  // --- remix.js: startRemix thrown codes ---
+  UNKNOWN_TEMPLATE: msg('यह तैयार गेम नहीं मिला — सूची से दूसरा तैयार गेम चुनो।', 'That ready-made game was not found — choose another one from the list.', 'Ye taiyaar game nahi mila — list se doosra taiyaar game chuno.'),
+  REMIX_VALIDATION_FAILED: msg('रीमिक्स बन नहीं पाया — दूसरा तैयार गेम चुनकर कोशिश करो।', 'The remix could not be made — try another ready-made game.', 'Remix ban nahi paaya — doosra taiyaar game chuno aur koshish karo.'),
+});
+
+// Unknown code par bhi pehle samjhaya line; code sirf chhota sa
+// peeche judta hai (debugging ke liye), woh bhi tab jab code
+// surakshit aakaar ka ho — hostile/lamba/markup wala code kabhi
+// vaapas nahi chhapta.
+const FALLBACK = msg(
+  'कुछ गड़बड़ हो गई — एक बार फिर कोशिश करो।',
+  'Something went wrong — try once more.',
+  'Kuch gadbad ho gayi — ek baar phir koshish karo.'
+);
+const SAFE_CODE = /^[A-Z][A-Z0-9_]{1,63}$/;
+
+function normalizeLang(lang) {
+  return lang === 'en' || lang === 'hinglish' ? lang : 'hi';
+}
+
+/**
+ * Ek error code ka samjhaya message, chuni bhasha mein
+ * (galat/khaali lang = Hindi). Unknown/hostile code par fallback
+ * line milti hai, kabhi raw code akela nahi, kabhi throw nahi.
+ */
+export function errorMessage(code, lang = 'hi') {
+  const l = normalizeLang(lang);
+  const key = typeof code === 'string' ? code.trim().toUpperCase() : '';
+  if (key && Object.prototype.hasOwnProperty.call(ERROR_MESSAGES, key)) {
+    return ERROR_MESSAGES[key][l];
+  }
+  return SAFE_CODE.test(key) ? `${FALLBACK[l]} (${key})` : FALLBACK[l];
+}
+
+/** Status line ke liye ready: "⚠️ <samjhaya message>". */
+export function formatError(code, lang = 'hi') {
+  return `⚠️ ${errorMessage(code, lang)}`;
+}
+
+/**
+ * Errors ki list ([{ code }, ...] ya code strings) ek status line
+ * mein: duplicate code ek baar, messages ' ' se jude. Khaali/galat
+ * list par fallback wali ek line, taaki status kabhi khaali
+ * "⚠️ " na dikhaye. app.js ke saare '⚠️ ' + codes.join(', ')
+ * wale sthan isi se badle ja sakte hain.
+ */
+export function formatErrors(errors, lang = 'hi') {
+  const seen = new Set();
+  const lines = [];
+  if (Array.isArray(errors)) {
+    for (const e of errors) {
+      const code = typeof e === 'string' ? e : e && typeof e === 'object' ? e.code : null;
+      const key = typeof code === 'string' ? code.trim().toUpperCase() : '';
+      if (seen.has(key)) continue;
+      seen.add(key);
+      lines.push(errorMessage(code, lang));
+    }
+  }
+  return `⚠️ ${lines.length ? lines.join(' ') : errorMessage(null, lang)}`;
+}

@@ -7,7 +7,7 @@
 // the page's update prompt is accepted and posts SKIP_WAITING (below),
 // or all tabs close. First install still activates on its own.
 
-const CACHE_VERSION = 'v6'; // v6: Wave 6 novice-friction fixes (shell changed)
+const CACHE_VERSION = 'v7'; // v7: Wave 7 MEDIUM-friction fixes (shell changed)
 const CACHE_NAME = `kheluma-cache-${CACHE_VERSION}`;
 
 // App shell. MUST cover index, styles, manifest, icon and every src/*.js
@@ -22,6 +22,7 @@ const PRECACHE_URLS = [
   './icon-512.png',
   './verify.html',
   './src/app.js',
+  './src/apply-lang.js',
   './src/editor-keys.js',
   './src/editor.js',
   './src/exporter.js',
@@ -49,6 +50,12 @@ const PRECACHE_URLS = [
   './src/transfer.js',
   './src/validator.js',
   './src/verify.js',
+  './src/erase-entity.js',
+  './src/error-messages.js',
+  './src/new-game.js',
+  './src/palette-visibility.js',
+  './src/pan-mode.js',
+  './src/rule-delete.js',
   './src/zoom.js',
 ];
 

@@ -3,7 +3,7 @@
 > Kheluma: make 2D games in your browser
 > खेलुमा — ब्राउज़र में 2D गेम बनाओ
 
-Board: **Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 80/100,000 PASS**
+Board: **Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 90/100,000 PASS**
 
 Wave 5, Task 61. Ye ek **code-reading audit** hai: `index.html`,
 `src/app.js`, `src/onboarding.js`, `src/landing.js`,
@@ -146,7 +146,7 @@ atak sakta hai · **MEDIUM** = dheera/confusing, par raasta mil jaata hai ·
   (indexeddb)") — novice ke liye bekaar shabd. *Recommend copy fix
   (app.js — is task ke scope se bahar).*
 - **F15. Board/ledger line pehle screen par hai** ("Users 0 · Revenue
-  ₹0 · Ledger 80/100,000") — imaandaari ke liye sahi, par pehli baar
+  ₹0 · Ledger 90/100,000") — imaandaari ke liye sahi, par pehli baar
   wale ke liye bina matlab ki line hai. *Chhodo — honest board jaanboojh
   kar hai; number is task mein nahi chhue gaye.*
 - **F16. Feedback form publish se pehle raaste mein padta hai** (rules ke
@@ -194,7 +194,7 @@ code mein wired dikha, ye nahi ki asal novice ke phone par naapa gaya.
 Koi fake user data nahi; neeche ka tile-size hisaab (calculation) hai,
 samay ka koi naya daava nahi.
 
-Board: **Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 80/100,000 PASS**
+Board: **Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 90/100,000 PASS**
 
 | Friction | Status | Code mein saboot |
 | --- | --- | --- |
@@ -246,7 +246,7 @@ hai.**
 - **F12** Kuch error abhi bhi raw code mein aate hain (jaise share
   fail par `⚠️ CODE`, QR na bane to `QR: QR_TOO_LARGE`).
 - **F15** Board/ledger line pehle screen par hai — jaanboojh kar
-  imaandaari ke liye; number ab Ledger 80/100,000 hai.
+  imaandaari ke liye; number ab Ledger 90/100,000 hai.
 - **F16** Feedback form ab bhi page mein hai (rules ke baad) — haan,
   ab wo touch buttons ke raaste mein nahi padta kyunki touch controls
   canvas ke paas aa gaye hain; guide use optional kehta hai.
@@ -255,3 +255,23 @@ hai.**
 Ye khule MEDIUM/LOW agle wave ke ummeedvaar hain; in par koi kaam is
 re-check mein nahi kiya gaya. Asal parakh pilot session hi karega
 (`docs/PILOT-RUNBOOK.md`) — tab tak saare samay ESTIMATE hi rahenge.
+
+## Wave 7 re-check (Tasks 81–88) — MEDIUM F6/F8/F9/F10/F11/F12 band
+
+Code-reading re-check, real phone abhi bhi UNTESTED, users 0.
+Board: **Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 90/100,000 PASS**
+
+| Friction | Status | Saboot |
+| --- | --- | --- |
+| F6 Naya game/naam nahi | FIXED-in-code (81) | ➕ नया गेम (purana pehle save, phir blank) + ✏️ नाम बदलो wired |
+| F8 Palette hamesha khuli | FIXED-in-code (82) | Palette sirf चीज़ रखो tool par, baaki samay hint line |
+| F9 Aadhi UI Hindi | FIXED-in-code (83) | 114 bindings, tool/layer/tile/palette/rules/feedback/help bhasha badalte hain; touch hinglish abhi Hindi (touch.js mein hinglish nahi) |
+| F10 Entity touch se nahi hate | FIXED-in-code (84) | मिटाओ tap entity pehle hatata hai; aakhri start/goal block, Hindi wajah |
+| F11 Rule delete nahi | FIXED-in-code (85) | Har rule par हटाओ (confirm ke saath), replaceRule validated |
+| F12 Raw error code | FIXED-in-code (86) | 66 codes Hindi/English/Hinglish line, QR bug bhi fix |
+| F5 caveat: board edit-later nahi | FIXED-in-code (87) | Board par tap (चीज़ रखो + बोर्ड) = edit prompt |
+| F3 caveat: pan do-ungli | FIXED-in-code (88) | ✋ घुमाओ toggle, ek ungli pan; zoom ke baad kaam ka |
+
+Abhi khule: F7 template do button + angrezi difficulty, F15 board line
+(jaanboojh kar), F16 feedback form page mein (optional likha hai),
+F17 help text neeche. Asal parakh pilot session hi karega.

@@ -150,4 +150,23 @@ Honest limits: real low-end phone still UNTESTED (sticky layout/pinch/tour scrol
 | 4 Earning-prep | 10 | 10 | 0 | 0 | Wave 4 complete, 467/467 tests coordinator re-ran |
 | 5 Quality audits | 10 | 10 | 0 | 0 | Wave 5 complete, 533/533 tests coordinator re-ran |
 | 6 Novice HIGH fixes | 10 | 10 | 0 | 0 | Wave 6 complete, 610/610 tests coordinator re-ran |
-| **Total** | | **80 / 100,000** | | | users 0, ₹0/₹0 |
+| 7 MEDIUM fixes + reserve | 10 | 10 | 0 | 0 | Wave 7 complete, 723/723 tests coordinator re-ran |
+| **Total** | | **90 / 100,000** | | | users 0, ₹0/₹0 |
+
+## Wave 7 — MEDIUM frictions + pilot reserve taiyaari (Tasks 81-90 PASS)
+Pilot replies awaited; Wave 7 fixes docs/NOVICE-AUDIT.md ke 6 sabse bade MEDIUM frictions (F6/F8/F9/F10/F11/F12) + signboard edit-later + one-finger pan, aur pilot reserve/reply docs taiyaar (bheja kuch nahi). No new genre/account/hosting/subscription/outreach/sale, claims/pricing unchanged. 10 specialists + coordinator wiring (app.js/index/styles/sw) + boss-check full suite re-run **723/723 pass** (baseline 610).
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 81 | F6 Naya game + naam | PASS | src/new-game.js blank game validate+validator PASS, rename sanitise, ➕ नया गेम/✏️ नाम बदलो wired, purana pehle save |
+| 82 | F8 Palette sirf entity tool par | PASS | src/palette-visibility.js, palette hidden default + hint line, .palette[hidden] CSS |
+| 83 | F9 Bhasha poori UI | PASS | src/apply-lang.js 114 bindings, 48 nayi keys teeno bhasha, group/label ids jode, rule options re-render |
+| 84 | F10 Erase entity touch | PASS | src/erase-entity.js, tap par entity pehle, aakhri start/goal block Hindi wajah, undo via removeEntityAt |
+| 85 | F11 Rule delete/edit | PASS | src/rule-delete.js remove+replace validated, हटाओ button confirm ke saath |
+| 86 | F12 Error Hindi | PASS | src/error-messages.js 66 codes teeno bhasha, raw code status se hata, QR error bug fix |
+| 87 | Signboard edit-later | PASS | findSignboardAt/editSignboardText, board tap = edit prompt purana text ke saath |
+| 88 | One-finger pan toggle | PASS | src/pan-mode.js ✋ घुमाओ toggle zoom group mein, paint default, pinch upar |
+| 89 | Reserve outreach pack | PASS | docs/RESERVE-OUTREACH-PACK.md 6 reserve drafts, bheje nahi, identity standard |
+| 90 | Pilot reply playbook | PASS | docs/PILOT-REPLY-PLAYBOOK.md 7 reply kismein drafts + scheduling checklist, bheja nahi |
+
+Honest limits: real low-end phone still UNTESTED (palette/pan/signboard-edit/applyLang on device), shell 698.3 KiB raw/237.6 gzip caps consciously 760/270 KiB, F7/F15/F16/F17 abhi khule, pilot replies awaited, users 0, revenue ₹0, cost ₹0.

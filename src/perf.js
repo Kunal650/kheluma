@@ -260,8 +260,8 @@ export function fpsEstimate(frameTimes) {
 // 15% headroom — growth past them is a conscious review decision,
 // not silent drift. test/perf-wave5.test.js measures the files on disk.
 export const SHELL_REGRESSION_BUDGETS = Object.freeze({
-  raw: 680 * 1024, // Wave 6: zoom+save-indicator modules, measured 604.3 KiB
-  gzip: 240 * 1024, // Wave 6 measured 205.1 KiB gzip-sum
+  raw: 760 * 1024, // Wave 7: 7 naye module, measured 698.3 KiB
+  gzip: 270 * 1024, // Wave 7 measured 238.0 KiB gzip-sum
 });
 
 // 60 fps frame budget. The split is a planning estimate, NOT a

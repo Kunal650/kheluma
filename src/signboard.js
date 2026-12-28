@@ -274,3 +274,124 @@ export function setSignboardText(entity, text) {
 export function getSignboardText(entity, lang = 'hi') {
   return signboardText(entity, lang === 'en' ? 'en' : 'hi');
 }
+
+// --------------------------------- rakhe board ka sandesh badalna (Wave 7, Task 87)
+// Task 76 mein sirf board rakhte waqt prompt aata tha; rakha hua board
+// baad mein badalna ho to caller pehle findSignboardAt() se board dhoondhe,
+// SIGNBOARD_EDIT_LABELS wala prompt purane sandesh ke saath dikhaye, phir
+// editSignboardText() ko jawab de de.
+//
+// Dhyaan (sabse zaroori): findSignboardAt() game.entities wali asal (live)
+// entity deta hai, copy NAHI — editor.placeEntity()/entityAt() copy dete
+// hain, unpar likha text game mein save/share nahi hota. Edit hamesha isi
+// live entity par hota hai, isliye badlaav turant game mein dikhta hai.
+
+/**
+ * Board badalne ke label, teeno bhashaon mein.
+ * prompt(puranaText) edit prompt ka sawaal banata hai jismein purana
+ * sandesh dikhta hai (khaali board par "khaali hai" wali line); caller
+ * purana text prompt() ke default value mein bhi de, taaki banane wala
+ * poora sandesh dobara type na kare. button/hint tool ya status line ke
+ * liye, done/cleared safal edit ke baad dikhane ke liye, notFound jab
+ * us tile par board hi na ho.
+ */
+export const SIGNBOARD_EDIT_LABELS = Object.freeze({
+  hi: Object.freeze({
+    prompt: (oldText) => {
+      const old = cleanSignboardText(oldText);
+      return old
+        ? `बोर्ड का संदेश बदलो\nअभी लिखा है: “${old}”\nनया संदेश लिखो (खाली छोड़ोगे तो संदेश मिट जाएगा):`
+        : 'बोर्ड का संदेश बदलो\nअभी बोर्ड खाली है। संदेश लिखो:';
+    },
+    button: 'बोर्ड का संदेश बदलो',
+    hint: 'बोर्ड चुनकर रखे हुए बोर्ड पर टैप करो — उसका संदेश बदल जाएगा',
+    done: '✅ हो गया — बोर्ड का संदेश बदल गया!',
+    cleared: '✅ हो गया — बोर्ड का संदेश मिट गया।',
+    notFound: 'यहाँ कोई बोर्ड नहीं है — पहले बोर्ड रखो, फिर संदेश बदलो।',
+  }),
+  en: Object.freeze({
+    prompt: (oldText) => {
+      const old = cleanSignboardText(oldText);
+      return old
+        ? `Change the board message\nIt says now: “${old}”\nWrite the new message (leave empty to erase it):`
+        : 'Change the board message\nThe board is empty right now. Write a message:';
+    },
+    button: 'Change the board message',
+    hint: 'Pick the signboard, then tap a placed board to change its message',
+    done: '✅ Done — the board message has changed!',
+    cleared: '✅ Done — the board message is erased.',
+    notFound: 'There is no board here — place a signboard first, then change its message.',
+  }),
+  hinglish: Object.freeze({
+    prompt: (oldText) => {
+      const old = cleanSignboardText(oldText);
+      return old
+        ? `Board ka sandesh badlo\nAbhi likha hai: “${old}”\nNaya sandesh likho (khaali chhodoge to sandesh mit jayega):`
+        : 'Board ka sandesh badlo\nAbhi board khaali hai. Sandesh likho:';
+    },
+    button: 'Board ka sandesh badlo',
+    hint: 'Board chuno, phir rakhe hue board par tap karo — uska sandesh badal jayega',
+    done: '✅ Ho gaya — board ka sandesh badal gaya!',
+    cleared: '✅ Ho gaya — board ka sandesh mit gaya.',
+    notFound: 'Yahan koi board nahi hai — pehle board rakho, phir sandesh badlo.',
+  }),
+});
+
+/**
+ * Tile (tx, ty) par rakha board dhoondho. Sirf type 'signboard' wali
+ * entity milti hai (usi tile par sikka/start ho to wo nahi); ek tile par
+ * kai board hon to sabse upar wala (sabse baad mein rakha) milta hai —
+ * editor.entityAt() jaisa hi niyam.
+ * Returns game.entities wali asal (live) entity — COPY NAHI, ispar likha
+ * badlaav seedha game mein jata hai. Board na mile, coords tile wale na
+ * hon (non-integer/negative), ya game kharab ho to null; kabhi throw nahi.
+ */
+export function findSignboardAt(game, tx, ty) {
+  if (!game || typeof game !== 'object' || !Array.isArray(game.entities)) return null;
+  if (!Number.isInteger(tx) || !Number.isInteger(ty) || tx < 0 || ty < 0) return null;
+  for (let i = game.entities.length - 1; i >= 0; i -= 1) {
+    const entity = game.entities[i];
+    if (
+      entity &&
+      typeof entity === 'object' &&
+      entity.type === 'signboard' &&
+      entity.x === tx &&
+      entity.y === ty
+    ) {
+      return entity;
+    }
+  }
+  return null;
+}
+
+/**
+ * Tile (tx, ty) wale board ka sandesh badlo. Board mile to live entity
+ * par setSignboardText() chalta hai: text saaf hokar (120 akshar tak)
+ * likha jata hai, khaali string ('') sandesh mita deti hai, aur
+ * null/cancel (ya koi non-string) par purana sandesh surakshit rehta
+ * hai — sirf ok:false milta hai, caller cancel par error na dikhaye.
+ * Board na mile to kuch nahi badalta aur Hindi-first error milta hai.
+ * Returns { ok, text, errors } — text badlaav ke baad ka sandesh hai
+ * (cancel par purana, mitaane par ''); kabhi throw nahi karta.
+ * Note: ye pure logic hai, editor undo stack ko nahi chhoota — undo
+ * chahiye to caller edit se pehle snapshot rakhe.
+ */
+export function editSignboardText(game, tx, ty, text) {
+  const board = findSignboardAt(game, tx, ty);
+  if (!board) {
+    return {
+      ok: false,
+      text: '',
+      errors: [
+        {
+          code: 'SIGNBOARD_NOT_FOUND',
+          messageHi: SIGNBOARD_EDIT_LABELS.hi.notFound,
+          messageEn: SIGNBOARD_EDIT_LABELS.en.notFound,
+          messageHinglish: SIGNBOARD_EDIT_LABELS.hinglish.notFound,
+        },
+      ],
+    };
+  }
+  // Live entity par hi likho — findSignboardAt copy nahi deta.
+  return setSignboardText(board, text);
+}
