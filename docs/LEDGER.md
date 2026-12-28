@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 107 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 112 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -210,3 +210,22 @@ padding) — kam PASS sach ke saath.
 Honest limits: real low-end phone still UNTESTED (themes/music on device,
 audio autoplay behaviour), pilot replies awaited, users 0, revenue ₹0,
 cost ₹0. Ledger **107/100,000 PASS**.
+
+## Wave 10 — pilot-gate taiyaari (Tasks 111-115 PASS)
+Co-boss gate: sirf pilot-gate serving work, scope expansion nahi.
+Pilot replies awaited, daily reply-check cron set. 5 specialists +
+coordinator wiring (mute-silence fix, board 107→112, sw v10) +
+boss-check full suite re-run 814/814 pass (baseline 798).
+Koi outreach bheja nahi, claims/pricing unchanged.
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 111 | Phone-check one-page Hindi guide | PASS | docs/PHONE-CHECK-HINDI.md verify.html exact steps, screenshot list, UNTESTED honesty |
+| 112 | Pilot session materials printable pack | PASS | pilot-pack.html handout+checklist+scorecard, zero external refs, print CSS, safeguarding |
+| 113 | Follow-up timing plan | PASS | docs/FOLLOW-UP-TIMING-PLAN.md Wave B 4-5 Jan, Wave A 5-7 Jan, reserve review 9 Jan, hard stop 14 Jan; bheja kuch nahi |
+| 114 | Themes/music device risk audit + fallback | PASS | docs/THEMES-MUSIC-DEVICE-RISK.md HIGH mute-not-panic mila; coordinator fix: stop/mute gain 0, test wave10 |
+| 115 | Board/ledger consistency check script + test | PASS | tools/check-board.mjs CLI exit 0/1, test/board-check.test.js 13 tests, mismatch pakadta hai |
+
+Honest limits: real low-end phone still UNTESTED (phone guide taiyaar
+hai, check abhi hua nahi), pilot replies awaited, users 0, revenue
+₹0, cost ₹0. Ledger **112/100,000 PASS**.

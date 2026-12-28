@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>खेलुमा — Pilot Pack (Handout + Tutor Checklist + Scorecard)</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px 16px 48px;
+    font-family: system-ui, "Noto Sans Devanagari", "Mangal", sans-serif;
+    color: #1a1a1a; background: #f4f4f2; line-height: 1.55; font-size: 16px;
+  }
+  .sheet {
+    max-width: 820px; margin: 0 auto 28px; background: #fff;
+    border: 1px solid #d8d8d2; border-radius: 10px; padding: 32px 36px;
+  }
+  .sheet.wide { max-width: 1100px; }
+  h1 { font-size: 1.9rem; line-height: 1.25; margin: 0 0 6px; }
+  h2 { font-size: 1.35rem; margin: 26px 0 8px; border-bottom: 2px solid #1a1a1a; padding-bottom: 4px; }
+  h3 { font-size: 1.08rem; margin: 20px 0 6px; }
+  p, li { margin: 6px 0; }
+  ul, ol { margin: 6px 0 10px; padding-left: 1.4em; }
+  .descriptor { font-weight: 600; margin: 2px 0 10px; }
+  .board {
+    border: 1.5px solid #1a1a1a; border-radius: 8px; padding: 10px 14px;
+    font-weight: 700; margin: 14px 0; background: #fafaf7;
+  }
+  .honest { border-left: 4px solid #b3541e; background: #fdf6ef; padding: 10px 14px; margin: 14px 0; }
+  .link-big {
+    font-size: 1.5rem; font-weight: 800; letter-spacing: .01em;
+    border: 2px dashed #1a1a1a; border-radius: 8px; text-align: center;
+    padding: 14px 10px; margin: 12px 0; word-break: break-all;
+  }
+  .qr-box {
+    width: 180px; height: 180px; border: 2px solid #1a1a1a; border-radius: 6px;
+    margin: 10px auto; display: flex; align-items: center; justify-content: center;
+    text-align: center; color: #555; font-size: .9rem; padding: 10px;
+  }
+  .cover-note { color: #444; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0 16px; font-size: .92rem; }
+  th, td { border: 1px solid #999; padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #eeeeea; }
+  .score td { height: 34px; }
+  .tick { white-space: nowrap; }
+  ul.check { list-style: none; padding-left: 0; }
+  ul.check li { margin: 8px 0; padding-left: 2em; position: relative; }
+  ul.check input[type="checkbox"] {
+    position: absolute; left: 0; top: .18em;
+    width: 1.25em; height: 1.25em; margin: 0; accent-color: #1a1a1a;
+  }
+  .box { display: inline-block; width: 1em; height: 1em; border: 1.5px solid #1a1a1a; border-radius: 2px; vertical-align: -0.12em; margin-right: .25em; background: #fff; }
+  .small { font-size: .88rem; color: #333; }
+  .footer-note { border-top: 1px solid #bbb; margin-top: 22px; padding-top: 10px; font-size: .9rem; }
+  code { font-family: ui-monospace, monospace; font-size: .92em; background: #eeeeea; padding: 0 .3em; border-radius: 3px; }
+
+  @page { size: A4; margin: 14mm; }
+  @page scorecard { size: A4 landscape; margin: 10mm; }
+  @media print {
+    body { background: #fff; padding: 0; font-size: 11.5pt; line-height: 1.4; }
+    .sheet {
+      max-width: none; margin: 0; border: none; border-radius: 0; padding: 0;
+      page-break-after: always; break-after: page;
+    }
+    .sheet:last-child { page-break-after: auto; break-after: auto; }
+    .sheet.wide { page: scorecard; }
+    h1 { font-size: 20pt; }
+    h2 { font-size: 14pt; margin: 16pt 0 6pt; page-break-after: avoid; }
+    h3 { page-break-after: avoid; }
+    table, .honest, .board, .qr-box { page-break-inside: avoid; }
+    .score { font-size: 8.5pt; }
+    .score td { height: 30pt; }
+    table { font-size: 10pt; }
+    a { color: #000; text-decoration: none; }
+    ul.check input[type="checkbox"] {
+      -webkit-appearance: none; appearance: none;
+      border: 1.5pt solid #000; border-radius: 2pt; background: #fff;
+    }
+    ul.check input[type="checkbox"]:checked { background: #000; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ COVER ============ -->
+<section class="sheet">
+  <h1>खेलुमा — Pilot Pack 🎮</h1>
+  <p class="descriptor">Kheluma: make 2D games in your browser · खेलुमा — ब्राउज़र में 2D गेम बनाओ</p>
+  <p class="cover-note">Pilot session की सारी सामग्री एक साथ, print करने के लिए:</p>
+  <ol>
+    <li><strong>Creator Handout</strong> — हर creator के लिए एक print (स्रोत: <code>docs/PILOT-HANDOUT.md</code>)</li>
+    <li><strong>Tutor Checklist</strong> — session चलाने वाले tutor/teacher के लिए (स्रोत: <code>docs/TUTOR-CHECKLIST.md</code>)</li>
+    <li><strong>Pilot Scorecard</strong> — blank recording sheet + gate के नियम (स्रोत: <code>docs/PILOT-SCORECARD.md</code>)</li>
+  </ol>
+  <p class="board">Board (ईमानदारी से): users 0 · revenue ₹0 · cost ₹0 · open source</p>
+  <div class="honest">
+    <p><strong>सच-सच जान लो:</strong> ये अभी शुरुआती prototype है। ये गेम <strong>बनाने</strong> का tool है,
+    <strong>play-and-earn बिल्कुल नहीं</strong> — खेलने या बनाने से पैसे मिलने का कोई वादा नहीं है।
+    Pilot में कोई payment नहीं माँगा जाएगा, कभी भी नहीं। बच्चे कभी payer नहीं होते।</p>
+    <p>18 साल से कम उम्र के साथी सिर्फ़ <strong>guardian या tutor की मौजूदगी</strong> में हिस्सा लें।
+    नाम/फ़ोटो/recording बिना इजाज़त (minors के लिए guardian की इजाज़त) के कहीं इस्तेमाल नहीं होगा।
+    कोई भी कभी भी रुक सकता है।</p>
+  </div>
+  <p class="small">Print: browser में खोलकर Ctrl/Cmd+P दबाएँ। हर section अलग page से शुरू होता है
+  (Scorecard वाला हिस्सा A4 landscape में print होगा ताकि table में हाथ से लिख सकें)।
+  QR के लिए tool के share screen से QR print करके Handout के खाली डब्बे में चिपकाएँ, या link हाथ से लिख दें।</p>
+  <p class="footer-note">ये pack <strong>CC BY 4.0</strong> के तहत है — नाम (Kheluma) देकर copy/print/बाँट सकते हो।
+  Tool का code MIT license में है। तुम जो game बनाओगे, वो तुम्हारा है।</p>
+</section>
+
+<!-- ============ 1. CREATOR HANDOUT ============ -->
+<section class="sheet">
+  <h1>1 · खेलुमा — अपना पहला गेम बनाओ 🎮</h1>
+  <p class="descriptor">Kheluma: make 2D games in your browser</p>
+  <p>फ़ोन के browser में ही छोटा-सा 2D गेम बनाओ — <strong>कोई app download नहीं,
+  कोई account नहीं, बिल्कुल free।</strong></p>
+
+  <h2>खोलो / Open</h2>
+  <p class="link-big">kunal650.github.io/kheluma</p>
+  <div class="qr-box">यहाँ QR चिपकाएँ</div>
+  <p class="small">QR sheet print करनी हो तो <code>print-qr.html</code> खोलो, share link paste करो,
+  बड़ा QR print करके ऊपर चिपका दो (offline भी चलता है)।</p>
+
+  <h2>30 मिनट में पहला गेम — 5 कदम</h2>
+  <ol>
+    <li><strong>▶ खेलो</strong> दबाकर पहले demo level ("बारिश वाली गली") खुद खेलो।
+      चलना: <strong>← →</strong> बटन, कूदना: <strong>↑</strong> बटन (फ़ोन पर नीचे वाले बड़े बटन)।</li>
+    <li><strong>बनाओ / Edit</strong> दबाओ और एक <strong>template</strong> चुनो — तैयार level मिलेगा,
+      खाली पेज से शुरू नहीं करना पड़ेगा।</li>
+    <li>Canvas पर tap करके <strong>रंगो</strong> (ईंट = ज़मीन/दीवार, पटरी = ऊपर खड़े
+      होने वाली platform) और <strong>चीज़ रखो</strong> (सिक्का, चाबी, दरवाज़ा, goal)।
+      ग़लती हो तो <strong>↩ वापस (Undo)</strong> है — डरने की बात नहीं।</li>
+    <li>अच्छा पहला level छोटा रखो: <strong>शुरुआत → कुछ सिक्के → एक छोटी कूद →
+      चाबी → दरवाज़ा → झंडा (goal)</strong>। छोटा पूरा level, बड़े अधूरे से बेहतर है।</li>
+    <li><strong>▶ खेलो</strong> से खुद test करो, फिर <strong>share link</strong> बनाकर दोस्त को भेजो।
+      दोस्त link खोलकर तुम्हारा गेम खेल सकता है और उसे <strong>remix</strong> करके
+      अपना version भी बना सकता है।</li>
+  </ol>
+  <p>तुम्हारा काम browser में अपने-आप save होता है ("मेरे गेम" list में मिलेगा)।
+  एक बार page खुल जाए तो internet बंद होने पर भी खेल/बनाना चलता है।</p>
+
+  <h2>सच-सच जान लो / Honest बात</h2>
+  <ul>
+    <li>ये अभी <strong>शुरुआती prototype</strong> है — कुछ टूट सकता है, कुछ बटन समझ
+      नहीं आ सकता। जहाँ अटको, वही बता देना — वही सबसे काम की जानकारी है।</li>
+    <li>ये गेम <strong>बनाने</strong> का tool है, <strong>play-and-earn बिल्कुल नहीं</strong> — खेलने
+      या बनाने से पैसे मिलने का कोई वादा नहीं है। Pilot में कोई payment
+      नहीं माँगा जाएगा, कभी भी नहीं।</li>
+    <li>18 साल से कम उम्र के साथी सिर्फ़ <strong>guardian या tutor की मौजूदगी</strong> में
+      हिस्सा लें। तुम्हारा नाम/फ़ोटो/recording बिना तुम्हारी (और guardian
+      की) इजाज़त के कहीं इस्तेमाल नहीं होगा। कभी भी रुक सकते हो।</li>
+  </ul>
+
+  <h2>अटके तो?</h2>
+  <p>जहाँ अटके, एक line में बता दो: <em>"मैं ___ पर अटका, ___ समझ नहीं आया।"</em>
+  यही feedback खेलुमा को बेहतर बनाएगा। धन्यवाद! 🙏</p>
+
+  <p class="footer-note"><em>Board (ईमानदारी से): users 0 · revenue ₹0 · cost ₹0 · open source.
+  ये handout CC BY 4.0 के तहत है — नाम (Kheluma) देकर copy/print/बाँट सकते हो।
+  Tool का code MIT license में है। तुम जो game बनाओगे, वो तुम्हारा है।</em></p>
+</section>
+
+<!-- ============ 2. TUTOR CHECKLIST ============ -->
+<section class="sheet">
+  <h1>2 · Kheluma Pilot — Tutor Checklist</h1>
+  <p class="descriptor">Kheluma: make 2D games in your browser · खेलुमा — ब्राउज़र में 2D गेम बनाओ</p>
+  <p class="board">Board: Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 112/100,000 PASS</p>
+  <p>ये checklist उस tutor/teacher के लिए है जो beginners के batch के साथ एक 30-मिनट का
+  founding-pilot session चला रहा है। Creator handout: <code>docs/PILOT-HANDOUT.md</code>
+  (हर creator के लिए एक print)। Recording sheet: <code>docs/PILOT-SCORECARD.md</code>।
+  पूरा creator guide: <code>docs/CREATOR-GUIDE.md</code>।</p>
+  <div class="honest">
+    <p><strong>Honest prototype:</strong> Kheluma एक शुरुआती, free, open-source prototype है,
+    जिसके users 0 हैं। कुछ टूट सकता है, खासकर low-end फ़ोन पर — वो pilot data है, failure नहीं।
+    ये game-<em>making</em> tool है, <strong>कभी play-and-earn नहीं</strong>: किसी को earning या
+    prize का कोई वादा नहीं, और pilot participants से कोई payment कभी नहीं माँगा जाता।
+    बच्चे कभी payer नहीं होते।</p>
+  </div>
+
+  <h2>Safeguarding + consent (non-negotiable)</h2>
+  <ul class="check">
+    <li><input type="checkbox"> Minors सिर्फ़ <strong>guardian या tutor की मौजूदगी</strong> में हिस्सा लें।
+      Minors के लिए consent guardian/tutor से आता है।</li>
+    <li><input type="checkbox"> शुरू करने से पहले consent lines ज़ोर से पढ़कर सुनाएँ: notes लिए जाएँगे;
+      किसी creator को quote करना या उनका game link share करना हो तो अलग permission चाहिए;
+      recording सिर्फ़ स्पष्ट हाँ पर; कोई भी कभी भी रुक सकता है, बिना कोई सवाल पूछे।</li>
+    <li><input type="checkbox"> कोई personal data collect न करें: notes में code names (C1, C2, …) इस्तेमाल करें,
+      पूरे नाम, phone numbers, school के नाम या पते कभी नहीं।</li>
+    <li><input type="checkbox"> बिना permission के photos/recordings/names कहीं इस्तेमाल न करें
+      (minors के लिए guardian की permission)।</li>
+    <li><input type="checkbox"> Minors के साथ कोई DM या private messaging नहीं; सब कुछ supervised
+      session / public channel में ही रहे।</li>
+    <li><input type="checkbox"> कोई payment न माँगें, न offer करें, न hint दें — कोई भी, किसी से भी नहीं।</li>
+  </ul>
+
+  <h2>Session से पहले</h2>
+  <ul class="check">
+    <li><input type="checkbox"> <code>PILOT-HANDOUT.md</code> (एक page, A4) हर creator के लिए print करें;
+      डब्बे में QR/link चिपकाएँ या लिखें: <strong>kunal650.github.io/kheluma</strong></li>
+    <li><input type="checkbox"> Session वाले network पर link एक बार खोलकर confirm करें कि load होता है;
+      load time note करें। Devices charge करें; charger पास रखें।</li>
+    <li><input type="checkbox"> हो सके तो हर creator के लिए एक device (उनका अपना फ़ोन सबसे अच्छा —
+      real-phone check pilot का हिस्सा है)।</li>
+    <li><input type="checkbox"> Scorecard खुला रखें (<code>PILOT-SCORECARD.md</code>), pen/timer तैयार।</li>
+    <li><input type="checkbox"> तय करें कौन observe करेगा और कौन help करेगा। Observer लिखता है; help
+      तभी दी जाती है जब creator ~2 मिनट अटका रहे, और हर assist log होता है
+      (इससे "unaided" measure प्रभावित होता है)।</li>
+  </ul>
+
+  <h2>Session के दौरान — 30-मिनट flow</h2>
+  <table>
+    <tr><th>Minute</th><th>क्या करें</th></tr>
+    <tr><td>0–2</td><td>Welcome + consent lines ज़ोर से पढ़कर सुनाएँ (ऊपर वाली)।</td></tr>
+    <tr><td>2–5</td><td>हर creator के अपने फ़ोन पर real-phone check: load time (seconds, Wi-Fi/data), touch buttons आरामदायक हैं?, फ़ोन/network scorecard में note करें।</td></tr>
+    <tr><td>5–8</td><td>Creators खुद explore करें। कुछ न कहें; देखें आँखें/हाथ कहाँ जाते हैं।</td></tr>
+    <tr><td>8–18</td><td>Creators बनाएँ। चुप रहें; help सिर्फ़ ~2 मिनट अटकने के बाद; हर assist और कहाँ अटके, उनके शब्दों में log करें।</td></tr>
+    <tr><td>18–22</td><td>अपना game खेलें/test करें; touch controls check करें।</td></tr>
+    <tr><td>22–25</td><td>Publish: share link बनाएँ। कुल time और unaided हाँ/नहीं note करें।</td></tr>
+    <tr><td>25–27</td><td>एक share link <em>दूसरे</em> फ़ोन/browser पर खोलें; offline reload आज़माएँ (internet बंद, reload)। दोनों results note करें।</td></tr>
+    <tr><td>27–30</td><td>नीचे वाले सवाल पूछें; सबको धन्यवाद दें; handout उनके साथ घर जाता है।</td></tr>
+  </table>
+  <p><strong>बाद के सवाल</strong> (Hindi में, जवाब उनके शब्दों में note करें):</p>
+  <ol>
+    <li>सबसे पहले कहाँ अटके?</li>
+    <li>कोई बटन/शब्द समझ नहीं आया?</li>
+    <li>मज़ेदार लगा या मुश्किल, क्यों?</li>
+    <li>मैं साथ न होता तो अकेले बना पाते?</li>
+    <li>Link किस दोस्त को भेजोगे?</li>
+    <li>फिर से game बनाना चाहोगे, कब?</li>
+    <li>एक चीज़ जो सबसे पहले ठीक करूँ?</li>
+  </ol>
+
+  <h2>Session के बाद</h2>
+  <ul class="check">
+    <li><input type="checkbox"> उसी दिन scorecard भरें: code name, फ़ोन/network, load time,
+      publish unaided हाँ/नहीं + help कहाँ दी गई, कुल time (&lt;30 min goal),
+      share link खुला?, remix आज़माया?, offline चला?, कहाँ अटके (creator के शब्दों में),
+      return intent, quote permission हाँ/नहीं।</li>
+    <li><input type="checkbox"> Numbers ईमानदारी से report करें, zeros और टूट-फूट समेत।
+      ऐसा session जिसमें कोई publish न कर पाया हो, वो भी valid pilot data है।</li>
+    <li><input type="checkbox"> Tutor summary भेजें: किसने क्या बनाया (code names + game links
+      सिर्फ़ जहाँ permission मिली हो)।</li>
+    <li><input type="checkbox"> Return session के लिए ज़्यादा से ज़्यादा एक follow-up reminder;
+      बार-बार पीछे न पड़ें।</li>
+    <li><input type="checkbox"> 10 creators confirm होते ही recruiting रोक दें; बाकी को reserve रखें।</li>
+  </ul>
+
+  <h2>Licence note</h2>
+  <p>ये checklist और handout <strong>CC BY 4.0</strong> हैं — Kheluma का नाम देकर copy, print और
+  share करें। Tool का code MIT है। Creators जो games बनाते हैं वो उनके हैं; commercial use
+  allowed है, कोई royalties या revenue share नहीं।</p>
+</section>
+
+<!-- ============ 3. PILOT SCORECARD ============ -->
+<section class="sheet wide">
+  <h1>3 · Kheluma Founding Pilot — Scorecard</h1>
+  <p class="descriptor">Kheluma: make 2D games in your browser · खेलुमा — ब्राउज़र में 2D गेम बनाओ</p>
+  <p class="board">Board: Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 112/100,000 PASS</p>
+  <p><strong>Status: pilot sessions शुरू नहीं हुए हैं। Outreach 2026-12-28 को भेजा गया था
+  (Wave A: 5 tutor invites; Wave B: 4 community permission asks) और replies का इंतज़ार है;
+  अभी तक किसी creator ने maker आज़माया नहीं है और कोई pilot data मौजूद नहीं है।</strong>
+  ये blank scorecard है और pilot चलने पर इसे ईमानदारी से भरने के नियम हैं।
+  एक साफ़ labelled simulation example <code>docs/PILOT-DRY-RUN.md</code> में है —
+  वो data नहीं है और किसी चीज़ में count नहीं होता।</p>
+  <p>Kheluma एक maker tool है, कभी play-and-earn नहीं। Pilot ये test करता है कि क्या
+  पहली बार बनाने वाले creators game बनाकर share कर पाते हैं — ये किसी को income का
+  वादा नहीं करता, और pilot में हिस्सा लेना paid work नहीं है।</p>
+
+  <h2>The gate (पाँचों pass होने चाहिए)</h2>
+  <table>
+    <tr><th>#</th><th>Criterion</th><th>Target</th></tr>
+    <tr><td>1</td><td>Creators जिन्होंने maker आज़माया</td><td>10</td></tr>
+    <tr><td>2</td><td><strong>30 मिनट से कम</strong> में <strong>unaided</strong> playable game publish किया</td><td>≥ 7 of 10</td></tr>
+    <tr><td>3</td><td>अपना game link share किया <strong>या</strong> किसी और का game remix किया</td><td>≥ 3 of 10</td></tr>
+    <tr><td>4</td><td>दूसरे session के लिए लौटे (किसी और दिन, बिना कहे या एक reminder पर)</td><td>≥ 2 of 10</td></tr>
+    <tr><td>5</td><td>Paid commitment, सिर्फ़ <strong>approved payment path</strong> से</td><td>≥ 1</td></tr>
+  </table>
+  <p><strong>Definitions</strong>, pilot शुरू होने से पहले तय (बाद में goalposts नहीं हिलेंगे):</p>
+  <ul>
+    <li><strong>Publish</strong> = editor के बाहर एक playable game मौजूद है: एक share link जो खुलता
+      और चलता है, या creator द्वारा दी गई exported HTML/JSON file। Editor में आधा रंगा level
+      published नहीं है।</li>
+    <li><strong>Unaided</strong> = creator सिर्फ़ guide और product इस्तेमाल करता है। कोई factual सवाल
+      पूछना ("share button कहाँ है?") assist के रूप में log होता है; कोई step उनके लिए कर देना
+      उस creator के लिए "unaided" ख़त्म कर देता है। हर assist table में लिखा जाता है।</li>
+    <li><strong>Under 30 minutes</strong> = maker पहली बार खोलने से published link/file तक,
+      ईमानदारी से timed, breaks सिर्फ़ तभी excluded जब note किए गए हों।</li>
+    <li><strong>Share/remix</strong> = creator सच में link किसी को भेजता है (खुद बताया recipient
+      ठीक है; हम उनके messages नहीं पढ़ते) या किसी दूसरे pilot game का remix publish करता है।</li>
+    <li><strong>Return</strong> = किसी और दिन दूसरा session जिसमें वो maker खोलकर edit या publish
+      करते हैं। ग़लती से link खुल जाना count नहीं होता।</li>
+    <li><strong>Paid commitment</strong> = सिर्फ़ approved path से असली intent-to-pay signal:
+      जैसे approved checkout से pack का pre-order (₹199–499, bundle ₹999, board docs में
+      labelled gross prices), payment से पहले price, क्या मिलेगा और refund terms बताए गए हों।
+      <strong>कोई ad-hoc payment नहीं</strong>: कोई personal UPI नहीं, cash नहीं,
+      "pay now, details later" नहीं। अगर approved path तैयार नहीं है तो ये criterion unmet
+      रहता है — मौखिक "हाँ, ले लूँगा" interest के रूप में record होता है,
+      paid commitment के रूप में <strong>नहीं</strong>।</li>
+    <li><strong>Waitlist fails</strong>: waitlist join करना, post like करना, "nice idea" कहना या
+      बाद में आज़माने का वादा करना — किसी चीज़ में count <strong>नहीं</strong> होता।
+      सिर्फ़ ऊपर वाले पाँच behaviours count होते हैं।</li>
+  </ul>
+
+  <h2>Scorecard (blank — pilot के दौरान भरें, हर creator की एक row)</h2>
+  <p>सिर्फ़ Creator 1–10 labels इस्तेमाल करें। इस file में नाम, phone numbers, emails या
+  कोई personal data नहीं। Print पर हाँ/नहीं वाले खानों में tick (✓) लगाएँ।</p>
+  <table class="score">
+    <tr>
+      <th>Creator</th><th>Device (फ़ोन/PC)</th><th>Started (date)</th><th>Published?</th>
+      <th>Minutes to publish</th><th>Unaided?</th><th>Assists (क्या)</th>
+      <th>Shared or remixed?</th><th>Returned (2nd session)?</th>
+      <th>Paid commitment (approved path)?</th><th>Notes (क्या confuse किया)</th>
+    </tr>
+    <tr><td>Creator 1</td><td></td><td></td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td></td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td></td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td></td></tr>
+    <tr><td>Creator 2</td><td></td><td></td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td></td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td></td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td></td></tr>
+    <tr><td>Creator 3</td><td></td><td></td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td></td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td></td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td></td></tr>
+    <tr><td>Creator 4</td><td></td><td></td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td></td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td></td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td></td></tr>
+    <tr><td>Creator 5</td><td></td><td></td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td></td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td></td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td></td></tr>
+    <tr><td>Creator 6</td><td></td><td></td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td></td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td></td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td></td></tr>
+    <tr><td>Creator 7</td><td></td><td></td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td></td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td></td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td></td></tr>
+    <tr><td>Creator 8</td><td></td><td></td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td></td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td></td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td></td></tr>
+    <tr><td>Creator 9</td><td></td><td></td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td></td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td></td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td></td></tr>
+    <tr><td>Creator 10</td><td></td><td></td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td></td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td></td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td class="tick"><span class="box"></span>हाँ <span class="box"></span>नहीं</td><td></td></tr>
+  </table>
+
+  <h3>Tally (अंत में भरें; zeros असली होने तक दिखते रहें)</h3>
+  <table>
+    <tr><th>Criterion</th><th>Target</th><th>Actual</th><th>Pass/Fail</th></tr>
+    <tr><td>Creators tried</td><td>10</td><td></td><td class="tick"><span class="box"></span>Pass <span class="box"></span>Fail</td></tr>
+    <tr><td>Published unaided &lt; 30 min</td><td>≥ 7</td><td></td><td class="tick"><span class="box"></span>Pass <span class="box"></span>Fail</td></tr>
+    <tr><td>Shared or remixed</td><td>≥ 3</td><td></td><td class="tick"><span class="box"></span>Pass <span class="box"></span>Fail</td></tr>
+    <tr><td>Returned for 2nd session</td><td>≥ 2</td><td></td><td class="tick"><span class="box"></span>Pass <span class="box"></span>Fail</td></tr>
+    <tr><td>Paid commitment (approved path)</td><td>≥ 1</td><td></td><td class="tick"><span class="box"></span>Pass <span class="box"></span>Fail</td></tr>
+    <tr><td><strong>Gate overall</strong></td><td>all pass</td><td></td><td class="tick"><span class="box"></span>Pass <span class="box"></span>Fail</td></tr>
+  </table>
+
+  <h2>Consent और privacy</h2>
+  <ul>
+    <li>हिस्सा लेना voluntary है। शुरू करने से पहले हर creator को plain Hindi/English में बताया
+      जाता है: pilot क्या है, इसमें ~30 मिनट लगते हैं, notes "Creator 3" जैसे label के तहत रखे
+      जाएँगे (scorecard में कोई नाम नहीं), और वो बिना कारण बताए कभी भी रुक सकते हैं।</li>
+    <li>Screen, voice या video record करने से पहले पूछें; default है <strong>no recording</strong>।
+      सिर्फ़ notes, जब तक वो साफ़ तौर पर सहमत न हों।</li>
+    <li>वो personal data collect न करें जिसकी pilot को ज़रूरत नहीं: इस file या pilot notes में
+      phone numbers, emails, पते या IDs नहीं। Return-session reminder के लिए contact चाहिए हो
+      तो उसे repo के बाहर रखें और pilot ख़त्म होने पर delete कर दें।</li>
+    <li>Creators अपने games के मालिक हैं। किसी pilot game को publicly share करना (link,
+      screenshot, quote) हो तो पहले उस creator की साफ़ permission चाहिए।</li>
+    <li>अगर creator minor है तो हिस्सा लेने से पहले parent/guardian की permission ज़रूरी है,
+      और उन्हें कोई payment step offer नहीं किया जाता।</li>
+    <li>Participants को recruit करने के लिए income, prize या play-and-earn का कोई वादा नहीं
+      किया जाता। अगर कोई thank-you offer किया जाए तो वो पहले से बताया जाता है और gate
+      "pass" करने पर निर्भर नहीं करता।</li>
+  </ul>
+
+  <h2>Stop rules</h2>
+  <p>इनमें से कुछ भी हो तो pilot रोकें या pause करें, और कारण record करें:</p>
+  <ol>
+    <li><strong>Harm/confusion</strong>: कोई creator मानता है कि वो पैसे कमाएगा, या upset/distressed
+      है — रुकें, ग़लतफ़हमी plain शब्दों में ठीक करें, और आगे बढ़ने से पहले वो wording ठीक करें
+      जिसकी वजह से ये हुआ।</li>
+    <li><strong>Privacy</strong>: personal data notes/repo में आ गया, या कोई game बिना permission
+      share हुआ — रुकें, उसे हटाएँ, creator को बताएँ।</li>
+    <li><strong>Payment path</strong>: approved checkout तैयार नहीं है, prices/refund terms साफ़
+      नहीं हैं, या कोई किसी और तरीके से पैसे collect करने का सुझाव देता है — paid criterion
+      pause रहता है, कभी improvise नहीं किया जाता।</li>
+    <li><strong>Product broken</strong>: कोई creator bug की वजह से publish नहीं कर पाता
+      (confusion की वजह से नहीं) — log करें, fix करें, और उस creator की timing सिर्फ़ उनकी
+      सहमति से restart करें; failed attempt Notes में रहता है।</li>
+    <li><strong>Gate clearly failed</strong>: जैसे 10 creators के बाद 7 से कम ने unaided publish
+      किया — result dilute करने के लिए extra creators recruit न करें, criteria दोबारा define
+      न करें। FAIL record करें, product या guide ठीक करें, और चाहें तो बाद में fresh pilot चलाएँ।</li>
+    <li><strong>Consent withdrawn</strong>: कोई creator जाने को कहता है या अपने notes/game delete
+      करने को कहता है — तुरंत करें; उनकी row "withdrew" mark होती है और जो criteria उन्होंने
+      अभी तक पूरे नहीं किए थे, उनमें वो not meeting count होते हैं।</li>
+  </ol>
+
+  <h2>Pilot के बाद</h2>
+  <ul>
+    <li>Tally सिर्फ़ table से भरें; result honest board पर publish करें (users/revenue सिर्फ़
+      जब असली और checkable हों; zeros रहते हैं)।</li>
+    <li>PASS → अगला step (जैसे public lock checks, पहला paid pack) plan किया जा सकता है।
+      FAIL → पहले Notes की सबसे बड़ी confusions ठीक करें; scaling इंतज़ार करता है।</li>
+    <li>कुछ भी हो, ये scorecard record के रूप में रहता है — failures समेत।</li>
+  </ul>
+
+  <p class="footer-note">ये pack <strong>CC BY 4.0</strong> के तहत है — नाम (Kheluma) देकर copy/print/बाँट सकते हो।
+  Tool का code MIT license में है। Creators जो games बनाते हैं वो उनके हैं।
+  Board (ईमानदारी से): users 0 · revenue ₹0 · cost ₹0.</p>
+</section>
+
+</body>
+</html>

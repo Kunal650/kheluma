@@ -18,7 +18,7 @@ test('playbook exists with descriptor, honest board, drafts-only header', () => 
   assert.ok(playbook.includes('Kheluma: make 2D games in your browser'));
   assert.ok(playbook.includes('Users 0'));
   assert.ok(playbook.includes('Revenue ₹0'));
-  assert.ok(playbook.includes('107/100,000'));
+  assert.ok(playbook.includes('112/100,000'));
   // Drafts only: sending waits for an actual reply.
   assert.ok(/sirf drafts hain/i.test(playbook));
   assert.ok(/kuch bhejna nahi/i.test(playbook));

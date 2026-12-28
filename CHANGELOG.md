@@ -9,11 +9,22 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 107/100,000 PASS
-(Waves 1–9; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 112/100,000 PASS
+(Waves 1–10; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 10 — pilot-gate taiyaari (tasks 111–115 PASS, 2026-12-28)
+- Phone-check one-page Hindi guide (`docs/PHONE-CHECK-HINDI.md`),
+  printable pilot pack (`pilot-pack.html`: handout + tutor checklist +
+  scorecard, zero external requests), follow-up timing plan
+  (`docs/FOLLOW-UP-TIMING-PLAN.md`, plan only — nothing sent),
+  themes/music real-device risk audit
+  (`docs/THEMES-MUSIC-DEVICE-RISK.md`) with mute/stop now silencing
+  already-scheduled music immediately, and an automated board/ledger
+  consistency check (`tools/check-board.mjs`).
+- Real phone still UNTESTED, pilot replies awaited, users 0, ₹0/₹0.
 
 ### Wave 9 — pilot-serving depth (tasks 101–103, 105, 108–110 PASS; 104/106/107 DEFERRED, 2026-12-28)
 - 4 background themes (gali/haveli/mela/pahad), 3 chiptune music loops

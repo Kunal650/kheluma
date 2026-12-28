@@ -374,12 +374,18 @@ export function createSfx(options = {}) {
   function stopMusic() {
     if (musicTimer) { clearTimeout(musicTimer); musicTimer = null; }
     musicId = null;
+    // Wave 10 Task 114: mute/stop must silence already-scheduled notes,
+    // not just cancel the next loop (classroom panic-button safety).
+    // startMusic restores the gain before scheduling again.
+    if (musicGain && musicGain.gain) musicGain.gain.value = 0;
   }
   function setMusicVolume(vol) {
     if (typeof vol === 'number' && Number.isFinite(vol)) {
       musicVolume = Math.min(1, Math.max(0, vol));
     }
-    if (musicGain && musicGain.gain) musicGain.gain.value = musicVolume * 0.5;
+    // Only raise the gain while music is actually playing; after a
+    // mute/stop the gain stays 0 so scheduled notes stay silent.
+    if (musicGain && musicGain.gain && musicId) musicGain.gain.value = musicVolume * 0.5;
     return musicVolume;
   }
 
