@@ -38,11 +38,14 @@ const PARALLAX_FACTOR = 0.5;
 // Wave 9 Task 101: 4 original background themes (settings.theme).
 // Pure shapes/colours drawn in code — no external art. Default gali
 // keeps the original sky so old games look unchanged.
+// Task 171 shell shrink: theme(labelHi, labelEn, sky, far, near, sun, ground).
+const theme = (labelHi, labelEn, sky, far, near, sun, ground) =>
+  ({ labelHi, labelEn, sky, far, near, sun, ground });
 export const THEMES = {
-  gali: { labelHi: "गली", labelEn: "Lane", sky: "#aee7ff", far: "#9fc7e8", near: "#7fb2dd", sun: "#fff3b0", ground: "#8a5a33" },
-  haveli: { labelHi: "हवेली", labelEn: "Haveli", sky: "#f6d9a8", far: "#d9a05b", near: "#b57a3e", sun: "#ffdf8a", ground: "#7a4a2a" },
-  mela: { labelHi: "मेला", labelEn: "Fair", sky: "#2b2a5e", far: "#4a478a", near: "#6b5ca5", sun: "#f5f0d8", ground: "#5a4632" },
-  pahad: { labelHi: "पहाड़", labelEn: "Mountains", sky: "#cdeffd", far: "#8fb8d8", near: "#5d8a6a", sun: "#fff3b0", ground: "#6a7a5a" },
+  gali: theme("गली", "Lane", "#aee7ff", "#9fc7e8", "#7fb2dd", "#fff3b0", "#8a5a33"),
+  haveli: theme("हवेली", "Haveli", "#f6d9a8", "#d9a05b", "#b57a3e", "#ffdf8a", "#7a4a2a"),
+  mela: theme("मेला", "Fair", "#2b2a5e", "#4a478a", "#6b5ca5", "#f5f0d8", "#5a4632"),
+  pahad: theme("पहाड़", "Mountains", "#cdeffd", "#8fb8d8", "#5d8a6a", "#fff3b0", "#6a7a5a"),
 };
 export function themeFor(game) {
   const id = game && game.settings && game.settings.theme;

@@ -9,6 +9,8 @@
 // install, so an update really waits for the user's answer.
 // All accept injected fakes for Node tests; defaults are browser globals.
 
+import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
+
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 
 export function isSecurePwaContext(loc) {
@@ -100,25 +102,11 @@ export const captureInstallPrompt = createInstallPrompt;
 // Strings live here, not strings.js: the update prompt must work even if
 // the app bundle that carries strings.js is the stale cached one.
 
-export const UPDATE_PROMPT_STRINGS = Object.freeze({
-  hi: Object.freeze({
-    title: 'नया अपडेट तैयार है',
-    message: 'खेलुमा का नया वर्शन आ गया है। अभी अपडेट करोगे? तुम्हारे सेव किए गेम वैसे ही रहेंगे।',
-    updateNow: 'अभी अपडेट करो',
-    later: 'बाद में',
-  }),
-  en: Object.freeze({
-    title: 'Update ready',
-    message: 'A new version of Kheluma is ready. Update now? Your saved games stay as they are.',
-    updateNow: 'Update now',
-    later: 'Later',
-  }),
-  hinglish: Object.freeze({
-    title: 'Naya update taiyaar hai',
-    message: 'Kheluma ka naya version aa gaya hai. Abhi update karoge? Tumhare save kiye game waise hi rahenge.',
-    updateNow: 'Abhi update karo',
-    later: 'Baad me',
-  }),
+export const UPDATE_PROMPT_STRINGS = triTable({
+  title: ["नया अपडेट तैयार है", "Update ready", "Naya update taiyaar hai"],
+  message: ["खेलुमा का नया वर्शन आ गया है। अभी अपडेट करोगे? तुम्हारे सेव किए गेम वैसे ही रहेंगे।", "A new version of Kheluma is ready. Update now? Your saved games stay as they are.", "Kheluma ka naya version aa gaya hai. Abhi update karoge? Tumhare save kiye game waise hi rahenge."],
+  updateNow: ["अभी अपडेट करो", "Update now", "Abhi update karo"],
+  later: ["बाद में", "Later", "Baad me"],
 });
 
 /** Prompt strings for a lang ('hi' default); 'hi-IN'/'en-US' prefixes ok. */

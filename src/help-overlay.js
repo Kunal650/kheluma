@@ -18,21 +18,21 @@
 // three languages src/strings.js carries; language normalisation is
 // shared with it so an unknown language falls back to Hindi.
 
-import { normalizeLang } from './strings.js';
+import { normalizeLang , tri } from './strings.js';
 
 export const HELP_LANGS = Object.freeze(['hi', 'en', 'hinglish']);
 export const normalizeHelpLang = normalizeLang;
 
 // Overlay section headings, in display order.
 export const HELP_GROUPS = Object.freeze({
-  mode: Object.freeze({ hi: 'खेलो / बनाओ', en: 'Play / Edit', hinglish: 'Khelo / Banao' }),
-  settings: Object.freeze({ hi: 'गेम की सेटिंग', en: 'Game settings', hinglish: 'Game ki setting' }),
-  view: Object.freeze({ hi: 'नज़ारा (ज़ूम / घुमाओ)', en: 'View (zoom / pan)', hinglish: 'Nazaara (zoom / ghumao)' }),
-  tool: Object.freeze({ hi: 'औज़ार', en: 'Tools', hinglish: 'Auzaar' }),
-  layer: Object.freeze({ hi: 'परत', en: 'Layer', hinglish: 'Parat' }),
-  tile: Object.freeze({ hi: 'टाइल', en: 'Tiles', hinglish: 'Tile' }),
-  file: Object.freeze({ hi: 'जाँच और फ़ाइल', en: 'Check and file', hinglish: 'Jaanch aur file' }),
-  rules: Object.freeze({ hi: 'नियम — जब / तो', en: 'Rules — when / then', hinglish: 'Niyam — jab / toh' }),
+  mode: tri('खेलो / बनाओ', 'Play / Edit', 'Khelo / Banao'),
+  settings: tri('गेम की सेटिंग', 'Game settings', 'Game ki setting'),
+  view: tri('नज़ारा (ज़ूम / घुमाओ)', 'View (zoom / pan)', 'Nazaara (zoom / ghumao)'),
+  tool: tri('औज़ार', 'Tools', 'Auzaar'),
+  layer: tri('परत', 'Layer', 'Parat'),
+  tile: tri('टाइल', 'Tiles', 'Tile'),
+  file: tri('जाँच और फ़ाइल', 'Check and file', 'Jaanch aur file'),
+  rules: tri('नियम — जब / तो', 'Rules — when / then', 'Niyam — jab / toh'),
 });
 
 // Compact authoring form: E(id, group, hi, en, hinglish) where each

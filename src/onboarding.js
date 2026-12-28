@@ -27,124 +27,44 @@
 // coordinator) and scroll it into view, so "ye button" is actually
 // visible instead of described from a card below the canvas.
 
+import { tri, triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
+import { storageOps } from './storage.js'; // Task 171: shared adapter picker
+
 export const ONBOARDING_SEEN_KEY = "kheluma-onboarding-seen-v1";
 export const ONBOARDING_LANGS = ["hi", "en", "hinglish"];
 
 // Targets are element ids in index.html (verified by test). Order follows
 // the pilot flow: welcome -> pick a template -> play/edit -> canvas ->
 // check the level -> share the link.
+const tourStep = (id, target, title, body) => Object.freeze({ id, target, title, body });
 export const ONBOARDING_STEPS = Object.freeze([
-  Object.freeze({
-    id: "welcome",
-    target: "#landing-title",
-    title: {
-      hi: "खेलुमा में स्वागत है!",
-      en: "Welcome to Kheluma!",
-      hinglish: "Kheluma me swagat hai!",
-    },
-    body: {
-      hi: "यहाँ तुम बिना कोडिंग के अपना 2D गेम बना सकते हो — फ़ोन पर ही, मुफ़्त, बिना खाता बनाए। ये जानकारी वाला कार्ड गेम के नीचे है; आगे दबाते जाओ, या छोड़ो दबाकर सीधे बनाना शुरू करो।",
-      en: "Here you can make your own 2D game without coding — right on your phone, free, no account needed. This guide card sits below the game canvas; keep pressing Next, or press Skip to start building right away.",
-      hinglish: "Yahan tum bina coding ke apna 2D game bana sakte ho — phone par hi, muft, bina khata banaye. Ye jaankari wala card game ki jagah ke neeche hai; Aage dabate jao, ya Chhodo dabakar seedha banana shuru karo.",
-    },
-  }),
-  Object.freeze({
-    id: "templates",
-    target: "#template-list",
-    title: {
-      hi: "तैयार गेम से शुरू करो",
-      en: "Start from a ready-made game",
-      hinglish: "Taiyaar game se shuru karo",
-    },
-    body: {
-      hi: "पहली बार खाली जगह से शुरू करना मुश्किल होता है। एक तैयार गेम चुनो और उसे बदलकर अपना बनाओ — यही सबसे आसान शुरुआत है। हर कार्ड का पहला बटन (📖 तैयार गेम गाइड के साथ शुरू करो) दबाओ; दूसरा बटन (♻️ रीमिक्स) बिना गाइड अपनी कॉपी बनाता है, पहली बार के लिए पहला ही काफ़ी है।",
-      en: "Starting from an empty spot is hard the first time. Pick a ready-made game and change it into yours — that is the easiest start. Press the first button on a card (📖 Use this template — start with the guide); the second button (♻️ Remix) makes your own copy without the guide, but the first is enough for your first game.",
-      hinglish: "Pehli baar khaali jagah se shuru karna mushkil hota hai. Ek taiyaar game chuno aur use badal kar apna banao — yahi sabse aasan shuruaat hai. Har card ka pehla button (📖 Ye taiyaar game — guide ke saath shuru karo) dabao; doosra button (♻️ Remix) bina guide apni copy banata hai, pehli baar ke liye pehla hi kaafi hai.",
-    },
-  }),
-  Object.freeze({
-    id: "play-edit",
-    target: "#mode",
-    title: {
-      hi: "खेलो या बनाओ",
-      en: "Play or Edit",
-      hinglish: "Khelo ya Banao",
-    },
-    body: {
-      hi: "यह बटन खेलने और बनाने के बीच बदलता है। बनाओ मोड में टाइल रखो, फिर खेलो दबाकर खुद परखो। फ़ोन पर चलने-कूदने के बटन पेज के सबसे नीचे हैं — खेलो दबाने के बाद वहाँ तक स्क्रॉल करो।",
-      en: "This button switches between playing and editing. Place tiles in Edit mode, then press Play to try it yourself. On a phone, the move/jump buttons are at the very bottom of the page — scroll down to them after pressing Play.",
-      hinglish: "Ye button khelne aur banane ke beech badalta hai. Banao mode me tile rakho, phir Khelo dabakar khud parkho. Phone par chalne-koodne ke button page ke sabse neeche hain — Khelo dabane ke baad wahan tak scroll karo.",
-    },
-  }),
-  Object.freeze({
-    id: "canvas",
-    target: "#game",
-    title: {
-      hi: "यहीं गेम बनता है",
-      en: "Your game is built here",
-      hinglish: "Yahin game banta hai",
-    },
-    body: {
-      hi: "बनाओ मोड में पहले ऊपर से औज़ार चुनो (रंगो / मिटाओ / चीज़ रखो), फिर इस जगह पर टैप या खींचकर ईंट, प्लेटफ़ॉर्म और सिक्के जैसी चीज़ें रखो। खेलो मोड में तीर वाले बटन या फ़ोन के बटन से चलो और कूदो।",
-      en: "In Edit mode, first pick a tool above (Paint / Erase / Place entity), then tap or drag here to place bricks, platforms and things like coins. In Play mode, move and jump with the arrow keys or the phone buttons.",
-      hinglish: "Banao mode me pehle upar se auzaar chuno (Rango / Mitao / Cheez rakho), phir is jagah par tap ya kheench kar eent, platform aur sikke jaisi cheezein rakho. Khelo mode me teer wale button ya phone ke button se chalo aur koodo.",
-    },
-  }),
-  Object.freeze({
-    id: "validate",
-    target: "#validate",
-    title: {
-      hi: "जाँचो — गेम पूरा हो सकता है?",
-      en: "Check — can the level be finished?",
-      hinglish: "Jaancho — game poora ho sakta hai?",
-    },
-    body: {
-      hi: "गेम भेजने से पहले जाँचो दबाओ। यह बताएगा कि मंज़िल तक रास्ता है या कोई सिक्का ऐसी जगह है जहाँ पहुँच ही नहीं सकते।",
-      en: "Before sending your game, press Check. It tells you whether the goal can be reached, or a coin sits somewhere unreachable.",
-      hinglish: "Game bhejne se pehle Jaancho dabao. Ye batayega ki manzil tak rasta hai ya koi sikka aisi jagah hai jahan pahunch hi nahi sakte.",
-    },
-  }),
-  Object.freeze({
-    id: "share",
-    target: "#share",
-    title: {
-      hi: "लिंक भेजो, सबको खिलाओ",
-      en: "Send the link, let everyone play",
-      hinglish: "Link bhejo, sabko khilao",
-    },
-    body: {
-      hi: "शेयर करो दबाने से तुम्हारे गेम का लिंक बनकर कॉपी हो जाता है और QR कोड भी दिखता है। लिंक को WhatsApp आदि में पेस्ट करके भेजो, या दोस्त से QR स्कैन करवाओ। दोस्त लिंक खोलकर सीधे खेल सकता है और रीमिक्स करके अपनी कॉपी भी बना सकता है।",
-      en: "Press Share and a link to your game is created and copied, and a QR code appears too. Paste the link into WhatsApp or wherever you like, or let a friend scan the QR. A friend can open the link and play right away, and remix it into their own copy.",
-      hinglish: "Share karo dabane se tumhare game ka link bankar copy ho jata hai aur QR code bhi dikhta hai. Link ko WhatsApp aadi me paste karke bhejo, ya dost se QR scan karwao. Dost link khol kar seedha khel sakta hai aur remix karke apni copy bhi bana sakta hai.",
-    },
-  }),
+  tourStep("welcome", "#landing-title",
+    tri("खेलुमा में स्वागत है!", "Welcome to Kheluma!", "Kheluma me swagat hai!"),
+    tri("यहाँ तुम बिना कोडिंग के अपना 2D गेम बना सकते हो — फ़ोन पर ही, मुफ़्त, बिना खाता बनाए। ये जानकारी वाला कार्ड गेम के नीचे है; आगे दबाते जाओ, या छोड़ो दबाकर सीधे बनाना शुरू करो।", "Here you can make your own 2D game without coding — right on your phone, free, no account needed. This guide card sits below the game canvas; keep pressing Next, or press Skip to start building right away.", "Yahan tum bina coding ke apna 2D game bana sakte ho — phone par hi, muft, bina khata banaye. Ye jaankari wala card game ki jagah ke neeche hai; Aage dabate jao, ya Chhodo dabakar seedha banana shuru karo.")),
+  tourStep("templates", "#template-list",
+    tri("तैयार गेम से शुरू करो", "Start from a ready-made game", "Taiyaar game se shuru karo"),
+    tri("पहली बार खाली जगह से शुरू करना मुश्किल होता है। एक तैयार गेम चुनो और उसे बदलकर अपना बनाओ — यही सबसे आसान शुरुआत है। हर कार्ड का पहला बटन (📖 तैयार गेम गाइड के साथ शुरू करो) दबाओ; दूसरा बटन (♻️ रीमिक्स) बिना गाइड अपनी कॉपी बनाता है, पहली बार के लिए पहला ही काफ़ी है।", "Starting from an empty spot is hard the first time. Pick a ready-made game and change it into yours — that is the easiest start. Press the first button on a card (📖 Use this template — start with the guide); the second button (♻️ Remix) makes your own copy without the guide, but the first is enough for your first game.", "Pehli baar khaali jagah se shuru karna mushkil hota hai. Ek taiyaar game chuno aur use badal kar apna banao — yahi sabse aasan shuruaat hai. Har card ka pehla button (📖 Ye taiyaar game — guide ke saath shuru karo) dabao; doosra button (♻️ Remix) bina guide apni copy banata hai, pehli baar ke liye pehla hi kaafi hai.")),
+  tourStep("play-edit", "#mode",
+    tri("खेलो या बनाओ", "Play or Edit", "Khelo ya Banao"),
+    tri("यह बटन खेलने और बनाने के बीच बदलता है। बनाओ मोड में टाइल रखो, फिर खेलो दबाकर खुद परखो। फ़ोन पर चलने-कूदने के बटन पेज के सबसे नीचे हैं — खेलो दबाने के बाद वहाँ तक स्क्रॉल करो।", "This button switches between playing and editing. Place tiles in Edit mode, then press Play to try it yourself. On a phone, the move/jump buttons are at the very bottom of the page — scroll down to them after pressing Play.", "Ye button khelne aur banane ke beech badalta hai. Banao mode me tile rakho, phir Khelo dabakar khud parkho. Phone par chalne-koodne ke button page ke sabse neeche hain — Khelo dabane ke baad wahan tak scroll karo.")),
+  tourStep("canvas", "#game",
+    tri("यहीं गेम बनता है", "Your game is built here", "Yahin game banta hai"),
+    tri("बनाओ मोड में पहले ऊपर से औज़ार चुनो (रंगो / मिटाओ / चीज़ रखो), फिर इस जगह पर टैप या खींचकर ईंट, प्लेटफ़ॉर्म और सिक्के जैसी चीज़ें रखो। खेलो मोड में तीर वाले बटन या फ़ोन के बटन से चलो और कूदो।", "In Edit mode, first pick a tool above (Paint / Erase / Place entity), then tap or drag here to place bricks, platforms and things like coins. In Play mode, move and jump with the arrow keys or the phone buttons.", "Banao mode me pehle upar se auzaar chuno (Rango / Mitao / Cheez rakho), phir is jagah par tap ya kheench kar eent, platform aur sikke jaisi cheezein rakho. Khelo mode me teer wale button ya phone ke button se chalo aur koodo.")),
+  tourStep("validate", "#validate",
+    tri("जाँचो — गेम पूरा हो सकता है?", "Check — can the level be finished?", "Jaancho — game poora ho sakta hai?"),
+    tri("गेम भेजने से पहले जाँचो दबाओ। यह बताएगा कि मंज़िल तक रास्ता है या कोई सिक्का ऐसी जगह है जहाँ पहुँच ही नहीं सकते।", "Before sending your game, press Check. It tells you whether the goal can be reached, or a coin sits somewhere unreachable.", "Game bhejne se pehle Jaancho dabao. Ye batayega ki manzil tak rasta hai ya koi sikka aisi jagah hai jahan pahunch hi nahi sakte.")),
+  tourStep("share", "#share",
+    tri("लिंक भेजो, सबको खिलाओ", "Send the link, let everyone play", "Link bhejo, sabko khilao"),
+    tri("शेयर करो दबाने से तुम्हारे गेम का लिंक बनकर कॉपी हो जाता है और QR कोड भी दिखता है। लिंक को WhatsApp आदि में पेस्ट करके भेजो, या दोस्त से QR स्कैन करवाओ। दोस्त लिंक खोलकर सीधे खेल सकता है और रीमिक्स करके अपनी कॉपी भी बना सकता है।", "Press Share and a link to your game is created and copied, and a QR code appears too. Paste the link into WhatsApp or wherever you like, or let a friend scan the QR. A friend can open the link and play right away, and remix it into their own copy.", "Share karo dabane se tumhare game ka link bankar copy ho jata hai aur QR code bhi dikhta hai. Link ko WhatsApp aadi me paste karke bhejo, ya dost se QR scan karwao. Dost link khol kar seedha khel sakta hai aur remix karke apni copy bhi bana sakta hai.")),
 ]);
 
-export const ONBOARDING_LABELS = Object.freeze({
-  hi: Object.freeze({
-    dialog: "पहली बार की जानकारी — खेलुमा गाइड",
-    next: "आगे",
-    back: "पीछे",
-    skip: "छोड़ो, सीधे बनाओ",
-    finish: "हो गया, अब बनाओ!",
-    stepOf: (n, total) => `कदम ${n} / ${total}`,
-  }),
-  en: Object.freeze({
-    dialog: "First-run guide — Kheluma guide",
-    next: "Next",
-    back: "Back",
-    skip: "Skip, start building",
-    finish: "Done, now build!",
-    stepOf: (n, total) => `Step ${n} of ${total}`,
-  }),
-  hinglish: Object.freeze({
-    dialog: "Pehli baar ki jaankari — Kheluma guide",
-    next: "Aage",
-    back: "Peeche",
-    skip: "Chhodo, seedha banao",
-    finish: "Ho gaya, ab banao!",
-    stepOf: (n, total) => `Kadam ${n} / ${total}`,
-  }),
+export const ONBOARDING_LABELS = triTable({
+  dialog: ["पहली बार की जानकारी — खेलुमा गाइड", "First-run guide — Kheluma guide", "Pehli baar ki jaankari — Kheluma guide"],
+  next: ["आगे", "Next", "Aage"],
+  back: ["पीछे", "Back", "Peeche"],
+  skip: ["छोड़ो, सीधे बनाओ", "Skip, start building", "Chhodo, seedha banao"],
+  finish: ["हो गया, अब बनाओ!", "Done, now build!", "Ho gaya, ab banao!"],
+  stepOf: [(n, total) => `कदम ${n} / ${total}`, (n, total) => `Step ${n} of ${total}`, (n, total) => `Kadam ${n} / ${total}`],
 });
 
 /** Unknown/missing language falls back to Hindi (Hindi-first). */
@@ -180,29 +100,8 @@ export function prefersReducedMotion(matchMediaFn) {
 // --- storage adapter normalisation -----------------------------------------
 
 function adaptStorage(storage) {
-  if (!storage || typeof storage !== "object") return null;
-  const get =
-    typeof storage.getItem === "function"
-      ? (k) => storage.getItem(k)
-      : typeof storage.get === "function"
-        ? (k) => storage.get(k)
-        : null;
-  const set =
-    typeof storage.setItem === "function"
-      ? (k, v) => storage.setItem(k, v)
-      : typeof storage.set === "function"
-        ? (k, v) => storage.set(k, v)
-        : null;
-  const remove =
-    typeof storage.removeItem === "function"
-      ? (k) => storage.removeItem(k)
-      : typeof storage.delete === "function"
-        ? (k) => storage.delete(k)
-        : typeof storage.remove === "function"
-          ? (k) => storage.remove(k)
-          : null;
-  if (!get && !set) return null;
-  return { get, set, remove };
+  const ops = storageOps(storage);
+  return !ops || (!ops.get && !ops.set) ? null : ops;
 }
 
 /**

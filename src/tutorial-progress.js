@@ -21,34 +21,28 @@
 //
 // Vanilla JS, no DOM, testable in Node.
 
-import { TUTORIAL_LEVEL_IDS } from './tutorial-levels.js';
+// Task 171: ids yahin hain taaki ye module tutorial-levels.js (lazy,
+// ~15 KiB) ko boot par static import se na kheenche. Order/ids
+// tutorial-levels.js ke LEVELS se milte hain (test deep-equal guard).
+export const TUTORIAL_LEVEL_IDS = Object.freeze([
+  'tutorial-1-pehla-kadam', 'tutorial-2-chaabi-darwaaza',
+  'tutorial-3-pehredaar-button',
+]);
+import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
+import { storageOps } from './storage.js'; // Task 171: shared adapter picker
 
 export const TUTORIAL_PROGRESS_KEY = 'kheluma-tutorial-progress-v1';
 export const TUTORIAL_PROGRESS_VERSION = 1;
 
 /** UI labels (Hindi first; en/hinglish alongside, like onboarding). */
-export const TUTORIAL_PROGRESS_LABELS = Object.freeze({
-  hi: Object.freeze({
-    done: '✓ पूरा हुआ',
-    progress: (done, total) =>
-      `📖 सीखो गाइड: ${done}/${total} पूरे हुए — ये निशान सिर्फ़ इसी फ़ोन/ब्राउज़र में रहता है, कहीं भेजा नहीं जाता।`,
-    reset: '↺ सीखो गाइड के ✓ निशान मिटाओ',
-    resetConfirm: 'सीखो गाइड के सारे ✓ निशान मिटा दें? तुम्हारे गेम नहीं मिटेंगे।',
-  }),
-  en: Object.freeze({
-    done: '✓ Completed',
-    progress: (done, total) =>
-      `📖 Tutorial progress: ${done}/${total} completed — this mark stays only on this phone/browser and is never sent anywhere.`,
-    reset: '↺ Clear tutorial ✓ marks',
-    resetConfirm: 'Clear all tutorial ✓ marks? Your games will not be deleted.',
-  }),
-  hinglish: Object.freeze({
-    done: '✓ Poora hua',
-    progress: (done, total) =>
-      `📖 Seekho guide: ${done}/${total} poore hue — ye nishaan sirf isi phone/browser me rehta hai, kahin bheja nahi jata.`,
-    reset: '↺ Seekho guide ke ✓ nishaan mitao',
-    resetConfirm: 'Seekho guide ke saare ✓ nishaan mita dein? Tumhare game nahi mitenge.',
-  }),
+export const TUTORIAL_PROGRESS_LABELS = triTable({
+  done: ["✓ पूरा हुआ", "✓ Completed", "✓ Poora hua"],
+  progress: [(done, total) =>
+      `📖 सीखो गाइड: ${done}/${total} पूरे हुए — ये निशान सिर्फ़ इसी फ़ोन/ब्राउज़र में रहता है, कहीं भेजा नहीं जाता।`, (done, total) =>
+      `📖 Tutorial progress: ${done}/${total} completed — this mark stays only on this phone/browser and is never sent anywhere.`, (done, total) =>
+      `📖 Seekho guide: ${done}/${total} poore hue — ye nishaan sirf isi phone/browser me rehta hai, kahin bheja nahi jata.`],
+  reset: ["↺ सीखो गाइड के ✓ निशान मिटाओ", "↺ Clear tutorial ✓ marks", "↺ Seekho guide ke ✓ nishaan mitao"],
+  resetConfirm: ["सीखो गाइड के सारे ✓ निशान मिटा दें? तुम्हारे गेम नहीं मिटेंगे।", "Clear all tutorial ✓ marks? Your games will not be deleted.", "Seekho guide ke saare ✓ nishaan mita dein? Tumhare game nahi mitenge."],
 });
 
 /** Labels for `lang`, falling back to Hindi (Hindi-first). */
@@ -59,29 +53,8 @@ export function tutorialProgressLabels(lang) {
 // --- storage adapter normalisation (same contract as onboarding.js) --------
 
 function adaptStorage(storage) {
-  if (!storage || typeof storage !== 'object') return null;
-  const get =
-    typeof storage.getItem === 'function'
-      ? (k) => storage.getItem(k)
-      : typeof storage.get === 'function'
-        ? (k) => storage.get(k)
-        : null;
-  const set =
-    typeof storage.setItem === 'function'
-      ? (k, v) => storage.setItem(k, v)
-      : typeof storage.set === 'function'
-        ? (k, v) => storage.set(k, v)
-        : null;
-  const remove =
-    typeof storage.removeItem === 'function'
-      ? (k) => storage.removeItem(k)
-      : typeof storage.delete === 'function'
-        ? (k) => storage.delete(k)
-        : typeof storage.remove === 'function'
-          ? (k) => storage.remove(k)
-          : null;
-  if (!get && !set) return null;
-  return { get, set, remove };
+  const ops = storageOps(storage);
+  return !ops || (!ops.get && !ops.set) ? null : ops;
 }
 
 /**

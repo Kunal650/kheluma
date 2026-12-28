@@ -270,10 +270,16 @@ export function fpsEstimate(frameTimes) {
 // (initial + lazy) par alag cap hai taaki growth lazy mein chhup na sake.
 export const LAZY_SHELL_MODULES = Object.freeze([
   'exporter', 'feedback', 'help-overlay', 'qr', 'thumbnail', 'validator', 'backup-reminder', 'share-card',
+  // Task 171: templates + tutorial levels sirf list render par, remix
+  // sirf apne button par (remix validator ko static import karta tha,
+  // isliye validator bhi asal mein boot par load ho raha tha).
+  'templates', 'tutorial-levels', 'remix',
 ]);
 export const SHELL_REGRESSION_BUDGETS = Object.freeze({
-  raw: 760 * 1024, // Task 131: initial shell cap wapas 760 KiB ke neeche
-  gzip: 275 * 1024, // Task 131: initial shell gzip-sum cap
+  // Task 171: caps re-tightened (gate ka drift rule) — initial shell
+  // 650,085 B raw / 224,288 B gzip-sum naapa gaya, caps usse ~10% upar.
+  raw: 700 * 1024,
+  gzip: 245 * 1024,
 });
 // Initial + lazy milakar total shell cap (purana 880 KiB cap): lazy
 // split size chhupa nahi sakta, total growth bhi gate mein hai.

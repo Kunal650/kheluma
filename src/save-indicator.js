@@ -16,6 +16,8 @@
 // autosaveIndicator() ignores any backend/indexeddb/memory field passed
 // in, so the leak cannot come back through this module.
 
+import { tri } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
+
 export const SAVE_INDICATOR_LANGS = Object.freeze(['hi', 'en', 'hinglish']);
 
 /** Unknown/missing lang falls back to Hindi (Hindi-first UI). */
@@ -25,45 +27,17 @@ export function normalizeIndicatorLang(lang) {
 
 // Labels match src/strings.js (undo/redo) and index.html exactly, so
 // swapping the wiring changes no visible wording — only disabled state.
-export const UNDO_LABELS = Object.freeze({
-  hi: '↩ वापस',
-  en: '↩ Undo',
-  hinglish: '↩ Wapas',
-});
-export const REDO_LABELS = Object.freeze({
-  hi: '↪ फिर से',
-  en: '↪ Redo',
-  hinglish: '↪ Phir se',
-});
-const UNDO_ARIA = Object.freeze({
-  hi: 'वापस — Undo',
-  en: 'Undo',
-  hinglish: 'Wapas — Undo',
-});
-const REDO_ARIA = Object.freeze({
-  hi: 'फिर से — Redo',
-  en: 'Redo',
-  hinglish: 'Phir se — Redo',
-});
+export const UNDO_LABELS = tri('↩ वापस', '↩ Undo', '↩ Wapas');
+export const REDO_LABELS = tri('↪ फिर से', '↪ Redo', '↪ Phir se');
+const UNDO_ARIA = tri('वापस — Undo', 'Undo', 'Wapas — Undo');
+const REDO_ARIA = tri('फिर से — Redo', 'Redo', 'Phir se — Redo');
 
 /** Autosave texts per state/lang. Deliberately no backend name anywhere. */
 export const SAVE_TEXTS = Object.freeze({
-  idle: Object.freeze({ hi: '', en: '', hinglish: '' }),
-  saving: Object.freeze({
-    hi: 'सेव हो रहा है…',
-    en: 'Saving…',
-    hinglish: 'Save ho raha hai…',
-  }),
-  saved: Object.freeze({
-    hi: 'सेव हो गया ✓',
-    en: 'Saved ✓',
-    hinglish: 'Save ho gaya ✓',
-  }),
-  error: Object.freeze({
-    hi: 'सेव नहीं हुआ — फिर कोशिश करो',
-    en: 'Save failed — try again',
-    hinglish: 'Save nahi hua — phir koshish karo',
-  }),
+  idle: tri('', '', ''),
+  saving: tri('सेव हो रहा है…', 'Saving…', 'Save ho raha hai…'),
+  saved: tri('सेव हो गया ✓', 'Saved ✓', 'Save ho gaya ✓'),
+  error: tri('सेव नहीं हुआ — फिर कोशिश करो', 'Save failed — try again', 'Save nahi hua — phir koshish karo'),
 });
 
 export const SAVE_STATES = Object.freeze(['idle', 'saving', 'saved', 'error']);

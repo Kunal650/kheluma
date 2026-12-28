@@ -1,6 +1,8 @@
 // Kheluma pilot feedback form logic — Wave 3 Task 50.
 //
 
+import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
+
 export const FEEDBACK_VERSION = 1;
 export const FEEDBACK_STORAGE_KEY = 'kheluma-pilot-feedback';
 export const RATING_MIN = 1;
@@ -11,59 +13,23 @@ export const MAX_PHONE_CHARS = 60;
 export const DEFAULT_FEEDBACK_LANG = 'hi';
 export const FEEDBACK_LANGS = ['hi', 'en', 'hinglish'];
 
-export const FEEDBACK_LABELS = {
-  hi: {
-    title: 'खेलुमा पायलट — तुम्हारी राय',
-    rating: 'रेटिंग',
-    easy: 'क्या आसान था',
-    hard: 'क्या मुश्किल था',
-    phoneModel: 'फ़ोन मॉडल',
-    returnAgain: 'दोबारा आओगे',
-    yes: 'हाँ',
-    no: 'ना',
-    notGiven: '(नहीं बताया)',
-    errRating: 'रेटिंग 1 से 5 के बीच का पूरा नंबर होनी चाहिए।',
-    errEasyLong: `“क्या आसान था” ${MAX_EASY_CHARS} अक्षरों से लंबा नहीं होना चाहिए।`,
-    errHardLong: `“क्या मुश्किल था” ${MAX_HARD_CHARS} अक्षरों से लंबा नहीं होना चाहिए।`,
-    errPhoneLong: `फ़ोन मॉडल ${MAX_PHONE_CHARS} अक्षरों से लंबा नहीं होना चाहिए।`,
-    errReturnAgain: '“दोबारा आओगे” का जवाब हाँ या ना में दो।',
-    errNotText: 'ये जवाब शब्दों में होना चाहिए।',
-  },
-  en: {
-    title: 'Kheluma pilot — your feedback',
-    rating: 'Rating',
-    easy: 'What was easy',
-    hard: 'What was hard',
-    phoneModel: 'Phone model',
-    returnAgain: 'Would you come back',
-    yes: 'Yes',
-    no: 'No',
-    notGiven: '(not given)',
-    errRating: 'Rating must be a whole number from 1 to 5.',
-    errEasyLong: `"What was easy" must be at most ${MAX_EASY_CHARS} characters.`,
-    errHardLong: `"What was hard" must be at most ${MAX_HARD_CHARS} characters.`,
-    errPhoneLong: `Phone model must be at most ${MAX_PHONE_CHARS} characters.`,
-    errReturnAgain: 'Answer "would you come back" with yes or no.',
-    errNotText: 'This answer must be text.',
-  },
-  hinglish: {
-    title: 'Kheluma pilot — tumhari raay',
-    rating: 'Rating',
-    easy: 'Kya aasan tha',
-    hard: 'Kya mushkil tha',
-    phoneModel: 'Phone model',
-    returnAgain: 'Dobara aaoge',
-    yes: 'Haan',
-    no: 'Na',
-    notGiven: '(nahi bataya)',
-    errRating: 'Rating 1 se 5 ke beech ka poora number hona chahiye.',
-    errEasyLong: `"Kya aasan tha" ${MAX_EASY_CHARS} aksharon se lamba nahi hona chahiye.`,
-    errHardLong: `"Kya mushkil tha" ${MAX_HARD_CHARS} aksharon se lamba nahi hona chahiye.`,
-    errPhoneLong: `Phone model ${MAX_PHONE_CHARS} aksharon se lamba nahi hona chahiye.`,
-    errReturnAgain: '"Dobara aaoge" ka jawab haan ya na me do.',
-    errNotText: 'Ye jawab shabdon me hona chahiye.',
-  },
-};
+export const FEEDBACK_LABELS = triTable({
+  title: ['खेलुमा पायलट — तुम्हारी राय', 'Kheluma pilot — your feedback', 'Kheluma pilot — tumhari raay'],
+  rating: ['रेटिंग', 'Rating', 'Rating'],
+  easy: ['क्या आसान था', 'What was easy', 'Kya aasan tha'],
+  hard: ['क्या मुश्किल था', 'What was hard', 'Kya mushkil tha'],
+  phoneModel: ['फ़ोन मॉडल', 'Phone model', 'Phone model'],
+  returnAgain: ['दोबारा आओगे', 'Would you come back', 'Dobara aaoge'],
+  yes: ['हाँ', 'Yes', 'Haan'],
+  no: ['ना', 'No', 'Na'],
+  notGiven: ['(नहीं बताया)', '(not given)', '(nahi bataya)'],
+  errRating: ['रेटिंग 1 से 5 के बीच का पूरा नंबर होनी चाहिए।', 'Rating must be a whole number from 1 to 5.', 'Rating 1 se 5 ke beech ka poora number hona chahiye.'],
+  errEasyLong: [`“क्या आसान था” ${MAX_EASY_CHARS} अक्षरों से लंबा नहीं होना चाहिए।`, `"What was easy" must be at most ${MAX_EASY_CHARS} characters.`, `"Kya aasan tha" ${MAX_EASY_CHARS} aksharon se lamba nahi hona chahiye.`],
+  errHardLong: [`“क्या मुश्किल था” ${MAX_HARD_CHARS} अक्षरों से लंबा नहीं होना चाहिए।`, `"What was hard" must be at most ${MAX_HARD_CHARS} characters.`, `"Kya mushkil tha" ${MAX_HARD_CHARS} aksharon se lamba nahi hona chahiye.`],
+  errPhoneLong: [`फ़ोन मॉडल ${MAX_PHONE_CHARS} अक्षरों से लंबा नहीं होना चाहिए।`, `Phone model must be at most ${MAX_PHONE_CHARS} characters.`, `Phone model ${MAX_PHONE_CHARS} aksharon se lamba nahi hona chahiye.`],
+  errReturnAgain: ['“दोबारा आओगे” का जवाब हाँ या ना में दो।', 'Answer "would you come back" with yes or no.', '"Dobara aaoge" ka jawab haan ya na me do.'],
+  errNotText: ['ये जवाब शब्दों में होना चाहिए।', 'This answer must be text.', 'Ye jawab shabdon me hona chahiye.'],
+});
 
 /** True when `lang` is one of the supported label languages. */
 export function isFeedbackLang(lang) {

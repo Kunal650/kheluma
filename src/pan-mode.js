@@ -15,24 +15,13 @@
 // content ungli ke saath chale, aur bounds diye to clampPan lagta hai).
 
 import { panByScreen } from './zoom.js';
+import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
-export const PAN_LABELS = {
-  hi: {
-    toggle: '✋ घुमाओ',
-    hintOn: '✋ घुमाना चालू — एक उँगली से खिसकाओ, रंग नहीं लगेगा',
-    hintOff: '✏️ बनाना चालू — एक उँगली से रंग लगेगा',
-  },
-  en: {
-    toggle: '✋ Pan',
-    hintOn: '✋ Panning on — drag with one finger to move the view, nothing will paint',
-    hintOff: '✏️ Editing on — drag with one finger to paint',
-  },
-  hinglish: {
-    toggle: '✋ Ghumao',
-    hintOn: '✋ Ghumana chalu — ek ungli se khiskao, rang nahi lagega',
-    hintOff: '✏️ Banana chalu — ek ungli se rang lagega',
-  },
-};
+export const PAN_LABELS = triTable({
+  toggle: ["✋ घुमाओ", "✋ Pan", "✋ Ghumao"],
+  hintOn: ["✋ घुमाना चालू — एक उँगली से खिसकाओ, रंग नहीं लगेगा", "✋ Panning on — drag with one finger to move the view, nothing will paint", "✋ Ghumana chalu — ek ungli se khiskao, rang nahi lagega"],
+  hintOff: ["✏️ बनाना चालू — एक उँगली से रंग लगेगा", "✏️ Editing on — drag with one finger to paint", "✏️ Banana chalu — ek ungli se rang lagega"],
+});
 
 /**
  * Label for a pan UI key ('toggle' | 'hintOn' | 'hintOff');

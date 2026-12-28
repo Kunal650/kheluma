@@ -25,28 +25,15 @@
 
 import { TEMPLATES, getTemplate, templateCopy } from "./templates.js";
 import { validateLevel } from "./validator.js";
+import { tri, triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
-export const REMIX_SUFFIX = Object.freeze({
-  hi: " (मेरा वर्शन)",
-  en: " (Remix)",
-  hinglish: " (mera version)",
-});
+export const REMIX_SUFFIX = tri(" (मेरा वर्शन)", " (Remix)", " (mera version)");
 
 const MAX_NAME_CHARS = 80;
 
-export const REMIX_LABELS = Object.freeze({
-  hi: Object.freeze({
-    remixThis: "रीमिक्स करो — अपनी कॉपी बनाओ",
-    aria: (name) => `${name} का रीमिक्स शुरू करो — अपनी कॉपी बनाओ`,
-  }),
-  en: Object.freeze({
-    remixThis: "Remix — make your own copy",
-    aria: (name) => `Start a remix of ${name} — make your own copy`,
-  }),
-  hinglish: Object.freeze({
-    remixThis: "Remix karo — apni copy banao",
-    aria: (name) => `${name} ka remix shuru karo — apni copy banao`,
-  }),
+export const REMIX_LABELS = triTable({
+  remixThis: ["रीमिक्स करो — अपनी कॉपी बनाओ", "Remix — make your own copy", "Remix karo — apni copy banao"],
+  aria: [(name) => `${name} का रीमिक्स शुरू करो — अपनी कॉपी बनाओ`, (name) => `Start a remix of ${name} — make your own copy`, (name) => `${name} ka remix shuru karo — apni copy banao`],
 });
 
 function unknownTemplateError(templateId) {

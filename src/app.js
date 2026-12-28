@@ -14,12 +14,10 @@ import { STRINGS, LANGS, normalizeLang, CB_SAFE_CLASS, CB_SAFE_STORAGE_KEY } fro
 import { encodeShareLink, decodeShareHash, isShareHash, remixCopy, shareFlow } from './share.js';
 import { registerServiceWorker, createInstallPrompt, createUpdatePrompt } from './pwa.js';
 import { createOnboarding, renderOnboardingHTML, prefersReducedMotion, highlightTourTarget, clearTourHighlight } from './onboarding.js';
-import { startRemix } from './remix.js';
 import { parseLandingHash, landingDecision, landingStrings, renderFirstVisit } from './landing.js';
 import { createZoom, zoomIn, zoomOut, resetZoom, zoomLabel, zoomCamera, zoomViewport, tileAtScreen, pinchDistance, pinchCenter, pinchRatio, applyPinch, panByScreen, playtestLabel } from './zoom.js';
 import { createAutosaveIndicator, applyHistoryButtons, applySaveIndicator } from './save-indicator.js';
 import { createEditorKeysState, handleEditorKey, helpText as editorKeysHelp } from './editor-keys.js';
-import { TEMPLATES, templateCopy, templatePreview } from './templates.js';
 import { createSfx, soundForEvent, MUSIC_LOOPS } from './sfx.js';
 import { hudText, endTextFor } from './sim.js';
 import { createBlankGame, renameGame, NEW_GAME_LABELS, DEFAULT_GAME_NAME } from './new-game.js';
@@ -28,14 +26,15 @@ import { applyLangTo } from './apply-lang.js';
 import { eraseAt, eraseLabel } from './erase-entity.js';
 import { removeRule, ruleSummary, ruleDeleteLabels, ruleDeleteConfirmText } from './rule-delete.js';
 import { formatError, formatErrors } from './error-messages.js';
-import { tutorialLevels } from './tutorial-levels.js';
 import { createTutorialProgress, tutorialProgressLabels } from './tutorial-progress.js';
 import { createPanMode, togglePanMode, setPanMode, isPanMode, panBy as panZoomBy, pointerAction, shouldPan, panLabel, panHint } from './pan-mode.js';
 import { createDraftRecovery, draftRecoveryLabels } from './draft-recovery.js';
 import { renderShareNotice } from './share-notice.js';
 import { createTabConflict, applyTabConflictWarning } from './tab-conflict.js';
-// Task 131+146: kam-use modules dynamic import() se lazy (tools/perf.js
-// LAZY_SHELL_MODULES); SW precache se offline milte hain, fail par Hindi status.
+// Task 131+146+171: kam-use modules dynamic import() se lazy (tools/perf.js
+// LAZY_SHELL_MODULES — templates/tutorial-levels/remix bhi; remix ke through
+// validator boot par ghus raha tha, woh leak bhi band); SW precache se
+// offline milte hain, fail par Hindi status / purani list.
 
 /** Demo level: monsoon gali — platforms, coins, key+door, enemy, goal. */
 export function createDemoGame() {
@@ -81,11 +80,14 @@ const EVENT_TO_RULE = {
 };
 
 export function boot(doc = document) {
+  // Task 171 shell shrink: short handles, same DOM lookups.
+  const el = (id) => doc.getElementById(id);
+  const view = doc.defaultView;
   let lang = 'hi';
-  try { lang = normalizeLang(doc.defaultView?.localStorage?.getItem('kheluma-lang')); } catch { /* file:// */ }
+  try { lang = normalizeLang(view?.localStorage?.getItem('kheluma-lang')); } catch { /* file:// */ }
   let S = STRINGS[lang];
   const sfx = createSfx();
-  const canvas = doc.getElementById('game');
+  const canvas = el('game');
   const ctx = canvas.getContext('2d');
   const editor = createEditor(createDemoGame());
   const session = createSession(editor.game);
@@ -112,24 +114,24 @@ export function boot(doc = document) {
   let activeTutorialId = null;
   let tutorialWinRecorded = false; // one mark per play session
 
-  doc.getElementById('touch').innerHTML = touchControlsHTML(lang);
-  bindTouchButtons(doc.getElementById('touch'), input);
-  attachKeyboard(doc.defaultView || doc, input);
+  el('touch').innerHTML = touchControlsHTML(lang);
+  bindTouchButtons(el('touch'), input);
+  attachKeyboard(view || doc, input);
 
-  const status = doc.getElementById('status');
-  const modeBtn = doc.getElementById('mode');
-  const cardEl = doc.getElementById('card');
+  const status = el('status');
+  const modeBtn = el('mode');
+  const cardEl = el('card');
   const viewport = { w: canvas.width, h: canvas.height };
 
   // --- Autosave + project list (Task 19) ---
   const store = createProjectStore();
-  const saveStatus = doc.getElementById('save-status');
-  const projectSelect = doc.getElementById('projects');
+  const saveStatus = el('save-status');
+  const projectSelect = el('projects');
   const autosaver = createAutosaver(store, {});
   const saveIndicator = createAutosaveIndicator(
     (ind) => applySaveIndicator(saveStatus, ind), 300, { lang, useErrorDetail: true });
-  const undoBtn = doc.getElementById('undo');
-  const redoBtn = doc.getElementById('redo');
+  const undoBtn = el('undo');
+  const redoBtn = el('redo');
   function syncHistoryButtons() { applyHistoryButtons({ undo: undoBtn, redo: redoBtn }, editor, lang); }
   async function refreshProjects() {
     if (!projectSelect) return;
@@ -143,10 +145,10 @@ export function boot(doc = document) {
   // aur adhura kaam local draft mein bacha ho to Hindi banner. Saaf exit
   // (pagehide, kuch unsaved nahi) par banner kabhi nahi aata.
   let localStore = null;
-  try { localStore = doc.defaultView?.localStorage ?? null; } catch { /* file:// */ }
+  try { localStore = view?.localStorage ?? null; } catch { /* file:// */ }
   const recovery = createDraftRecovery({ storage: localStore });
   // Task 148: backup reminder (lazy module) — share / play-session-end par.
-  const backupBanner = doc.getElementById('backup-banner');
+  const backupBanner = el('backup-banner');
   let backupEdited = false, backupSnoozed = false, backupDismissed = false, backupTrigger = 'share';
   function hideBackup() { if (backupBanner) { backupBanner.hidden = true; backupBanner.innerHTML = ''; } }
   async function maybeBackupReminder(trigger) {
@@ -168,13 +170,13 @@ export function boot(doc = document) {
   }
   let draftCandidate = recovery.begin();
   // Task 144: do tab mein wahi game khula ho to warning (autosave rukta nahi).
-  const tabBanner = doc.getElementById('tab-conflict-banner');
+  const tabBanner = el('tab-conflict-banner');
   const tabConflict = createTabConflict({
-    storage: localStore, storageEvents: doc.defaultView,
+    storage: localStore, storageEvents: view,
     onConflictChange: (st) => applyTabConflictWarning(tabBanner, st, lang, editor.game.name),
   });
   tabConflict.start();
-  const draftBanner = doc.getElementById('draft-banner');
+  const draftBanner = el('draft-banner');
   let autosaveInFlight = 0;
   function queueAutosave(projectId) {
     backupEdited = true; // Task 148
@@ -237,14 +239,14 @@ export function boot(doc = document) {
   renderDraftBanner();
   // Saaf band hona: pagehide par nishan, par kuch unsaved ho (pending /
   // save chal raha ho / save fail) to nishan nahi — banner agle open par.
-  doc.defaultView?.addEventListener('pagehide', () => {
+  view?.addEventListener('pagehide', () => {
     const hasUnsaved = autosaver.pending || autosaveInFlight > 0 || !!autosaver.lastError;
     if (hasUnsaved) autosaver.flush().catch(() => { /* draft local mein hai */ });
     recovery.markCleanExit({ hasUnsaved });
     tabConflict.stop();
   });
   // bfcache se wapas aaye to session phir "open" + heartbeat dobara.
-  doc.defaultView?.addEventListener('pageshow', (ev) => {
+  view?.addEventListener('pageshow', (ev) => {
     if (ev.persisted) { recovery.begin(); tabConflict.start(); }
   });
   projectSelect?.addEventListener('change', async () => {
@@ -288,12 +290,12 @@ export function boot(doc = document) {
     return { levelW: editor.game.width * editor.game.tileSize, levelH: editor.game.height * editor.game.tileSize, viewW: canvas.width, viewH: canvas.height };
   }
   function syncZoomLabels() {
-    const set = (id, key) => { const el = doc.getElementById(id); if (el) el.textContent = zoomLabel(lang, key); };
+    const set = (id, key) => { const el = el(id); if (el) el.textContent = zoomLabel(lang, key); };
     set('zoom-in', 'zoomIn'); set('zoom-out', 'zoomOut'); set('zoom-reset', 'reset');
   }
-  doc.getElementById('zoom-in')?.addEventListener('click', () => { zoom = zoomIn(zoom, null, zoomBounds()); draw(); });
-  doc.getElementById('zoom-out')?.addEventListener('click', () => { zoom = zoomOut(zoom, null, zoomBounds()); draw(); });
-  doc.getElementById('zoom-reset')?.addEventListener('click', () => { zoom = resetZoom(); draw(); });
+  el('zoom-in')?.addEventListener('click', () => { zoom = zoomIn(zoom, null, zoomBounds()); draw(); });
+  el('zoom-out')?.addEventListener('click', () => { zoom = zoomOut(zoom, null, zoomBounds()); draw(); });
+  el('zoom-reset')?.addEventListener('click', () => { zoom = resetZoom(); draw(); });
 
   function showCard(html) {
     if (!cardEl) return;
@@ -388,7 +390,6 @@ export function boot(doc = document) {
     status.textContent = S.validateRunning;
     try {
       await new Promise((resolve) => {
-        const view = doc.defaultView;
         if (view?.requestAnimationFrame) {
           view.requestAnimationFrame(() => view.requestAnimationFrame(resolve));
         } else setTimeout(resolve, 0);
@@ -415,7 +416,7 @@ export function boot(doc = document) {
   });
 
   // --- Export / import (Task 20) ---
-  doc.getElementById('export')?.addEventListener('click', () => {
+  el('export')?.addEventListener('click', () => {
     const out = exportGameJSON(editor.game);
     if (!out.ok) { status.textContent = formatErrors(out.errors, lang); return; }
     const blob = new Blob([out.text], { type: 'application/json' });
@@ -426,8 +427,8 @@ export function boot(doc = document) {
     URL.revokeObjectURL(a.href);
     noteBackupDone(); // Task 148
   });
-  const importInput = doc.getElementById('import-file');
-  doc.getElementById('import')?.addEventListener('click', () => importInput?.click());
+  const importInput = el('import-file');
+  el('import')?.addEventListener('click', () => importInput?.click());
   importInput?.addEventListener('change', async () => {
     const file = importInput.files?.[0];
     if (!file) return;
@@ -440,9 +441,9 @@ export function boot(doc = document) {
   });
 
   // --- Jab/Agar/Toh rule builder (Task 15 UI) ---
-  const whenSelect = doc.getElementById('rule-when');
-  const thenSelect = doc.getElementById('rule-then');
-  const rulesList = doc.getElementById('rules-list');
+  const whenSelect = el('rule-when');
+  const thenSelect = el('rule-then');
+  const rulesList = el('rules-list');
   if (whenSelect && thenSelect) {
     whenSelect.innerHTML = RULE_EVENTS.map((e) =>
       `<option value="${e.id}">${escapeHTML(lang === 'hi' ? e.labelHi : e.labelEn)}</option>`).join('');
@@ -457,9 +458,9 @@ export function boot(doc = document) {
       ? rules.map((r, i) => `<li>${escapeHTML(ruleSummary(r, lang))} <button type="button" data-rule-remove="${i}" aria-label="${escapeHTML(L.removeAria)}">${escapeHTML(L.remove)}</button></li>`).join('')
       : `<li>${escapeHTML(S.noRules)}</li>`;
   }
-  const whenParamsEl = doc.getElementById('rule-when-params');
-  const thenParamsEl = doc.getElementById('rule-then-params');
-  const rulePreview = doc.getElementById('rule-preview');
+  const whenParamsEl = el('rule-when-params');
+  const thenParamsEl = el('rule-then-params');
+  const rulePreview = el('rule-preview');
   function currentDraft() {
     let draft = setThen(setWhen(createRuleDraft(), whenSelect.value, {}), thenSelect.value, {});
     const ctx = { entities: editor.game.entities, lang };
@@ -484,7 +485,7 @@ export function boot(doc = document) {
   whenParamsEl?.addEventListener('input', updateRulePreview);
   thenParamsEl?.addEventListener('input', updateRulePreview);
   renderRuleParams();
-  doc.getElementById('rule-add')?.addEventListener('click', () => {
+  el('rule-add')?.addEventListener('click', () => {
     const { draft, errors: paramErrors } = currentDraft();
     if (paramErrors.length) { status.textContent = formatErrors(paramErrors, lang); return; }
     const existing = editor.game.rules ?? [];
@@ -501,22 +502,22 @@ export function boot(doc = document) {
     const index = Number(btn.dataset.ruleRemove);
     const rule = (editor.game.rules ?? [])[index];
     if (!rule) return;
-    if (!doc.defaultView?.confirm(ruleDeleteConfirmText(rule, lang))) return;
+    if (!view?.confirm(ruleDeleteConfirmText(rule, lang))) return;
     const r = removeRule(editor.game, index);
     if (r.ok) { renderRules(); queueAutosave(); pendingStatus = ruleDeleteLabels(lang).removed; draw(); }
     else status.textContent = formatErrors(r.errors, lang);
   });
 
   // --- Wave 7: palette visibility (F8) + pan toggle (Task 88) ---
-  const paletteEl = doc.getElementById('palette');
-  const paletteHint = doc.getElementById('palette-hint');
+  const paletteEl = el('palette');
+  const paletteHint = el('palette-hint');
   function applyPalette() {
     const v = paletteVisibility(tool, lang);
     if (paletteEl) { paletteEl.hidden = v.hidden; paletteEl.setAttribute('aria-hidden', String(v.ariaHidden)); }
     if (paletteHint) paletteHint.textContent = v.hint;
   }
-  const panBtn = doc.getElementById('pan-toggle');
-  const panHintEl = doc.getElementById('pan-hint');
+  const panBtn = el('pan-toggle');
+  const panHintEl = el('pan-hint');
   function syncPan() {
     if (panBtn) {
       panBtn.setAttribute('aria-pressed', String(isPanMode(panMode)));
@@ -554,7 +555,7 @@ export function boot(doc = document) {
     syncPressed('[data-tool]', (x) => x.dataset.tool === tool);
     panOff(); applyPalette();
   }));
-  const palette = doc.getElementById('palette');
+  const palette = el('palette');
   for (const item of ENTITY_PALETTE) {
     const b = doc.createElement('button');
     b.type = 'button'; b.textContent = item.labelHi; b.title = item.labelEn; b.dataset.entityType = item.type;
@@ -603,7 +604,7 @@ export function boot(doc = document) {
     else if (tool === 'entity' && entityType === 'signboard' && findSignboardAt(editor.game, x, y)) {
       const labels = SIGNBOARD_EDIT_LABELS[lang] ?? SIGNBOARD_EDIT_LABELS.hi;
       const old = getSignboardText(findSignboardAt(editor.game, x, y), lang);
-      const answer = doc.defaultView?.prompt(labels.prompt(old), old);
+      const answer = view?.prompt(labels.prompt(old), old);
       if (answer !== null && answer !== undefined) {
         const r = editSignboardText(editor.game, x, y, answer);
         if (r.ok) pendingStatus = r.text ? labels.done : labels.cleared;
@@ -612,7 +613,7 @@ export function boot(doc = document) {
     else if (tool === 'entity') {
       const placed = placeEntity(editor, entityType, x, y, entityProps);
       if (placed?.type === 'signboard') {
-        const answer = doc.defaultView?.prompt(SIGNBOARD_LABELS[lang] ?? SIGNBOARD_LABELS.hi, '');
+        const answer = view?.prompt(SIGNBOARD_LABELS[lang] ?? SIGNBOARD_LABELS.hi, '');
         if (answer !== null && answer !== undefined) {
           const live = editor.game.entities.find((e) => e.id === placed.id);
           if (live) setSignboardText(live, answer);
@@ -661,26 +662,26 @@ export function boot(doc = document) {
   };
   canvas.addEventListener('pointerup', endPointer);
   canvas.addEventListener('pointercancel', endPointer);
-  doc.defaultView?.addEventListener('pointerup', () => {
+  view?.addEventListener('pointerup', () => {
     if (painting) queueAutosave();
     painting = false;
   });
 
   // --- Wave 7 F6: naya game + naam badlo ---
-  doc.getElementById('new-game')?.addEventListener('click', async () => {
+  el('new-game')?.addEventListener('click', async () => {
     const L = NEW_GAME_LABELS[lang] ?? NEW_GAME_LABELS.hi;
-    if (!doc.defaultView?.confirm(L.confirmNewGame)) return;
+    if (!view?.confirm(L.confirmNewGame)) return;
     try { await store.saveProject(editor.game); } catch { /* purana save na ho to bhi aage badho, confirm sach tha */ }
-    const naam = doc.defaultView?.prompt(L.namePrompt, DEFAULT_GAME_NAME);
+    const naam = view?.prompt(L.namePrompt, DEFAULT_GAME_NAME);
     if (naam === null || naam === undefined) return;
     editor.game = createBlankGame(naam); activeTutorialId = null;
     if (session.mode === 'play') { exitToEdit(session); hideCard(); }
     renderRules(); queueAutosave(); refreshProjects();
     pendingStatus = L.created; draw();
   });
-  doc.getElementById('rename-game')?.addEventListener('click', () => {
+  el('rename-game')?.addEventListener('click', () => {
     const L = NEW_GAME_LABELS[lang] ?? NEW_GAME_LABELS.hi;
-    const naam = doc.defaultView?.prompt(L.renamePrompt, editor.game.name);
+    const naam = view?.prompt(L.renamePrompt, editor.game.name);
     if (naam === null || naam === undefined) return;
     const r = renameGame(editor.game, naam);
     if (r.ok) { queueAutosave(); refreshProjects(); pendingStatus = L.renamed; hideShareCard(); draw(); }
@@ -692,7 +693,7 @@ export function boot(doc = document) {
   function applyLang() {
     S = STRINGS[lang];
     if (doc.documentElement) doc.documentElement.lang = lang === 'hinglish' ? 'hi-Latn' : lang;
-    const setText = (id, text) => { const el = doc.getElementById(id); if (el && text) el.textContent = text; };
+    const setText = (id, text) => { const el = el(id); if (el && text) el.textContent = text; };
     setText('landing-title', S.landingTitle); setText('landing-subtitle', S.landingSubtitle);
     setText('landing-free', S.landingFree); setText('landing-offline', S.landingOffline);
     setText('landing-noaccount', S.landingNoAccount);
@@ -706,11 +707,11 @@ export function boot(doc = document) {
     setText('help-summary', S.helpSummary);
     modeBtn.textContent = playtestLabel(session.mode, lang);
     syncHistoryButtons(); saveIndicator.setLang(lang); syncZoomLabels();
-    renderFirstVisit(doc.getElementById('first-visit'), lang, doc); setText('validate', S.validate);
+    renderFirstVisit(el('first-visit'), lang, doc); setText('validate', S.validate);
     setText('export', S.export); setText('import', S.import); setText('share', S.share);
     setText('remix', S.remix); setText('export-html', S.exportHtml); setText('install', S.install);
     setText('rule-add', S.ruleAdd);
-    const touchEl = doc.getElementById('touch');
+    const touchEl = el('touch');
     touchEl.innerHTML = touchControlsHTML(lang); // Wave 8 Task 99: hinglish labels, not Hindi fallback
     bindTouchButtons(touchEl, input);
     applyLangTo(doc, lang);
@@ -718,8 +719,8 @@ export function boot(doc = document) {
     setText('new-game', ng.newGameButton); setText('rename-game', ng.renameButton);
     applyPalette(); syncPan(); syncCb(); renderDraftBanner();
     if (backupBanner && !backupBanner.hidden) maybeBackupReminder(backupTrigger);
-    renderShareNotice(doc.getElementById('share-notice'), lang, 'creator', doc);
-    const pn = doc.getElementById('landing-share-notice');
+    renderShareNotice(el('share-notice'), lang, 'creator', doc);
+    const pn = el('landing-share-notice');
     if (pn && !pn.hidden) renderShareNotice(pn, lang, 'player', doc);
     applyTabConflictWarning(tabBanner, tabConflict.state(), lang, editor.game.name);
     // Rule option labels bhasha ke saath, chuni value bacha kar
@@ -741,7 +742,7 @@ export function boot(doc = document) {
     langSelect.value = lang;
     langSelect.addEventListener('change', () => {
       lang = normalizeLang(langSelect.value);
-      try { doc.defaultView?.localStorage?.setItem('kheluma-lang', lang); } catch { /* ignore */ }
+      try { view?.localStorage?.setItem('kheluma-lang', lang); } catch { /* ignore */ }
       applyLang();
     });
   }
@@ -749,66 +750,66 @@ export function boot(doc = document) {
   // --- Wave 9: theme / music / size / HUD / end-text controls ---
   function syncWave9Controls() {
     const st = editor.game.settings || {};
-    const themeSel = doc.getElementById('theme-select');
+    const themeSel = el('theme-select');
     if (themeSel) {
       themeSel.innerHTML = Object.entries(THEMES).map(([id, t]) =>
         `<option value="${id}">${escapeHTML(lang === 'en' ? t.labelEn : t.labelHi)}</option>`).join('');
       themeSel.value = THEMES[st.theme] ? st.theme : 'gali';
     }
-    const musicSel = doc.getElementById('music-select');
+    const musicSel = el('music-select');
     if (musicSel) {
       musicSel.innerHTML = `<option value="none">${escapeHTML(S.musicNone)}</option>` +
         Object.entries(MUSIC_LOOPS).map(([id, m]) =>
           `<option value="${id}">${escapeHTML(lang === 'en' ? m.labelEn : m.labelHi)}</option>`).join('');
       musicSel.value = MUSIC_LOOPS[st.music] ? st.music : 'none';
     }
-    const sizeSel = doc.getElementById('level-size');
+    const sizeSel = el('level-size');
     if (sizeSel) {
       sizeSel.innerHTML = LEVEL_SIZES.map((z) =>
         `<option value="${z.id}">${escapeHTML(lang === 'en' ? z.labelEn : z.labelHi)} (${z.width}×${z.height})</option>`).join('');
       const cur = LEVEL_SIZES.find((z) => z.width === editor.game.width && z.height === editor.game.height);
       if (cur) sizeSel.value = cur.id;
     }
-    const vol = doc.getElementById('music-volume');
+    const vol = el('music-volume');
     if (vol) vol.value = String(Math.round((st.musicVolume ?? 0.6) * 100));
-    const setLbl = (id, text) => { const el = doc.getElementById(id); if (el && text) el.textContent = text; };
+    const setLbl = (id, text) => { const el = el(id); if (el && text) el.textContent = text; };
     setLbl('theme-label', S.themeLabel); setLbl('music-label', S.musicLabel);
     setLbl('music-volume-label', S.musicVolume); setLbl('level-size-label', S.levelSizeLabel);
     setLbl('hud-customize', S.hudCustomize); setLbl('endtext-customize', S.endTextCustomize);
   }
-  doc.getElementById('theme-select')?.addEventListener('change', (ev) => {
+  el('theme-select')?.addEventListener('change', (ev) => {
     if (setGameSetting(editor, 'theme', ev.target.value)) { queueAutosave(); hideShareCard(); draw(); }
   });
-  doc.getElementById('music-select')?.addEventListener('change', (ev) => {
+  el('music-select')?.addEventListener('change', (ev) => {
     if (setGameSetting(editor, 'music', ev.target.value)) {
       queueAutosave();
       if (ev.target.value === 'none') sfx.stopMusic();
       else { sfx.unlock(); sfx.startMusic(ev.target.value, editor.game.settings.musicVolume ?? 0.6); }
     }
   });
-  doc.getElementById('music-volume')?.addEventListener('input', (ev) => {
+  el('music-volume')?.addEventListener('input', (ev) => {
     const v = Number(ev.target.value) / 100;
     sfx.setMusicVolume(v);
     if (setGameSetting(editor, 'musicVolume', v)) queueAutosave();
   });
-  doc.getElementById('level-size')?.addEventListener('change', (ev) => {
+  el('level-size')?.addEventListener('change', (ev) => {
     const r = resizeGame(editor, ev.target.value);
     if (r.ok) { queueAutosave(); syncWave9Controls(); draw(); }
   });
-  doc.getElementById('hud-customize')?.addEventListener('click', () => {
+  el('hud-customize')?.addEventListener('click', () => {
     const cur = (editor.game.settings || {}).hud || {};
-    const scoreLabel = doc.defaultView?.prompt(S.hudScorePrompt, cur.scoreLabel || S.score);
+    const scoreLabel = view?.prompt(S.hudScorePrompt, cur.scoreLabel || S.score);
     if (scoreLabel === null || scoreLabel === undefined) return;
-    const showTimer = doc.defaultView?.confirm(S.hudTimerPrompt);
+    const showTimer = view?.confirm(S.hudTimerPrompt);
     if (setGameSetting(editor, 'hud', { ...cur, scoreLabel: scoreLabel.slice(0, 24), showTimer: !!showTimer })) {
       queueAutosave(); draw();
     }
   });
-  doc.getElementById('endtext-customize')?.addEventListener('click', () => {
+  el('endtext-customize')?.addEventListener('click', () => {
     const cur = (editor.game.settings || {}).endText || {};
-    const win = doc.defaultView?.prompt(S.winPrompt, cur.win || S.won);
+    const win = view?.prompt(S.winPrompt, cur.win || S.won);
     if (win === null || win === undefined) return;
-    const lose = doc.defaultView?.prompt(S.losePrompt, cur.lose || S.dead);
+    const lose = view?.prompt(S.losePrompt, cur.lose || S.dead);
     if (lose === null || lose === undefined) return;
     if (setGameSetting(editor, 'endText', { win: win.slice(0, 120), lose: lose.slice(0, 120) })) {
       queueAutosave(); draw();
@@ -829,13 +830,13 @@ export function boot(doc = document) {
 
   // --- PWA (Task 23) ---
   registerServiceWorker().then((reg) => {
-    if (!reg.ok || !doc.defaultView) return;
-    const banner = doc.getElementById('update-banner');
+    if (!reg.ok || !view) return;
+    const banner = el('update-banner');
     const update = createUpdatePrompt({
       registration: reg.registration,
-      serviceWorker: doc.defaultView.navigator?.serviceWorker,
+      serviceWorker: view.navigator?.serviceWorker,
       lang,
-      reload: () => doc.defaultView.location.reload(),
+      reload: () => view.location.reload(),
       onChange: (state, strings) => {
         if (!banner) return;
         if (state.status !== 'update-available') { banner.hidden = true; return; }
@@ -851,18 +852,25 @@ export function boot(doc = document) {
     });
     update.watch();
   }).catch(() => {});
-  const installBtn = doc.getElementById('install');
-  if (installBtn && doc.defaultView) {
-    const install = createInstallPrompt(doc.defaultView, {
+  const installBtn = el('install');
+  if (installBtn && view) {
+    const install = createInstallPrompt(view, {
       onChange: (can) => { installBtn.hidden = !can; },
     });
     installBtn.addEventListener('click', () => install.promptInstall());
   }
 
-  // --- Templates + tutorial (Tasks 25-27) ---
-  function renderTemplates() {
-    const list = doc.getElementById('template-list');
+  // --- Templates + tutorial (Tasks 25-27; Task 171: dono module lazy,
+  // list pehle paint ke baad bharti hai, precache se offline bhi) ---
+  async function renderTemplates() {
+    const list = el('template-list');
     if (!list) return;
+    let tplMod, tutMod;
+    try {
+      [tplMod, tutMod] = await Promise.all(
+        [import('./templates.js'), import('./tutorial-levels.js')]);
+    } catch { return; /* load fail: jo list hai wahi rahe, editor chale */ }
+    const { TEMPLATES, templateCopy, templatePreview } = tplMod;
     list.innerHTML = '';
     for (const tpl of TEMPLATES) {
       const card = doc.createElement('div');
@@ -912,7 +920,7 @@ export function boot(doc = document) {
         editor.game = game; activeTutorialId = null;
         if (session.mode === 'play') { exitToEdit(session); modeBtn.textContent = S.play; hideCard(); }
         renderRules(); queueAutosave(); draw();
-        const tut = doc.getElementById('tutorial');
+        const tut = el('tutorial');
         if (tut) {
           tut.hidden = false;
           tut.innerHTML = `<strong>${escapeHTML(S.tutorial)} — ${escapeHTML(name)}</strong><ol>` +
@@ -926,8 +934,9 @@ export function boot(doc = document) {
       remixStartBtn.dataset.action = 'template-remix';
       remixStartBtn.textContent = S.templateRemix;
       remixStartBtn.setAttribute('aria-label', `${name} — ${S.templateRemix}`);
-      remixStartBtn.addEventListener('click', () => {
+      remixStartBtn.addEventListener('click', async () => {
         try {
+          const { startRemix } = await import('./remix.js'); // Task 171: lazy
           editor.game = startRemix(tpl.id, { lang }); activeTutorialId = null;
         } catch { return; }
         if (session.mode === 'play') { exitToEdit(session); modeBtn.textContent = S.play; hideCard(); }
@@ -951,14 +960,14 @@ export function boot(doc = document) {
       resetBtn.textContent = tutLabels.reset;
       resetBtn.setAttribute('aria-label', tutLabels.reset);
       resetBtn.addEventListener('click', () => {
-        if (!doc.defaultView?.confirm(tutLabels.resetConfirm)) return;
+        if (!view?.confirm(tutLabels.resetConfirm)) return;
         tutorialProgress.reset();
         renderTemplates();
       });
       progressCard.appendChild(resetBtn);
     }
     list.appendChild(progressCard);
-    for (const lvl of tutorialLevels()) {
+    for (const lvl of tutMod.tutorialLevels()) {
       const done = tutorialProgress.isComplete(lvl.id);
       const card = doc.createElement('div');
       card.className = 'template-card tutorial-card' + (done ? ' tutorial-card--done' : '');
@@ -979,7 +988,7 @@ export function boot(doc = document) {
         activeTutorialId = lvl.id;
         if (session.mode === 'play') { exitToEdit(session); modeBtn.textContent = S.play; hideCard(); }
         renderRules(); queueAutosave(); draw();
-        const tut = doc.getElementById('tutorial');
+        const tut = el('tutorial');
         if (tut) {
           tut.hidden = false;
           tut.innerHTML = `<strong>${escapeHTML(S.tutorial)} — ${escapeHTML(name)}</strong><ol>` +
@@ -993,7 +1002,7 @@ export function boot(doc = document) {
     // Task 131: help band <details> ke andar hai, isliye module lazy
     // load hota hai; bhasha badal jaaye to purana render rok do (naya
     // renderTemplates sahi bhasha mein phir chalega).
-    const helpEl = doc.getElementById('help-overlay');
+    const helpEl = el('help-overlay');
     if (helpEl) {
       const helpLang = lang;
       import('./help-overlay.js').then(({ allHelpGrouped }) => {
@@ -1008,22 +1017,22 @@ export function boot(doc = document) {
 
   // --- Share link + remix (Task 21) + auto share card (Task 153) ---
   let sharedGame = null;
-  const remixBtn = doc.getElementById('remix');
+  const remixBtn = el('remix');
   // Preview mein dikh raha card + lazy module, taaki 'card bhejo'
   // button bina der kiye native share sheet khol sake (gesture).
   let lastShareCard = null;
   let shareCardModule = null;
   function hideShareCard() {
     lastShareCard = null;
-    const panel = doc.getElementById('share-card');
+    const panel = el('share-card');
     if (panel) panel.hidden = true;
-    const manual = doc.getElementById('share-card-manual');
+    const manual = el('share-card-manual');
     if (manual) manual.hidden = true;
   }
   // Task 158: clipboard bhi fail ho to link wala dabba dikhao aur
   // poora link chun do, taaki phone par long-press karke copy ho.
   function showManualCopyBox(url) {
-    const manual = doc.getElementById('share-card-manual');
+    const manual = el('share-card-manual');
     const input = doc.getElementById('share-card-copy');
     if (input && url) input.value = url;
     if (manual) manual.hidden = false;
@@ -1033,7 +1042,7 @@ export function boot(doc = document) {
     status.textContent = res.message;
     if (res.manualCopy) showManualCopyBox(res.url);
     else if (res.method === 'copy') {
-      const manual = doc.getElementById('share-card-manual');
+      const manual = el('share-card-manual');
       if (manual) manual.hidden = true;
     }
   }
@@ -1048,16 +1057,16 @@ export function boot(doc = document) {
       });
       if (!card.ok) return null;
       lastShareCard = { card, url: link.ok ? link.url : '' };
-      const panel = doc.getElementById('share-card');
-      const img = doc.getElementById('share-card-img');
-      const caption = doc.getElementById('share-card-caption');
+      const panel = el('share-card');
+      const img = el('share-card-img');
+      const caption = el('share-card-caption');
       if (img) { img.src = card.dataUrl; img.alt = S.shareCardAlt; }
       if (caption) {
         caption.textContent = `${card.name} • ${lang === 'en' ? card.theme.labelEn : card.theme.labelHi}` +
           (card.linkText ? ` • ${card.linkText}` : '');
       }
       // Task 158: taaza card = purana manual dabba band, link taaza.
-      const manual = doc.getElementById('share-card-manual');
+      const manual = el('share-card-manual');
       if (manual) manual.hidden = true;
       const copyInput = doc.getElementById('share-card-copy');
       if (copyInput) copyInput.value = lastShareCard.url;
@@ -1066,20 +1075,20 @@ export function boot(doc = document) {
     } catch { return null; }
   }
   async function freshShareCard() {
-    const base = (doc.defaultView?.location?.href || '').split('#')[0];
+    const base = (view?.location?.href || '').split('#')[0];
     const link = encodeShareLink(editor.game, base);
     return { link, card: await showShareCard(link) };
   }
   doc.getElementById('share')?.addEventListener('click', async () => {
-    const base = (doc.defaultView?.location?.href || '').split('#')[0];
+    const base = (view?.location?.href || '').split('#')[0];
     const link = encodeShareLink(editor.game, base);
     if (!link.ok) { status.textContent = formatErrors(link.errors, lang); return; }
-    const inputEl = doc.getElementById('share-link');
+    const inputEl = el('share-link');
     if (inputEl) { inputEl.hidden = false; inputEl.value = link.url; inputEl.select?.(); }
-    const res = await shareFlow({ navigator: doc.defaultView?.navigator, url: link.url, title: editor.game.name, text: 'Mera game khelo!', lang });
+    const res = await shareFlow({ navigator: view?.navigator, url: link.url, title: editor.game.name, text: 'Mera game khelo!', lang });
     status.textContent = res.message +
       (link.overCap ? ' ⚠️ ' + (link.warning[lang] || link.warning.hi) : '');
-    const qrEl = doc.getElementById('share-qr');
+    const qrEl = el('share-qr');
     if (qrEl) {
       try {
         const { qrToSVG } = await import('./qr.js'); // Task 131: lazy
@@ -1113,7 +1122,7 @@ export function boot(doc = document) {
   }
   // Share card button: card banao, preview dikhao aur tasveer utaaro
   // (purana thumbnail download wala vyavhaar bana raha).
-  doc.getElementById('thumbnail')?.addEventListener('click', async () => {
+  el('thumbnail')?.addEventListener('click', async () => {
     const { card } = await freshShareCard();
     if (!card) { status.textContent = S.thumbnailFailed; return; }
     await downloadCardOrFallback(card);
@@ -1131,7 +1140,7 @@ export function boot(doc = document) {
       if (!card) { status.textContent = S.thumbnailFailed; return; }
     }
     const res = await shareCardModule.shareCardFlow({
-      navigator: doc.defaultView?.navigator,
+      navigator: view?.navigator,
       clipboard: doc.defaultView?.navigator?.clipboard,
       card: lastShareCard.card,
       url: lastShareCard.url,
@@ -1173,7 +1182,7 @@ export function boot(doc = document) {
     runtimeCache = { css: await (await fetch('styles.css')).text(), jsModules };
     return runtimeCache;
   }
-  doc.getElementById('export-html')?.addEventListener('click', async () => {
+  el('export-html')?.addEventListener('click', async () => {
     try {
       const { buildExportHtml, EXPORT_REQUIRED_MODULES } = await import('./exporter.js'); // Task 131: lazy
       const out = buildExportHtml(editor.game, await loadRuntimeSources(EXPORT_REQUIRED_MODULES), { lang });
@@ -1191,21 +1200,21 @@ export function boot(doc = document) {
   });
 
   // --- Colour-blind safe palette toggle (Task 38) ---
-  const cbBtn = doc.getElementById('cb-toggle');
+  const cbBtn = el('cb-toggle');
   function syncCb() {
     const on = doc.body?.classList.contains(CB_SAFE_CLASS);
     if (cbBtn) { cbBtn.setAttribute('aria-pressed', String(!!on)); cbBtn.textContent = on ? S.cbSafeOff : S.cbSafe; }
   }
-  try { if (doc.defaultView?.localStorage?.getItem(CB_SAFE_STORAGE_KEY) === '1') doc.body?.classList.add(CB_SAFE_CLASS); } catch { /* ignore */ }
+  try { if (view?.localStorage?.getItem(CB_SAFE_STORAGE_KEY) === '1') doc.body?.classList.add(CB_SAFE_CLASS); } catch { /* ignore */ }
   cbBtn?.addEventListener('click', () => {
     const on = doc.body?.classList.toggle(CB_SAFE_CLASS);
-    try { doc.defaultView?.localStorage?.setItem(CB_SAFE_STORAGE_KEY, on ? '1' : '0'); } catch { /* ignore */ }
+    try { view?.localStorage?.setItem(CB_SAFE_STORAGE_KEY, on ? '1' : '0'); } catch { /* ignore */ }
     syncCb();
   });
 
-  doc.getElementById('first-visit')?.addEventListener('click', (ev) => {
+  el('first-visit')?.addEventListener('click', (ev) => {
     const action = ev.target?.closest?.('button[data-action]')?.dataset.action;
-    if (action === 'template') doc.getElementById('template-list')?.scrollIntoView({ block: 'center' });
+    if (action === 'template') el('template-list')?.scrollIntoView({ block: 'center' });
     else if (action === 'play') { if (session.mode !== 'play') enterPlayMode(); }
     else if (action === 'remix') {
       editor.game = remixCopy(editor.game, { lang }); activeTutorialId = null;
@@ -1217,7 +1226,7 @@ export function boot(doc = document) {
   applyLang(); syncCb(); syncHistoryButtons();
 
   // Open a shared game straight into play + remix invitation (Task 21).
-  const hash = doc.defaultView?.location?.hash || '';
+  const hash = view?.location?.hash || '';
   const landing = parseLandingHash(hash, { lang });
   const decision = landingDecision(landing);
   if (decision.mode === 'play' && landing.game) {
@@ -1225,7 +1234,7 @@ export function boot(doc = document) {
     editor.game = JSON.parse(JSON.stringify(landing.game)); activeTutorialId = null;
     renderRules();
     if (remixBtn) { remixBtn.hidden = false; remixBtn.textContent = landingStrings(lang).remix || S.remix; }
-    const pn2 = doc.getElementById('landing-share-notice');
+    const pn2 = el('landing-share-notice');
     if (pn2) { renderShareNotice(pn2, lang, 'player', doc); pn2.hidden = false; }
     enterPlayMode();
   } else if (decision.mode === 'invalid') {
@@ -1234,9 +1243,9 @@ export function boot(doc = document) {
     // First-run Hindi tour (Task 43), only when not arriving via share link.
     try {
       const tour = createOnboarding({
-        storage: doc.defaultView?.localStorage,
+        storage: view?.localStorage,
         lang,
-        reducedMotion: prefersReducedMotion(doc.defaultView?.matchMedia?.bind(doc.defaultView)),
+        reducedMotion: prefersReducedMotion(view?.matchMedia?.bind(view)),
       });
       if (tour.shouldShow()) {
         tour.start();
@@ -1280,16 +1289,16 @@ export function boot(doc = document) {
   });
 
   // --- Wave 3: local pilot feedback, copy summary only (Task 50) ---
-  doc.getElementById('feedback-copy')?.addEventListener('click', async () => {
+  el('feedback-copy')?.addEventListener('click', async () => {
     const rating = Number(doc.querySelector('input[name="fb-rating"]:checked')?.value || 0);
     const input = {
       rating,
-      easy: doc.getElementById('fb-easy')?.value || '',
-      hard: doc.getElementById('fb-hard')?.value || '',
-      phoneModel: doc.getElementById('fb-phone')?.value || '',
-      returnAgain: doc.getElementById('fb-return')?.value || '',
+      easy: el('fb-easy')?.value || '',
+      hard: el('fb-hard')?.value || '',
+      phoneModel: el('fb-phone')?.value || '',
+      returnAgain: el('fb-return')?.value || '',
     };
-    const out = doc.getElementById('feedback-status');
+    const out = el('feedback-status');
     let summary;
     try {
       const { buildFeedbackSummary, validateFeedback } = await import('./feedback.js'); // Task 131: lazy
@@ -1297,7 +1306,7 @@ export function boot(doc = document) {
       if (!check.ok) { if (out) out.textContent = '⚠️ ' + check.errors.map((e) => e.message || e.code).join(' '); return; }
       summary = buildFeedbackSummary(input, lang);
     } catch { if (out) out.textContent = S.feedbackSummaryFailed; return; }
-    try { await doc.defaultView.navigator.clipboard.writeText(summary); if (out) out.textContent = S.copied; }
+    try { await view.navigator.clipboard.writeText(summary); if (out) out.textContent = S.copied; }
     catch { if (out) out.textContent = summary; }
   });
 
@@ -1327,10 +1336,10 @@ export function boot(doc = document) {
     requestAnimationFrame(frame);
   }
   // DPR-aware backing store, capped for low-end phones.
-  const dpr = capDpr(doc.defaultView?.devicePixelRatio || 1);
+  const dpr = capDpr(view?.devicePixelRatio || 1);
   canvas.dataset.dpr = String(dpr);
   draw();
-  const skeleton = doc.getElementById('loading-skeleton');
+  const skeleton = el('loading-skeleton');
   if (skeleton) skeleton.hidden = true;
   requestAnimationFrame(frame);
   return { editor, session, input, store };

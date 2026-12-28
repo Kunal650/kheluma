@@ -31,6 +31,7 @@
 // Vanilla JS, no dependencies, browser + Node compatible.
 import { validateGame, MAX_JSON_BYTES } from './schema.js';
 import { sanitizeGame, importGameJSON } from './transfer.js';
+import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
 /** Warn (but still return the link) when the full URL exceeds this. */
 export const SHARE_URL_CAP = 8000;
@@ -519,25 +520,11 @@ export function remixCopy(game, { lang = 'hi', idGen } = {}) {
 // har haal mein { method, message } milta hai, message chuni bhasha mein.
 
 /** Confirm messages per language, keyed by shareFlow() method. */
-export const SHARE_MESSAGES = Object.freeze({
-  hi: Object.freeze({
-    native: '✅ शेयर हो गया — दोस्त को भेज दिया!',
-    copy: '✅ लिंक कॉपी हो गया — दोस्त को भेजो!',
-    manual: '📋 लिंक कॉपी नहीं हो पाया — नीचे वाले डिब्बे से कॉपी करके दोस्त को भेजो।',
-    cancelled: 'शेयर रद्द कर दिया — कोई बात नहीं, लिंक नीचे वाले डिब्बे में है।',
-  }),
-  en: Object.freeze({
-    native: '✅ Shared — sent to your friend!',
-    copy: '✅ Link copied — send it to a friend!',
-    manual: '📋 Could not copy the link — copy it from the box below and send it to a friend.',
-    cancelled: 'Share cancelled — no problem, the link is in the box below.',
-  }),
-  hinglish: Object.freeze({
-    native: '✅ Share ho gaya — dost ko bhej diya!',
-    copy: '✅ Link copy ho gaya — dost ko bhejo!',
-    manual: '📋 Link copy nahi ho paya — neeche wale dabbe se copy karke dost ko bhejo.',
-    cancelled: 'Share radd kar diya — koi baat nahi, link neeche wale dabbe me hai.',
-  }),
+export const SHARE_MESSAGES = triTable({
+  native: ["✅ शेयर हो गया — दोस्त को भेज दिया!", "✅ Shared — sent to your friend!", "✅ Share ho gaya — dost ko bhej diya!"],
+  copy: ["✅ लिंक कॉपी हो गया — दोस्त को भेजो!", "✅ Link copied — send it to a friend!", "✅ Link copy ho gaya — dost ko bhejo!"],
+  manual: ["📋 लिंक कॉपी नहीं हो पाया — नीचे वाले डिब्बे से कॉपी करके दोस्त को भेजो।", "📋 Could not copy the link — copy it from the box below and send it to a friend.", "📋 Link copy nahi ho paya — neeche wale dabbe se copy karke dost ko bhejo."],
+  cancelled: ["शेयर रद्द कर दिया — कोई बात नहीं, लिंक नीचे वाले डिब्बे में है।", "Share cancelled — no problem, the link is in the box below.", "Share radd kar diya — koi baat nahi, link neeche wale dabbe me hai."],
 });
 
 function shareLang(lang) {

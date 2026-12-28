@@ -46,6 +46,30 @@
 //
 // Vanilla JS, no dependencies, browser + Node compatible.
 import { validateGame } from './schema.js';
+import { tri } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
+
+/**
+ * Task 171: shared storage-adapter picker (was copied in onboarding,
+ * tutorial-progress, draft-recovery, tab-conflict). Accepts a
+ * localStorage-shaped { getItem, setItem, removeItem } or Map-shaped
+ * { get, set, delete } store; returns raw { get, set, remove } ops
+ * (any may be null), or null for a non-object. Callers keep their own
+ * fallback/wrapping semantics.
+ */
+export function storageOps(storage) {
+  if (!storage || typeof storage !== 'object') return null;
+  const pick = (...names) => {
+    for (const n of names) {
+      if (typeof storage[n] === 'function') return (...a) => storage[n](...a);
+    }
+    return null;
+  };
+  return {
+    get: pick('getItem', 'get'),
+    set: pick('setItem', 'set'),
+    remove: pick('removeItem', 'delete', 'remove'),
+  };
+}
 
 export const MAX_PROJECTS = 50;
 export const DEFAULT_DB_NAME = 'kheluma';
@@ -59,41 +83,13 @@ const MAX_NAME_CHARS = 80;
 
 /** User-facing storage messages per error code (Hindi first). */
 export const STORAGE_ERROR_MESSAGES = Object.freeze({
-  QUOTA_EXCEEDED: Object.freeze({
-    hi: 'फ़ोन/ब्राउज़र में जगह भर गई है — कुछ पुराने गेम हटाओ, फिर सेव होगा।',
-    en: 'Storage is full — delete some old games, then saving will work.',
-    hinglish: 'Phone/browser me jagah bhar gayi hai — kuch purane game hatao, phir save hoga.',
-  }),
-  STORAGE_UNAVAILABLE: Object.freeze({
-    hi: 'सेव वाली जगह अभी खुल नहीं पाई — गेम खेलते रहो, थोड़ी देर में फिर कोशिश करो।',
-    en: 'Storage could not be opened right now — keep playing and try again in a bit.',
-    hinglish: 'Save wali jagah abhi khul nahi paayi — khelte raho, thodi der me phir koshish karo.',
-  }),
-  CORRUPT_PROJECT: Object.freeze({
-    hi: 'ये गेम खराब हो गया है और खुल नहीं पाया। बाकी गेम ठीक हैं — चाहो तो इसे हटा दो।',
-    en: 'This game is damaged and could not be opened. Your other games are fine — you can delete this one.',
-    hinglish: 'Ye game kharab ho gaya hai aur khul nahi paaya. Baaki game theek hain — chaaho to ise hata do.',
-  }),
-  PROJECT_LIMIT: Object.freeze({
-    hi: 'गेम की सीमा पूरी हो गई है — नया बनाने से पहले कोई पुराना गेम हटाओ।',
-    en: 'Game limit reached — delete an old game before making a new one.',
-    hinglish: 'Game ki seema poori ho gayi hai — naya banane se pehle koi purana game hatao.',
-  }),
-  INVALID_GAME: Object.freeze({
-    hi: 'गेम में कुछ गड़बड़ है, इसलिए सेव नहीं हुआ।',
-    en: 'The game has a problem, so it was not saved.',
-    hinglish: 'Game me kuch gadbad hai, isliye save nahi hua.',
-  }),
-  BAD_ID: Object.freeze({
-    hi: 'गेम की नाम-पहचान ठीक नहीं है, इसलिए सेव नहीं हुआ।',
-    en: 'The game name ID is not valid, so it was not saved.',
-    hinglish: 'Game ki naam-pehchan theek nahi hai, isliye save nahi hua.',
-  }),
-  BAD_NAME: Object.freeze({
-    hi: 'नाम खाली या बहुत लंबा है — छोटा-सा नाम लिखो।',
-    en: 'The name is empty or too long — write a shorter name.',
-    hinglish: 'Naam khaali ya bahut lamba hai — chhota-sa naam likho.',
-  }),
+  QUOTA_EXCEEDED: tri('फ़ोन/ब्राउज़र में जगह भर गई है — कुछ पुराने गेम हटाओ, फिर सेव होगा।', 'Storage is full — delete some old games, then saving will work.', 'Phone/browser me jagah bhar gayi hai — kuch purane game hatao, phir save hoga.'),
+  STORAGE_UNAVAILABLE: tri('सेव वाली जगह अभी खुल नहीं पाई — गेम खेलते रहो, थोड़ी देर में फिर कोशिश करो।', 'Storage could not be opened right now — keep playing and try again in a bit.', 'Save wali jagah abhi khul nahi paayi — khelte raho, thodi der me phir koshish karo.'),
+  CORRUPT_PROJECT: tri('ये गेम खराब हो गया है और खुल नहीं पाया। बाकी गेम ठीक हैं — चाहो तो इसे हटा दो।', 'This game is damaged and could not be opened. Your other games are fine — you can delete this one.', 'Ye game kharab ho gaya hai aur khul nahi paaya. Baaki game theek hain — chaaho to ise hata do.'),
+  PROJECT_LIMIT: tri('गेम की सीमा पूरी हो गई है — नया बनाने से पहले कोई पुराना गेम हटाओ।', 'Game limit reached — delete an old game before making a new one.', 'Game ki seema poori ho gayi hai — naya banane se pehle koi purana game hatao.'),
+  INVALID_GAME: tri('गेम में कुछ गड़बड़ है, इसलिए सेव नहीं हुआ।', 'The game has a problem, so it was not saved.', 'Game me kuch gadbad hai, isliye save nahi hua.'),
+  BAD_ID: tri('गेम की नाम-पहचान ठीक नहीं है, इसलिए सेव नहीं हुआ।', 'The game name ID is not valid, so it was not saved.', 'Game ki naam-pehchan theek nahi hai, isliye save nahi hua.'),
+  BAD_NAME: tri('नाम खाली या बहुत लंबा है — छोटा-सा नाम लिखो।', 'The name is empty or too long — write a shorter name.', 'Naam khaali ya bahut lamba hai — chhota-sa naam likho.'),
 });
 
 function deepCopy(value) {

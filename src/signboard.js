@@ -4,6 +4,8 @@
 // the caller looks up the entity, builds a card, shows it, and resumes the
 // game when the dialogue reports done.
 
+import { tri, triTable } from './strings.js';
+
 export const MAX_SIGNBOARD_CHARS = 280;
 
 const DISMISS_LABEL = { hi: 'ठीक है', en: 'OK' };
@@ -152,11 +154,7 @@ export function signboardCardHTML(card, lang) {
 export const MAX_SIGNBOARD_TEXT_CHARS = 120;
 
 /** prompt() ke liye sawaal, teeno bhashaon mein. */
-export const SIGNBOARD_LABELS = Object.freeze({
-  hi: 'बोर्ड पर क्या लिखना है?',
-  en: 'What should the board say?',
-  hinglish: 'Board par kya likhna hai?',
-});
+export const SIGNBOARD_LABELS = tri('बोर्ड पर क्या लिखना है?', 'What should the board say?', 'Board par kya likhna hai?');
 
 /**
  * Board text saaf karo: control character (newline/tab samet) aur < >
@@ -295,46 +293,28 @@ export function getSignboardText(entity, lang = 'hi') {
  * liye, done/cleared safal edit ke baad dikhane ke liye, notFound jab
  * us tile par board hi na ho.
  */
-export const SIGNBOARD_EDIT_LABELS = Object.freeze({
-  hi: Object.freeze({
-    prompt: (oldText) => {
+export const SIGNBOARD_EDIT_LABELS = triTable({
+  prompt: [(oldText) => {
       const old = cleanSignboardText(oldText);
       return old
         ? `बोर्ड का संदेश बदलो\nअभी लिखा है: “${old}”\nनया संदेश लिखो (खाली छोड़ोगे तो संदेश मिट जाएगा):`
         : 'बोर्ड का संदेश बदलो\nअभी बोर्ड खाली है। संदेश लिखो:';
-    },
-    button: 'बोर्ड का संदेश बदलो',
-    hint: 'बोर्ड चुनकर रखे हुए बोर्ड पर टैप करो — उसका संदेश बदल जाएगा',
-    done: '✅ हो गया — बोर्ड का संदेश बदल गया!',
-    cleared: '✅ हो गया — बोर्ड का संदेश मिट गया।',
-    notFound: 'यहाँ कोई बोर्ड नहीं है — पहले बोर्ड रखो, फिर संदेश बदलो।',
-  }),
-  en: Object.freeze({
-    prompt: (oldText) => {
+    }, (oldText) => {
       const old = cleanSignboardText(oldText);
       return old
         ? `Change the board message\nIt says now: “${old}”\nWrite the new message (leave empty to erase it):`
         : 'Change the board message\nThe board is empty right now. Write a message:';
-    },
-    button: 'Change the board message',
-    hint: 'Pick the signboard, then tap a placed board to change its message',
-    done: '✅ Done — the board message has changed!',
-    cleared: '✅ Done — the board message is erased.',
-    notFound: 'There is no board here — place a signboard first, then change its message.',
-  }),
-  hinglish: Object.freeze({
-    prompt: (oldText) => {
+    }, (oldText) => {
       const old = cleanSignboardText(oldText);
       return old
         ? `Board ka sandesh badlo\nAbhi likha hai: “${old}”\nNaya sandesh likho (khaali chhodoge to sandesh mit jayega):`
         : 'Board ka sandesh badlo\nAbhi board khaali hai. Sandesh likho:';
-    },
-    button: 'Board ka sandesh badlo',
-    hint: 'Board chuno, phir rakhe hue board par tap karo — uska sandesh badal jayega',
-    done: '✅ Ho gaya — board ka sandesh badal gaya!',
-    cleared: '✅ Ho gaya — board ka sandesh mit gaya.',
-    notFound: 'Yahan koi board nahi hai — pehle board rakho, phir sandesh badlo.',
-  }),
+    }],
+  button: ["बोर्ड का संदेश बदलो", "Change the board message", "Board ka sandesh badlo"],
+  hint: ["बोर्ड चुनकर रखे हुए बोर्ड पर टैप करो — उसका संदेश बदल जाएगा", "Pick the signboard, then tap a placed board to change its message", "Board chuno, phir rakhe hue board par tap karo — uska sandesh badal jayega"],
+  done: ["✅ हो गया — बोर्ड का संदेश बदल गया!", "✅ Done — the board message has changed!", "✅ Ho gaya — board ka sandesh badal gaya!"],
+  cleared: ["✅ हो गया — बोर्ड का संदेश मिट गया।", "✅ Done — the board message is erased.", "✅ Ho gaya — board ka sandesh mit gaya."],
+  notFound: ["यहाँ कोई बोर्ड नहीं है — पहले बोर्ड रखो, फिर संदेश बदलो।", "There is no board here — place a signboard first, then change its message.", "Yahan koi board nahi hai — pehle board rakho, phir sandesh badlo."],
 });
 
 /**

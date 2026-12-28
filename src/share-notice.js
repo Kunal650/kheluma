@@ -1,6 +1,8 @@
 // Kheluma share-link notice — Wave 16 Task 145.
 //
 // Sach ye hai: share link ke andar hi poora game hota hai (share.js —
+import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
+
 export const SHARE_NOTICE_LANGS = Object.freeze(['hi', 'en', 'hinglish']);
 export const SHARE_NOTICE_CONTEXTS = Object.freeze(['creator', 'player']);
 /** Unknown/missing lang -> 'hi' (Hindi-first, never throws). */
@@ -11,31 +13,10 @@ export function normalizeShareNoticeLang(lang) {
 export function normalizeShareNoticeContext(context) {
   return SHARE_NOTICE_CONTEXTS.includes(context) ? context : 'creator';
 }
-export const SHARE_NOTICES = Object.freeze({
-  hi: Object.freeze({
-    creator:
-      '🔗 इस लिंक की कोई expiry (समय-सीमा) नहीं है — पूरा गेम लिंक के अंदर ही है। जिसके पास ये लिंक होगा, वो गेम खेल सकेगा, और एक बार भेजा गया लिंक वापस या बंद नहीं किया जा सकता। इसलिए लिंक उन्हीं को भेजो जिन्हें तुम ये गेम खिलाना चाहते हो।',
-    player:
-      '🔗 ये गेम लिंक के अंदर ही आया है और इस लिंक की कोई expiry (समय-सीमा) नहीं है। जिसके पास ये लिंक होगा, वो गेम खेल सकेगा — तुम इसे आगे भेजोगे तो वो भी खेल सकेगा, और भेजने वाला इसे वापस या बंद नहीं कर सकता।',
-    short:
-      '🔗 इस लिंक की expiry नहीं है — जिसके पास लिंक होगा वो खेल सकेगा, और भेजा लिंक वापस नहीं लिया जा सकता।',
-  }),
-  en: Object.freeze({
-    creator:
-      '🔗 This link does not expire — the whole game is inside the link itself. Anyone who has the link can play the game, and once you send it, the link cannot be taken back or switched off. So send it to the people you want to play your game.',
-    player:
-      '🔗 This game arrived inside the link itself, and the link does not expire. Anyone who has the link can play — if you pass it on, they can play too, and the sender cannot take it back or switch it off.',
-    short:
-      '🔗 This link does not expire — anyone with it can play, and a sent link cannot be taken back.',
-  }),
-  hinglish: Object.freeze({
-    creator:
-      '🔗 Is link ki koi expiry (samay-seema) nahi hai — poora game link ke andar hi hai. Jiske paas ye link hoga, wo game khel sakega, aur ek baar bheja gaya link wapas ya band nahi kiya ja sakta. Isliye link unhi ko bhejo jinhe tum ye game khilana chahte ho.',
-    player:
-      '🔗 Ye game link ke andar hi aaya hai aur is link ki koi expiry (samay-seema) nahi hai. Jiske paas ye link hoga, wo game khel sakega — tum ise aage bhejoge to wo bhi khel sakega, aur bhejne wala ise wapas ya band nahi kar sakta.',
-    short:
-      '🔗 Is link ki expiry nahi hai — jiske paas link hoga wo khel sakega, aur bheja link wapas nahi liya ja sakta.',
-  }),
+export const SHARE_NOTICES = triTable({
+  creator: ["🔗 इस लिंक की कोई expiry (समय-सीमा) नहीं है — पूरा गेम लिंक के अंदर ही है। जिसके पास ये लिंक होगा, वो गेम खेल सकेगा, और एक बार भेजा गया लिंक वापस या बंद नहीं किया जा सकता। इसलिए लिंक उन्हीं को भेजो जिन्हें तुम ये गेम खिलाना चाहते हो।", "🔗 This link does not expire — the whole game is inside the link itself. Anyone who has the link can play the game, and once you send it, the link cannot be taken back or switched off. So send it to the people you want to play your game.", "🔗 Is link ki koi expiry (samay-seema) nahi hai — poora game link ke andar hi hai. Jiske paas ye link hoga, wo game khel sakega, aur ek baar bheja gaya link wapas ya band nahi kiya ja sakta. Isliye link unhi ko bhejo jinhe tum ye game khilana chahte ho."],
+  player: ["🔗 ये गेम लिंक के अंदर ही आया है और इस लिंक की कोई expiry (समय-सीमा) नहीं है। जिसके पास ये लिंक होगा, वो गेम खेल सकेगा — तुम इसे आगे भेजोगे तो वो भी खेल सकेगा, और भेजने वाला इसे वापस या बंद नहीं कर सकता।", "🔗 This game arrived inside the link itself, and the link does not expire. Anyone who has the link can play — if you pass it on, they can play too, and the sender cannot take it back or switch it off.", "🔗 Ye game link ke andar hi aaya hai aur is link ki koi expiry (samay-seema) nahi hai. Jiske paas ye link hoga, wo game khel sakega — tum ise aage bhejoge to wo bhi khel sakega, aur bhejne wala ise wapas ya band nahi kar sakta."],
+  short: ["🔗 इस लिंक की expiry नहीं है — जिसके पास लिंक होगा वो खेल सकेगा, और भेजा लिंक वापस नहीं लिया जा सकता।", "🔗 This link does not expire — anyone with it can play, and a sent link cannot be taken back.", "🔗 Is link ki expiry nahi hai — jiske paas link hoga wo khel sakega, aur bheja link wapas nahi liya ja sakta."],
 });
 /**
  * Notice for `lang` + `context` ('creator' default, or 'player').

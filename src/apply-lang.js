@@ -53,6 +53,9 @@
 import { STRINGS, normalizeLang } from './strings.js';
 
 const aria = (target, key) => ({ ...target, key, attr: 'aria-label' });
+// Task 171 shell shrink: text() = visible text, both() = text + aria pair.
+const text = (target, key) => ({ ...target, key });
+const both = (target, key) => [text(target, key), aria(target, key)];
 const byId = (id) => ({ id });
 const bySel = (selector) => ({ selector });
 
@@ -71,11 +74,11 @@ const PALETTE_KEYS = [
 
 export const LANG_BINDINGS = Object.freeze([
   // --- Header / landing leftovers ---
-  { ...bySel('header h1'), key: 'title' },
-  { ...bySel('.descriptor'), key: 'headerTagline' },
-  { ...bySel('.skeleton-text'), key: 'loading' },
-  { ...byId('guide-link'), key: 'guideLink' },
-  { ...bySel('.pilot a[href="docs/PILOT-SCORECARD.md"]'), key: 'pilotScorecard' },
+  text(bySel('header h1'), 'title'),
+  text(bySel('.descriptor'), 'headerTagline'),
+  text(bySel('.skeleton-text'), 'loading'),
+  text(byId('guide-link'), 'guideLink'),
+  text(bySel('.pilot a[href="docs/PILOT-SCORECARD.md"]'), 'pilotScorecard'),
   aria(byId('first-visit'), 'firstVisitAria'),
 
   // --- Templates section ---
@@ -87,42 +90,28 @@ export const LANG_BINDINGS = Object.freeze([
   aria(byId('lang'), 'language'),
   aria(byId('mute'), 'muteAria'),
   aria(byId('cb-toggle'), 'cbSafeAria'),
-  { ...byId('install'), key: 'install' },
-  aria(byId('install'), 'install'),
-  { ...byId('undo'), key: 'undo' },
-  aria(byId('undo'), 'undo'),
-  { ...byId('redo'), key: 'redo' },
-  aria(byId('redo'), 'redo'),
+  ...both(byId('install'), 'install'),
+  ...both(byId('undo'), 'undo'),
+  ...both(byId('redo'), 'redo'),
   // Zoom text duplicates src/zoom.js ZOOM_LABELS wording exactly, so
   // calling this before/after syncZoomLabels() gives the same label.
-  { ...byId('zoom-in'), key: 'zoomIn' },
-  aria(byId('zoom-in'), 'zoomIn'),
-  { ...byId('zoom-out'), key: 'zoomOut' },
-  aria(byId('zoom-out'), 'zoomOut'),
-  { ...byId('zoom-reset'), key: 'zoomReset' },
-  aria(byId('zoom-reset'), 'zoomReset'),
+  ...both(byId('zoom-in'), 'zoomIn'),
+  ...both(byId('zoom-out'), 'zoomOut'),
+  ...both(byId('zoom-reset'), 'zoomReset'),
 
   // --- Tool / layer / tile button groups (data-* selectors, no ids) ---
-  { ...bySel('[data-tool="paint"]'), key: 'paint' },
-  aria(bySel('[data-tool="paint"]'), 'paint'),
-  { ...bySel('[data-tool="erase"]'), key: 'erase' },
-  aria(bySel('[data-tool="erase"]'), 'erase'),
-  { ...bySel('[data-tool="fill"]'), key: 'fill' },
-  aria(bySel('[data-tool="fill"]'), 'fill'),
-  { ...bySel('[data-tool="entity"]'), key: 'entity' },
-  aria(bySel('[data-tool="entity"]'), 'entity'),
-  { ...bySel('[data-layer="background"]'), key: 'layerBack' },
+  ...both(bySel('[data-tool="paint"]'), 'paint'),
+  ...both(bySel('[data-tool="erase"]'), 'erase'),
+  ...both(bySel('[data-tool="fill"]'), 'fill'),
+  ...both(bySel('[data-tool="entity"]'), 'entity'),
+  text(bySel('[data-layer="background"]'), 'layerBack'),
   aria(bySel('[data-layer="background"]'), 'background'),
-  { ...bySel('[data-layer="solid"]'), key: 'solid' },
-  aria(bySel('[data-layer="solid"]'), 'solid'),
-  { ...bySel('[data-layer="foreground"]'), key: 'layerFront' },
+  ...both(bySel('[data-layer="solid"]'), 'solid'),
+  text(bySel('[data-layer="foreground"]'), 'layerFront'),
   aria(bySel('[data-layer="foreground"]'), 'foreground'),
-  { ...bySel('[data-tile="1"]'), key: 'tileSolid' },
-  aria(bySel('[data-tile="1"]'), 'tileSolid'),
-  { ...bySel('[data-tile="2"]'), key: 'tileOneWay' },
-  aria(bySel('[data-tile="2"]'), 'tileOneWay'),
-  { ...bySel('[data-tile="3"]'), key: 'tileDecor' },
-  aria(bySel('[data-tile="3"]'), 'tileDecor'),
+  ...both(bySel('[data-tile="1"]'), 'tileSolid'),
+  ...both(bySel('[data-tile="2"]'), 'tileOneWay'),
+  ...both(bySel('[data-tile="3"]'), 'tileDecor'),
 
   // --- Entity palette (generated buttons, index order = ENTITY_PALETTE) ---
   aria(byId('palette'), 'paletteAria'),
@@ -146,22 +135,19 @@ export const LANG_BINDINGS = Object.freeze([
   aria(byId('share-link'), 'shareLinkAria'),
   aria(byId('share-qr'), 'shareQrAria'),
   // Task 153: share card button + auto preview panel labels.
-  { ...byId('thumbnail'), key: 'shareCardButton' },
-  aria(byId('thumbnail'), 'shareCardButton'),
-  { ...byId('share-card-heading'), key: 'shareCardHeading' },
+  ...both(byId('thumbnail'), 'shareCardButton'),
+  text(byId('share-card-heading'), 'shareCardHeading'),
   { ...byId('share-card-img'), key: 'shareCardAlt', attr: 'alt' },
-  { ...byId('share-card-download'), key: 'shareCardDownload' },
-  aria(byId('share-card-download'), 'shareCardDownload'),
-  { ...byId('share-card-share'), key: 'shareCardShare' },
-  aria(byId('share-card-share'), 'shareCardShare'),
+  ...both(byId('share-card-download'), 'shareCardDownload'),
+  ...both(byId('share-card-share'), 'shareCardShare'),
   // Task 158: haath se copy wale dabbe ka label + aria.
-  { ...byId('share-card-copy-label'), key: 'shareCardCopyLabel' },
+  text(byId('share-card-copy-label'), 'shareCardCopyLabel'),
   aria(byId('share-card-copy'), 'shareCardCopyLabel'),
   aria(byId('projects'), 'myProjects'),
 
   // --- Rules section ---
   aria(bySel('section.rules'), 'rules'),
-  { ...bySel('.rules h2'), key: 'rulesHeading' },
+  text(bySel('.rules h2'), 'rulesHeading'),
   aria(byId('rule-when'), 'jab'),
   aria(byId('rule-then'), 'toh'),
   aria(byId('rule-add'), 'ruleAdd'),
@@ -169,24 +155,23 @@ export const LANG_BINDINGS = Object.freeze([
 
   // --- Pilot feedback section ---
   aria(bySel('section.feedback'), 'feedbackTitle'),
-  { ...bySel('.feedback h2'), key: 'feedbackTitle' },
-  { ...bySel('.feedback p'), key: 'feedbackIntro' }, // Wave 8 F16: intro p ab collapsed <details> ke andar, pehla p wahi hai
-  { ...bySel('.feedback legend'), key: 'feedbackRating' },
+  text(bySel('.feedback h2'), 'feedbackTitle'),
+  text(bySel('.feedback p'), 'feedbackIntro'), // Wave 8 F16: intro p ab collapsed <details> ke andar, pehla p wahi hai
+  text(bySel('.feedback legend'), 'feedbackRating'),
   aria(byId('fb-easy'), 'fbEasy'),
   aria(byId('fb-hard'), 'fbHard'),
   aria(byId('fb-phone'), 'fbPhone'),
   aria(byId('fb-return'), 'fbReturn'),
-  { ...bySel('#fb-return option[value=""]'), key: 'fbChoose' },
-  { ...bySel('#fb-return option[value="haan"]'), key: 'fbYes' },
-  { ...bySel('#fb-return option[value="na"]'), key: 'fbNo' },
-  { ...byId('feedback-copy'), key: 'feedbackCopy' },
-  aria(byId('feedback-copy'), 'feedbackCopy'),
+  text(bySel('#fb-return option[value=""]'), 'fbChoose'),
+  text(bySel('#fb-return option[value="haan"]'), 'fbYes'),
+  text(bySel('#fb-return option[value="na"]'), 'fbNo'),
+  ...both(byId('feedback-copy'), 'feedbackCopy'),
 
   // --- Help text + footer anchors ---
-  { ...byId('help-text'), key: 'help' },
-  { ...bySel('footer a[href="docs/BOARD.md"]'), key: 'honestBoard' },
-  { ...bySel('footer a[href="docs/CREATOR-GUIDE.md"]'), key: 'guideLink' },
-  { ...bySel('footer a[href="docs/PERF-GATE.md"]'), key: 'perfGate' },
+  text(byId('help-text'), 'help'),
+  text(bySel('footer a[href="docs/BOARD.md"]'), 'honestBoard'),
+  text(bySel('footer a[href="docs/CREATOR-GUIDE.md"]'), 'guideLink'),
+  text(bySel('footer a[href="docs/PERF-GATE.md"]'), 'perfGate'),
 
   // --- needsId: no-op until coordinator adds the id/span (see header) ---
   // Group aria-labels: four identical span.group elements.

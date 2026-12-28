@@ -37,11 +37,12 @@
 
 import { SCHEMA_VERSION, TILE_SIZE, TILE } from "./schema.js";
 
-const ESTIMATE_NOTE = {
-  hi: "यह समय का अंदाज़ा है (लिखा हुआ अनुमान), नापा हुआ समय नहीं।",
-  en: "Times are a written estimate, not measured.",
-  hinglish: "Ye samay ka andaaza hai (likha hua andaaza), naapa hua samay nahi.",
-};
+// Task 171 shell shrink: compact authoring forms, same objects out.
+const ent = (id, type, x, y, props) => ({ id, type, x, y, ...(props ? { props } : {}) });
+const tri = (hi, en, hinglish) => ({ hi, en, hinglish });
+const step = (minutes, hi, en, hinglish) => ({ hi, en, hinglish, minutes });
+
+const ESTIMATE_NOTE = tri("यह समय का अंदाज़ा है (लिखा हुआ अनुमान), नापा हुआ समय नहीं।", "Times are a written estimate, not measured.", "Ye samay ka andaaza hai (likha hua andaaza), naapa hua samay nahi.");
 
 // --- tiny level builder -----------------------------------------------------
 // Layers are flat row-major arrays (schema v1). Solid-layer ids 3-9 are
@@ -106,7 +107,7 @@ const monsoonGali = buildGame({
     row("solid", 21, 24, 9, TILE.ONE_WAY); // rooftop (stand y=8)
   },
   entities: [
-    { id: "start-1", type: "start", x: 1, y: 12 },
+    ent("start-1", "start", 1, 12),
     sign("sign-1", 3, 12,
       "बारिश वाली गली में स्वागत है! सिक्के लो, गड्ढों से कूदकर निकलो।",
       "Welcome to Monsoon Lane! Grab coins and jump over the puddles."),
@@ -117,20 +118,20 @@ const monsoonGali = buildGame({
     // punished the very first jump of the easy template (scripted sim:
     // every jump timing died in it). x=7..9 is now landing runway, and
     // the coin just past the puddle rewards clearing it.
-    { id: "hazard-1", type: "hazard", x: 10, y: 12 }, // puddle
+    ent("hazard-1", "hazard", 10, 12), // puddle
     coin("coin-3", 11, 12),
     coin("coin-4", 13, 10),
     coin("coin-5", 14, 10),
-    { id: "enemy-1", type: "enemy", x: 16, y: 12, props: { behaviour: "patrol", range: 1, speed: 40 } },
+    ent("enemy-1", "enemy", 16, 12, { behaviour: "patrol", range: 1, speed: 40 }),
     coin("coin-6", 22, 8),
     coin("coin-7", 23, 8),
-    { id: "checkpoint-1", type: "checkpoint", x: 26, y: 12 },
-    { id: "hazard-2", type: "hazard", x: 28, y: 12 }, // puddle
+    ent("checkpoint-1", "checkpoint", 26, 12),
+    ent("hazard-2", "hazard", 28, 12), // puddle
     coin("coin-8", 30, 12),
     sign("sign-2", 32, 12,
       "मंज़िल पास है! इस बोर्ड का संदेश बदलकर अपना गेम बनाओ।",
       "Almost there! Edit this board's message to make the game yours."),
-    { id: "goal-1", type: "goal", x: 34, y: 12 },
+    ent("goal-1", "goal", 34, 12),
   ],
   rules: [
     // Jab/Agar/Toh: when coins collected, if 5 or more, then +1 life.
@@ -165,28 +166,28 @@ const haveliEscape = buildGame({
     set("solid", 33, 12, 4);
   },
   entities: [
-    { id: "start-1", type: "start", x: 1, y: 12 },
+    ent("start-1", "start", 1, 12),
     sign("sign-1", 3, 12,
       "पहले ऊपर से चाबी लो, फिर दरवाज़ा खोलकर हवेली से भागो!",
       "First fetch the key from above, then open the door and escape!"),
     coin("coin-1", 5, 12),
     coin("coin-2", 11, 8),
-    { id: "key-1", type: "key", x: 12, y: 8, props: { keyId: "haveli" } },
-    { id: "checkpoint-1", type: "checkpoint", x: 14, y: 12 },
+    ent("key-1", "key", 12, 8, { keyId: "haveli" }),
+    ent("checkpoint-1", "checkpoint", 14, 12),
     // Guard: chases within its leash (x 15..21), patrols otherwise.
-    { id: "enemy-1", type: "enemy", x: 18, y: 12, props: { behaviour: "chase", range: 3, speed: 55 } },
+    ent("enemy-1", "enemy", 18, 12, { behaviour: "chase", range: 3, speed: 55 }),
     coin("coin-3", 22, 11),
-    { id: "hazard-1", type: "hazard", x: 22, y: 12 }, // broken glass
+    ent("hazard-1", "hazard", 22, 12), // broken glass
     coin("coin-4", 25, 10),
     coin("coin-5", 26, 10),
-    { id: "door-1", type: "door", x: 28, y: 12, props: { keyId: "haveli" } },
-    { id: "checkpoint-2", type: "checkpoint", x: 30, y: 12 },
+    ent("door-1", "door", 28, 12, { keyId: "haveli" }),
+    ent("checkpoint-2", "checkpoint", 30, 12),
     sign("sign-2", 31, 12,
       "बाहर निकल आए! मंज़िल आगे है।",
       "You are out! The goal is just ahead."),
     coin("coin-6", 33, 11),
     coin("coin-7", 35, 12),
-    { id: "goal-1", type: "goal", x: 37, y: 12 },
+    ent("goal-1", "goal", 37, 12),
   ],
   rules: [
     {
@@ -221,42 +222,36 @@ const bazaarRun = buildGame({
     row("solid", 23, 26, 11, TILE.ONE_WAY);
   },
   entities: [
-    { id: "start-1", type: "start", x: 1, y: 12 },
+    ent("start-1", "start", 1, 12),
     sign("sign-1", 3, 12,
       "90 सेकंड में सिक्के बटोरकर मंज़िल तक पहुँचो! बटन दबाओ तो चलता प्लेटफ़ॉर्म चलेगा।",
       "Collect coins and reach the goal in 90 seconds! The switch starts the moving platform."),
     coin("coin-1", 5, 12),
     coin("coin-2", 6, 12),
-    { id: "hazard-1", type: "hazard", x: 9, y: 12 }, // spilled oil
+    ent("hazard-1", "hazard", 9, 12), // spilled oil
     coin("coin-3", 11, 12),
     coin("coin-4", 12, 12),
     // Switch starts platform-1 (it begins stopped). Ground route stays
     // open underneath, so the level is finishable without riding it.
-    { id: "switch-1", type: "switch", x: 14, y: 12, props: { targetId: "platform-1" } },
-    {
-      id: "platform-1", type: "movingPlatform", x: 16, y: 10,
-      props: { axis: "x", distance: 3, speed: 50, wTiles: 3, active: false },
-    },
+    ent("switch-1", "switch", 14, 12, { targetId: "platform-1" }),
+    ent("platform-1", "movingPlatform", 16, 10, { axis: "x", distance: 3, speed: 50, wTiles: 3, active: false }),
     coin("coin-5", 17, 9),
     coin("coin-6", 19, 9),
     coin("coin-7", 21, 9),
     coin("coin-8", 24, 10),
     coin("coin-9", 25, 10),
-    { id: "checkpoint-1", type: "checkpoint", x: 28, y: 12 },
-    { id: "hazard-2", type: "hazard", x: 30, y: 12 },
-    { id: "hazard-3", type: "hazard", x: 31, y: 12 },
+    ent("checkpoint-1", "checkpoint", 28, 12),
+    ent("hazard-2", "hazard", 30, 12),
+    ent("hazard-3", "hazard", 31, 12),
     coin("coin-10", 33, 12),
     coin("coin-11", 34, 12),
     // Vertical lift shortcut to a bonus coin; ground route passes below.
-    {
-      id: "platform-2", type: "movingPlatform", x: 36, y: 11,
-      props: { axis: "y", distance: 2, speed: 45, wTiles: 2, active: true },
-    },
+    ent("platform-2", "movingPlatform", 36, 11, { axis: "y", distance: 2, speed: 45, wTiles: 2, active: true }),
     coin("coin-12", 37, 9, 5),
     sign("sign-2", 39, 12,
       "मंज़िल सामने है — दौड़ पूरी करो!",
       "The goal is right there — finish the run!"),
-    { id: "goal-1", type: "goal", x: 41, y: 12 },
+    ent("goal-1", "goal", 41, 12),
   ],
   rules: [
     // Jab/Agar/Toh: when 10+ coins, then +100 score.
@@ -296,7 +291,7 @@ const schoolChhat = buildGame({
     row("solid", 20, 23, 11, TILE.ONE_WAY);
   },
   entities: [
-    { id: "start-1", type: "start", x: 1, y: 12 },
+    ent("start-1", "start", 1, 12),
     sign("sign-1", 3, 12,
       "स्कूल की छत पर स्वागत है! सिक्के लो, पानी से कूदकर निकलो।",
       "Welcome to the school rooftop! Grab coins and jump over the water."),
@@ -304,18 +299,18 @@ const schoolChhat = buildGame({
     coin("coin-2", 8, 11),
     // Landing runway x=9..11 after the step jump; the puddle sits at
     // x=12 so the first jump is never punished (Monsoon lesson).
-    { id: "hazard-1", type: "hazard", x: 12, y: 12 }, // leaked water
+    ent("hazard-1", "hazard", 12, 12), // leaked water
     coin("coin-3", 17, 12),
-    { id: "checkpoint-1", type: "checkpoint", x: 18, y: 12 },
+    ent("checkpoint-1", "checkpoint", 18, 12),
     coin("coin-4", 21, 10),
     coin("coin-5", 22, 10),
-    { id: "enemy-1", type: "enemy", x: 26, y: 12, props: { behaviour: "patrol", range: 1, speed: 35 } },
-    { id: "hazard-2", type: "hazard", x: 31, y: 12 }, // leaked water
+    ent("enemy-1", "enemy", 26, 12, { behaviour: "patrol", range: 1, speed: 35 }),
+    ent("hazard-2", "hazard", 31, 12), // leaked water
     sign("sign-2", 34, 12,
       "मंज़िल पास है! बोर्ड का संदेश बदलकर छत को अपनी बनाओ।",
       "Almost there! Edit this board's message to make the rooftop yours."),
     coin("coin-6", 35, 12),
-    { id: "goal-1", type: "goal", x: 36, y: 12 },
+    ent("goal-1", "goal", 36, 12),
   ],
   rules: [
     // Jab/Agar/Toh: when coins collected, if 4 or more, then +50 score.
@@ -351,30 +346,30 @@ const melaRaat = buildGame({
     rect("solid", 30, 0, 1, 12, 3);
   },
   entities: [
-    { id: "start-1", type: "start", x: 1, y: 12 },
+    ent("start-1", "start", 1, 12),
     sign("sign-1", 3, 12,
       "मेले की रात है! दुकान के नीचे से चाबी लो, फिर दरवाज़ा खोलो।",
       "It is fair night! Take the key under the stall awning, then open the door."),
     coin("coin-1", 5, 12),
     coin("coin-2", 6, 12),
-    { id: "hazard-1", type: "hazard", x: 9, y: 12 }, // spilled diya oil
+    ent("hazard-1", "hazard", 9, 12), // spilled diya oil
     coin("coin-3", 13, 12),
-    { id: "checkpoint-1", type: "checkpoint", x: 14, y: 12 },
+    ent("checkpoint-1", "checkpoint", 14, 12),
     coin("coin-7", 17, 10),
-    { id: "key-1", type: "key", x: 17, y: 12, props: { keyId: "mela" } },
+    ent("key-1", "key", 17, 12, { keyId: "mela" }),
     // Fair guard patrolling between the key and the gate (leash x 21..25,
     // clear of both checkpoints); slow enough to jump or outrun.
-    { id: "enemy-1", type: "enemy", x: 23, y: 12, props: { behaviour: "patrol", range: 2, speed: 45 } },
+    ent("enemy-1", "enemy", 23, 12, { behaviour: "patrol", range: 2, speed: 45 }),
     coin("coin-4", 28, 12),
-    { id: "door-1", type: "door", x: 30, y: 12, props: { keyId: "mela" } },
-    { id: "checkpoint-2", type: "checkpoint", x: 32, y: 12 },
+    ent("door-1", "door", 30, 12, { keyId: "mela" }),
+    ent("checkpoint-2", "checkpoint", 32, 12),
     coin("coin-5", 33, 12),
-    { id: "hazard-2", type: "hazard", x: 35, y: 12 }, // spilled diya oil
+    ent("hazard-2", "hazard", 35, 12), // spilled diya oil
     sign("sign-2", 38, 12,
       "दरवाज़ा खुल गया! मंज़िल आगे है।",
       "The door is open! The goal is just ahead."),
     coin("coin-6", 39, 12),
-    { id: "goal-1", type: "goal", x: 40, y: 12 },
+    ent("goal-1", "goal", 40, 12),
   ],
   rules: [
     {
@@ -414,7 +409,7 @@ const pahadiRasta = buildGame({
     rect("solid", 33, 11, 1, 2, 6);
   },
   entities: [
-    { id: "start-1", type: "start", x: 1, y: 12 },
+    ent("start-1", "start", 1, 12),
     sign("sign-1", 3, 12,
       "पहाड़ी रास्ता मुश्किल है! पत्थरों से कूदो, चलता प्लेटफ़ॉर्म से बोनस सिक्के लो।",
       "The mountain path is hard! Jump the rocks, ride the moving platforms for bonus coins."),
@@ -422,35 +417,29 @@ const pahadiRasta = buildGame({
     coin("coin-2", 6, 12),
     coin("coin-3", 9, 10),
     // 2-tile rockfall run: clearable with ~2.7 tiles of jump to spare.
-    { id: "hazard-1", type: "hazard", x: 13, y: 12 },
-    { id: "hazard-2", type: "hazard", x: 14, y: 12 },
+    ent("hazard-1", "hazard", 13, 12),
+    ent("hazard-2", "hazard", 14, 12),
     coin("coin-4", 16, 12),
     // Active, tile-aligned platform: the validator models the ride, so
     // the deck coins are provable. The path below stays walkable.
-    {
-      id: "platform-1", type: "movingPlatform", x: 18, y: 10,
-      props: { axis: "x", distance: 3, speed: 50, wTiles: 3, active: true },
-    },
+    ent("platform-1", "movingPlatform", 18, 10, { axis: "x", distance: 3, speed: 50, wTiles: 3, active: true }),
     coin("coin-5", 19, 9),
     coin("coin-6", 21, 9),
     coin("coin-7", 23, 9),
-    { id: "checkpoint-1", type: "checkpoint", x: 24, y: 12 },
-    { id: "enemy-1", type: "enemy", x: 27, y: 12, props: { behaviour: "patrol", range: 1, speed: 55 } },
+    ent("checkpoint-1", "checkpoint", 24, 12),
+    ent("enemy-1", "enemy", 27, 12, { behaviour: "patrol", range: 1, speed: 55 }),
     coin("coin-8", 30, 12),
     coin("coin-9", 33, 10),
-    { id: "hazard-3", type: "hazard", x: 37, y: 12 },
-    { id: "hazard-4", type: "hazard", x: 38, y: 12 },
+    ent("hazard-3", "hazard", 37, 12),
+    ent("hazard-4", "hazard", 38, 12),
     // Vertical lift to a bonus coin; the path passes underneath.
-    {
-      id: "platform-2", type: "movingPlatform", x: 40, y: 11,
-      props: { axis: "y", distance: 2, speed: 45, wTiles: 2, active: true },
-    },
+    ent("platform-2", "movingPlatform", 40, 11, { axis: "y", distance: 2, speed: 45, wTiles: 2, active: true }),
     coin("coin-10", 41, 10, 5),
     sign("sign-2", 42, 12,
       "चोटी पास है — आख़िरी दौड़!",
       "The summit is close — final run!"),
     coin("coin-11", 43, 12),
-    { id: "goal-1", type: "goal", x: 44, y: 12 },
+    ent("goal-1", "goal", 44, 12),
   ],
   rules: [
     // Jab/Agar/Toh: when 8+ coins, then +100 score.
@@ -481,241 +470,82 @@ function entry(base) {
 export const TEMPLATES = [
   entry({
     id: "monsoon-gali",
-    name: { hi: "बारिश वाली गली", en: "Monsoon Lane", hinglish: "Baarish Wali Gali" },
-    description: {
-      hi: "पहला गेम बनाने के लिए आसान गली: सिक्के, गड्ढे और छतें। नीचे के कदमों से इसे अपना बनाओ।",
-      en: "An easy lane for your first game: coins, puddles and rooftops. Follow the steps to make it yours.",
-      hinglish: "Pehla game banane ke liye aasan gali: sikke, gaddhe aur chhatein. Neeche ke kadmon se ise apna banao.",
-    },
+    name: tri("बारिश वाली गली", "Monsoon Lane", "Baarish Wali Gali"),
+    description: tri("पहला गेम बनाने के लिए आसान गली: सिक्के, गड्ढे और छतें। नीचे के कदमों से इसे अपना बनाओ।", "An easy lane for your first game: coins, puddles and rooftops. Follow the steps to make it yours.", "Pehla game banane ke liye aasan gali: sikke, gaddhe aur chhatein. Neeche ke kadmon se ise apna banao."),
     difficulty: "easy",
     tutorialSteps: [
-      {
-        hi: "पहले गेम खेलकर देखो — सिक्के लो और मंज़िल तक पहुँचो।",
-        en: "Play the game first — collect coins and reach the goal.",
-        hinglish: "Pehle game khel kar dekho — sikke lo aur manzil tak pahuncho.",
-        minutes: 1,
-      },
-      {
-        hi: "एक सिक्का चुनकर उसकी जगह बदलो, या नया सिक्का लगाओ।",
-        en: "Pick a coin and move it, or place a new coin of your own.",
-        hinglish: "Ek sikka chun kar uski jagah badlo, ya naya sikka lagao.",
-        minutes: 2,
-      },
-      {
-        hi: "मंज़िल को किसी नई जगह पर रखो और फिर से खेलकर जाँचो।",
-        en: "Move the goal to a new spot, then play again to check it still works.",
-        hinglish: "Manzil ko kisi nayi jagah par rakho aur phir se khel kar jaancho.",
-        minutes: 1.5,
-      },
-      {
-        hi: "एक बोर्ड लगाओ और उस पर अपना संदेश लिखो।",
-        en: "Add a signboard and write your own message on it.",
-        hinglish: "Ek board lagao aur us par apna sandesh likho.",
-        minutes: 2,
-      },
-      {
-        hi: "पूरा गेम शुरू से खेलो — हर सिक्का और मंज़िल मिलनी चाहिए।",
-        en: "Play the whole game from the start — every coin and the goal should be reachable.",
-        hinglish: "Poora game shuru se khelo — har sikka aur manzil milni chahiye.",
-        minutes: 1.5,
-      },
-      {
-        hi: "गेम का लिंक बनाकर दोस्त को भेजो — तुम्हारा पहला गेम तैयार है!",
-        en: "Create the game link and send it to a friend — your first game is ready!",
-        hinglish: "Game ka link bana kar dost ko bhejo — tumhara pehla game taiyaar hai!",
-        minutes: 1,
-      },
+      step(1, "पहले गेम खेलकर देखो — सिक्के लो और मंज़िल तक पहुँचो।", "Play the game first — collect coins and reach the goal.", "Pehle game khel kar dekho — sikke lo aur manzil tak pahuncho."),
+      step(2, "एक सिक्का चुनकर उसकी जगह बदलो, या नया सिक्का लगाओ।", "Pick a coin and move it, or place a new coin of your own.", "Ek sikka chun kar uski jagah badlo, ya naya sikka lagao."),
+      step(1.5, "मंज़िल को किसी नई जगह पर रखो और फिर से खेलकर जाँचो।", "Move the goal to a new spot, then play again to check it still works.", "Manzil ko kisi nayi jagah par rakho aur phir se khel kar jaancho."),
+      step(2, "एक बोर्ड लगाओ और उस पर अपना संदेश लिखो।", "Add a signboard and write your own message on it.", "Ek board lagao aur us par apna sandesh likho."),
+      step(1.5, "पूरा गेम शुरू से खेलो — हर सिक्का और मंज़िल मिलनी चाहिए।", "Play the whole game from the start — every coin and the goal should be reachable.", "Poora game shuru se khelo — har sikka aur manzil milni chahiye."),
+      step(1, "गेम का लिंक बनाकर दोस्त को भेजो — तुम्हारा पहला गेम तैयार है!", "Create the game link and send it to a friend — your first game is ready!", "Game ka link bana kar dost ko bhejo — tumhara pehla game taiyaar hai!"),
     ],
     game: monsoonGali,
   }),
   entry({
     id: "haveli-escape",
-    name: { hi: "हवेली से भागो", en: "Escape the Haveli", hinglish: "Haveli Se Bhaago" },
-    description: {
-      hi: "चाबी ऊपर है, दुश्मन पीछे है, दरवाज़ा आगे है। चाबी लो, दुश्मन से बचो, भाग निकलो।",
-      en: "The key is up high, an enemy is on patrol, and the door is ahead. Grab the key, dodge the enemy, escape.",
-      hinglish: "Chaabi upar hai, dushman peeche hai, darwaza aage hai. Chaabi lo, dushman se bacho, bhaag niklo.",
-    },
+    name: tri("हवेली से भागो", "Escape the Haveli", "Haveli Se Bhaago"),
+    description: tri("चाबी ऊपर है, दुश्मन पीछे है, दरवाज़ा आगे है। चाबी लो, दुश्मन से बचो, भाग निकलो।", "The key is up high, an enemy is on patrol, and the door is ahead. Grab the key, dodge the enemy, escape.", "Chaabi upar hai, dushman peeche hai, darwaza aage hai. Chaabi lo, dushman se bacho, bhaag niklo."),
     difficulty: "medium",
     tutorialSteps: [
-      {
-        hi: "खेलो: पहले बालकनी से चाबी लो, फिर दरवाज़ा खोलो।",
-        en: "Play it: fetch the key from the balcony, then open the door.",
-        hinglish: "Khelo: pehle balcony se chaabi lo, phir darwaza kholo.",
-        minutes: 2,
-      },
-      {
-        hi: "दुश्मन की रफ़्तार या घूमने की दूरी बदलकर खेल आसान या मुश्किल बनाओ।",
-        en: "Change the enemy's speed or patrol range to make it easier or harder.",
-        hinglish: "Dushman ki raftaar ya ghoomne ki doori badal kar khel aasan ya mushkil banao.",
-        minutes: 2,
-      },
-      {
-        hi: "चाबी को किसी और जगह छिपाओ — पर दरवाज़े से पहले ही रखना।",
-        en: "Hide the key somewhere new — but keep it before the door.",
-        hinglish: "Chaabi ko kisi aur jagah chhipao — par darwaze se pehle hi rakhna.",
-        minutes: 2,
-      },
-      {
-        hi: "जाँच चलाओ और फिर पूरा खेलकर लिंक भेजो।",
-        en: "Run the level check, play it through, then share the link.",
-        hinglish: "Jaanch chalao aur phir poora khel kar link bhejo.",
-        minutes: 2,
-      },
+      step(2, "खेलो: पहले बालकनी से चाबी लो, फिर दरवाज़ा खोलो।", "Play it: fetch the key from the balcony, then open the door.", "Khelo: pehle balcony se chaabi lo, phir darwaza kholo."),
+      step(2, "दुश्मन की रफ़्तार या घूमने की दूरी बदलकर खेल आसान या मुश्किल बनाओ।", "Change the enemy's speed or patrol range to make it easier or harder.", "Dushman ki raftaar ya ghoomne ki doori badal kar khel aasan ya mushkil banao."),
+      step(2, "चाबी को किसी और जगह छिपाओ — पर दरवाज़े से पहले ही रखना।", "Hide the key somewhere new — but keep it before the door.", "Chaabi ko kisi aur jagah chhipao — par darwaze se pehle hi rakhna."),
+      step(2, "जाँच चलाओ और फिर पूरा खेलकर लिंक भेजो।", "Run the level check, play it through, then share the link.", "Jaanch chalao aur phir poora khel kar link bhejo."),
     ],
     game: haveliEscape,
   }),
   entry({
     id: "bazaar-coin-run",
-    name: { hi: "बाज़ार सिक्का-दौड़", en: "Bazaar Coin Run", hinglish: "Bazaar Sikka-Daud" },
-    description: {
-      hi: "समय के साथ दौड़: बटन से चलता प्लेटफ़ॉर्म चलाओ, सिक्कों की लाइन बटोरो, 90 सेकंड में मंज़िल।",
-      en: "A race against the clock: start the moving platform with the switch, sweep the coin route, finish in 90 seconds.",
-      hinglish: "Samay ke saath daud: button se chalta platform chalao, sikkon ki line batoro, 90 second me manzil.",
-    },
+    name: tri("बाज़ार सिक्का-दौड़", "Bazaar Coin Run", "Bazaar Sikka-Daud"),
+    description: tri("समय के साथ दौड़: बटन से चलता प्लेटफ़ॉर्म चलाओ, सिक्कों की लाइन बटोरो, 90 सेकंड में मंज़िल।", "A race against the clock: start the moving platform with the switch, sweep the coin route, finish in 90 seconds.", "Samay ke saath daud: button se chalta platform chalao, sikkon ki line batoro, 90 second me manzil."),
     difficulty: "hard",
     tutorialSteps: [
-      {
-        hi: "खेलो: बटन दबाकर प्लेटफ़ॉर्म चलाओ और सिक्के बटोरो।",
-        en: "Play it: press the switch to start the platform and sweep the coins.",
-        hinglish: "Khelo: button daba kar platform chalao aur sikke batoro.",
-        minutes: 2,
-      },
-      {
-        hi: "समय बदलो — 90 की जगह 60 या 120 सेकंड करके देखो।",
-        en: "Change the timer — try 60 or 120 seconds instead of 90.",
-        hinglish: "Samay badlo — 90 ki jagah 60 ya 120 second karke dekho.",
-        minutes: 1,
-      },
-      {
-        hi: "सिक्कों की नई लाइन बनाओ या प्लेटफ़ॉर्म की दूरी बदलो।",
-        en: "Draw a new coin line or change how far the platform travels.",
-        hinglish: "Sikkon ki nayi line banao ya platform ki doori badlo.",
-        minutes: 2.5,
-      },
-      {
-        hi: "जाँच चलाओ, पूरा खेलो, और लिंक भेजकर दोस्त को चुनौती दो।",
-        en: "Run the level check, play it through, and challenge a friend with the link.",
-        hinglish: "Jaanch chalao, poora khelo, aur link bhej kar dost ko chunauti do.",
-        minutes: 2,
-      },
+      step(2, "खेलो: बटन दबाकर प्लेटफ़ॉर्म चलाओ और सिक्के बटोरो।", "Play it: press the switch to start the platform and sweep the coins.", "Khelo: button daba kar platform chalao aur sikke batoro."),
+      step(1, "समय बदलो — 90 की जगह 60 या 120 सेकंड करके देखो।", "Change the timer — try 60 or 120 seconds instead of 90.", "Samay badlo — 90 ki jagah 60 ya 120 second karke dekho."),
+      step(2.5, "सिक्कों की नई लाइन बनाओ या प्लेटफ़ॉर्म की दूरी बदलो।", "Draw a new coin line or change how far the platform travels.", "Sikkon ki nayi line banao ya platform ki doori badlo."),
+      step(2, "जाँच चलाओ, पूरा खेलो, और लिंक भेजकर दोस्त को चुनौती दो।", "Run the level check, play it through, and challenge a friend with the link.", "Jaanch chalao, poora khelo, aur link bhej kar dost ko chunauti do."),
     ],
     game: bazaarRun,
   }),
   entry({
     id: "school-ki-chhat",
-    name: { hi: "स्कूल की छत", en: "School Rooftop", hinglish: "School Ki Chhat" },
-    description: {
-      hi: "आसान छत वाली दौड़: छोटे कदम, सिक्के और पानी के गड्ढे। पहला गेम बनाने के लिए बढ़िया।",
-      en: "An easy rooftop run: small steps, coins and water puddles. Great for a first game.",
-      hinglish: "Aasan chhat wali daud: chhote kadam, sikke aur paani ke gaddhe. Pehla game banane ke liye badhiya.",
-    },
+    name: tri("स्कूल की छत", "School Rooftop", "School Ki Chhat"),
+    description: tri("आसान छत वाली दौड़: छोटे कदम, सिक्के और पानी के गड्ढे। पहला गेम बनाने के लिए बढ़िया।", "An easy rooftop run: small steps, coins and water puddles. Great for a first game.", "Aasan chhat wali daud: chhote kadam, sikke aur paani ke gaddhe. Pehla game banane ke liye badhiya."),
     difficulty: "easy",
     tutorialSteps: [
-      {
-        hi: "पहले छत पर खेलकर देखो — सिक्के लो और मंज़िल तक पहुँचो।",
-        en: "Play on the rooftop first — collect coins and reach the goal.",
-        hinglish: "Pehle chhat par khel kar dekho — sikke lo aur manzil tak pahuncho.",
-        minutes: 1,
-      },
-      {
-        hi: "एक सिक्का चुनकर उसकी जगह बदलो, या टंकी की छाँव पर नया सिक्का लगाओ।",
-        en: "Pick a coin and move it, or place a new coin on the tank shade.",
-        hinglish: "Ek sikka chun kar uski jagah badlo, ya tanki ki chhaanv par naya sikka lagao.",
-        minutes: 2,
-      },
-      {
-        hi: "एक बोर्ड लगाओ और उस पर अपनी कक्षा का नाम लिखो।",
-        en: "Add a signboard and write your class name on it.",
-        hinglish: "Ek board lagao aur us par apni kaksha ka naam likho.",
-        minutes: 2,
-      },
-      {
-        hi: "पूरा गेम शुरू से खेलो — हर सिक्का और मंज़िल मिलनी चाहिए।",
-        en: "Play the whole game from the start — every coin and the goal should be reachable.",
-        hinglish: "Poora game shuru se khelo — har sikka aur manzil milni chahiye.",
-        minutes: 1.5,
-      },
-      {
-        hi: "गेम का लिंक बनाकर दोस्त को भेजो — तुम्हारी छत तैयार है!",
-        en: "Create the game link and send it to a friend — your rooftop is ready!",
-        hinglish: "Game ka link bana kar dost ko bhejo — tumhari chhat taiyaar hai!",
-        minutes: 1,
-      },
+      step(1, "पहले छत पर खेलकर देखो — सिक्के लो और मंज़िल तक पहुँचो।", "Play on the rooftop first — collect coins and reach the goal.", "Pehle chhat par khel kar dekho — sikke lo aur manzil tak pahuncho."),
+      step(2, "एक सिक्का चुनकर उसकी जगह बदलो, या टंकी की छाँव पर नया सिक्का लगाओ।", "Pick a coin and move it, or place a new coin on the tank shade.", "Ek sikka chun kar uski jagah badlo, ya tanki ki chhaanv par naya sikka lagao."),
+      step(2, "एक बोर्ड लगाओ और उस पर अपनी कक्षा का नाम लिखो।", "Add a signboard and write your class name on it.", "Ek board lagao aur us par apni kaksha ka naam likho."),
+      step(1.5, "पूरा गेम शुरू से खेलो — हर सिक्का और मंज़िल मिलनी चाहिए।", "Play the whole game from the start — every coin and the goal should be reachable.", "Poora game shuru se khelo — har sikka aur manzil milni chahiye."),
+      step(1, "गेम का लिंक बनाकर दोस्त को भेजो — तुम्हारी छत तैयार है!", "Create the game link and send it to a friend — your rooftop is ready!", "Game ka link bana kar dost ko bhejo — tumhari chhat taiyaar hai!"),
     ],
     game: schoolChhat,
   }),
   entry({
     id: "mela-ki-raat",
-    name: { hi: "मेले की रात", en: "Mela Night", hinglish: "Mela Ki Raat" },
-    description: {
-      hi: "चाबी दुकान की छाँव के नीचे है, दुश्मन बीच में है, दरवाज़ा आगे है। चाबी लो, दरवाज़ा खोलो, मेला जीतो।",
-      en: "The key is under the stall awning, an enemy patrols the middle, and the door is ahead. Take the key, open the door, win the fair.",
-      hinglish: "Chaabi dukaan ki chhaanv ke neeche hai, dushman beech me hai, darwaza aage hai. Chaabi lo, darwaza kholo, mela jeeto.",
-    },
+    name: tri("मेले की रात", "Mela Night", "Mela Ki Raat"),
+    description: tri("चाबी दुकान की छाँव के नीचे है, दुश्मन बीच में है, दरवाज़ा आगे है। चाबी लो, दरवाज़ा खोलो, मेला जीतो।", "The key is under the stall awning, an enemy patrols the middle, and the door is ahead. Take the key, open the door, win the fair.", "Chaabi dukaan ki chhaanv ke neeche hai, dushman beech me hai, darwaza aage hai. Chaabi lo, darwaza kholo, mela jeeto."),
     difficulty: "medium",
     tutorialSteps: [
-      {
-        hi: "खेलो: पहले दुकान के नीचे से चाबी लो, फिर दरवाज़ा खोलो।",
-        en: "Play it: take the key from under the stall, then open the door.",
-        hinglish: "Khelo: pehle dukaan ke neeche se chaabi lo, phir darwaza kholo.",
-        minutes: 2,
-      },
-      {
-        hi: "दुश्मन की रफ़्तार या घूमने की दूरी बदलकर खेल आसान या मुश्किल बनाओ।",
-        en: "Change the enemy's speed or patrol range to make it easier or harder.",
-        hinglish: "Dushman ki raftaar ya ghoomne ki doori badal kar khel aasan ya mushkil banao.",
-        minutes: 2,
-      },
-      {
-        hi: "चाबी को किसी और दुकान पर छिपाओ — पर दरवाज़ा से पहले ही रखना।",
-        en: "Hide the key at a different stall — but keep it before the door.",
-        hinglish: "Chaabi ko kisi aur dukaan par chhipao — par darwaze se pehle hi rakhna.",
-        minutes: 2,
-      },
-      {
-        hi: "जाँच चलाओ और फिर पूरा खेलकर लिंक भेजो।",
-        en: "Run the level check, play it through, then share the link.",
-        hinglish: "Jaanch chalao aur phir poora khel kar link bhejo.",
-        minutes: 2,
-      },
+      step(2, "खेलो: पहले दुकान के नीचे से चाबी लो, फिर दरवाज़ा खोलो।", "Play it: take the key from under the stall, then open the door.", "Khelo: pehle dukaan ke neeche se chaabi lo, phir darwaza kholo."),
+      step(2, "दुश्मन की रफ़्तार या घूमने की दूरी बदलकर खेल आसान या मुश्किल बनाओ।", "Change the enemy's speed or patrol range to make it easier or harder.", "Dushman ki raftaar ya ghoomne ki doori badal kar khel aasan ya mushkil banao."),
+      step(2, "चाबी को किसी और दुकान पर छिपाओ — पर दरवाज़ा से पहले ही रखना।", "Hide the key at a different stall — but keep it before the door.", "Chaabi ko kisi aur dukaan par chhipao — par darwaze se pehle hi rakhna."),
+      step(2, "जाँच चलाओ और फिर पूरा खेलकर लिंक भेजो।", "Run the level check, play it through, then share the link.", "Jaanch chalao aur phir poora khel kar link bhejo."),
     ],
     game: melaRaat,
   }),
   entry({
     id: "pahadi-rasta",
-    name: { hi: "पहाड़ी रास्ता", en: "Mountain Path", hinglish: "Pahadi Rasta" },
-    description: {
-      hi: "मुश्किल पहाड़ी चढ़ाई: ऊँचे कदम, पत्थरों की कतार और चलता प्लेटफ़ॉर्म पर बोनस सिक्के। नीचे का रास्ता हमेशा खुला है।",
-      en: "A hard mountain climb: high steps, rockfall runs and bonus coins on moving platforms. The path below always stays open.",
-      hinglish: "Mushkil pahadi chadhai: unche kadam, pattharon ki kataar aur chalta platform par bonus sikke. Neeche ka raasta hamesha khula hai.",
-    },
+    name: tri("पहाड़ी रास्ता", "Mountain Path", "Pahadi Rasta"),
+    description: tri("मुश्किल पहाड़ी चढ़ाई: ऊँचे कदम, पत्थरों की कतार और चलता प्लेटफ़ॉर्म पर बोनस सिक्के। नीचे का रास्ता हमेशा खुला है।", "A hard mountain climb: high steps, rockfall runs and bonus coins on moving platforms. The path below always stays open.", "Mushkil pahadi chadhai: unche kadam, pattharon ki kataar aur chalta platform par bonus sikke. Neeche ka raasta hamesha khula hai."),
     difficulty: "hard",
     tutorialSteps: [
-      {
-        hi: "खेलो: पत्थरों से कूदो और चलता प्लेटफ़ॉर्म से बोनस सिक्के लो।",
-        en: "Play it: jump the rocks and ride the moving platforms for bonus coins.",
-        hinglish: "Khelo: pattharon se koodo aur chalta platform se bonus sikke lo.",
-        minutes: 2.5,
-      },
-      {
-        hi: "प्लेटफ़ॉर्म की दूरी या रफ़्तार बदलो — सिक्के फिर भी पहुँच में रहने चाहिए।",
-        en: "Change how far or fast a platform travels — the coins should stay reachable.",
-        hinglish: "Platform ki doori ya raftaar badlo — sikke phir bhi pahunch me rehne chahiye.",
-        minutes: 2,
-      },
-      {
-        hi: "समय बदलो — 120 की जगह 90 या 150 सेकंड करके देखो।",
-        en: "Change the timer — try 90 or 150 seconds instead of 120.",
-        hinglish: "Samay badlo — 120 ki jagah 90 ya 150 second karke dekho.",
-        minutes: 1,
-      },
-      {
-        hi: "जाँच चलाओ, पूरा खेलो, और लिंक भेजकर दोस्त को चुनौती दो।",
-        en: "Run the level check, play it through, and challenge a friend with the link.",
-        hinglish: "Jaanch chalao, poora khelo, aur link bhej kar dost ko chunauti do.",
-        minutes: 2,
-      },
+      step(2.5, "खेलो: पत्थरों से कूदो और चलता प्लेटफ़ॉर्म से बोनस सिक्के लो।", "Play it: jump the rocks and ride the moving platforms for bonus coins.", "Khelo: pattharon se koodo aur chalta platform se bonus sikke lo."),
+      step(2, "प्लेटफ़ॉर्म की दूरी या रफ़्तार बदलो — सिक्के फिर भी पहुँच में रहने चाहिए।", "Change how far or fast a platform travels — the coins should stay reachable.", "Platform ki doori ya raftaar badlo — sikke phir bhi pahunch me rehne chahiye."),
+      step(1, "समय बदलो — 120 की जगह 90 या 150 सेकंड करके देखो।", "Change the timer — try 90 or 150 seconds instead of 120.", "Samay badlo — 120 ki jagah 90 ya 150 second karke dekho."),
+      step(2, "जाँच चलाओ, पूरा खेलो, और लिंक भेजकर दोस्त को चुनौती दो।", "Run the level check, play it through, and challenge a friend with the link.", "Jaanch chalao, poora khelo, aur link bhej kar dost ko chunauti do."),
     ],
     game: pahadiRasta,
   }),

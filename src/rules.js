@@ -13,6 +13,7 @@
 // fire an invalid rule set).
 
 import { escapeHTML } from './signboard.js';
+import { tri } from './strings.js';
 
 export const MAX_RULES = 100;
 export const MAX_RULE_TEXT_CHARS = 280;
@@ -25,181 +26,38 @@ export const RULE_SOUNDS = ['jump', 'coin', 'door', 'win', 'lose', 'tap'];
 // Param spec: { name, type: 'int'|'id'|'text'|'sound', required,
 //               min?, max?, options?, labelHi, labelEn }.
 
+// Task 171 shell shrink: compact catalogue rows, same objects out.
+// ruleEntry(id, labelHi, labelEn, phraseHi, phraseEn, params, condition?)
+// param(name, type, required, labelHi, labelEn, { min, max, options }?)
+const param = (name, type, required, labelHi, labelEn, extra = {}) =>
+  ({ name, type, required, ...extra, labelHi, labelEn });
+const ruleEntry = (id, labelHi, labelEn, phraseHi, phraseEn, params, condition) => ({
+  id, labelHi, labelEn, phraseHi, phraseEn,
+  ...(condition ? { conditionHi: condition[0], conditionEn: condition[1] } : {}),
+  params,
+});
+
 export const RULE_EVENTS = [
-  {
-    id: 'coinCollected',
-    labelHi: 'सिक्का मिले',
-    labelEn: 'Coin collected',
-    phraseHi: 'सिक्का मिले',
-    phraseEn: 'a coin is collected',
-    conditionHi: 'अगर सिक्के {count} या ज़्यादा हों',
-    conditionEn: 'if coins reach {count} or more',
-    params: [
-      { name: 'count', type: 'int', required: false, min: 1, max: 999, labelHi: 'कुल सिक्के कम से कम', labelEn: 'Total coins at least' },
-    ],
-  },
-  {
-    id: 'keyCollected',
-    labelHi: 'चाबी मिले',
-    labelEn: 'Key collected',
-    phraseHi: 'चाबी मिले',
-    phraseEn: 'a key is collected',
-    params: [],
-  },
-  {
-    id: 'doorOpened',
-    labelHi: 'दरवाज़ा खुले',
-    labelEn: 'Door opened',
-    phraseHi: 'दरवाज़ा खुले ({doorId})',
-    phraseEn: 'a door opens ({doorId})',
-    params: [
-      { name: 'doorId', type: 'id', required: false, labelHi: 'कौन-सा दरवाज़ा (खाली = कोई भी)', labelEn: 'Which door (empty = any)' },
-    ],
-  },
-  {
-    id: 'switchPressed',
-    labelHi: 'बटन दबे',
-    labelEn: 'Switch pressed',
-    phraseHi: 'बटन दबे ({switchId})',
-    phraseEn: 'a switch is pressed ({switchId})',
-    params: [
-      { name: 'switchId', type: 'id', required: false, labelHi: 'कौन-सा बटन (खाली = कोई भी)', labelEn: 'Which switch (empty = any)' },
-    ],
-  },
-  {
-    id: 'checkpointReached',
-    labelHi: 'चेकपॉइंट मिले',
-    labelEn: 'Checkpoint reached',
-    phraseHi: 'चेकपॉइंट मिले ({checkpointId})',
-    phraseEn: 'a checkpoint is reached ({checkpointId})',
-    params: [
-      { name: 'checkpointId', type: 'id', required: false, labelHi: 'कौन-सा चेकपॉइंट (खाली = कोई भी)', labelEn: 'Which checkpoint (empty = any)' },
-    ],
-  },
-  {
-    id: 'enemyStomped',
-    labelHi: 'दुश्मन दबे',
-    labelEn: 'Enemy stomped',
-    phraseHi: 'दुश्मन दबे',
-    phraseEn: 'an enemy is stomped',
-    conditionHi: 'अगर कुल {count} दुश्मन दबे हों',
-    conditionEn: 'if {count} enemies are stomped in total',
-    params: [
-      { name: 'count', type: 'int', required: false, min: 1, max: 999, labelHi: 'कुल दुश्मन कम से कम', labelEn: 'Total stomps at least' },
-    ],
-  },
-  {
-    id: 'timerBelow',
-    labelHi: 'समय कम बचे',
-    labelEn: 'Timer low',
-    phraseHi: 'समय {seconds} सेकंड से कम बचे',
-    phraseEn: 'time left drops below {seconds} seconds',
-    conditionHi: 'अगर समय {seconds} सेकंड से कम बचे',
-    conditionEn: 'if time left is below {seconds} seconds',
-    params: [
-      { name: 'seconds', type: 'int', required: true, min: 1, max: 3600, labelHi: 'सेकंड', labelEn: 'Seconds' },
-    ],
-  },
-  {
-    id: 'scoreAtLeast',
-    labelHi: 'अंक पूरे हों',
-    labelEn: 'Score reached',
-    phraseHi: 'अंक {n} या ज़्यादा हों',
-    phraseEn: 'the score reaches {n} or more',
-    conditionHi: 'अगर अंक {n} या ज़्यादा हों',
-    conditionEn: 'if the score is {n} or more',
-    params: [
-      { name: 'n', type: 'int', required: true, min: 1, max: 100000, labelHi: 'अंक', labelEn: 'Score' },
-    ],
-  },
-  {
-    id: 'gameStart',
-    labelHi: 'खेल शुरू हो',
-    labelEn: 'Game starts',
-    phraseHi: 'खेल शुरू हो',
-    phraseEn: 'the game starts',
-    params: [],
-  },
+  ruleEntry("coinCollected", "सिक्का मिले", "Coin collected", "सिक्का मिले", "a coin is collected", [param("count", "int", false, "कुल सिक्के कम से कम", "Total coins at least", { min: 1, max: 999 })], ["अगर सिक्के {count} या ज़्यादा हों", "if coins reach {count} or more"]),
+  ruleEntry("keyCollected", "चाबी मिले", "Key collected", "चाबी मिले", "a key is collected", []),
+  ruleEntry("doorOpened", "दरवाज़ा खुले", "Door opened", "दरवाज़ा खुले ({doorId})", "a door opens ({doorId})", [param("doorId", "id", false, "कौन-सा दरवाज़ा (खाली = कोई भी)", "Which door (empty = any)")]),
+  ruleEntry("switchPressed", "बटन दबे", "Switch pressed", "बटन दबे ({switchId})", "a switch is pressed ({switchId})", [param("switchId", "id", false, "कौन-सा बटन (खाली = कोई भी)", "Which switch (empty = any)")]),
+  ruleEntry("checkpointReached", "चेकपॉइंट मिले", "Checkpoint reached", "चेकपॉइंट मिले ({checkpointId})", "a checkpoint is reached ({checkpointId})", [param("checkpointId", "id", false, "कौन-सा चेकपॉइंट (खाली = कोई भी)", "Which checkpoint (empty = any)")]),
+  ruleEntry("enemyStomped", "दुश्मन दबे", "Enemy stomped", "दुश्मन दबे", "an enemy is stomped", [param("count", "int", false, "कुल दुश्मन कम से कम", "Total stomps at least", { min: 1, max: 999 })], ["अगर कुल {count} दुश्मन दबे हों", "if {count} enemies are stomped in total"]),
+  ruleEntry("timerBelow", "समय कम बचे", "Timer low", "समय {seconds} सेकंड से कम बचे", "time left drops below {seconds} seconds", [param("seconds", "int", true, "सेकंड", "Seconds", { min: 1, max: 3600 })], ["अगर समय {seconds} सेकंड से कम बचे", "if time left is below {seconds} seconds"]),
+  ruleEntry("scoreAtLeast", "अंक पूरे हों", "Score reached", "अंक {n} या ज़्यादा हों", "the score reaches {n} or more", [param("n", "int", true, "अंक", "Score", { min: 1, max: 100000 })], ["अगर अंक {n} या ज़्यादा हों", "if the score is {n} or more"]),
+  ruleEntry("gameStart", "खेल शुरू हो", "Game starts", "खेल शुरू हो", "the game starts", []),
 ];
 
 export const RULE_ACTIONS = [
-  {
-    id: 'openDoor',
-    labelHi: 'दरवाज़ा खोलो',
-    labelEn: 'Open a door',
-    phraseHi: 'दरवाज़ा खुले ({doorId})',
-    phraseEn: 'open the door ({doorId})',
-    params: [
-      { name: 'doorId', type: 'id', required: true, labelHi: 'कौन-सा दरवाज़ा', labelEn: 'Which door' },
-    ],
-  },
-  {
-    id: 'closeDoor',
-    labelHi: 'दरवाज़ा बंद करो',
-    labelEn: 'Close a door',
-    phraseHi: 'दरवाज़ा बंद हो ({doorId})',
-    phraseEn: 'close the door ({doorId})',
-    params: [
-      { name: 'doorId', type: 'id', required: true, labelHi: 'कौन-सा दरवाज़ा', labelEn: 'Which door' },
-    ],
-  },
-  {
-    id: 'addScore',
-    labelHi: 'अंक दो',
-    labelEn: 'Add score',
-    phraseHi: '{n} अंक मिलें',
-    phraseEn: 'add {n} points',
-    params: [
-      { name: 'n', type: 'int', required: true, min: 1, max: 1000, labelHi: 'कितने अंक', labelEn: 'How many points' },
-    ],
-  },
-  {
-    id: 'addLife',
-    labelHi: 'जान दो',
-    labelEn: 'Add a life',
-    phraseHi: '{n} जान मिले',
-    phraseEn: 'add {n} lives',
-    params: [
-      { name: 'n', type: 'int', required: true, min: 1, max: 5, labelHi: 'कितनी जान', labelEn: 'How many lives' },
-    ],
-  },
-  {
-    id: 'showText',
-    labelHi: 'संदेश दिखाओ',
-    labelEn: 'Show a message',
-    phraseHi: 'संदेश दिखे: "{text}"',
-    phraseEn: 'show the message: "{text}"',
-    params: [
-      { name: 'textHi', type: 'text', required: false, labelHi: 'संदेश (हिन्दी)', labelEn: 'Message (Hindi)' },
-      { name: 'textEn', type: 'text', required: false, labelHi: 'संदेश (English)', labelEn: 'Message (English)' },
-    ],
-  },
-  {
-    id: 'winGame',
-    labelHi: 'खेल जिताओ',
-    labelEn: 'Win the game',
-    phraseHi: 'खिलाड़ी जीत जाए',
-    phraseEn: 'the player wins',
-    params: [],
-  },
-  {
-    id: 'loseGame',
-    labelHi: 'खेल हराओ',
-    labelEn: 'Lose the game',
-    phraseHi: 'खिलाड़ी हार जाए',
-    phraseEn: 'the player loses',
-    params: [],
-  },
-  {
-    id: 'playSound',
-    labelHi: 'आवाज़ बजाओ',
-    labelEn: 'Play a sound',
-    phraseHi: 'आवाज़ बजे ({name})',
-    phraseEn: 'play the {name} sound',
-    params: [
-      { name: 'name', type: 'sound', required: true, options: RULE_SOUNDS, labelHi: 'कौन-सी आवाज़', labelEn: 'Which sound' },
-    ],
-  },
+  ruleEntry("openDoor", "दरवाज़ा खोलो", "Open a door", "दरवाज़ा खुले ({doorId})", "open the door ({doorId})", [param("doorId", "id", true, "कौन-सा दरवाज़ा", "Which door")]),
+  ruleEntry("closeDoor", "दरवाज़ा बंद करो", "Close a door", "दरवाज़ा बंद हो ({doorId})", "close the door ({doorId})", [param("doorId", "id", true, "कौन-सा दरवाज़ा", "Which door")]),
+  ruleEntry("addScore", "अंक दो", "Add score", "{n} अंक मिलें", "add {n} points", [param("n", "int", true, "कितने अंक", "How many points", { min: 1, max: 1000 })]),
+  ruleEntry("addLife", "जान दो", "Add a life", "{n} जान मिले", "add {n} lives", [param("n", "int", true, "कितनी जान", "How many lives", { min: 1, max: 5 })]),
+  ruleEntry("showText", "संदेश दिखाओ", "Show a message", "संदेश दिखे: \"{text}\"", "show the message: \"{text}\"", [param("textHi", "text", false, "संदेश (हिन्दी)", "Message (Hindi)"), param("textEn", "text", false, "संदेश (English)", "Message (English)")]),
+  ruleEntry("winGame", "खेल जिताओ", "Win the game", "खिलाड़ी जीत जाए", "the player wins", []),
+  ruleEntry("loseGame", "खेल हराओ", "Lose the game", "खिलाड़ी हार जाए", "the player loses", []),
+  ruleEntry("playSound", "आवाज़ बजाओ", "Play a sound", "आवाज़ बजे ({name})", "play the {name} sound", [param("name", "sound", true, "कौन-सी आवाज़", "Which sound", { options: RULE_SOUNDS })]),
 ];
 
 // --- Task 34: hinglish labels/phrases + param-form metadata ---
@@ -209,24 +67,24 @@ export const RULE_ACTIONS = [
 // choices: door/switch/checkpoint entities), maxLength (text).
 // Defaults match the tap-to-add defaults app.js used in Wave 1, so
 // wiring the form in changes no existing behaviour.
-const HINGLISH_ENTRIES = {
-  coinCollected: { label: 'Sikka mile', phrase: 'sikka mile', condition: 'agar sikke {count} ya zyada hon' },
-  keyCollected: { label: 'Chaabi mile', phrase: 'chaabi mile' },
-  doorOpened: { label: 'Darwaza khule', phrase: 'darwaza khule ({doorId})' },
-  switchPressed: { label: 'Button dabe', phrase: 'button dabe ({switchId})' },
-  checkpointReached: { label: 'Checkpoint mile', phrase: 'checkpoint mile ({checkpointId})' },
-  enemyStomped: { label: 'Dushman dabe', phrase: 'dushman dabe', condition: 'agar kul {count} dushman dabe hon' },
-  timerBelow: { label: 'Samay kam bache', phrase: 'samay {seconds} second se kam bache', condition: 'agar samay {seconds} second se kam bache' },
-  scoreAtLeast: { label: 'Ank poore hon', phrase: 'ank {n} ya zyada hon', condition: 'agar ank {n} ya zyada hon' },
-  gameStart: { label: 'Khel shuru ho', phrase: 'khel shuru ho' },
-  openDoor: { label: 'Darwaza kholo', phrase: 'darwaza khule ({doorId})' },
-  closeDoor: { label: 'Darwaza band karo', phrase: 'darwaza band ho ({doorId})' },
-  addScore: { label: 'Ank do', phrase: '{n} ank milen' },
-  addLife: { label: 'Jaan do', phrase: '{n} jaan mile' },
-  showText: { label: 'Sandesh dikhao', phrase: 'sandesh dikhe: "{text}"' },
-  winGame: { label: 'Khel jitao', phrase: 'khiladi jeet jaye' },
-  loseGame: { label: 'Khel harao', phrase: 'khiladi haar jaye' },
-  playSound: { label: 'Awaaz bajao', phrase: 'awaaz baje ({name})' },
+const HINGLISH_ENTRIES = { // [label, phrase, condition?]
+  coinCollected: ["Sikka mile", "sikka mile", "agar sikke {count} ya zyada hon"],
+  keyCollected: ["Chaabi mile", "chaabi mile"],
+  doorOpened: ["Darwaza khule", "darwaza khule ({doorId})"],
+  switchPressed: ["Button dabe", "button dabe ({switchId})"],
+  checkpointReached: ["Checkpoint mile", "checkpoint mile ({checkpointId})"],
+  enemyStomped: ["Dushman dabe", "dushman dabe", "agar kul {count} dushman dabe hon"],
+  timerBelow: ["Samay kam bache", "samay {seconds} second se kam bache", "agar samay {seconds} second se kam bache"],
+  scoreAtLeast: ["Ank poore hon", "ank {n} ya zyada hon", "agar ank {n} ya zyada hon"],
+  gameStart: ["Khel shuru ho", "khel shuru ho"],
+  openDoor: ["Darwaza kholo", "darwaza khule ({doorId})"],
+  closeDoor: ["Darwaza band karo", "darwaza band ho ({doorId})"],
+  addScore: ["Ank do", "{n} ank milen"],
+  addLife: ["Jaan do", "{n} jaan mile"],
+  showText: ["Sandesh dikhao", "sandesh dikhe: \"{text}\""],
+  winGame: ["Khel jitao", "khiladi jeet jaye"],
+  loseGame: ["Khel harao", "khiladi haar jaye"],
+  playSound: ["Awaaz bajao", "awaaz baje ({name})"],
 };
 const PARAM_FORM_META = {
   'coinCollected.count': { default: 3, step: 1, labelHinglish: 'Kul sikke kam se kam' },
@@ -247,9 +105,9 @@ const PARAM_FORM_META = {
 for (const entry of [...RULE_EVENTS, ...RULE_ACTIONS]) {
   const hinglish = HINGLISH_ENTRIES[entry.id];
   if (hinglish) {
-    entry.labelHinglish = hinglish.label;
-    entry.phraseHinglish = hinglish.phrase;
-    if (hinglish.condition) entry.conditionHinglish = hinglish.condition;
+    entry.labelHinglish = hinglish[0];
+    entry.phraseHinglish = hinglish[1];
+    if (hinglish[2]) entry.conditionHinglish = hinglish[2];
   }
   for (const param of entry.params) {
     Object.assign(param, PARAM_FORM_META[`${entry.id}.${param.name}`] ?? {});
@@ -789,17 +647,17 @@ export function collectRuleParams(inputs) {
 }
 
 const SOUND_LABELS = {
-  jump: { hi: 'कूद', en: 'Jump', hinglish: 'Kood' },
-  coin: { hi: 'सिक्का', en: 'Coin', hinglish: 'Sikka' },
-  door: { hi: 'दरवाज़ा', en: 'Door', hinglish: 'Darwaza' },
-  win: { hi: 'जीत', en: 'Win', hinglish: 'Jeet' },
-  lose: { hi: 'हार', en: 'Lose', hinglish: 'Haar' },
-  tap: { hi: 'टैप', en: 'Tap', hinglish: 'Tap' },
+  jump: tri('कूद', 'Jump', 'Kood'),
+  coin: tri('सिक्का', 'Coin', 'Sikka'),
+  door: tri('दरवाज़ा', 'Door', 'Darwaza'),
+  win: tri('जीत', 'Win', 'Jeet'),
+  lose: tri('हार', 'Lose', 'Haar'),
+  tap: tri('टैप', 'Tap', 'Tap'),
 };
 const FORM_TEXT = {
-  any: { hi: 'कोई भी', en: 'Any', hinglish: 'Koi bhi' },
-  choose: { hi: '— चुनो —', en: '— choose —', hinglish: '— chuno —' },
-  emptyEveryTime: { hi: 'खाली = हर बार', en: 'empty = every time', hinglish: 'khaali = har baar' },
+  any: tri('कोई भी', 'Any', 'Koi bhi'),
+  choose: tri('— चुनो —', '— choose —', '— chuno —'),
+  emptyEveryTime: tri('खाली = हर बार', 'empty = every time', 'khaali = har baar'),
 };
 
 /**

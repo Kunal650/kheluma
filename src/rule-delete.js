@@ -44,39 +44,18 @@
 // purana id bana rehta hai.
 
 import { ruleSentence, validateRules, normalizeRuleLang } from './rules.js';
+import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
 /** Button/confirm/status texts, teeno bhasha. Hindi-first. */
-export const RULE_DELETE_LABELS = Object.freeze({
-  hi: Object.freeze({
-    remove: 'हटाओ',
-    removeAria: 'नियम हटाओ',
-    edit: 'बदलो',
-    editAria: 'नियम बदलो',
-    confirm: 'ये नियम हटाऊँ?',
-    removed: 'नियम हट गया',
-    replaced: 'नियम बदल गया',
-    unknownRule: 'नियम (समझ नहीं आया)',
-  }),
-  en: Object.freeze({
-    remove: 'Remove',
-    removeAria: 'Remove rule',
-    edit: 'Edit',
-    editAria: 'Edit rule',
-    confirm: 'Remove this rule?',
-    removed: 'Rule removed',
-    replaced: 'Rule updated',
-    unknownRule: 'Rule (not understood)',
-  }),
-  hinglish: Object.freeze({
-    remove: 'Hatao',
-    removeAria: 'Niyam hatao',
-    edit: 'Badlo',
-    editAria: 'Niyam badlo',
-    confirm: 'Ye niyam hataun?',
-    removed: 'Niyam hat gaya',
-    replaced: 'Niyam badal gaya',
-    unknownRule: 'Niyam (samajh nahi aaya)',
-  }),
+export const RULE_DELETE_LABELS = triTable({
+  remove: ["हटाओ", "Remove", "Hatao"],
+  removeAria: ["नियम हटाओ", "Remove rule", "Niyam hatao"],
+  edit: ["बदलो", "Edit", "Badlo"],
+  editAria: ["नियम बदलो", "Edit rule", "Niyam badlo"],
+  confirm: ["ये नियम हटाऊँ?", "Remove this rule?", "Ye niyam hataun?"],
+  removed: ["नियम हट गया", "Rule removed", "Niyam hat gaya"],
+  replaced: ["नियम बदल गया", "Rule updated", "Niyam badal gaya"],
+  unknownRule: ["नियम (समझ नहीं आया)", "Rule (not understood)", "Niyam (samajh nahi aaya)"],
 });
 
 /** Labels for a lang ('hi' | 'en' | 'hinglish'; unknown -> Hindi). */

@@ -61,6 +61,9 @@ const sign = (id, x, y, textHi, textEn) => ({
   id, type: "signboard", x, y, props: { textHi, textEn },
 });
 const coin = (id, x, y) => ({ id, type: "coin", x, y });
+// Task 171 shell shrink: compact authoring forms, same objects out.
+const ent = (id, type, x, y, props) => ({ id, type, x, y, ...(props ? { props } : {}) });
+const tri = (hi, en, hinglish) => ({ hi, en, hinglish });
 
 // All three levels: height 12, floor row y=11, standing row y=10.
 
@@ -79,7 +82,7 @@ const pehlaKadam = buildGame({
     set("solid", 8, 10, 5);
   },
   entities: [
-    { id: "start-1", type: "start", x: 1, y: 10 },
+    ent("start-1", "start", 1, 10),
     sign("sign-1", 2, 10,
       "स्वागत है! दायाँ बटन दबाकर चलो और सिक्के लो।",
       "Welcome! Hold the right button to walk and collect coins."),
@@ -89,14 +92,14 @@ const pehlaKadam = buildGame({
     sign("sign-2", 11, 10,
       "आगे पानी का गड्ढा है — कूद बटन दबाकर उसके ऊपर से कूदो!",
       "A puddle is ahead — press the jump button to leap over it!"),
-    { id: "hazard-1", type: "hazard", x: 15, y: 10 }, // puddle
+    ent("hazard-1", "hazard", 15, 10), // puddle
     coin("coin-4", 17, 10),
-    { id: "checkpoint-1", type: "checkpoint", x: 19, y: 10 },
+    ent("checkpoint-1", "checkpoint", 19, 10),
     coin("coin-5", 21, 10),
     sign("sign-3", 22, 10,
       "मंज़िल सामने है — तुमने चलना और कूदना सीख लिया!",
       "The goal is right there — you learned to walk and jump!"),
-    { id: "goal-1", type: "goal", x: 24, y: 10 },
+    ent("goal-1", "goal", 24, 10),
   ],
   rules: [
     { id: "rule-1", when: { event: "coinCollected", count: 3 }, then: { action: "addScore", n: 30 } },
@@ -120,7 +123,7 @@ const chaabiDarwaaza = buildGame({
     rect("solid", 20, 0, 1, 10, 5);
   },
   entities: [
-    { id: "start-1", type: "start", x: 1, y: 10 },
+    ent("start-1", "start", 1, 10),
     sign("sign-1", 2, 10,
       "सिक्के बटोरो और आगे रखी चाबी उठाओ — दरवाज़ा उसी से खुलेगा।",
       "Collect coins and pick up the key ahead — it opens the door."),
@@ -129,19 +132,19 @@ const chaabiDarwaaza = buildGame({
     coin("coin-3", 8, 9),
     // Key on the main route, well before the door, so a running player
     // cannot jump clean over it and soft-lock at the wall.
-    { id: "key-1", type: "key", x: 12, y: 10, props: { keyId: "tutorial" } },
+    ent("key-1", "key", 12, 10, { keyId: "tutorial" }),
     sign("sign-2", 14, 10,
       "चाबी मिल गई? अब दरवाज़े के पास जाओ, वह खुद खुल जाएगा।",
       "Got the key? Walk up to the door and it will open by itself."),
-    { id: "checkpoint-1", type: "checkpoint", x: 15, y: 10 },
+    ent("checkpoint-1", "checkpoint", 15, 10),
     coin("coin-4", 17, 10),
     coin("coin-5", 18, 10),
-    { id: "door-1", type: "door", x: 20, y: 10, props: { keyId: "tutorial" } },
+    ent("door-1", "door", 20, 10, { keyId: "tutorial" }),
     coin("coin-6", 23, 10),
     sign("sign-3", 25, 10,
       "दरवाज़ा खुल गया! मंज़िल आगे है।",
       "The door is open! The goal is just ahead."),
-    { id: "goal-1", type: "goal", x: 27, y: 10 },
+    ent("goal-1", "goal", 27, 10),
   ],
   rules: [
     {
@@ -172,32 +175,29 @@ const pehredaarButton = buildGame({
     }
   },
   entities: [
-    { id: "start-1", type: "start", x: 1, y: 10 },
+    ent("start-1", "start", 1, 10),
     sign("sign-1", 2, 10,
       "आगे दुश्मन घूम रहा है — उसके ऊपर से कूदकर निकलो, छूना मत!",
       "An enemy patrols ahead — jump over him, do not touch him!"),
     coin("coin-1", 5, 10),
     coin("coin-2", 6, 10),
     // Slow guard, short leash (x 9..11), clear of spawn and checkpoint.
-    { id: "enemy-1", type: "enemy", x: 10, y: 10, props: { behaviour: "patrol", range: 1, speed: 35 } },
-    { id: "checkpoint-1", type: "checkpoint", x: 14, y: 10 },
+    ent("enemy-1", "enemy", 10, 10, { behaviour: "patrol", range: 1, speed: 35 }),
+    ent("checkpoint-1", "checkpoint", 14, 10),
     sign("sign-2", 15, 10,
       "यह बटन दबाओ (उस पर चलो) — चलता प्लेटफ़ॉर्म चल पड़ेगा!",
       "Press this switch (walk over it) — the moving platform will start!"),
     // Switch starts platform-1 (it begins stopped). The ground route
     // stays open underneath, so the level finishes without riding it.
-    { id: "switch-1", type: "switch", x: 17, y: 10, props: { targetId: "platform-1" } },
-    {
-      id: "platform-1", type: "movingPlatform", x: 19, y: 8,
-      props: { axis: "x", distance: 3, speed: 50, wTiles: 3, active: false },
-    },
+    ent("switch-1", "switch", 17, 10, { targetId: "platform-1" }),
+    ent("platform-1", "movingPlatform", 19, 8, { axis: "x", distance: 3, speed: 50, wTiles: 3, active: false }),
     coin("coin-3", 20, 7),
     coin("coin-4", 22, 7),
     coin("coin-5", 25, 10),
     sign("sign-3", 27, 10,
       "मंज़िल सामने है — तुमने दुश्मन, बटन और प्लेटफ़ॉर्म सीख लिया!",
       "The goal is right there — you learned the enemy, switch and platform!"),
-    { id: "goal-1", type: "goal", x: 30, y: 10 },
+    ent("goal-1", "goal", 30, 10),
   ],
   rules: [
     { id: "rule-1", when: { event: "coinCollected", count: 3 }, then: { action: "addScore", n: 30 } },
@@ -210,102 +210,42 @@ const LEVELS = [
   {
     id: "tutorial-1-pehla-kadam",
     order: 1,
-    name: { hi: "पहला कदम: चलना और कूदना", en: "First Step: Walk and Jump", hinglish: "Pehla Kadam: Chalna aur Koodna" },
+    name: tri("पहला कदम: चलना और कूदना", "First Step: Walk and Jump", "Pehla Kadam: Chalna aur Koodna"),
     teaches: "walk-jump",
-    description: {
-      hi: "सबसे पहला लेवल: चलो, सिक्के लो, सीढ़ी चढ़ो और गड्ढे के ऊपर से कूदो।",
-      en: "The very first level: walk, collect coins, climb a step and jump over a puddle.",
-      hinglish: "Sabse pehla level: chalo, sikke lo, seedhi chadho aur gaddhe ke upar se koodo.",
-    },
+    description: tri("सबसे पहला लेवल: चलो, सिक्के लो, सीढ़ी चढ़ो और गड्ढे के ऊपर से कूदो।", "The very first level: walk, collect coins, climb a step and jump over a puddle.", "Sabse pehla level: chalo, sikke lo, seedhi chadho aur gaddhe ke upar se koodo."),
     steps: [
-      {
-        hi: "दायाँ बटन दबाकर चलो और रास्ते के सिक्के लो।",
-        en: "Hold the right button to walk and collect the coins on the way.",
-        hinglish: "Daayaan button daba kar chalo aur raaste ke sikke lo.",
-      },
-      {
-        hi: "सीढ़ी के पास कूदो बटन दबाओ और ऊपर का सिक्का लो।",
-        en: "Press the jump button at the step and grab the coin on top.",
-        hinglish: "Seedhi ke paas koodo button dabao aur upar ka sikka lo.",
-      },
-      {
-        hi: "पानी के गड्ढे से पहले कूदो — गड्ढे में गिरे तो एक जान जाएगी।",
-        en: "Jump before the puddle — falling in costs one life.",
-        hinglish: "Paani ke gaddhe se pehle koodo — gaddhe me gire to ek jaan jayegi.",
-      },
-      {
-        hi: "चेकपॉइंट वाले झंडे को छुओ, फिर मंज़िल तक पहुँचो।",
-        en: "Touch the checkpoint flag, then reach the goal.",
-        hinglish: "Checkpoint wale jhande ko chhuo, phir manzil tak pahuncho.",
-      },
+      tri("दायाँ बटन दबाकर चलो और रास्ते के सिक्के लो।", "Hold the right button to walk and collect the coins on the way.", "Daayaan button daba kar chalo aur raaste ke sikke lo."),
+      tri("सीढ़ी के पास कूदो बटन दबाओ और ऊपर का सिक्का लो।", "Press the jump button at the step and grab the coin on top.", "Seedhi ke paas koodo button dabao aur upar ka sikka lo."),
+      tri("पानी के गड्ढे से पहले कूदो — गड्ढे में गिरे तो एक जान जाएगी।", "Jump before the puddle — falling in costs one life.", "Paani ke gaddhe se pehle koodo — gaddhe me gire to ek jaan jayegi."),
+      tri("चेकपॉइंट वाले झंडे को छुओ, फिर मंज़िल तक पहुँचो।", "Touch the checkpoint flag, then reach the goal.", "Checkpoint wale jhande ko chhuo, phir manzil tak pahuncho."),
     ],
     game: pehlaKadam,
   },
   {
     id: "tutorial-2-chaabi-darwaaza",
     order: 2,
-    name: { hi: "चाबी और दरवाज़ा", en: "Key and Door", hinglish: "Chaabi aur Darwaza" },
+    name: tri("चाबी और दरवाज़ा", "Key and Door", "Chaabi aur Darwaza"),
     teaches: "coin-key-door",
-    description: {
-      hi: "सिक्के बटोरो, चाबी उठाओ और बंद दरवाज़ा खोलकर मंज़िल तक जाओ।",
-      en: "Collect coins, pick up the key and open the locked door to reach the goal.",
-      hinglish: "Sikke batoro, chaabi uthao aur band darwaza kholkar manzil tak jao.",
-    },
+    description: tri("सिक्के बटोरो, चाबी उठाओ और बंद दरवाज़ा खोलकर मंज़िल तक जाओ।", "Collect coins, pick up the key and open the locked door to reach the goal.", "Sikke batoro, chaabi uthao aur band darwaza kholkar manzil tak jao."),
     steps: [
-      {
-        hi: "चलते हुए सिक्के बटोरो — सीढ़ी पर बोनस सिक्का भी है।",
-        en: "Collect coins as you walk — there is a bonus coin on the step too.",
-        hinglish: "Chalte hue sikke batoro — seedhi par bonus sikka bhi hai.",
-      },
-      {
-        hi: "रास्ते में रखी चाबी उठाओ, बिना चाबी दरवाज़ा नहीं खुलेगा।",
-        en: "Pick up the key on the path; without it the door will not open.",
-        hinglish: "Raaste me rakhi chaabi uthao, bina chaabi darwaza nahi khulega.",
-      },
-      {
-        hi: "दरवाज़े के बिल्कुल पास जाओ — चाबी से वह खुद खुल जाएगा।",
-        en: "Walk right up to the door — the key opens it by itself.",
-        hinglish: "Darwaze ke bilkul paas jao — chaabi se woh khud khul jayega.",
-      },
-      {
-        hi: "दरवाज़े के पार सिक्का लो और मंज़िल तक पहुँचो।",
-        en: "Grab the coin past the door and reach the goal.",
-        hinglish: "Darwaze ke paar sikka lo aur manzil tak pahuncho.",
-      },
+      tri("चलते हुए सिक्के बटोरो — सीढ़ी पर बोनस सिक्का भी है।", "Collect coins as you walk — there is a bonus coin on the step too.", "Chalte hue sikke batoro — seedhi par bonus sikka bhi hai."),
+      tri("रास्ते में रखी चाबी उठाओ, बिना चाबी दरवाज़ा नहीं खुलेगा।", "Pick up the key on the path; without it the door will not open.", "Raaste me rakhi chaabi uthao, bina chaabi darwaza nahi khulega."),
+      tri("दरवाज़े के बिल्कुल पास जाओ — चाबी से वह खुद खुल जाएगा।", "Walk right up to the door — the key opens it by itself.", "Darwaze ke bilkul paas jao — chaabi se woh khud khul jayega."),
+      tri("दरवाज़े के पार सिक्का लो और मंज़िल तक पहुँचो।", "Grab the coin past the door and reach the goal.", "Darwaze ke paar sikka lo aur manzil tak pahuncho."),
     ],
     game: chaabiDarwaaza,
   },
   {
     id: "tutorial-3-pehredaar-button",
     order: 3,
-    name: { hi: "दुश्मन और बटन", en: "Enemy and Switch", hinglish: "Dushman aur Button" },
+    name: tri("दुश्मन और बटन", "Enemy and Switch", "Dushman aur Button"),
     teaches: "enemy-switch-platform",
-    description: {
-      hi: "दुश्मन के ऊपर से कूदो, बटन दबाकर चलता प्लेटफ़ॉर्म चलाओ और मंज़िल तक जाओ।",
-      en: "Jump over the enemy, press the switch to start the moving platform, and reach the goal.",
-      hinglish: "Dushman ke upar se koodo, button dabakar chalta platform chalao aur manzil tak jao.",
-    },
+    description: tri("दुश्मन के ऊपर से कूदो, बटन दबाकर चलता प्लेटफ़ॉर्म चलाओ और मंज़िल तक जाओ।", "Jump over the enemy, press the switch to start the moving platform, and reach the goal.", "Dushman ke upar se koodo, button dabakar chalta platform chalao aur manzil tak jao."),
     steps: [
-      {
-        hi: "दुश्मन के पास आकर कूदो — उसे छूने से एक जान जाएगी।",
-        en: "Jump as you reach the enemy — touching him costs one life.",
-        hinglish: "Dushman ke paas aakar koodo — use chhoone se ek jaan jayegi.",
-      },
-      {
-        hi: "चेकपॉइंट वाले झंडे को छुओ ताकि गिरने पर वहीं से शुरू हो।",
-        en: "Touch the checkpoint flag so you restart from there if you fall.",
-        hinglish: "Checkpoint wale jhande ko chhuo taaki girne par wahin se shuru ho.",
-      },
-      {
-        hi: "बटन पर चलकर उसे दबाओ — चलता प्लेटफ़ॉर्म चल पड़ेगा।",
-        en: "Walk over the switch to press it — the moving platform will start.",
-        hinglish: "Button par chal kar use dabao — chalta platform chal padega.",
-      },
-      {
-        hi: "चाहो तो प्लेटफ़ॉर्म पर चढ़कर ऊपर के सिक्के लो, फिर मंज़िल तक जाओ। नीचे का रास्ता भी खुला है।",
-        en: "Ride the platform for the coins above if you like, then reach the goal. The ground path is open too.",
-        hinglish: "Chaaho to platform par chadh kar upar ke sikke lo, phir manzil tak jao. Neeche ka raasta bhi khula hai.",
-      },
+      tri("दुश्मन के पास आकर कूदो — उसे छूने से एक जान जाएगी।", "Jump as you reach the enemy — touching him costs one life.", "Dushman ke paas aakar koodo — use chhoone se ek jaan jayegi."),
+      tri("चेकपॉइंट वाले झंडे को छुओ ताकि गिरने पर वहीं से शुरू हो।", "Touch the checkpoint flag so you restart from there if you fall.", "Checkpoint wale jhande ko chhuo taaki girne par wahin se shuru ho."),
+      tri("बटन पर चलकर उसे दबाओ — चलता प्लेटफ़ॉर्म चल पड़ेगा।", "Walk over the switch to press it — the moving platform will start.", "Button par chal kar use dabao — chalta platform chal padega."),
+      tri("चाहो तो प्लेटफ़ॉर्म पर चढ़कर ऊपर के सिक्के लो, फिर मंज़िल तक जाओ। नीचे का रास्ता भी खुला है।", "Ride the platform for the coins above if you like, then reach the goal. The ground path is open too.", "Chaaho to platform par chadh kar upar ke sikke lo, phir manzil tak jao. Neeche ka raasta bhi khula hai."),
     ],
     game: pehredaarButton,
   },
@@ -320,5 +260,7 @@ export function tutorialLevels() {
   return JSON.parse(JSON.stringify(LEVELS));
 }
 
-/** Tutorial level ids in play order (completion tracking, Task 132). */
-export const TUTORIAL_LEVEL_IDS = Object.freeze(LEVELS.map((l) => l.id));
+/** Tutorial level ids in play order (completion tracking, Task 132).
+ * Task 171: definition tutorial-progress.js mein hai (lazy-load ke
+ * liye); yahan se re-export taaki purana import path chale. */
+export { TUTORIAL_LEVEL_IDS } from './tutorial-progress.js';

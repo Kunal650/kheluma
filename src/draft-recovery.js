@@ -35,40 +35,24 @@
 // Adapter ki har galti nigal li jaati hai: recovery kabhi editor na roke.
 
 import { validateGame, MAX_JSON_BYTES } from "./schema.js";
+import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
+import { storageOps } from './storage.js'; // Task 171: shared adapter picker
 
 export const DRAFT_STORAGE_KEY = "kheluma-draft-v1";
 export const SESSION_FLAG_KEY = "kheluma-session-flag-v1";
 /** Heartbeat kitni der mein flag ka timestamp taaza kare. */
 export const HEARTBEAT_MS = 5000;
 
-export const DRAFT_RECOVERY_LABELS = Object.freeze({
-  hi: Object.freeze({
-    message: (name) =>
-      `पिछली बार खेलुमा अचानक बंद हो गया था। तुम्हारा अधूरा काम “${name}” बचा है — वापस लाओगे?`,
-    restore: "हाँ, वापस लाओ",
-    discard: "नहीं, छोड़ दो",
-    restored: "अधूरा काम वापस आ गया — जहाँ छोड़ा था, वहीं से बनाओ!",
-    discarded: "ठीक है, अधूरा काम छोड़ दिया।",
-    aria: "अधूरा काम वापस लाना है या छोड़ना है",
-  }),
-  en: Object.freeze({
-    message: (name) =>
-      `Kheluma closed suddenly last time. Your unfinished work “${name}” is still here — bring it back?`,
-    restore: "Yes, bring it back",
-    discard: "No, leave it",
-    restored: "Your unfinished work is back — carry on from where you left off!",
-    discarded: "Okay, the unfinished work was left behind.",
-    aria: "Bring back your unfinished work or leave it",
-  }),
-  hinglish: Object.freeze({
-    message: (name) =>
-      `Pichhli baar Kheluma achanak band ho gaya tha. Tumhara adhoora kaam “${name}” bacha hai — wapas laoge?`,
-    restore: "Haan, wapas lao",
-    discard: "Nahi, chhod do",
-    restored: "Adhoora kaam wapas aa gaya — jahan chhoda tha, wahin se banao!",
-    discarded: "Theek hai, adhoora kaam chhod diya.",
-    aria: "Adhoora kaam wapas laana hai ya chhodna hai",
-  }),
+export const DRAFT_RECOVERY_LABELS = triTable({
+  message: [(name) =>
+      `पिछली बार खेलुमा अचानक बंद हो गया था। तुम्हारा अधूरा काम “${name}” बचा है — वापस लाओगे?`, (name) =>
+      `Kheluma closed suddenly last time. Your unfinished work “${name}” is still here — bring it back?`, (name) =>
+      `Pichhli baar Kheluma achanak band ho gaya tha. Tumhara adhoora kaam “${name}” bacha hai — wapas laoge?`],
+  restore: ["हाँ, वापस लाओ", "Yes, bring it back", "Haan, wapas lao"],
+  discard: ["नहीं, छोड़ दो", "No, leave it", "Nahi, chhod do"],
+  restored: ["अधूरा काम वापस आ गया — जहाँ छोड़ा था, वहीं से बनाओ!", "Your unfinished work is back — carry on from where you left off!", "Adhoora kaam wapas aa gaya — jahan chhoda tha, wahin se banao!"],
+  discarded: ["ठीक है, अधूरा काम छोड़ दिया।", "Okay, the unfinished work was left behind.", "Theek hai, adhoora kaam chhod diya."],
+  aria: ["अधूरा काम वापस लाना है या छोड़ना है", "Bring back your unfinished work or leave it", "Adhoora kaam wapas laana hai ya chhodna hai"],
 });
 
 export function draftRecoveryLabels(lang = "hi") {
@@ -147,28 +131,9 @@ export function decideRecovery({ flag = null, draft = null } = {}) {
 
 function adaptStorage(storage) {
   const noop = { get: () => null, set: () => false, remove: () => {} };
-  if (!storage || typeof storage !== "object") return noop;
-  const get =
-    typeof storage.getItem === "function"
-      ? (k) => storage.getItem(k)
-      : typeof storage.get === "function"
-        ? (k) => storage.get(k)
-        : null;
-  const set =
-    typeof storage.setItem === "function"
-      ? (k, v) => storage.setItem(k, v)
-      : typeof storage.set === "function"
-        ? (k, v) => storage.set(k, v)
-        : null;
-  const remove =
-    typeof storage.removeItem === "function"
-      ? (k) => storage.removeItem(k)
-      : typeof storage.delete === "function"
-        ? (k) => storage.delete(k)
-        : typeof storage.remove === "function"
-          ? (k) => storage.remove(k)
-          : null;
-  if (!get || !set || !remove) return noop;
+  const ops = storageOps(storage);
+  if (!ops || !ops.get || !ops.set || !ops.remove) return noop;
+  const { get, set, remove } = ops;
   return {
     get(k) {
       try {

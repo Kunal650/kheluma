@@ -24,16 +24,18 @@
 // Saare function PURE hain: naya state object return karte hain, input
 // mutate nahi karte. Coordinator: `zoom = zoomIn(zoom, center, bounds)`.
 
+import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
+
 export const ZOOM_MIN = 1;
 export const ZOOM_MAX = 3;
 /** Button step: 1 -> 1.5 -> 2.25 -> 3 (clamp). */
 export const ZOOM_STEP = 1.5;
 
-export const ZOOM_LABELS = {
-  hi: { zoomIn: 'बड़ा करो', zoomOut: 'छोटा करो', reset: 'पूरा दिखाओ' },
-  en: { zoomIn: 'Zoom in', zoomOut: 'Zoom out', reset: 'Show all' },
-  hinglish: { zoomIn: 'Bada karo', zoomOut: 'Chhota karo', reset: 'Poora dikhao' },
-};
+export const ZOOM_LABELS = triTable({
+  zoomIn: ["बड़ा करो", "Zoom in", "Bada karo"],
+  zoomOut: ["छोटा करो", "Zoom out", "Chhota karo"],
+  reset: ["पूरा दिखाओ", "Show all", "Poora dikhao"],
+});
 
 /** Label for a zoom button; unknown lang/key falls back to Hindi. */
 export function zoomLabel(lang, key) {
@@ -312,11 +314,10 @@ export function tileScreenSize(canvasCssWidth, tilesAcross, scale = 1) {
 // canvas ke neeche jagah bache aur galti se khel na shuru ho.
 // ---------------------------------------------------------------------------
 
-export const PLAYTEST_LABELS = {
-  hi: { play: '▶ खेलकर देखो', edit: '✏️ वापस बनाओ' },
-  en: { play: '▶ Try playing', edit: '✏️ Back to editing' },
-  hinglish: { play: '▶ Khelkar dekho', edit: '✏️ Wapas banao' },
-};
+export const PLAYTEST_LABELS = triTable({
+  play: ["▶ खेलकर देखो", "▶ Try playing", "▶ Khelkar dekho"],
+  edit: ["✏️ वापस बनाओ", "✏️ Back to editing", "✏️ Wapas banao"],
+});
 
 function normalizeMode(mode) {
   return mode === 'play' ? 'play' : 'edit';

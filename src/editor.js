@@ -17,21 +17,23 @@ export { ENTITY_TYPES };
 export const LAYERS = ['background', 'solid', 'foreground'];
 
 // Hindi-first palette (labelHi is what the UI shows by default).
+// Task 171 shell shrink: [type, labelHi, labelEn, variant?] rows.
 export const ENTITY_PALETTE = [
-  { type: 'start', labelHi: 'शुरुआत', labelEn: 'Start' },
-  { type: 'coin', labelHi: 'सिक्का', labelEn: 'Coin' },
-  { type: 'key', labelHi: 'चाबी', labelEn: 'Key' },
-  { type: 'door', labelHi: 'दरवाज़ा', labelEn: 'Door' },
-  { type: 'checkpoint', labelHi: 'चेकपॉइंट', labelEn: 'Checkpoint' },
-  { type: 'goal', labelHi: 'मंज़िल', labelEn: 'Goal' },
-  { type: 'hazard', labelHi: 'ख़तरा', labelEn: 'Hazard' },
-  { type: 'enemy', labelHi: 'दुश्मन', labelEn: 'Enemy' },
-  { type: 'enemy', labelHi: 'उड़ने वाला', labelEn: 'Flyer', props: { variant: 'flyer' } },
-  { type: 'enemy', labelHi: 'बड़ा रक्षक', labelEn: 'Guardian', props: { variant: 'guardian' } },
-  { type: 'movingPlatform', labelHi: 'चलता प्लेटफ़ॉर्म', labelEn: 'Moving Platform' },
-  { type: 'signboard', labelHi: 'बोर्ड', labelEn: 'Signboard' },
-  { type: 'switch', labelHi: 'बटन', labelEn: 'Switch' },
-];
+  ["start", "शुरुआत", "Start"],
+  ["coin", "सिक्का", "Coin"],
+  ["key", "चाबी", "Key"],
+  ["door", "दरवाज़ा", "Door"],
+  ["checkpoint", "चेकपॉइंट", "Checkpoint"],
+  ["goal", "मंज़िल", "Goal"],
+  ["hazard", "ख़तरा", "Hazard"],
+  ["enemy", "दुश्मन", "Enemy"],
+  ["enemy", "उड़ने वाला", "Flyer", "flyer"],
+  ["enemy", "बड़ा रक्षक", "Guardian", "guardian"],
+  ["movingPlatform", "चलता प्लेटफ़ॉर्म", "Moving Platform"],
+  ["signboard", "बोर्ड", "Signboard"],
+  ["switch", "बटन", "Switch"],
+].map(([type, labelHi, labelEn, variant]) =>
+  ({ type, labelHi, labelEn, ...(variant ? { props: { variant } } : {}) }));
 
 const MAX_UNDO = 1000;
 
@@ -391,11 +393,11 @@ export function exportJSON(editor) {
 // Wave 9 Task 103: level size options. Resize preserves overlapping
 // tiles; entities outside the new bounds are dropped (reported count),
 // start/goal are clamped inside so the game never loses them silently.
-export const LEVEL_SIZES = [
-  { id: 'chhota', labelHi: 'छोटा', labelEn: 'Small', width: 20, height: 12 },
-  { id: 'beech', labelHi: 'बीच वाला', labelEn: 'Medium', width: 32, height: 14 },
-  { id: 'bada', labelHi: 'बड़ा', labelEn: 'Large', width: 48, height: 16 },
-];
+export const LEVEL_SIZES = [ // [id, labelHi, labelEn, width, height]
+  ["chhota", "छोटा", "Small", 20, 12],
+  ["beech", "बीच वाला", "Medium", 32, 14],
+  ["bada", "बड़ा", "Large", 48, 16],
+].map(([id, labelHi, labelEn, width, height]) => ({ id, labelHi, labelEn, width, height }));
 export function resizeGame(editor, sizeId) {
   const size = LEVEL_SIZES.find((z) => z.id === sizeId);
   if (!size) return { ok: false, dropped: 0 };

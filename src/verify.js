@@ -28,50 +28,26 @@ export const EXPECTED_CACHE_URLS = [
 
 // Checklist shown on verify.html. kind "auto" runs in code; kind "manual"
 // can only be confirmed by a person on the real device (airplane mode…).
+// Task 171 shell shrink: compact check rows, same objects out.
+const check = (id, kind, hi, en, group) => ({ id, kind, ...(group ? { group } : {}), hi, en });
 export const CHECKS = [
-  { id: 'idb', kind: 'auto',
-    hi: 'IndexedDB: सेव → लोड → हटाओ (अलग जाँच-डेटाबेस में)',
-    en: 'IndexedDB: save → load → delete (separate verify database)' },
-  { id: 'sw', kind: 'auto',
-    hi: 'Service worker रजिस्टर हुआ और सक्रिय है',
-    en: 'Service worker registered and active' },
-  { id: 'cache', kind: 'auto',
-    hi: 'ऑफ़लाइन कैश में ऐप-शेल (index, styles, manifest, icons) है',
-    en: 'Offline cache holds the app shell (index, styles, manifest, icons)' },
-  { id: 'manifest', kind: 'auto',
-    hi: 'Manifest में 192/512 PNG + maskable icon हैं',
-    en: 'Manifest lists 192/512 PNG + maskable icons' },
-  { id: 'offline-reload', kind: 'manual', group: 'pilot-first-session',
-    hi: 'हवाई-जहाज़ मोड: पहले ऑनलाइन एक बार खोलो, फिर हवाई-जहाज़ मोड चालू करके पेज फिर खोलो (रीलोड) — खेलुमा खुलना चाहिए',
-    en: 'Airplane mode: open once online first, then turn airplane mode on and reload — Kheluma should still open' },
-  { id: 'offline-save', kind: 'manual',
-    hi: 'ऑफ़लाइन गेम बनाकर सेव करो, पेज बंद करके फिर खोलो — गेम मिलना चाहिए',
-    en: 'Make + save a game offline, close and reopen — the game is still there' },
-  { id: 'install-icon', kind: 'manual',
-    hi: 'फ़ोन की पहली स्क्रीन पर ऐप लगाओ — आइकन गोल/चौकोर घेरे में कटा न हो',
-    en: 'Install to home screen — icon is not clipped by the round/square mask' },
+  check('idb', 'auto', 'IndexedDB: सेव → लोड → हटाओ (अलग जाँच-डेटाबेस में)', 'IndexedDB: save → load → delete (separate verify database)'),
+  check('sw', 'auto', 'Service worker रजिस्टर हुआ और सक्रिय है', 'Service worker registered and active'),
+  check('cache', 'auto', 'ऑफ़लाइन कैश में ऐप-शेल (index, styles, manifest, icons) है', 'Offline cache holds the app shell (index, styles, manifest, icons)'),
+  check('manifest', 'auto', 'Manifest में 192/512 PNG + maskable icon हैं', 'Manifest lists 192/512 PNG + maskable icons'),
+  check('offline-reload', 'manual', 'हवाई-जहाज़ मोड: पहले ऑनलाइन एक बार खोलो, फिर हवाई-जहाज़ मोड चालू करके पेज फिर खोलो (रीलोड) — खेलुमा खुलना चाहिए', 'Airplane mode: open once online first, then turn airplane mode on and reload — Kheluma should still open', 'pilot-first-session'),
+  check('offline-save', 'manual', 'ऑफ़लाइन गेम बनाकर सेव करो, पेज बंद करके फिर खोलो — गेम मिलना चाहिए', 'Make + save a game offline, close and reopen — the game is still there'),
+  check('install-icon', 'manual', 'फ़ोन की पहली स्क्रीन पर ऐप लगाओ — आइकन गोल/चौकोर घेरे में कटा न हो', 'Install to home screen — icon is not clipped by the round/square mask'),
   // Wave 3 Task 42: pilot first session on a real phone. All manual —
   // they stay UNTESTED until a person does them on that phone. The FPS
   // item is ticked by nobody: only a real rAF measurement on the device
   // (button on verify.html) may turn it PASS/FAIL.
-  { id: 'pilot-touch-48', kind: 'manual', group: 'pilot-first-session',
-    hi: 'टच बटन जाँच: खेल के बायाँ/दायाँ/कूदो बटन कम-से-कम 48px के हों, अँगूठे से बिना चूके दबें और पेज स्क्रॉल न हो',
-    en: 'Touch tap test: left/right/jump buttons are at least 48px, thumb taps land first try, page does not scroll' },
-  { id: 'pilot-share-link', kind: 'manual', group: 'pilot-first-session',
-    hi: 'शेयर-लिंक खोलो: शेयर किया लिंक (दूसरे टैब/फ़ोन में) खोलने पर वही गेम खुले और खेला जा सके',
-    en: 'Share link opens: opening the shared link (other tab/phone) loads the same game, playable' },
-  { id: 'pilot-qr-scan', kind: 'manual', group: 'pilot-first-session',
-    hi: 'QR स्कैन नोट: दूसरे फ़ोन के कैमरे से QR स्कैन करो — सही लिंक खुले (एक ही फ़ोन पर स्कैन नहीं होता, यह नोट लिखो)',
-    en: 'QR scan note: scan the QR with another phone camera — the right link opens (note: same phone cannot scan itself)' },
-  { id: 'pilot-export-download', kind: 'manual', group: 'pilot-first-session',
-    hi: 'फ़ाइल निकालना: HTML/JSON फ़ाइल उतरे और उतरी फ़ाइल खुलकर गेम चले',
-    en: 'Export download: HTML/JSON export downloads and the downloaded file opens and plays' },
-  { id: 'pilot-hindi-readable', kind: 'manual', group: 'pilot-first-session',
-    hi: 'हिन्दी पढ़ने-योग्य: हिन्दी अक्षर बिना ज़ूम किए साफ़ पढ़े जाएँ, मात्राएँ/संयुक्ताक्षर कटे या टूटे न हों',
-    en: 'Hindi readability: Hindi text reads clearly without zoom, matras/conjuncts not clipped or broken' },
-  { id: 'pilot-lowend-fps', kind: 'manual', group: 'pilot-first-session',
-    hi: 'धीमे फ़ोन पर FPS नापो: नीचे वाले FPS बटन से इसी फ़ोन पर नापो — बिना नापे यह UNTESTED रहेगा',
-    en: 'Low-end FPS: measure on this phone with the FPS button below — UNTESTED until really measured' },
+  check('pilot-touch-48', 'manual', 'टच बटन जाँच: खेल के बायाँ/दायाँ/कूदो बटन कम-से-कम 48px के हों, अँगूठे से बिना चूके दबें और पेज स्क्रॉल न हो', 'Touch tap test: left/right/jump buttons are at least 48px, thumb taps land first try, page does not scroll', 'pilot-first-session'),
+  check('pilot-share-link', 'manual', 'शेयर-लिंक खोलो: शेयर किया लिंक (दूसरे टैब/फ़ोन में) खोलने पर वही गेम खुले और खेला जा सके', 'Share link opens: opening the shared link (other tab/phone) loads the same game, playable', 'pilot-first-session'),
+  check('pilot-qr-scan', 'manual', 'QR स्कैन नोट: दूसरे फ़ोन के कैमरे से QR स्कैन करो — सही लिंक खुले (एक ही फ़ोन पर स्कैन नहीं होता, यह नोट लिखो)', 'QR scan note: scan the QR with another phone camera — the right link opens (note: same phone cannot scan itself)', 'pilot-first-session'),
+  check('pilot-export-download', 'manual', 'फ़ाइल निकालना: HTML/JSON फ़ाइल उतरे और उतरी फ़ाइल खुलकर गेम चले', 'Export download: HTML/JSON export downloads and the downloaded file opens and plays', 'pilot-first-session'),
+  check('pilot-hindi-readable', 'manual', 'हिन्दी पढ़ने-योग्य: हिन्दी अक्षर बिना ज़ूम किए साफ़ पढ़े जाएँ, मात्राएँ/संयुक्ताक्षर कटे या टूटे न हों', 'Hindi readability: Hindi text reads clearly without zoom, matras/conjuncts not clipped or broken', 'pilot-first-session'),
+  check('pilot-lowend-fps', 'manual', 'धीमे फ़ोन पर FPS नापो: नीचे वाले FPS बटन से इसी फ़ोन पर नापो — बिना नापे यह UNTESTED रहेगा', 'Low-end FPS: measure on this phone with the FPS button below — UNTESTED until really measured', 'pilot-first-session'),
 ];
 
 // Pilot first-session order (Task 42): the manual steps a pilot runs in

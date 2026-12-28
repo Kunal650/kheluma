@@ -42,6 +42,7 @@ import {
   remixCopy,
   MAX_SHARE_PAYLOAD_CHARS,
 } from './share.js';
+import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
 export const LANDING_MODES = Object.freeze(['play', 'edit', 'invalid']);
 export const LANDING_LANGS = Object.freeze(['hi', 'en', 'hinglish']);
@@ -61,40 +62,16 @@ export const LANDING_MAX_HASH_CHARS = MAX_SHARE_PAYLOAD_CHARS + 1024;
 // Brand descriptor stays verbatim English everywhere, per lock pack:
 // "Kheluma: make 2D games in your browser" — maker tool, never
 // play-and-earn positioning.
-export const LANDING_STRINGS = Object.freeze({
-  hi: Object.freeze({
-    title: 'किसी ने तुम्हारे लिए गेम भेजा है!',
-    subtitle: 'Kheluma: make 2D games in your browser',
-    play: '▶ गेम खेलो',
-    remix: '♻️ अपना वर्शन बनाओ',
-    playFirstNote: 'पहले खेलकर देखो — पसंद आए तो अपना वर्शन बनाओ।',
-    editViaRemixNote: 'बदलाव करना है? रीमिक्स से अपनी कॉपी बनाओ, असली गेम वैसा का वैसा रहेगा।',
-    invalidTitle: 'ये लिंक खुल नहीं पाया',
-    invalidBody: 'लिंक अधूरा या खराब लगता है। भेजने वाले से पूरा लिंक फिर से माँगो।',
-    makeOwn: '✏️ अपना गेम बनाओ',
-  }),
-  en: Object.freeze({
-    title: 'Someone shared a game with you!',
-    subtitle: 'Kheluma: make 2D games in your browser',
-    play: '▶ Play the game',
-    remix: '♻️ Make your own version',
-    playFirstNote: 'Play it first — if you like it, make your own version.',
-    editViaRemixNote: 'Want to change it? Remix it into your own copy; the original stays untouched.',
-    invalidTitle: 'This link could not be opened',
-    invalidBody: 'The link looks incomplete or damaged. Ask the sender for the full link again.',
-    makeOwn: '✏️ Make your own game',
-  }),
-  hinglish: Object.freeze({
-    title: 'Kisi ne tumhare liye game bheja hai!',
-    subtitle: 'Kheluma: make 2D games in your browser',
-    play: '▶ Game khelo',
-    remix: '♻️ Apna version banao',
-    playFirstNote: 'Pehle khel kar dekho — pasand aaye to apna version banao.',
-    editViaRemixNote: 'Badlaav karna hai? Remix se apni copy banao, asli game waisa ka waisa rahega.',
-    invalidTitle: 'Ye link khul nahi paaya',
-    invalidBody: 'Link adhoora ya kharab lagta hai. Bhejne wale se poora link phir se maango.',
-    makeOwn: '✏️ Apna game banao',
-  }),
+export const LANDING_STRINGS = triTable({
+  title: ["किसी ने तुम्हारे लिए गेम भेजा है!", "Someone shared a game with you!", "Kisi ne tumhare liye game bheja hai!"],
+  subtitle: ["Kheluma: make 2D games in your browser", "Kheluma: make 2D games in your browser", "Kheluma: make 2D games in your browser"],
+  play: ["▶ गेम खेलो", "▶ Play the game", "▶ Game khelo"],
+  remix: ["♻️ अपना वर्शन बनाओ", "♻️ Make your own version", "♻️ Apna version banao"],
+  playFirstNote: ["पहले खेलकर देखो — पसंद आए तो अपना वर्शन बनाओ।", "Play it first — if you like it, make your own version.", "Pehle khel kar dekho — pasand aaye to apna version banao."],
+  editViaRemixNote: ["बदलाव करना है? रीमिक्स से अपनी कॉपी बनाओ, असली गेम वैसा का वैसा रहेगा।", "Want to change it? Remix it into your own copy; the original stays untouched.", "Badlaav karna hai? Remix se apni copy banao, asli game waisa ka waisa rahega."],
+  invalidTitle: ["ये लिंक खुल नहीं पाया", "This link could not be opened", "Ye link khul nahi paaya"],
+  invalidBody: ["लिंक अधूरा या खराब लगता है। भेजने वाले से पूरा लिंक फिर से माँगो।", "The link looks incomplete or damaged. Ask the sender for the full link again.", "Link adhoora ya kharab lagta hai. Bhejne wale se poora link phir se maango."],
+  makeOwn: ["✏️ अपना गेम बनाओ", "✏️ Make your own game", "✏️ Apna game banao"],
 });
 
 /** Unknown/missing lang -> 'hi' (Hindi-first, never throws). */

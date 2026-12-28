@@ -9,11 +9,14 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 167/100,000 PASS
-(Waves 1–21; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 172/100,000 PASS
+(Waves 1–22; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 22 — shell shrink/phone-sim/consent form/upload pack/retrospective (tasks 171–175 PASS, 2026-12-28)
+- Shell lazy-load + asli shrink: total headroom 1.8KiB → 20.4KiB, initial 724,040→650,085B; bade map phone-sim test (throttle estimate, real phone UNTESTED); pilot recording consent Hindi form (guardian, mana par session phir bhi); demo video YouTube upload pack DRAFT (upload nahi, Kunal pass gate); Wave 19–21 retrospective gate 0/10 sach. Users 0, revenue ₹0.
 
 ### Wave 21 — validate speed/undo memory/progress indicator/print test/cron setup (tasks 166–170 PASS, 2026-12-28)
 - validateLevel dense bada map warm median ~1995ms → ~168ms interleaved A/B (~12x, semantics byte-identical, 650-level differential fuzz 0 mismatch), diff-based undo 71.7KiB → ~50-105B per paint entry (cap 1000 par ~70MiB → ~52-102KiB), Hindi "जाँच हो रही है…" progress indicator, pilot invite print-test Hindi docs (asal print UNTESTED), board snapshot cron setup taiyaari docs (cron laga NAHI). Users 0, revenue ₹0, real phone UNTESTED.

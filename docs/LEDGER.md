@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 167 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 172 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -389,13 +389,17 @@ Honest limits: real phone UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost
 
 
 
+## Wave 20 — weekly snapshot/thumbnail/pilot invite/big-map perf/README demo (Tasks 161-165 PASS)
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
 | 161 | Weekly snapshot cron docs + pehla snapshot | PASS | docs/WEEKLY-SNAPSHOT-CRON.md runbook, asal row 2026-W53 ledger sach, cron laga NAHI |
 | 162 | Demo video thumbnail PNG | PASS | docs/assets/demo-thumbnail.png 1280x720 asal gameplay render + Devanagari title, reproducible script |
 | 163 | Pilot invite Hindi PDF-ready HTML | PASS | pilot-invite.html ek-page A4, QR inline, safeguarding + sach board, zero external |
 | 164 | Editor bade map performance test | PASS | 48x16 bhara map measured, validateLevel >1s + undo memory flag, real phone UNTESTED |
 | 165 | README demo video section | PASS | sach status, video repo/public link par nahi, koi fake link nahi |
 
-Honest limits: real phone UNTESTED (QR scan/share/clipboard), pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **167/100,000 PASS**.
+Honest limits: real phone UNTESTED (QR scan/share/clipboard), pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **162/100,000 PASS**.
 
 ## Wave 21 — validate speed/undo memory/progress/print/cron-setup (Tasks 166-170 PASS)
 
@@ -408,3 +412,15 @@ Honest limits: real phone UNTESTED (QR scan/share/clipboard), pilot gate 0/10, u
 | 170 | Board snapshot cron setup taiyaari | PASS | docs/BOARD-SNAPSHOT-CRON-SETUP.md exact spec+two-key gate+rollback, cron laga NAHI |
 
 Honest limits: real phone UNTESTED, shell headroom sirf ~1.8KiB (940,252/942,080B), pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **167/100,000 PASS**.
+
+## Wave 22 — shell shrink/phone-sim/consent/upload pack/retrospective (Tasks 171-175 PASS)
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 171 | Shell shrink lazy-load | PASS | templates/tutorial/remix lazy, validator boot-leak band, total 940,268→921,177B headroom 20.4KiB, initial 724,040→650,085B, caps re-tighten, exports deep-equal |
+| 172 | Bade map undo/validate phone-sim test | PASS | 48x16 dense, warm validate median budget, 200 paint/undo/redo hash-exact, undo 50.5B/entry, 4x/8x throttle estimate, real phone UNTESTED |
+| 173 | Pilot recording consent Hindi form | PASS | docs/PILOT-RECORDING-CONSENT-HINDI.md alag haan/na, guardian, mana par session phir bhi, 30-din delete, legal advice nahi note |
+| 174 | Demo video YouTube upload pack draft | PASS | docs/DEMO-VIDEO-UPLOAD-PACK.md titles/description/tags/AI disclosure/checklist, Kunal pass gate, upload NAHI |
+| 175 | Wave 19-21 retrospective | PASS | docs/RETROSPECTIVE-WAVE19-21.md gate 0/10 sach, deferred barkarar, sign-off invent nahi |
+
+Honest limits: real phone UNTESTED, asal print/scan UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **172 / 100,000 PASS**.

@@ -21,7 +21,7 @@ players or creators.
 | Users | 0 |
 | Revenue | ₹0 |
 | Cost | ₹0 |
-| Ledger | 167/100,000 PASS (Wave 1-21; 104/106/107 deferred, not counted) |
+| Ledger | 172/100,000 PASS (Wave 1-22; 104/106/107 deferred, not counted) |
 
 Zeros are shown on purpose. The code is public on GitHub, but the product
 is not launched for the public yet, no one has paid for anything, and no
@@ -211,6 +211,10 @@ Tests use Node's built-in test runner (`node:test`). No dependencies.
 - [`docs/WAVE1-PLAN.md`](docs/WAVE1-PLAN.md) — Wave 1 build plan
 - [`docs/BOARD.md`](docs/BOARD.md) — honest board and pilot gate summary
 - [`docs/CREATOR-GUIDE.md`](docs/CREATOR-GUIDE.md) — Hindi/English/Hinglish creator guide
+- [`docs/OFFLINE-INSTALL-HINDI.md`](docs/OFFLINE-INSTALL-HINDI.md) — Hindi offline install guide (Android Chrome + iOS Safari, airplane-mode test; real phone UNTESTED)
+- [`docs/PILOT-SCORECARD.md`](docs/PILOT-SCORECARD.md) — founding-pilot scorecard
+- [`docs/PERF-GATE.md`](docs/PERF-GATE.md) — measured performance/accessibility gate
+
 - [`docs/PILOT-SCORECARD.md`](docs/PILOT-SCORECARD.md) — founding-pilot scorecard
 - [`docs/PERF-GATE.md`](docs/PERF-GATE.md) — measured performance/accessibility gate
 - [`docs/OFFLINE-INSTALL-HINDI.md`](docs/OFFLINE-INSTALL-HINDI.md) — Hindi offline install guide (Android Chrome + iOS Safari, airplane-mode test; real phone UNTESTED)
@@ -224,12 +228,12 @@ Kheluma contributors.
 
 ## Honest limits / ईमानदार सीमाएँ
 
-Prototype (Wave 1-12, 117 tasks; multi-level/power-ups/magnet deferred by pilot gate), not a finished product:
+Prototype (Wave 1-22, 172 tasks; multi-level/power-ups/magnet deferred by pilot gate), not a finished product:
 
 - **No real low-end phone test yet**: FPS, airplane-mode PWA reload,
   real-browser IndexedDB, QR scan/print and install prompt are unverified on
   hardware (verify.html harness exists to measure). Evidence is unit
-  tests (826) and local checks.
+  tests (1158) and local checks.
 - **Pilot in progress**: Wave A tutor + Wave B community outreach sent,
   replies awaited, users 0, revenue ₹0. No checkout, no pack for sale;
   paid-pack spec and itch.io page are drafts only, pricing is a plan.

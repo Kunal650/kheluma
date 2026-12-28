@@ -12,33 +12,16 @@
 // Vanilla JS, no dependencies, browser + Node compatible (test ke
 // liye navigator / File / download injectable hain).
 import { thumbnailCard } from './thumbnail.js';
+import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
 /** Confirm messages per language, keyed by shareCardFlow() method. */
-export const SHARE_CARD_MESSAGES = Object.freeze({
-  hi: Object.freeze({
-    native: '✅ शेयर कार्ड भेज दिया — दोस्त को तस्वीर मिल जाएगी!',
-    download: '🖼 शेयर कार्ड उतर गया — लिंक के साथ भेजो!',
-    cancelled: 'कार्ड भेजना रद्द कर दिया — कोई बात नहीं, कार्ड नीचे है।',
-    copy: '📋 कार्ड तस्वीर नहीं भेज पाए, पर गेम का लिंक कॉपी हो गया — दोस्त को लिंक भेजो!',
-    manual: '📋 कार्ड तस्वीर और लिंक कॉपी नहीं हो पाए — नीचे वाले डिब्बे पर टैप करके पूरा लिंक चुनो, कॉपी करो और दोस्त को भेजो।',
-    manualNoLink: '📋 कार्ड तस्वीर नहीं भेज पाए — नीचे वाले बटन से उतारकर भेजो।',
-  }),
-  en: Object.freeze({
-    native: '✅ Share card sent — your friend will get the picture!',
-    download: '🖼 Share card downloaded — send it with your link!',
-    cancelled: 'Card sending cancelled — no problem, the card is below.',
-    copy: '📋 Could not send the card picture, but the game link is copied — send the link to your friend!',
-    manual: '📋 Could not copy the card or the link — tap the box below to select the whole link, copy it, and send it to your friend.',
-    manualNoLink: '📋 Could not send the card picture — download it with the button below and send it.',
-  }),
-  hinglish: Object.freeze({
-    native: '✅ Share card bhej diya — dost ko tasveer mil jayegi!',
-    download: '🖼 Share card utar gaya — link ke saath bhejo!',
-    cancelled: 'Card bhejna radd kar diya — koi baat nahi, card neeche hai.',
-    copy: '📋 Card tasveer nahi bhej paye, par game ka link copy ho gaya — dost ko link bhejo!',
-    manual: '📋 Card aur link copy nahi ho paye — neeche wale dabbe par tap karke poora link chuno, copy karo aur dost ko bhejo.',
-    manualNoLink: '📋 Card tasveer nahi bhej paye — neeche wale button se utaarkar bhejo.',
-  }),
+export const SHARE_CARD_MESSAGES = triTable({
+  native: ["✅ शेयर कार्ड भेज दिया — दोस्त को तस्वीर मिल जाएगी!", "✅ Share card sent — your friend will get the picture!", "✅ Share card bhej diya — dost ko tasveer mil jayegi!"],
+  download: ["🖼 शेयर कार्ड उतर गया — लिंक के साथ भेजो!", "🖼 Share card downloaded — send it with your link!", "🖼 Share card utar gaya — link ke saath bhejo!"],
+  cancelled: ["कार्ड भेजना रद्द कर दिया — कोई बात नहीं, कार्ड नीचे है।", "Card sending cancelled — no problem, the card is below.", "Card bhejna radd kar diya — koi baat nahi, card neeche hai."],
+  copy: ["📋 कार्ड तस्वीर नहीं भेज पाए, पर गेम का लिंक कॉपी हो गया — दोस्त को लिंक भेजो!", "📋 Could not send the card picture, but the game link is copied — send the link to your friend!", "📋 Card tasveer nahi bhej paye, par game ka link copy ho gaya — dost ko link bhejo!"],
+  manual: ["📋 कार्ड तस्वीर और लिंक कॉपी नहीं हो पाए — नीचे वाले डिब्बे पर टैप करके पूरा लिंक चुनो, कॉपी करो और दोस्त को भेजो।", "📋 Could not copy the card or the link — tap the box below to select the whole link, copy it, and send it to your friend.", "📋 Card aur link copy nahi ho paye — neeche wale dabbe par tap karke poora link chuno, copy karo aur dost ko bhejo."],
+  manualNoLink: ["📋 कार्ड तस्वीर नहीं भेज पाए — नीचे वाले बटन से उतारकर भेजो।", "📋 Could not send the card picture — download it with the button below and send it.", "📋 Card tasveer nahi bhej paye — neeche wale button se utaarkar bhejo."],
 });
 
 function cardLang(lang) {

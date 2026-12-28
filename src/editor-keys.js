@@ -17,6 +17,7 @@
 // focus-visible cursor a spoken name (position + layer + brush).
 
 import { LAYERS, ENTITY_PALETTE } from './editor.js';
+import { tri } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
 export { LAYERS };
 
@@ -30,9 +31,9 @@ export const BRUSHES = Object.freeze([
 
 // Layer names match src/strings.js (background/solid/foreground).
 export const LAYER_LABELS = Object.freeze({
-  background: Object.freeze({ hi: 'पीछे', en: 'Background', hinglish: 'Peeche' }),
-  solid: Object.freeze({ hi: 'ज़मीन', en: 'Ground', hinglish: 'Zameen' }),
-  foreground: Object.freeze({ hi: 'आगे', en: 'Foreground', hinglish: 'Aage' }),
+  background: tri('पीछे', 'Background', 'Peeche'),
+  solid: tri('ज़मीन', 'Ground', 'Zameen'),
+  foreground: tri('आगे', 'Foreground', 'Aage'),
 });
 
 // Roman-Hindi names for the entity palette (editor.js carries hi/en).
@@ -192,17 +193,13 @@ export function announcementFor(state, intent = null) {
       };
       break;
     case 'undo':
-      text = { hi: 'वापस किया', en: 'Undone', hinglish: 'Wapas kiya' };
+      text = tri('वापस किया', 'Undone', 'Wapas kiya');
       break;
     case 'redo':
-      text = { hi: 'फिर से किया', en: 'Redone', hinglish: 'Phir se kiya' };
+      text = tri('फिर से किया', 'Redone', 'Phir se kiya');
       break;
     case 'help':
-      text = {
-        hi: 'कीबोर्ड मदद खुली है',
-        en: 'Keyboard help is open',
-        hinglish: 'Keyboard madad khuli hai',
-      };
+      text = tri('कीबोर्ड मदद खुली है', 'Keyboard help is open', 'Keyboard madad khuli hai');
       break;
     default:
       text = cursorLabel(s);
@@ -211,20 +208,21 @@ export function announcementFor(state, intent = null) {
 }
 
 /** The ? help listing: one row per key group, all three languages. */
+const keyRow = (keys, hi, en, hinglish) => Object.freeze({ keys, hi, en, hinglish });
 export const EDITOR_KEY_HELP = Object.freeze([
-  Object.freeze({ keys: '← ↑ ↓ → / W A S D', hi: 'कर्सर चलाओ', en: 'Move the cursor', hinglish: 'Cursor chalao' }),
-  Object.freeze({ keys: 'Enter / Space', hi: 'टाइल रखो (रंगो)', en: 'Paint a tile', hinglish: 'Tile rakho (rango)' }),
-  Object.freeze({ keys: 'Shift+Enter', hi: 'चुनी हुई चीज़ रखो', en: 'Place the chosen thing', hinglish: 'Chuni hui cheez rakho' }),
-  Object.freeze({ keys: 'E', hi: 'टाइल मिटाओ', en: 'Erase a tile', hinglish: 'Tile mitao' }),
-  Object.freeze({ keys: 'Shift+E', hi: 'चीज़ हटाओ', en: 'Remove a thing', hinglish: 'Cheez hatao' }),
-  Object.freeze({ keys: 'F', hi: 'एक जैसा हिस्सा भरो', en: 'Fill a matching area', hinglish: 'Ek jaisa hissa bharo' }),
-  Object.freeze({ keys: '1 / 2 / 3', hi: 'परत बदलो: पीछे, ज़मीन, आगे', en: 'Switch layer: background, ground, foreground', hinglish: 'Parat badlo: peeche, zameen, aage' }),
-  Object.freeze({ keys: '[ ]', hi: 'ब्रश बदलो: ईंट, प्लेटफ़ॉर्म, सजावट', en: 'Change brush: brick, platform, decoration', hinglish: 'Brush badlo: eent, platform, sajawat' }),
-  Object.freeze({ keys: '{ } (Shift+[ ])', hi: 'चीज़ बदलो', en: 'Change the thing to place', hinglish: 'Cheez badlo' }),
-  Object.freeze({ keys: 'Home / End', hi: 'पंक्ति की शुरुआत / अंत पर जाओ', en: 'Go to the start / end of the row', hinglish: 'Pankti ki shuruaat / ant par jao' }),
-  Object.freeze({ keys: 'Ctrl+Z', hi: 'वापस करो', en: 'Undo', hinglish: 'Wapas karo' }),
-  Object.freeze({ keys: 'Ctrl+Shift+Z / Ctrl+Y', hi: 'फिर से करो', en: 'Redo', hinglish: 'Phir se karo' }),
-  Object.freeze({ keys: '?', hi: 'यह मदद देखो', en: 'Show this help', hinglish: 'Ye madad dekho' }),
+  keyRow("← ↑ ↓ → / W A S D", "कर्सर चलाओ", "Move the cursor", "Cursor chalao"),
+  keyRow("Enter / Space", "टाइल रखो (रंगो)", "Paint a tile", "Tile rakho (rango)"),
+  keyRow("Shift+Enter", "चुनी हुई चीज़ रखो", "Place the chosen thing", "Chuni hui cheez rakho"),
+  keyRow("E", "टाइल मिटाओ", "Erase a tile", "Tile mitao"),
+  keyRow("Shift+E", "चीज़ हटाओ", "Remove a thing", "Cheez hatao"),
+  keyRow("F", "एक जैसा हिस्सा भरो", "Fill a matching area", "Ek jaisa hissa bharo"),
+  keyRow("1 / 2 / 3", "परत बदलो: पीछे, ज़मीन, आगे", "Switch layer: background, ground, foreground", "Parat badlo: peeche, zameen, aage"),
+  keyRow("[ ]", "ब्रश बदलो: ईंट, प्लेटफ़ॉर्म, सजावट", "Change brush: brick, platform, decoration", "Brush badlo: eent, platform, sajawat"),
+  keyRow("{ } (Shift+[ ])", "चीज़ बदलो", "Change the thing to place", "Cheez badlo"),
+  keyRow("Home / End", "पंक्ति की शुरुआत / अंत पर जाओ", "Go to the start / end of the row", "Pankti ki shuruaat / ant par jao"),
+  keyRow("Ctrl+Z", "वापस करो", "Undo", "Wapas karo"),
+  keyRow("Ctrl+Shift+Z / Ctrl+Y", "फिर से करो", "Redo", "Phir se karo"),
+  keyRow("?", "यह मदद देखो", "Show this help", "Ye madad dekho"),
 ]);
 
 /** Help as plain lines in one language ('hi' default, 'en', 'hinglish'). */

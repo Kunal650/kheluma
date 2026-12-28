@@ -104,22 +104,17 @@ export const EVENT_TO_SOUND = Object.freeze({
 
 // Wave 9 Task 102: 3 original chiptune loops (note data only, WebAudio
 // synth, zero audio files). notes: [midi, beats] melody; bass likewise.
+// Task 171 shell shrink: loop(labelHi, labelEn, bpm, wave, notes, bass).
+const loop = (labelHi, labelEn, bpm, wave, notes, bass) => Object.freeze({
+  labelHi, labelEn, bpm, wave, notes: Object.freeze(notes), bass: Object.freeze(bass),
+});
 export const MUSIC_LOOPS = Object.freeze({
-  'gali-dhun': Object.freeze({
-    labelHi: 'गली धुन', labelEn: 'Lane Tune', bpm: 112, wave: 'square',
-    notes: Object.freeze([[72,1],[74,1],[76,1],[79,1],[76,1],[74,1],[72,2],[69,1],[72,1],[74,2],[71,2],[72,4]]),
-    bass: Object.freeze([[48,2],[55,2],[53,2],[55,2],[48,2],[55,2],[50,2],[55,2]]),
-  }),
-  'mela-dhun': Object.freeze({
-    labelHi: 'मेला धुन', labelEn: 'Fair Tune', bpm: 132, wave: 'triangle',
-    notes: Object.freeze([[79,1],[76,1],[72,1],[76,1],[79,1],[84,1],[79,2],[81,1],[79,1],[76,1],[74,1],[72,4]]),
-    bass: Object.freeze([[48,1],[52,1],[55,1],[52,1],[53,1],[57,1],[55,2],[48,4]]),
-  }),
-  'pahad-dhun': Object.freeze({
-    labelHi: 'पहाड़ धुन', labelEn: 'Mountain Tune', bpm: 84, wave: 'sine',
-    notes: Object.freeze([[69,2],[72,2],[76,2],[74,2],[72,2],[69,2],[67,2],[69,4]]),
-    bass: Object.freeze([[45,4],[41,4],[43,4],[45,4]]),
-  }),
+  "gali-dhun": loop("गली धुन", "Lane Tune", 112, "square",
+    [[72,1],[74,1],[76,1],[79,1],[76,1],[74,1],[72,2],[69,1],[72,1],[74,2],[71,2],[72,4]], [[48,2],[55,2],[53,2],[55,2],[48,2],[55,2],[50,2],[55,2]]),
+  "mela-dhun": loop("मेला धुन", "Fair Tune", 132, "triangle",
+    [[79,1],[76,1],[72,1],[76,1],[79,1],[84,1],[79,2],[81,1],[79,1],[76,1],[74,1],[72,4]], [[48,1],[52,1],[55,1],[52,1],[53,1],[57,1],[55,2],[48,4]]),
+  "pahad-dhun": loop("पहाड़ धुन", "Mountain Tune", 84, "sine",
+    [[69,2],[72,2],[76,2],[74,2],[72,2],[69,2],[67,2],[69,4]], [[45,4],[41,4],[43,4],[45,4]]),
 });
 export const MUSIC_LOOP_IDS = Object.freeze(Object.keys(MUSIC_LOOPS));
 export function midiToFreq(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }

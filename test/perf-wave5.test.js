@@ -48,10 +48,10 @@ test('shell regression caps are tighter than the 1.5 MiB ceiling, not useless', 
     'raw cap must bite long before the product ceiling');
   assert.ok(SHELL_REGRESSION_BUDGETS.gzip < SHELL_REGRESSION_BUDGETS.raw);
   assert.ok(SHELL_REGRESSION_BUDGETS.raw >= 400 * 1024, 'cap is not absurdly low');
-  // Task 131: initial shell cap 760 KiB se upar wapas nahi jaana chahiye
-  // bina conscious review ke; total cap usse bada par bounded hai.
-  assert.ok(SHELL_REGRESSION_BUDGETS.raw <= 760 * 1024,
-    'initial shell raw cap must stay at or below 760 KiB (Task 131)');
+  // Task 131/171: initial shell cap 700 KiB se upar wapas nahi jaana
+  // chahiye bina conscious review ke; total cap usse bada par bounded hai.
+  assert.ok(SHELL_REGRESSION_BUDGETS.raw <= 700 * 1024,
+    'initial shell raw cap must stay at or below 700 KiB (Task 171 re-tighten)');
   assert.ok(SHELL_TOTAL_RAW_BUDGET > SHELL_REGRESSION_BUDGETS.raw);
   assert.ok(SHELL_TOTAL_RAW_BUDGET <= 920 * 1024,
     'total shell cap must stay at or below 920 KiB (Wave 18 boss decision)');
@@ -142,6 +142,40 @@ test('Task 146: validator lazy, initial shell headroom kam se kam 40 KiB', async
   assert.match(app, /validateFailed/, 'handler load-fail par status dikhata hai');
 });
 
+test('Task 171: templates/tutorial/remix lazy, total headroom >= 20 KiB, koi static leak nahi', (t) => {
+  // Total shell (initial + lazy) 940,268/942,080 B par tha — headroom
+  // sirf ~1.8 KiB. Sirf lazy-load se total nahi ghatta (lazy modules
+  // total cap mein ginne jaate hain), isliye data-table shrink
+  // (strings/templates/rules/label rows) ke saath templates,
+  // tutorial-levels aur remix bhi dynamic import se lazy hue.
+  // Remix validator ko static import karta tha, matlab validator
+  // asal mein boot par load ho raha tha — woh leak bhi band.
+  for (const name of ['templates', 'tutorial-levels', 'remix']) {
+    assert.ok(LAZY_SHELL_MODULES.includes(name),
+      `${name} LAZY_SHELL_MODULES mein hona chahiye`);
+  }
+  const totalRaw = allShellFiles()
+    .reduce((sum, name) => sum + read(name).length, 0);
+  const totalHeadroom = SHELL_TOTAL_RAW_BUDGET - totalRaw;
+  const initialRaw = shellFiles().reduce((sum, name) => sum + read(name).length, 0);
+  t.diagnostic(`total shell ${(totalRaw / 1024).toFixed(1)} KiB, headroom ` +
+    `${(totalHeadroom / 1024).toFixed(1)} KiB (target >= 20 KiB); ` +
+    `initial ${(initialRaw / 1024).toFixed(1)} KiB`);
+  assert.ok(totalHeadroom >= 20 * 1024,
+    `total shell headroom ${totalHeadroom} B < 20 KiB — shrink karo, cap mat badhao`);
+  // Koi initial (non-lazy) module kisi lazy module ko static import
+  // (ya re-export) na kare, warna lazy list sirf kagaz par reh jayegi.
+  const lazy = new Set(LAZY_SHELL_MODULES);
+  for (const file of readdirSync(join(root, 'src')).filter((f) => f.endsWith('.js'))) {
+    if (lazy.has(file.replace(/\.js$/, ''))) continue;
+    const src = read(`src/${file}`).toString('utf8');
+    for (const m of src.matchAll(/^(?:import|export)[^;]*?from\s+['"]\.\/([\w-]+)\.js['"]/gm)) {
+      assert.ok(!lazy.has(m[1]),
+        `${file} lazy module ${m[1]}.js ko static import karta hai — initial shell leak`);
+    }
+  }
+});
+
 test('export size consistent with existing gates (160 KiB + 2 MiB cap)', () => {
   assert.equal(EXPORT_MAX_BYTES, BUDGETS.export, 'exporter cap = perf budget');
   const jsModules = {};
@@ -180,8 +214,8 @@ test('frame budget: 60 fps = 16.7 ms, split slices fit inside it', () => {
 
 test('PERF-GATE doc carries current caps + honest UNTESTED labels', () => {
   const doc = read('docs/PERF-GATE.md').toString('utf8');
-  assert.match(doc, /760 KiB/);
-  assert.match(doc, /275 KiB/);
+  assert.match(doc, /700 KiB/);
+  assert.match(doc, /245 KiB/);
   assert.match(doc, /920 KiB/, 'total incl. lazy cap bhi doc mein');
   assert.match(doc, /16\.7 ms/);
   assert.match(doc, /UNTESTED/);

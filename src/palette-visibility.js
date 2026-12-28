@@ -14,6 +14,8 @@
 // entity) — nothing invented here. Labels match src/strings.js exactly
 // (paint/erase/fill/entity keys in hi/en/hinglish).
 
+import { tri } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
+
 /** Toolbar order, exactly as the [data-tool] buttons appear in index.html. */
 export const TOOL_IDS = Object.freeze(['paint', 'erase', 'fill', 'entity']);
 
@@ -27,10 +29,10 @@ export const PALETTE_LANGS = Object.freeze(['hi', 'en', 'hinglish']);
 
 /** Tool button labels per lang — copied from src/strings.js, do not drift. */
 export const TOOL_LABELS = Object.freeze({
-  paint: Object.freeze({ hi: 'रंगो', en: 'Paint', hinglish: 'Rango' }),
-  erase: Object.freeze({ hi: 'मिटाओ', en: 'Erase', hinglish: 'Mitao' }),
-  fill: Object.freeze({ hi: 'भरो', en: 'Fill', hinglish: 'Bharo' }),
-  entity: Object.freeze({ hi: 'चीज़ रखो', en: 'Place', hinglish: 'Cheez rakho' }),
+  paint: tri('रंगो', 'Paint', 'Rango'),
+  erase: tri('मिटाओ', 'Erase', 'Mitao'),
+  fill: tri('भरो', 'Fill', 'Bharo'),
+  entity: tri('चीज़ रखो', 'Place', 'Cheez rakho'),
 });
 
 // Hints. The hidden hint names the actual button text (चीज़ रखो) in every
@@ -39,16 +41,8 @@ export const TOOL_LABELS = Object.freeze({
 // button the novice cannot find. Naming चीज़ रखो (+ translation) always
 // matches what is on screen today and stays correct if F9 is fixed.
 export const PALETTE_HINTS = Object.freeze({
-  hidden: Object.freeze({
-    hi: 'चीज़ रखने के लिए चीज़ रखो दबाओ',
-    en: 'To place a thing, tap चीज़ रखो (Place)',
-    hinglish: 'Cheez rakhne ke liye चीज़ रखो (Cheez rakho) dabao',
-  }),
-  visible: Object.freeze({
-    hi: 'चीज़ चुनो, फिर गेम पर टैप करो',
-    en: 'Pick a thing, then tap the game',
-    hinglish: 'Cheez chuno, phir game par tap karo',
-  }),
+  hidden: tri('चीज़ रखने के लिए चीज़ रखो दबाओ', 'To place a thing, tap चीज़ रखो (Place)', 'Cheez rakhne ke liye चीज़ रखो (Cheez rakho) dabao'),
+  visible: tri('चीज़ चुनो, फिर गेम पर टैप करो', 'Pick a thing, then tap the game', 'Cheez chuno, phir game par tap karo'),
 });
 
 const KNOWN_TOOLS = new Set(TOOL_IDS);

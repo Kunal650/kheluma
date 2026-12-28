@@ -15,6 +15,7 @@
 // sirf wahi likha hai jo yahan se sach hai: naya game alag banta hai.
 
 import { SCHEMA_VERSION, TILE_SIZE, TILE } from "./schema.js";
+import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
 /** Naam ki adhiktam lambai (schema cap 80 hai; UI ke liye 60 kaafi hai). */
 export const MAX_GAME_NAME_CHARS = 60;
@@ -190,38 +191,14 @@ export function renameGame(game, name) {
  * dekho). Yahan se jo sach hai wahi hai — naya game alag banta hai.
  * newGameButton strings.js ke `newGame` label jaisa hi rakha hai.
  */
-export const NEW_GAME_LABELS = Object.freeze({
-  hi: Object.freeze({
-    newGameButton: "➕ नया गेम",
-    namePrompt: "नए गेम का नाम लिखो",
-    confirmNewGame: "एक नया खाली गेम बनेगा — ये अलग गेम होगा, अभी खुले गेम से अलग। आगे बढ़ें?",
-    created: "नया गेम तैयार है — ज़मीन पर अपनी चीज़ें रखो और खेलकर देखो!",
-    renameButton: "✏️ नाम बदलो",
-    renamePrompt: "गेम का नया नाम लिखो",
-    renamed: "नाम बदल गया ✓",
-    emptyName: "नाम खाली नहीं हो सकता — कुछ लिखो।",
-    renameFailed: "नाम नहीं बदला जा सका — फिर कोशिश करो।",
-  }),
-  en: Object.freeze({
-    newGameButton: "➕ New game",
-    namePrompt: "Write a name for your new game",
-    confirmNewGame: "A new blank game will be created — a separate game, apart from the one open now. Continue?",
-    created: "Your new game is ready — place your things on the ground and try playing it!",
-    renameButton: "✏️ Rename",
-    renamePrompt: "Write the new name for this game",
-    renamed: "Name changed ✓",
-    emptyName: "The name cannot be empty — write something.",
-    renameFailed: "The name could not be changed — try again.",
-  }),
-  hinglish: Object.freeze({
-    newGameButton: "➕ Naya game",
-    namePrompt: "Naye game ka naam likho",
-    confirmNewGame: "Ek naya khaali game banega — ye alag game hoga, abhi khule game se alag. Aage badhein?",
-    created: "Naya game taiyaar hai — zameen par apni cheezein rakho aur khel kar dekho!",
-    renameButton: "✏️ Naam badlo",
-    renamePrompt: "Game ka naya naam likho",
-    renamed: "Naam badal gaya ✓",
-    emptyName: "Naam khaali nahi ho sakta — kuch likho.",
-    renameFailed: "Naam nahi badla ja saka — phir koshish karo.",
-  }),
+export const NEW_GAME_LABELS = triTable({
+  newGameButton: ["➕ नया गेम", "➕ New game", "➕ Naya game"],
+  namePrompt: ["नए गेम का नाम लिखो", "Write a name for your new game", "Naye game ka naam likho"],
+  confirmNewGame: ["एक नया खाली गेम बनेगा — ये अलग गेम होगा, अभी खुले गेम से अलग। आगे बढ़ें?", "A new blank game will be created — a separate game, apart from the one open now. Continue?", "Ek naya khaali game banega — ye alag game hoga, abhi khule game se alag. Aage badhein?"],
+  created: ["नया गेम तैयार है — ज़मीन पर अपनी चीज़ें रखो और खेलकर देखो!", "Your new game is ready — place your things on the ground and try playing it!", "Naya game taiyaar hai — zameen par apni cheezein rakho aur khel kar dekho!"],
+  renameButton: ["✏️ नाम बदलो", "✏️ Rename", "✏️ Naam badlo"],
+  renamePrompt: ["गेम का नया नाम लिखो", "Write the new name for this game", "Game ka naya naam likho"],
+  renamed: ["नाम बदल गया ✓", "Name changed ✓", "Naam badal gaya ✓"],
+  emptyName: ["नाम खाली नहीं हो सकता — कुछ लिखो।", "The name cannot be empty — write something.", "Naam khaali nahi ho sakta — kuch likho."],
+  renameFailed: ["नाम नहीं बदला जा सका — फिर कोशिश करो।", "The name could not be changed — try again.", "Naam nahi badla ja saka — phir koshish karo."],
 });

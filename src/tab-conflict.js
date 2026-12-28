@@ -1,6 +1,9 @@
 // Kheluma tab conflict — Wave 16 Task 144 (do tab, ek hi game).
 //
 // Wahi project do tab mein khula ho to dono ka autosave (storage.js) ek
+import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
+import { storageOps } from './storage.js'; // Task 171: shared adapter picker
+
 export const TAB_CONFLICT_CHANNEL = "kheluma-tab-conflict-v1";
 export const TAB_PRESENCE_KEY = "kheluma-tab-presence-v1";
 export const TAB_HEARTBEAT_MS = 2500;
@@ -14,28 +17,18 @@ const MAX_TAB_NAME_CHARS = 80; // schema.js game-name cap jaisa
 const HERE_WINDOW_MS = 1000; // hello-flood par jawab/presence-write throttle
 const HOSTILE_NAME_CHARS = /[\u0000-\u001f\u007f-\u009f\u200b\u202a-\u202e\u2066-\u2069\ufeff]/g;
 const HOSTILE_ID_CHARS = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/;
-export const TAB_CONFLICT_LABELS = Object.freeze({
-  hi: Object.freeze({
-    warning: (name) =>
+export const TAB_CONFLICT_LABELS = triTable({
+  warning: [(name) =>
       name
         ? `⚠️ यही गेम “${name}” दूसरे टैब में भी खुला है — दोनों जगह बदलोगे तो एक का काम दूसरे से मिट सकता है। एक टैब बंद कर दो, फिर यहाँ बनाओ।`
-        : "⚠️ यही गेम दूसरे टैब में भी खुला है — दोनों जगह बदलोगे तो एक का काम दूसरे से मिट सकता है। एक टैब बंद कर दो, फिर यहाँ बनाओ।",
-    aria: "चेतावनी: यही गेम दूसरे टैब में भी खुला है",
-  }),
-  en: Object.freeze({
-    warning: (name) =>
+        : "⚠️ यही गेम दूसरे टैब में भी खुला है — दोनों जगह बदलोगे तो एक का काम दूसरे से मिट सकता है। एक टैब बंद कर दो, फिर यहाँ बनाओ।", (name) =>
       name
         ? `⚠️ This game “${name}” is also open in another tab — editing in both places can overwrite each other's work. Close one tab, then build here.`
-        : "⚠️ This game is also open in another tab — editing in both places can overwrite each other's work. Close one tab, then build here.",
-    aria: "Warning: this game is also open in another tab",
-  }),
-  hinglish: Object.freeze({
-    warning: (name) =>
+        : "⚠️ This game is also open in another tab — editing in both places can overwrite each other's work. Close one tab, then build here.", (name) =>
       name
         ? `⚠️ Yahi game “${name}” doosre tab me bhi khula hai — dono jagah badloge to ek ka kaam doosre se mit sakta hai. Ek tab band kar do, phir yahan banao.`
-        : "⚠️ Yahi game doosre tab me bhi khula hai — dono jagah badloge to ek ka kaam doosre se mit sakta hai. Ek tab band kar do, phir yahan banao.",
-    aria: "Chetaavni: yahi game doosre tab me bhi khula hai",
-  }),
+        : "⚠️ Yahi game doosre tab me bhi khula hai — dono jagah badloge to ek ka kaam doosre se mit sakta hai. Ek tab band kar do, phir yahan banao."],
+  aria: ["चेतावनी: यही गेम दूसरे टैब में भी खुला है", "Warning: this game is also open in another tab", "Chetaavni: yahi game doosre tab me bhi khula hai"],
 });
 export function tabConflictLabels(lang = "hi") {
   // Allowlist: '__proto__'/'constructor' prototype se truthy milte the.
@@ -109,35 +102,14 @@ export function isConflictingPeer(peer, { ownTabId, projectId, nowMs, staleMs })
 }
 function adaptStorage(storage) {
   const noop = { get: () => null, set: () => false, remove: () => {} };
-  if (!storage || typeof storage !== "object") return noop;
+  let ops;
   try {
-    return adaptStorageInner(storage, noop);
+    ops = storageOps(storage);
   } catch {
     return noop; // getter/proxy wala storage object
   }
-}
-function adaptStorageInner(storage, noop) {
-  const get =
-    typeof storage.getItem === "function"
-      ? (k) => storage.getItem(k)
-      : typeof storage.get === "function"
-        ? (k) => storage.get(k)
-        : null;
-  const set =
-    typeof storage.setItem === "function"
-      ? (k, v) => storage.setItem(k, v)
-      : typeof storage.set === "function"
-        ? (k, v) => storage.set(k, v)
-        : null;
-  const remove =
-    typeof storage.removeItem === "function"
-      ? (k) => storage.removeItem(k)
-      : typeof storage.delete === "function"
-        ? (k) => storage.delete(k)
-        : typeof storage.remove === "function"
-          ? (k) => storage.remove(k)
-          : null;
-  if (!get || !set || !remove) return noop;
+  if (!ops || !ops.get || !ops.set || !ops.remove) return noop;
+  const { get, set, remove } = ops;
   return {
     get(k) {
       try {

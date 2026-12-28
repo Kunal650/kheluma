@@ -1,21 +1,14 @@
 // Task 148 backup reminder: share/session-end par JSON/HTML backup yaad dilao.
+import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
+
 export const BACKUP_REMINDER_KEY = 'kheluma-backup-reminder-v1';
-export const BACKUP_REMINDER_LABELS = Object.freeze({
-  hi: Object.freeze({
-    aria: 'बैकअप याद दिलाना',
-    message: (n) => `💾 “${n}” का backup download कर लो — गेम सिर्फ़ इसी फ़ोन/ब्राउज़र में है; data साफ़ हुआ तो जा सकता है। JSON फिर खोलने के लिए, HTML खेलने के लिए।`,
-    json: '⬇ JSON backup', html: '⬇ HTML backup', later: 'बाद में', dismiss: 'दोबारा मत दिखाओ',
-  }),
-  en: Object.freeze({
-    aria: 'Backup reminder',
-    message: (n) => `💾 Download a backup of “${n}” — it lives only on this phone/browser; clearing data could lose it. JSON reopens it, HTML is playable.`,
-    json: '⬇ JSON backup', html: '⬇ HTML backup', later: 'Later', dismiss: "Don't show again",
-  }),
-  hinglish: Object.freeze({
-    aria: 'Backup reminder',
-    message: (n) => `💾 “${n}” ka backup download kar lo — game sirf isi phone/browser mein hai; data saaf hua to ja sakta hai. JSON phir kholne ke liye, HTML khelne ke liye.`,
-    json: '⬇ JSON backup', html: '⬇ HTML backup', later: 'Baad mein', dismiss: 'Dobara mat dikhao',
-  }),
+export const BACKUP_REMINDER_LABELS = triTable({
+  aria: ["बैकअप याद दिलाना", "Backup reminder", "Backup reminder"],
+  message: [(n) => `💾 “${n}” का backup download कर लो — गेम सिर्फ़ इसी फ़ोन/ब्राउज़र में है; data साफ़ हुआ तो जा सकता है। JSON फिर खोलने के लिए, HTML खेलने के लिए।`, (n) => `💾 Download a backup of “${n}” — it lives only on this phone/browser; clearing data could lose it. JSON reopens it, HTML is playable.`, (n) => `💾 “${n}” ka backup download kar lo — game sirf isi phone/browser mein hai; data saaf hua to ja sakta hai. JSON phir kholne ke liye, HTML khelne ke liye.`],
+  json: ["⬇ JSON backup", "⬇ JSON backup", "⬇ JSON backup"],
+  html: ["⬇ HTML backup", "⬇ HTML backup", "⬇ HTML backup"],
+  later: ["बाद में", "Later", "Baad mein"],
+  dismiss: ["दोबारा मत दिखाओ", "Don't show again", "Dobara mat dikhao"],
 });
 export function backupReminderLabels(lang) {
   return BACKUP_REMINDER_LABELS[lang] ?? BACKUP_REMINDER_LABELS.hi;
