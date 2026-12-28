@@ -1,7 +1,7 @@
 // Kheluma app wiring — Wave 1 complete (Tasks 1-30).
 // Vanilla JS + Canvas 2D, no dependencies, offline. Hindi-first UI.
 import { createEmptyGame, validateGame } from './schema.js';
-import { createEditor, paintTile, eraseTile, fillTiles, placeEntity, removeEntityAt, undo, redo, ENTITY_PALETTE, LEVEL_SIZES, resizeGame, setGameSetting } from './editor.js';
+import { createEditor, paintTile, eraseTile, fillTiles, placeEntity, removeEntityAt, undo, redo, clearHistory, ENTITY_PALETTE, LEVEL_SIZES, resizeGame, setGameSetting } from './editor.js';
 import { createSession, enterPlay, exitToEdit, stepSession } from './session.js';
 import { drawGame, capDpr, THEMES } from './renderer.js';
 import { createInputState, attachKeyboard } from './input.js';
@@ -31,6 +31,7 @@ import { createPanMode, togglePanMode, setPanMode, isPanMode, panBy as panZoomBy
 import { createDraftRecovery, draftRecoveryLabels } from './draft-recovery.js';
 import { renderShareNotice } from './share-notice.js';
 import { createTabConflict, applyTabConflictWarning } from './tab-conflict.js';
+import { createWinSharePrompt, offerWinSharePrompt, dismissWinSharePrompt, noteWinShareShared, winShareText, renderWinSharePrompt } from './win-share-prompt.js';
 // Task 131+146+171: kam-use modules dynamic import() se lazy (tools/perf.js
 // LAZY_SHELL_MODULES — templates/tutorial-levels/remix bhi; remix ke through
 // validator boot par ghus raha tha, woh leak bhi band); SW precache se
@@ -187,7 +188,11 @@ export function boot(doc = document) {
     backupEdited = true; // Task 148
     // Draft ki local copy pehle (synchronous): IndexedDB save ke beech
     // crash ho to bhi aakhri edit banner se wapas milta hai.
-    recovery.noteDraft(editor.game, { projectId: projectId ?? autosaver.id });
+    if (!recovery.noteDraft(editor.game, { projectId: projectId ?? autosaver.id })) {
+      pendingStatus = lang === 'en' ? '⚠️ Draft could not be saved (storage full) — download a backup.'
+        : lang === 'hinglish' ? '⚠️ Draft save nahi hua (jagah bhar gayi) — backup download kar lo.'
+        : '⚠️ ड्राफ्ट सेव नहीं हुआ (जगह भर गई) — बैकअप डाउनलोड कर लो।';
+    }
     saveIndicator.saving();
     syncHistoryButtons();
     if (projectId) autosaver.schedule(editor.game, { id: projectId });
@@ -199,6 +204,18 @@ export function boot(doc = document) {
       refreshProjects();
     }).catch((err) => saveIndicator.error(err))
       .finally(() => { autosaveInFlight -= 1; });
+  }
+  // Wave 25 Task 187: game wholesale badalne ki ek jagah — purani
+  // autosave id + purani undo history dono saaf (purana project
+  // overwrite / undo se naya game mitna, dono band).
+  function adoptGame(game, projectId = null) {
+    editor.game = game; activeTutorialId = null;
+    autosaver.reset(projectId); clearHistory(editor); syncHistoryButtons();
+  }
+  if (store.backend === 'memory') {
+    pendingStatus = lang === 'en' ? '⚠️ Save storage could not open — this game stays only for this visit, download a backup.'
+      : lang === 'hinglish' ? '⚠️ Save wali jagah nahi khuli — game sirf is baar ke liye rahega, backup download kar lo.'
+      : '⚠️ सेव वाली जगह नहीं खुली — गेम सिर्फ़ इस बार के लिए रहेगा, बैकअप डाउनलोड कर लो।';
   }
   function renderDraftBanner() {
     if (!draftBanner) return;
@@ -219,7 +236,7 @@ export function boot(doc = document) {
     restoreBtn.className = 'primary';
     restoreBtn.textContent = L.restore;
     restoreBtn.addEventListener('click', () => {
-      editor.game = draft.game; activeTutorialId = null;
+      adoptGame(draft.game, draft.projectId || null);
       draftCandidate = { showBanner: false, reason: 'restored', draft: null };
       renderDraftBanner();
       if (session.mode === 'play') { exitToEdit(session); hideCard(); }
@@ -259,7 +276,7 @@ export function boot(doc = document) {
     if (!id) return;
     const game = await store.loadProject(id);
     if (game && validateGame(game).ok) {
-      editor.game = game; activeTutorialId = null;
+      adoptGame(game, id);
       tabConflict.setProject(id);
       recovery.noteDraft(editor.game, { projectId: id });
       renderRules();
@@ -401,7 +418,7 @@ export function boot(doc = document) {
     return true;
   }
   modeBtn.addEventListener('click', () => {
-    if (session.mode === 'play') { exitToEdit(session); sfx.stopMusic(); modeBtn.textContent = S.play; hideCard(); draw(); maybeBackupReminder('session-end'); }
+    if (session.mode === 'play') { exitToEdit(session); sfx.stopMusic(); modeBtn.textContent = S.play; hideCard(); if (winShareEl) winShareEl.hidden = true; draw(); maybeBackupReminder('session-end'); }
     else enterPlayMode();
   });
   undoBtn?.addEventListener('click', () => { if (undo(editor)) queueAutosave(); syncHistoryButtons(); draw(); });
@@ -470,7 +487,7 @@ export function boot(doc = document) {
     if (!file) return;
     const result = importGameJSON(await file.text());
     if (!result.ok) { status.textContent = formatErrors(result.errors, lang); return; }
-    editor.game = result.game; activeTutorialId = null;
+    adoptGame(result.game);
     renderRules();
     queueAutosave();
     draw();
@@ -717,7 +734,7 @@ export function boot(doc = document) {
     try { await store.saveProject(editor.game); } catch { /* purana save na ho to bhi aage badho, confirm sach tha */ }
     const naam = view?.prompt(L.namePrompt, DEFAULT_GAME_NAME);
     if (naam === null || naam === undefined) return;
-    editor.game = createBlankGame(naam); activeTutorialId = null;
+    adoptGame(createBlankGame(naam));
     if (session.mode === 'play') { exitToEdit(session); hideCard(); }
     renderRules(); queueAutosave(); refreshProjects();
     pendingStatus = L.created; draw();
@@ -766,6 +783,7 @@ export function boot(doc = document) {
     const pn = el('landing-share-notice');
     if (pn && !pn.hidden) renderShareNotice(pn, lang, 'player', doc);
     applyTabConflictWarning(tabBanner, tabConflict.state(), lang, editor.game.name);
+    if (winShareEl && !winShareEl.hidden) showWinSharePrompt();
     // Rule option labels bhasha ke saath, chuni value bacha kar
     if (whenSelect && thenSelect) {
       const wv = whenSelect.value; const tv = thenSelect.value;
@@ -960,7 +978,7 @@ export function boot(doc = document) {
       btn.addEventListener('click', () => {
         const game = templateCopy(tpl.id);
         if (!game) return;
-        editor.game = game; activeTutorialId = null;
+        adoptGame(game);
         if (session.mode === 'play') { exitToEdit(session); modeBtn.textContent = S.play; hideCard(); }
         renderRules(); queueAutosave(); draw();
         const tut = el('tutorial');
@@ -980,7 +998,7 @@ export function boot(doc = document) {
       remixStartBtn.addEventListener('click', async () => {
         try {
           const { startRemix } = await import('./remix.js'); // Task 171: lazy
-          editor.game = startRemix(tpl.id, { lang }); activeTutorialId = null;
+          adoptGame(startRemix(tpl.id, { lang }));
         } catch { return; }
         if (session.mode === 'play') { exitToEdit(session); modeBtn.textContent = S.play; hideCard(); }
         renderRules(); queueAutosave(); draw();
@@ -1027,7 +1045,7 @@ export function boot(doc = document) {
       btn.setAttribute('aria-label',
         `${name} — ${S.templateUse}` + (done ? ` — ${tutLabels.done}` : ''));
       btn.addEventListener('click', () => {
-        editor.game = lvl.game;
+        adoptGame(lvl.game);
         activeTutorialId = lvl.id;
         if (session.mode === 'play') { exitToEdit(session); modeBtn.textContent = S.play; hideCard(); }
         renderRules(); queueAutosave(); draw();
@@ -1122,13 +1140,24 @@ export function boot(doc = document) {
     const link = encodeShareLink(editor.game, base);
     return { link, card: await showShareCard(link) };
   }
-  doc.getElementById('share')?.addEventListener('click', async () => {
+  // Wave 25 Task 189: jeet par ek-baar Hindi share prompt.
+  const winShare = createWinSharePrompt();
+  const winShareEl = el('win-share');
+  function showWinSharePrompt() {
+    if (!winShareEl) return;
+    renderWinSharePrompt(winShareEl, { lang,
+      onShare: () => { noteWinShareShared(winShare); shareCurrentGame(winShareText(lang, editor.game.name)); },
+      onLater: () => dismissWinSharePrompt(winShare) }, doc);
+    winShareEl.hidden = false;
+  }
+  doc.getElementById('share')?.addEventListener('click', () => shareCurrentGame());
+  async function shareCurrentGame(shareText = 'Mera game khelo!') {
     const base = (view?.location?.href || '').split('#')[0];
     const link = encodeShareLink(editor.game, base);
     if (!link.ok) { status.textContent = formatErrors(link.errors, lang); return; }
     const inputEl = el('share-link');
     if (inputEl) { inputEl.hidden = false; inputEl.value = link.url; inputEl.select?.(); }
-    const res = await shareFlow({ navigator: view?.navigator, url: link.url, title: editor.game.name, text: 'Mera game khelo!', lang });
+    const res = await shareFlow({ navigator: view?.navigator, url: link.url, title: editor.game.name, text: shareText, lang });
     // Task 178: lamba link ho to chetaavni (QR tier ya long tier,
     // chuni bhasha mein) — share rukta nahi, sirf bataya jata hai.
     status.textContent = res.message +
@@ -1149,7 +1178,7 @@ export function boot(doc = document) {
     if (card) status.textContent += ' ' + (card.qr.drawn ? S.shareCardReady : S.shareCardReadyNoQr);
     sfx.play('tap');
     if (res.method !== 'cancelled') maybeBackupReminder('share'); // Task 148
-  });
+  }
   // Task 158: download sach mein fail ho (phone par aksar) to jhootha
   // 'utar gaya' nahi — link copy, warna haath se copy wala dabba.
   async function downloadCardOrFallback(card) {
@@ -1207,7 +1236,7 @@ export function boot(doc = document) {
   remixBtn?.addEventListener('click', () => {
     if (!sharedGame) return;
     const remix = remixCopy(sharedGame, { lang });
-    editor.game = remix; activeTutorialId = null;
+    adoptGame(remix, remix.id);
     sharedGame = null;
     remixBtn.hidden = true;
     if (session.mode === 'play') { exitToEdit(session); modeBtn.textContent = S.play; hideCard(); }
@@ -1264,7 +1293,7 @@ export function boot(doc = document) {
     if (action === 'template') el('template-list')?.scrollIntoView({ block: 'center' });
     else if (action === 'play') { if (session.mode !== 'play') enterPlayMode(); }
     else if (action === 'remix') {
-      editor.game = remixCopy(editor.game, { lang }); activeTutorialId = null;
+      adoptGame(remixCopy(editor.game, { lang }));
       if (session.mode === 'play') { exitToEdit(session); hideCard(); }
       renderRules(); queueAutosave(); draw();
       canvas.scrollIntoView({ block: 'center' });
@@ -1278,7 +1307,7 @@ export function boot(doc = document) {
   const decision = landingDecision(landing);
   if (decision.mode === 'play' && landing.game) {
     sharedGame = landing.game;
-    editor.game = JSON.parse(JSON.stringify(landing.game)); activeTutorialId = null;
+    adoptGame(JSON.parse(JSON.stringify(landing.game)));
     renderRules();
     if (remixBtn) { remixBtn.hidden = false; remixBtn.textContent = landingStrings(lang).remix || S.remix; }
     const pn2 = el('landing-share-notice');
@@ -1373,6 +1402,7 @@ export function boot(doc = document) {
         if (cardOpen) break;
       }
       // Task 132: tutorial level jeeta to ✓ local mein save + card update.
+      if (!cardOpen && offerWinSharePrompt(winShare, session.sim, lang)) showWinSharePrompt();
       if (session.sim.won && activeTutorialId && !tutorialWinRecorded) {
         tutorialWinRecorded = true;
         if (tutorialProgress.markComplete(activeTutorialId).newlyCompleted) {

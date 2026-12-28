@@ -299,7 +299,6 @@ function swapFillState(cells, runs, state) {
 // Apply one entry (swap kinds: undo = redo; entities: out/insert).
 function applyEntry(editor, entry, direction) {
   // Wholesale-replacement guard: never diff an unrelated game.
-  if (entry.game && entry.game !== editor.game) editor.game = entry.game;
   const { game } = editor;
   if (entry.kind === 'tile') {
     const cells = game.layers?.[entry.layer];
@@ -326,8 +325,15 @@ function applyEntry(editor, entry, direction) {
 
 // Undo/redo step: diff entries move between stacks; legacy whole-
 // game snapshot entries keep old behaviour; junk stays, reports false.
+export function clearHistory(editor) {
+  editor.undoStack.length = 0; editor.redoStack.length = 0;
+}
 function stepHistory(editor, from, to, direction) {
   const entry = from[from.length - 1];
+  // Wave 25 Task 187: game wholesale badal gaya ho (import/load) to
+  // purani history usi purane game ki hai — undo use wapas laakar
+  // naya game mita deta tha. History saaf, undo kuch nahi karta.
+  if (entry?.game && entry.game !== editor.game) { clearHistory(editor); return false; }
   if (isPlainObject(entry) && 'tile fill entities resize setting'.split(' ').includes(entry.kind)) {
     from.pop(); applyEntry(editor, entry, direction); to.push(entry); return true;
   }

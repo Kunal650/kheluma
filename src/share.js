@@ -682,20 +682,7 @@ export function shareLinkLengthWarning(url) {
   return null;
 }
 
-/**
- * Build a share link for `game`.
- * Returns { ok, url, hash, bytes, overCap, qrFits, warning, errors,
- * warnings }.
- * - `hash` is '#g=g1....'; `url` is baseUrl (any existing #fragment
- *   stripped) + hash. With no baseUrl, url === hash.
- * - `bytes` is the UTF-8 byte length of the full url.
- * - `overCap`: url > SHARE_URL_CAP chars. `qrFits`: bytes fit one
- *   QR code. `warning`: shareLinkLengthWarning(url) (null when
- *   short). Link returned either way — warn, never block.
- * - Invalid games return ok:false with schema errors and url/hash null.
- * The encoded game is the sanitised form (transfer.js), so decoding a
- * clean game reproduces it identically (same canonical hash).
- */
+/* Build a share link for `game`. (Wave 25 comment shrink; poori jaankari docs/ mein) */
 export function encodeShareLink(game, baseUrl = '') {
   const fail = (errors, warnings = []) => ({
     ok: false,
@@ -825,20 +812,7 @@ function defaultRemixId() {
   return `remix-${Date.now().toString(36)}-${remixCounter.toString(36)}-${rand}`;
 }
 
-/**
- * Deep-copy `game` as a remix: fresh objects everywhere (mutating the
- * copy never touches the original), a new local project `id`, and the
- * name suffixed ' (रीमिक्स)' (lang 'hi', default) or ' (Remix)' ('en').
- * The 80-char schema name cap is respected by trimming the base name.
- *
- * Note: schema v1 has no `id` field — the id here is the local project
- * id for storage.saveProject(copy, { id: copy.id }); transfer/share
- * sanitisation strips it, so it never leaks into exported/shared games.
- * Options: { lang = 'hi', idGen } (idGen injectable for tests).
- * Throws TypeError on a non-object game; otherwise returns the copy
- * (validate with validateGame() if the source was untrusted — a copy
- * of a decodeShareHash() result is already sanitised and valid).
- */
+/* Deep-copy `game` as a remix: fresh objects everywhere (mutating the (Wave 25 comment shrink; poori jaankari docs/ mein) */
 export function remixCopy(game, { lang = 'hi', idGen } = {}) {
   if (typeof game !== 'object' || game === null || Array.isArray(game)) {
     throw new TypeError('remixCopy: game must be an object');
@@ -863,27 +837,7 @@ function shareLang(lang) {
   return lang === 'en' || lang === 'hinglish' ? lang : 'hi';
 }
 
-/**
- * Share `url` (with optional `title`/`text`) the easiest way available.
- *
- *   const { method, message } = await shareFlow({
- *     navigator: window.navigator,   // optional; defaults to global
- *     clipboard: navigator.clipboard, // optional; defaults to navigator.clipboard
- *     url, title, text, lang,         // lang: 'hi' (default) | 'en' | 'hinglish'
- *   });
- *
- * Order: navigator.share (native sheet) -> clipboard copy -> manual.
- * Returns { method, message } where method is one of:
- *   'native'    native share sheet completed
- *   'copy'      link copied to the clipboard
- *   'manual'    nothing worked; show the link box for hand-copying
- *   'cancelled' user dismissed the native sheet (AbortError) — this is
- *               NOT an error and does not silently fall back to copying
- * Never throws: missing APIs, clipboard denial, bad input, even a
- * throwing getter all resolve to 'manual' (or 'cancelled' above).
- * Call it directly from the click/tap handler so the browser still
- * counts it as a user gesture for navigator.share.
- */
+/* Share `url` (with optional `title`/`text`) the easiest way available. (Wave 25 comment shrink; poori jaankari docs/ mein) */
 export async function shareFlow(input = {}) {
   const opts = input && typeof input === 'object' ? input : {};
   const messages = SHARE_MESSAGES[shareLang(opts.lang)];

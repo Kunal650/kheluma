@@ -175,22 +175,7 @@ function defaultIdGen(nowMs) {
   return `p-${nowMs.toString(36)}-${idCounter.toString(36)}-${rand}`;
 }
 
-/**
- * Create a project store.
- *
- * Options:
- *   indexedDB  - IndexedDB factory to use. Default: globalThis.indexedDB.
- *                Pass null to force the memory backend.
- *   dbName     - IndexedDB database name (default "kheluma").
- *   now        - () => ms since epoch (injectable for tests).
- *   backing    - shared Map for the memory backend (simulates reload when
- *                the same Map is handed to a second store instance).
- *   idGen      - () => string id for new projects (injectable for tests).
- *   maxProjects- cap on stored projects (default MAX_PROJECTS).
- *
- * All methods are async. Records are deep-copied on the way in and out, so
- * callers can never mutate stored data by aliasing (and vice versa).
- */
+/* Create a project store. (Wave 25 comment shrink; poori jaankari docs/ mein) */
 export function createProjectStore({
   indexedDB: idbOption,
   dbName = DEFAULT_DB_NAME,
@@ -265,18 +250,7 @@ export function createProjectStore({
     return dbPromise;
   }
 
-  /**
-   * Run one IndexedDB request. `makeRequest(db)` returns
-   * { tx, request } or a bare request (minimal fakes). When the
-   * transaction supports events, resolve only on transaction
-   * complete — a quota abort can fire after request success, and
-   * reporting that save as done would lose data silently.
-   * Open failures propagate raw (withBackend falls back to memory);
-   * op failures are wrapped as named errors with Hindi messages.
-   * A dead connection (InvalidStateError) is reopened and retried
-   * once; a missing object store (NotFoundError) marks the error
-   * storageFallback so withBackend switches honestly to memory.
-   */
+  /* Run one IndexedDB request. `makeRequest(db)` returns (Wave 25 comment shrink; poori jaankari docs/ mein) */
   async function idbRequest(makeRequest, isRetry = false) {
     const db = await openDb();
     try {
@@ -568,25 +542,7 @@ export function createProjectStore({
   return store;
 }
 
-/**
- * Debounced autosaver around a project store.
- *
- *   const saver = createAutosaver(store, { delayMs: 800 });
- *   saver.schedule(game);        // call on every edit; saves after quiet
- *   await saver.flush();         // save now (e.g. before leaving the page)
- *   saver.pending;               // true while an unsaved edit is waiting
- *   saver.id;                    // project id once known (null before 1st save)
- *
- * The first save creates the project; later saves reuse its id, so autosave
- * updates one project instead of creating a new one per edit. Pass
- * { id } up front (or schedule(game, { id })) to autosave an existing one.
- *
- * If a save fails, the game stays pending so a later flush() can retry;
- * timer-triggered failures go to onError (default: swallowed after being
- * kept pending — pass onError to surface them in the UI).
- *
- * Timers are injectable (setTimeoutFn / clearTimeoutFn) for tests.
- */
+/* Debounced autosaver around a project store. (Wave 25 comment shrink; poori jaankari docs/ mein) */
 export function createAutosaver(
   store,
   {
@@ -668,6 +624,9 @@ export function createAutosaver(
       return inFlight;
     },
 
+    /** Wave 25 Task 187: naya game adopt karne par purani id chhodo
+     * (warna autosave purane project ko overwrite kar deta tha). */
+    reset(newId = null) { clearTimer(); pendingGame = null; projectId = newId; },
     /** Drop the pending edit without saving. */
     cancel() {
       clearTimer();

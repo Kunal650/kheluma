@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 182 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 187 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -448,3 +448,15 @@ Honest limits: real phone/screen-reader UNTESTED, asal print UNTESTED, shell hea
 | 185 | Docs purane numbers sweep | PASS | 10 stale current numbers fix (117/132/100 -> current), historical allowlist, test/docs-numbers-sweep.test.mjs guard |
 
 Honest limits: real phone/screen-reader/speaker UNTESTED, asal print UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **182 / 100,000 PASS**.
+
+## Wave 25 — QR scan sim/error recovery/tutor FAQ/win share prompt/retrospective (Tasks 186-190 PASS)
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 186 | Share QR scan sim test | PASS | test/share-qr-scan-sim.test.mjs 11 tests; 6 templates encode→independent decode exact, blur/noise/shift/contrast sim pass, budgets v<=32 size<=145, docs/SHARE-QR-SCAN-SIM.md, asal phone scan UNTESTED, pahadi density flag |
+| 187 | Editor galti recovery dobara jaanch + fix | PASS | test/editor-error-recovery.test.mjs 29 tests; 4 bug mile aur fix: adoptGame autosave id reset (purana project overwrite band), undo purana game wapas nahi, quota par stale draft hata, memory fallback Hindi chetaavni; docs/EDITOR-ERROR-RECOVERY-AUDIT.md |
+| 188 | Pilot FAQ tutor version Hindi | PASS | docs/PILOT-FAQ-TUTOR-HINDI.md 11 sawal-jawab Devanagari, gate 0/10 sach, koi fake contact/price nahi, 13 tests |
+| 189 | Game jeetne par share prompt Hindi | PASS | src/win-share-prompt.js ek-baar prompt hi/en/hinglish, app/index/styles/sw wiring, shareFlow text, 11 tests, real phone UNTESTED |
+| 190 | Wave 22-24 retrospective | PASS | docs/RETROSPECTIVE-WAVE22-24.md ledger 167→182 sach, deferred 104/106/107, gate 0/10, sign-off invent nahi, 10 tests |
+
+Honest limits: real phone/screen-reader/speaker UNTESTED, asal print/scan UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **187 / 100,000 PASS**.

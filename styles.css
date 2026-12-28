@@ -121,8 +121,9 @@ p, li, h1, h2, .descriptor, .board, #status, .help { overflow-wrap: break-word; 
 #update-banner { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; max-width: 100%; }
 #update-banner[hidden] { display: none; }
 /* Task 134: crash-recovery banner — upar, bade tap-target button ke saath. */
-#draft-banner, #tab-conflict-banner, #backup-banner { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; max-width: 100%; border: 3px solid #6b4423; border-radius: 12px; background: #fff3d6; padding: 12px 14px; margin: 8px 0; font-size: 17px; line-height: 1.5; }
-#draft-banner[hidden], #tab-conflict-banner[hidden], #backup-banner[hidden] { display: none; }
+#draft-banner, #tab-conflict-banner, #backup-banner, #win-share { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; max-width: 100%; border: 3px solid #6b4423; border-radius: 12px; background: #fff3d6; padding: 12px 14px; margin: 8px 0; font-size: 17px; line-height: 1.5; }
+#draft-banner[hidden], #tab-conflict-banner[hidden], #backup-banner[hidden], #win-share[hidden] { display: none; }
+#win-share button { min-height: 48px; }
 .share-notice { font-size: 15px; line-height: 1.5; margin: 8px 0; }
 #draft-banner span, #backup-banner span { flex: 1 1 220px; overflow-wrap: break-word; }
 .onboarding { max-width: 100%; overflow-wrap: break-word; }

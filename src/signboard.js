@@ -224,16 +224,7 @@ export function validateSignboardText(value) {
   return { ok: true, text, truncated, errors: [] };
 }
 
-/**
- * Entity ke board par `text` likho (saaf karke, 120 akshar tak).
- * Ek hi canonical props.text likha jaata hai aur purane textHi/textEn
- * hata diye jaate hain, taaki khiladi ko har bhasha mein wahi dikhe jo
- * banane wale ne likha tha. Khaali string ('') sandesh mita deti hai.
- * prompt() cancel par null aata hai — null/non-string par kuch nahi
- * badalta (purana sandesh surakshit), sirf ok:false milta hai.
- * Returns { ok, text, errors }; kabhi throw nahi karta.
- * Entity asal (live) game entity honi chahiye, placeEntity ki copy nahi.
- */
+/* Entity ke board par `text` likho (saaf karke, 120 akshar tak). (Wave 25 comment shrink; poori jaankari docs/ mein) */
 export function setSignboardText(entity, text) {
   if (!entity || typeof entity !== 'object' || Array.isArray(entity)) {
     return {
@@ -344,18 +335,7 @@ export function findSignboardAt(game, tx, ty) {
   return null;
 }
 
-/**
- * Tile (tx, ty) wale board ka sandesh badlo. Board mile to live entity
- * par setSignboardText() chalta hai: text saaf hokar (120 akshar tak)
- * likha jata hai, khaali string ('') sandesh mita deti hai, aur
- * null/cancel (ya koi non-string) par purana sandesh surakshit rehta
- * hai — sirf ok:false milta hai, caller cancel par error na dikhaye.
- * Board na mile to kuch nahi badalta aur Hindi-first error milta hai.
- * Returns { ok, text, errors } — text badlaav ke baad ka sandesh hai
- * (cancel par purana, mitaane par ''); kabhi throw nahi karta.
- * Note: ye pure logic hai, editor undo stack ko nahi chhoota — undo
- * chahiye to caller edit se pehle snapshot rakhe.
- */
+/* Tile (tx, ty) wale board ka sandesh badlo. Board mile to live entity (Wave 25 comment shrink; poori jaankari docs/ mein) */
 export function editSignboardText(game, tx, ty, text) {
   const board = findSignboardAt(game, tx, ty);
   if (!board) {

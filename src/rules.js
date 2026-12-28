@@ -451,22 +451,7 @@ export function defaultRuleParams(kind, id, context) {
   return params;
 }
 
-/**
- * Coerce raw form values (strings from inputs, or numbers) into
- * storable params. Returns { ok, params, errors, clamped } where
- * clamped lists every adjusted value: { name, from, to, reason:
- * 'range'|'round'|'length' }.
- * - int: parsed, rounded, clamped to min..max (coin count 0->1,
- *   lives 99->5, seconds 99999->3600). Empty optional int is omitted
- *   (coin/enemy count empty = fire every time, no Agar clause);
- *   empty/non-numeric required int is an error, never a silent default.
- * - id target: trimmed; empty optional omitted (= any); when context
- *   supplies entities/targets, a value outside the choices is
- *   UNKNOWN_TARGET. Without context any id-shaped value is accepted.
- * - sound: must be one of RULE_SOUNDS. text: trimmed, truncated to
- *   maxLength (reported in clamped); dangerous/control text errors.
- * - unknown raw keys error (UNKNOWN_PARAM) so wiring bugs surface.
- */
+/* Coerce raw form values (strings from inputs, or numbers) into (Wave 25 comment shrink; poori jaankari docs/ mein) */
 export function coerceRuleParams(kind, id, raw = {}, context) {
   const found = entryFor(kind, id);
   if (!found) {
@@ -901,22 +886,7 @@ function applyAction(rule, simState) {
   return applied;
 }
 
-/**
- * Build an interpreter for a rule set.
- * Returns { ok, errors, fire, reset }.
- * - Invalid rule set: ok is false and fire() is a no-op returning [] —
- *   unknown or malicious rules never execute.
- * - fire(eventName, context, simState): context carries counts
- *   ({ coins, stomps, score, timeLeft, doorId, switchId, checkpointId });
- *   simState is { score, lives, openedDoors: Set, won, dead,
- *   pendingText, pendingSound }. Matching rules apply their action to
- *   simState; the list of applied actions is returned.
- * - Threshold rules (timerBelow, scoreAtLeast, and coinCollected /
- *   enemyStomped with a count) fire at most once until reset() is called
- *   (call reset() on a new playthrough). Other rules fire on every
- *   matching event. The caller fires threshold checks as values change,
- *   e.g. fire('timerBelow', { timeLeft }, state) each tick.
- */
+/* Build an interpreter for a rule set. (Wave 25 comment shrink; poori jaankari docs/ mein) */
 export function createRuleEngine(rules) {
   const check = validateRules(rules);
   // Deep-copy validated rules so later mutation of the input cannot

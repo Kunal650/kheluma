@@ -148,7 +148,7 @@ test('no-ops record nothing; same-value setting still records (as before)', () =
   assert.equal(editor.game.settings.theme, 'mela');
 });
 
-test('wholesale game replacement: undo returns to its own game, new game untouched', () => {
+test('wholesale game replacement: undo purana game wapas nahi laata (Wave 25 Task 187)', () => {
   const editor = createEditor(makeGame());
   const originalHash = gameHash(editor.game);
   paintTile(editor, 'solid', 2, 2, 5);
@@ -160,11 +160,10 @@ test('wholesale game replacement: undo returns to its own game, new game untouch
   const otherHash = gameHash(other);
   editor.game = other;
 
-  assert.equal(undo(editor), true);
-  assert.equal(gameHash(editor.game), originalHash, 'back on the first game, pre-paint');
-  assert.equal(gameHash(other), otherHash, 'replacement game not diffed/corrupted');
-  assert.equal(redo(editor), true);
-  assert.equal(gameHash(editor.game), paintedHash, 'redo replays on its own game');
+  assert.equal(undo(editor), false, 'purani history saaf, undo kuch nahi karta');
+  assert.equal(gameHash(editor.game), otherHash, 'naya game jaisa tha waisa');
+  assert.equal(editor.undoStack.length, 0);
+  assert.equal(redo(editor), false);
 });
 
 test('external edits between actions are preserved, not collateral-reverted', () => {

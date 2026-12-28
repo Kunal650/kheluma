@@ -208,24 +208,7 @@ function stripBackendName(text) {
     .trim();
 }
 
-/**
- * Indicator for one autosave state.
- *
- *   autosaveIndicator('saving', 'hi')
- *   autosaveIndicator({ status: 'saved', savedAt: Date.now() }, lang)
- *   autosaveIndicator({ status: 'error', error }, lang)  // error.hi etc.
- *
- * Options: { savedAt, error, includeTime = false, useErrorDetail = false,
- *            now } — state-object fields work too; options win.
- *
- * Returns { status, text, label, visible, isError, lang, savedTime,
- *           detail, role: 'status', ariaLive: 'polite' }.
- * `text` is exactly the SAVE_TEXTS string (saved: 'सेव हो गया ✓') unless
- * includeTime appends ' · 3:42 PM', or useErrorDetail swaps in the
- * storage error's localised message (backend-stripped) so quota advice
- * is not lost. A `backend` field in the input is always ignored.
- * idle → text '' and visible false (nothing to announce before an edit).
- */
+/* Indicator for one autosave state. (Wave 25 comment shrink; poori jaankari docs/ mein) */
 export function autosaveIndicator(state, lang = 'hi', options = {}) {
   const l = normalizeIndicatorLang(lang);
   const status = normalizeSaveState(state);
@@ -268,26 +251,7 @@ export function autosaveIndicator(state, lang = 'hi', options = {}) {
 
 // ---- Debounced indicator controller ---------------------------------------
 
-/**
- * Anti-flicker debounce around autosaveIndicator.
- *
- *   const indicator = createAutosaveIndicator(
- *     (ind) => { saveStatus.textContent = ind.text; }, 300, { lang });
- *   indicator.saving();   // on edit: shown only if still saving after
- *                         // `delay` ms; rapid calls coalesce (timer resets)
- *   indicator.saved();    // cancels a pending 'saving…', emits at once
- *   indicator.error(err); // cancels pending, emits at once
- *   indicator.idle();     // back to blank
- *
- * So a save that finishes inside the delay never flashes 'सेव हो रहा है…'.
- * Timers are injectable ({ setTimeoutFn, clearTimeoutFn }, same names as
- * storage.js createAutosaver) for fake-timer tests; delay <= 0 emits
- * 'saving' synchronously. onChange(indicator, status) fires only on an
- * actual emission — never at construction, never twice for one pending
- * 'saving'. Also: .set(state, opts), .flush() (emit pending saving now),
- * .cancel()/.dispose() (drop pending, emit nothing), .setLang(lang)
- * (re-emit current state in the new language), .state/.current getters.
- */
+/* Anti-flicker debounce around autosaveIndicator. (Wave 25 comment shrink; poori jaankari docs/ mein) */
 export function createAutosaveIndicator(onChange, delay = 300, options = {}) {
   if (typeof onChange !== 'function') {
     throw new TypeError('createAutosaveIndicator: onChange must be a function');

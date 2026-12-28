@@ -300,7 +300,7 @@ test('wiring: index mein banner, app mein begin/noteDraft/pagehide/dono options'
   assert.match(app, /markCleanExit\(\{ hasUnsaved/);
   assert.match(app, /recovery\.discardDraft\(\)/);
   // Wapas lao: draft editor mein + autosave (projectId ke saath, duplicate nahi).
-  assert.match(app, /editor\.game = draft\.game/);
+  assert.match(app, /adoptGame\(draft\.game, draft\.projectId/); // Wave 25: id+history reset ke saath
   assert.match(app, /queueAutosave\(draft\.projectId/);
   const sw = read('sw.js');
   assert.ok(sw.includes("'./src/draft-recovery.js'"), 'sw precache mein draft-recovery');

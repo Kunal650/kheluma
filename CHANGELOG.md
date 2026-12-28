@@ -9,11 +9,14 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 182/100,000 PASS
-(Waves 1–24; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 187/100,000 PASS
+(Waves 1–25; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 25 — QR scan sim/error recovery/tutor FAQ/win share/retrospective (tasks 186–190 PASS, 2026-12-28)
+- Share QR scan sim: 6 templates encode→independent decode exact, blur/noise/shift sim, asal phone scan UNTESTED; editor error-recovery audit mein 4 asal bug mile aur fix hue (autosave purana project overwrite, undo purana game, stale draft, memory-fallback chetaavni); pilot FAQ tutor version Hindi; jeet par ek-baar Hindi share prompt wired; Wave 22–24 retrospective gate 0/10 sach. Shell comment shrink se headroom wapas, cap nahi badhaya. Users 0, revenue ₹0.
 
 ### Wave 24 — keyboard test/share compression/pilot checklist/sound audit/docs sweep (tasks 181–185 PASS, 2026-12-28)
 - Keyboard editor pura test (28 tests, text-input hijack + Flyer/Guardian variant fix, asal keyboard UNTESTED); share link compression frame v2 — templates ke link ~47% chhote, sab QR-fit, purane links chalte hain; pilot din checklist ek-page Hindi printable (asal print UNTESTED); sound mobile-speaker sim jaanch — bass octave upar, limiter (real phone UNTESTED); docs purane numbers sweep — 10 stale fix + guard test. Users 0, revenue ₹0.

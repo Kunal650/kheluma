@@ -293,8 +293,12 @@ export function createDraftRecovery({
       } catch {
         return false;
       }
-      if (text.length > MAX_JSON_BYTES) return false;
-      return store.set(DRAFT_STORAGE_KEY, text);
+      if (text.length > MAX_JSON_BYTES) { store.remove(DRAFT_STORAGE_KEY); return false; }
+      const ok = store.set(DRAFT_STORAGE_KEY, text);
+      // Wave 25 Task 187: quota full par purana stale draft banner
+      // mein "adhura kaam" bankar aata tha — likhna fail to hatao.
+      if (!ok) store.remove(DRAFT_STORAGE_KEY);
+      return ok;
     },
 
     /** Abhi stored draft (sahi ho to), warna null. */

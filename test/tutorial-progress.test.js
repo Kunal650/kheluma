@@ -228,7 +228,7 @@ test("app wiring: win marks ✓, card shows it, reset asks first", () => {
   assert.match(app, /doc\.defaultView\?\.localStorage/, "browser localStorage is the store");
   // Tutorial card is the only thing that arms completion tracking.
   assert.match(app, /activeTutorialId = lvl\.id;/);
-  assert.ok((app.match(/activeTutorialId = null;/g) ?? []).length >= 5,
+  assert.ok((app.match(/adoptGame\(/g) ?? []).length >= 5, // Wave 25: adoptGame activeTutorialId=null karta hai
     "loading another game clears the armed tutorial");
   // The ✓ is recorded on an actual win, once per play session.
   assert.match(app, /session\.sim\.won && activeTutorialId && !tutorialWinRecorded/);

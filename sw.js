@@ -7,7 +7,7 @@
 // the page's update prompt is accepted and posts SKIP_WAITING (below),
 // or all tabs close. First install still activates on its own.
 
-const CACHE_VERSION = 'v25'; // v25: Wave 24 keyboard test/share compression/pilot checklist/sound audit/docs sweep
+const CACHE_VERSION = 'v26'; // v26: Wave 25 QR scan sim/error recovery/tutor FAQ/win share prompt/retrospective
 const CACHE_NAME = `kheluma-cache-${CACHE_VERSION}`;
 
 // App shell. MUST cover index, styles, manifest, icon and every src/*.js
@@ -73,6 +73,7 @@ const PRECACHE_URLS = [
   './src/tab-conflict.js',
   './src/backup-reminder.js',
   './src/share-card.js',
+  './src/win-share-prompt.js',
 ];
 
 self.addEventListener('install', (event) => {
