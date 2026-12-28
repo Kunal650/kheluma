@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 197 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 202 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -484,3 +484,15 @@ Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print UNT
 | 200 | Docs stale sweep | PASS | RELEASE-CHECKLIST Waves 1-25→1-26 stale fix; docs-numbers guard mein CURRENT_WAVE + full-suite test-count pin badha, negative check verify |
 
 Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/clipboard UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **197 / 100,000 PASS**.
+
+## Wave 28 — print-qr host allowlist/pilot backup/touch audit/template naam/retrospective (Tasks 201-205 PASS)
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 201 | Print-QR host allowlist | PASS | print-qr.html sirf kunal650.github.io + localhost/127.0.0.1 exact host, subdomain/userinfo/homograph/%2e reject Hindi error, purana QR saaf; 8 naye tests; asal scan/print UNTESTED |
+| 202 | Pilot data backup export Hindi | PASS | pilot-backup.html + src/pilot-backup.js, teeno pilot tools ka JSON backup download + restore confirm ke saath, galat file Hindi error, naam-smuggling sanitizer se girta hai; 16 tests; asal phone download/file-picker UNTESTED |
+| 203 | Editor touch dobara jaanch + fix | PASS | 6 asal bug mile aur fix (teesri ungli paint, tez drag gap tileLine, bahar release atka pointer, erase-drag entity, boot TDZ crash, 48px se chhote tap target); 10 tests; docs/TOUCH-AUDIT-WAVE28.md, real phone UNTESTED |
+| 204 | Templates Hindi naam sudhaar | PASS | display naam/description teeno bhasha sudhre (Mele Ki Raat, Night at the Mela aadi), koi template id nahi badli, share pins update; 8 tests; docs/TEMPLATE-NAMES-WAVE28.md |
+| 205 | Wave 25-27 retrospective | PASS | docs/RETROSPECTIVE-WAVE25-27.md gate 0/10 sach, deferred 104/106/107 barkarar, Captain650 sign-off pending sach, UNTESTED list; 11 tests |
+
+Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **202 / 100,000 PASS**.

@@ -9,11 +9,14 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 197/100,000 PASS
-(Waves 1–27; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 202/100,000 PASS
+(Waves 1–28; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 28 — print-qr host allowlist/pilot backup/touch audit/template naam/retrospective (tasks 201–205 PASS, 2026-12-28)
+- Print-QR ab sirf apni site (kunal650.github.io) aur localhost ke link ka QR banata hai, dusra host Hindi error ke saath reject (asal scan/print UNTESTED); pilot data backup page — teeno pilot tools ka data ek JSON file mein download/restore, galat file reject, data device par hi rehta hai (asal phone download UNTESTED); editor touch re-audit mein 6 asal bug mile aur fix hue, boot crash samet (real phone UNTESTED); templates ke Hindi/English naam-description sudhre, id nahi badli; Wave 25–27 retrospective gate 0/10 sach. Users 0, revenue ₹0.
 
 ### Wave 27 — reserve contact saaf/print-qr scheme/tracker-score-sheet/naam emoji/docs sweep (tasks 196–200 PASS, 2026-12-28)
 - Reserve outreach pack se teesre paksh ke phone/email public repo se hataye (naam+website bache) + guard test; print-qr sirf https/http link ka QR banata hai, baaki scheme Hindi error ke saath reject (asal scan/print UNTESTED); pilot tracker se score-sheet CSV row copy hoti hai, anjaan khaane khaali rehte hain; editor naam emoji round-trip test mein 3 bug mile aur fix hue (bidi naam project corrupt karta tha, subdivision flag, tab-warning kaat); docs stale sweep + numbers guard badha. Users 0, revenue ₹0.

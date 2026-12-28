@@ -93,8 +93,10 @@
   <p>Apna <strong>share link</strong> neeche paste karo — bada QR apne-aap
   ban jayega. Phir <strong>Print karo</strong> dabao, ya Ctrl/Cmd+P.
   Ye page bina internet ke bhi chalta hai: QR tumhare hi device par
-  banta hai, link kahin bheja nahi jata. Sirf <strong>https://</strong>
-  ya <strong>http://</strong> se shuru hone wala link chalega.</p>
+  banta hai, link kahin bheja nahi jata. Sirf
+  <strong>kunal650.github.io</strong> ka share link chalega
+  (dev ke liye <strong>localhost</strong> bhi) — kisi aur site
+  ka QR is sheet par nahi banega.</p>
   <label for="link-input">Share link yahan paste karo</label>
   <textarea id="link-input" rows="2" spellcheck="false"
     placeholder="Share link paste karo…">https://kunal650.github.io/kheluma/</textarea>
@@ -788,15 +790,22 @@ function wireShareQrZoom({ qrEl, zoomButton, overlay, closeButton, doc } = {}) {
 // ==== END INLINE COPY: src/qr.js ====
 </script>
 <script>
-// ==== BEGIN print-qr link scheme check (Task 197) ====
+// ==== BEGIN print-qr link scheme check + host allowlist (Task 197 + 201) ====
 // Wave 26 security audit (Low): ?link= koi bhi URL ka QR bana deta
 // tha — javascript:/data:/file: wala QR scan par script chalane ya
 // local file kholne ki koshish kar sakta hai, aur Kheluma-branded
-// sheet par chhapta tha. Isliye QR banne se pehle scheme check:
-// sirf https:// ya http:// (http isliye, taaki tutor ke LAN /
-// localhost demo ka link bhi print ho sake — scan par woh aam
-// browser page hi kholta hai). Baaki har scheme, bina scheme wala
-// ya protocol-relative link reject — Hindi error, QR nahi banta.
+// sheet par chhapta tha. Isliye QR banne se pehle scheme check
+// (Task 197): sirf https:// ya http://. Baaki har scheme, bina
+// scheme wala ya protocol-relative link reject — Hindi error, QR
+// nahi banta.
+// Task 201: bacha hua Low — kisi bhi https host ka QR ban sakta
+// tha, matlab Kheluma-branded sheet par phishing site ka QR. Ab
+// host allowlist bhi hai: sirf apni site (kunal650.github.io) aur
+// dev ke liye localhost / 127.0.0.1. Host exact match hota hai,
+// isliye kunal650.github.io.evil.com, evil-kunal650.github.io,
+// apne host ka subdomain, trailing-dot aur homograph (punycode)
+// sab reject. LAN IP (192.168.x.x) bhi ab nahi chalega — tutor
+// demo ke liye localhost ya apni site ka link use karo.
 // Ye function jaan-boojh kar inline hai (page file:// par akeli
 // file ki tarah khulta hai, module import wahan block hota hai);
 // test/print-qr-scheme.test.mjs ise yahin se nikaal kar test karta
@@ -805,9 +814,36 @@ var PRINT_QR_LINK_ERROR =
   'ये link QR के लिए सुरक्षित नहीं है — सिर्फ़ https:// या http:// ' +
   'से शुरू होने वाला share link paste करो। QR नहीं बनाया गया।';
 
+// Sirf ye host chalenge (exact match, subdomain bhi nahi).
+var PRINT_QR_ALLOWED_HOSTS = ['kunal650.github.io', 'localhost', '127.0.0.1'];
+
+// Host reject ka error teeno bhasha mein (repo ka tri pattern);
+// ye page Hindi hai, isliye dikhta Hindi wala hai.
+var PRINT_QR_HOST_ERROR = {
+  hi:
+    'ये link खेलुमा की site का नहीं है — QR सिर्फ़ ' +
+    'kunal650.github.io के share link का बनेगा (dev के लिए ' +
+    'localhost भी चलेगा)। QR नहीं बनाया गया।',
+  en:
+    'This link is not from the Kheluma site — a QR is made only ' +
+    'for a kunal650.github.io share link (localhost also works ' +
+    'for dev). No QR was made.',
+  hinglish:
+    'Ye link Kheluma ki site ka nahi hai — QR sirf ' +
+    'kunal650.github.io ke share link ka banega (dev ke liye ' +
+    'localhost bhi chalega). QR nahi banaya gaya.',
+};
+
 function printQrLinkCheck(rawLink) {
   var fail = function () {
     return { ok: false, error: PRINT_QR_LINK_ERROR };
+  };
+  var hostFail = function () {
+    return {
+      ok: false,
+      error: PRINT_QR_HOST_ERROR.hi,
+      errorTri: PRINT_QR_HOST_ERROR,
+    };
   };
   if (typeof rawLink !== 'string') return fail();
   var link = rawLink.trim();
@@ -830,14 +866,27 @@ function printQrLinkCheck(rawLink) {
   if (!parsed.hostname) return fail();
   // Userinfo (https://naam:password@host) print sheet par secret
   // leak karta hai aur asli host chhupata hai — share link mein
-  // iski kabhi zaroorat nahi.
+  // iski kabhi zaroorat nahi. Ye host check se pehle hai, taaki
+  // https://kunal650.github.io@evil.example jaisi chaal bhi yahin
+  // ruke (asli host @ ke baad wala hota hai).
   if (parsed.username || parsed.password) return fail();
+  // Host allowlist (Task 201): exact match hi chalega. URL parser
+  // hostname lowercase + punycode kar deta hai, isliye bade akshar
+  // wala apna host pass hota hai aur homograph nahi.
+  var host = parsed.hostname.toLowerCase();
+  if (PRINT_QR_ALLOWED_HOSTS.indexOf(host) === -1) return hostFail();
+  // Authority mein % (jaise kunal650%2egithub.io): parser use
+  // decode karke apna host maan leta hai, lekin chhapa hua link
+  // ajeeb/shak-wala dikhta hai — share link aisa kabhi nahi aata,
+  // seedha reject.
+  var authority = link.slice(link.indexOf('//') + 2).split(/[/?#]/)[0];
+  if (authority.indexOf('%') !== -1) return hostFail();
   return { ok: true, link: link };
 }
 // ==== END print-qr link scheme check ====
 </script>
 <script>
-// Print-sheet wiring: paste -> scheme check -> QR render -> print.
+// Print-sheet wiring: paste -> scheme+host check -> QR render -> print.
 (function () {
   var input = document.getElementById('link-input');
   var box = document.getElementById('qr-box');
@@ -854,7 +903,7 @@ function printQrLinkCheck(rawLink) {
       status.className = 'error';
       return;
     }
-    // Scheme check QR banne se pehle, har raaste par (paste ho ya
+    // Scheme+host check QR banne se pehle, har raaste par (paste ho ya
     // ?link= se aaya ho): reject par purana QR/link bhi saaf, taaki
     // print sheet par galat QR na reh jaye.
     var check = printQrLinkCheck(link);

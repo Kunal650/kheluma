@@ -83,6 +83,11 @@ body.cb-safe .verify-fail { color: var(--cb-orange); }
 body.cb-safe .verify-untested { color: #000000; }
 #verify-list li { margin: 10px 0; line-height: 1.55; }
 #verify-list input[type="checkbox"] { width: 24px; height: 24px; vertical-align: middle; }
+/* Wave 28 Task 203: checkbox glyph 24px rahe, par label hi 48px tap
+   target hai (feedback radio jaisa) — pehle label ~24px uncha tha. */
+#verify-list label { display: inline-flex; align-items: center; gap: 8px; min-width: 48px; min-height: 48px; }
+/* Inline link bhi ungli ke layak: ~21px line + 14px upar-neeche = 48px+. */
+p a, footer a { display: inline-block; padding-block: 14px; }
 
 /* Reduced motion: honour the OS setting — no animation/transition/
    smooth-scroll for people who asked their device to calm down. */

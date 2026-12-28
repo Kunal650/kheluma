@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>खेलुमा Pilot Data Backup — JSON download और restore | Kheluma: make 2D games in your browser</title>
+<meta name="description" content="Kheluma: make 2D games in your browser. Pilot session data (time tracker, scorecard tally, feedback) ka Hindi backup — ek JSON file download karo, zaroorat par wapas restore karo. Data device par hi rehta hai, kahin upload nahi hota.">
+<!--
+  Wave 28 Task 202: pilot data backup export/restore.
+  Data teen jagah isi browser ke localStorage mein rehta hai:
+  pilot-time-tracker.html, scorecard-tally.html aur pilot feedback.
+  pilot-score-sheet.html static/paper hai, wahan data nahi hota.
+  Ye page alag hai kyunki backup teeno ka ek saath hai — kisi ek
+  tool ke page par wiring aadha backup banati.
+  Logic src/pilot-backup.js mein hai aur ye page use ES module ki
+  tarah load karta hai (verify.html wala pattern), inline copy nahi:
+  backup ko usi origin par chalna hai jahan tracker/tally ka data
+  pada hai, aur teen modules ke sanitizer inline copy karne se
+  drift pakka tha. Isliye ye page site se kholo (file:// par module
+  aur localStorage dono bharosemand nahi hain).
+  Safeguarding: naam/personal data collect nahi hota, export mein
+  sirf wahi hai jo pehle se is device par hai, aur file kahin
+  upload nahi hoti. Restore se pehle confirm, galat file par Hindi
+  error aur kuch overwrite nahi.
+-->
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px;
+    font-family: system-ui, "Noto Sans Devanagari", "Segoe UI", sans-serif;
+    background: #eef3ee; color: #14201a; line-height: 1.45;
+  }
+  .sheet {
+    max-width: 190mm; margin: 0 auto; background: #fff;
+    border: 3px solid #2e9e5b; border-radius: 14px;
+    padding: 6mm 8mm 5mm;
+  }
+  .head { text-align: center; }
+  .kicker {
+    margin: 0; font-weight: 700; letter-spacing: 0.04em;
+    color: #1c6b3c; text-transform: uppercase; font-size: 0.9rem;
+  }
+  h1 { margin: 1px 0 0; font-size: 2rem; line-height: 1.15; }
+  .headline { margin: 2px 0 0; font-size: 1.25rem; font-weight: 800; line-height: 1.25; }
+  .descriptor { margin: 3px 0 0; font-size: 0.95rem; font-weight: 700; }
+  h2 { margin: 0 0 6px; font-size: 1.08rem; color: #1c6b3c; }
+  p { margin: 3px 0; }
+  .box {
+    border: 2px solid #cfd8cf; border-radius: 10px;
+    padding: 9px 12px; margin-top: 10px;
+  }
+  .safe { border-color: #d8b25c; background: #fdf8ec; }
+  .honest { border: 2px dashed #8aa892; background: #f4f8f4; }
+  .board { font-weight: 800; }
+  .small { font-size: 0.9rem; color: #3c4a41; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  button {
+    font: inherit; font-weight: 700; cursor: pointer; min-height: 48px;
+    border: 2px solid #2e9e5b; border-radius: 10px;
+    background: #fff; color: #14201a; padding: 11px 18px; flex: 1 1 auto;
+  }
+  button.primary { background: #2e9e5b; color: #fff; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button:focus-visible, input:focus-visible {
+    outline: 3px solid #1c6b3c; outline-offset: 2px;
+  }
+  .langs { display: flex; gap: 6px; justify-content: center; margin-top: 8px; }
+  .langs button { flex: 0 1 auto; min-height: 44px; padding: 7px 14px; border-radius: 999px; }
+  .langs button[aria-pressed="true"] { background: #e7f4ec; border-color: #1c6b3c; }
+  input[type="file"] {
+    font: inherit; width: 100%; min-height: 48px;
+    border: 2px solid #cfd8cf; border-radius: 10px; padding: 10px 12px;
+  }
+  ul.data-list { margin: 6px 0 0; padding-left: 1.3em; }
+  ul.data-list li { margin: 2px 0; }
+  #status { font-weight: 700; margin-top: 10px; }
+  #status.error { color: #b3261e; }
+  .footer { margin: 10px 0 0; font-size: 0.88rem; color: #3c4a41; text-align: center; }
+  @media (max-width: 640px) {
+    h1 { font-size: 1.7rem; }
+    .headline { font-size: 1.1rem; }
+    .sheet { padding: 5mm 4mm 4mm; }
+    .row button { flex-basis: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<main class="sheet" aria-label="खेलुमा pilot data backup">
+  <div class="head">
+    <p class="kicker">💾 Pilot data backup — download और restore</p>
+    <h1>खेलुमा</h1>
+    <p class="headline" id="headline">Pilot data की एक JSON file — अपने पास सुरक्षित रखो</p>
+    <p class="descriptor">Kheluma: make 2D games in your browser</p>
+    <div class="langs" role="group" aria-label="भाषा / Language">
+      <button type="button" data-lang="hi" aria-pressed="true">हिन्दी</button>
+      <button type="button" data-lang="en" aria-pressed="false">English</button>
+      <button type="button" data-lang="hinglish" aria-pressed="false">Hinglish</button>
+    </div>
+  </div>
+
+  <section class="box" aria-label="इस browser में pilot data">
+    <h2 id="current-heading">इस browser में क्या-क्या pilot data है</h2>
+    <ul class="data-list" id="current-list"></ul>
+    <p class="small">ये page <strong>उसी browser और उसी site</strong> से खोलो
+    जहाँ session tracker और tally चलाए थे — data वहीं के localStorage में
+    है। दूसरे browser/फ़ोन पर ये list खाली दिखेगी, वो ग़लती नहीं, सच है।</p>
+  </section>
+
+  <section class="box" aria-label="Backup download">
+    <h2>Backup download</h2>
+    <p class="small">ऊपर जो data मिला है, वही एक JSON file में download
+    होगा। जो हिस्सा इस browser में नहीं है, वो file में नहीं जाएगा —
+    खाली backup नहीं बनेगा।</p>
+    <div class="row">
+      <button id="download-btn" type="button" class="primary">⬇ Backup JSON download करो</button>
+    </div>
+  </section>
+
+  <section class="box" aria-label="Backup restore">
+    <h2>Restore — backup file से data वापस लाओ</h2>
+    <label class="small" for="restore-file" id="choose-label">Backup file चुनो (JSON)</label>
+    <input type="file" id="restore-file" accept=".json,application/json">
+    <ul class="data-list" id="restore-list"></ul>
+    <div class="row">
+      <button id="restore-btn" type="button">⬆ चुनी हुई file से restore करो</button>
+    </div>
+    <p class="small">Restore दबाने पर पहले <strong>confirm</strong> पूछा
+    जाएगा — पुराना data बिना पूछे नहीं बदलेगा। File में जो हिस्सा नहीं
+    है, उसका पुराना data वैसा ही रहेगा। ग़लत file पर Hindi error आएगा
+    और कुछ restore नहीं होगा।</p>
+  </section>
+
+  <p id="status" aria-live="polite"></p>
+
+  <section class="box safe" aria-label="Safeguarding">
+    <h2>🛡️ Data कहाँ रहता है — सच</h2>
+    <p>इस page पर <strong>नाम, फ़ोन नंबर या email collect नहीं होता</strong>।
+    Backup file में सिर्फ़ वही है जो पहले से इस device के browser में पड़ा
+    है — creator code, समय, गिनती, rating और feedback में जो लिखा गया था।
+    File <strong>कहीं upload नहीं होती</strong>; download और restore दोनों
+    इसी device पर होते हैं।</p>
+    <p class="small">फिर भी file किसी को भेजने से पहले एक बार खोलकर देख
+    लो — feedback में अगर किसी ने नाम लिख दिया हो तो वो file में होगा,
+    क्योंकि वो पहले से data में था। Score sheet (pilot-score-sheet.html)
+    काग़ज़/static है, उसका data इस backup में नहीं है।</p>
+  </section>
+
+  <section class="box honest" aria-label="सच board">
+    <h2>🙏 सच board — ईमानदारी से</h2>
+    <p class="board">Board (ईमानदारी से): users 0 · revenue ₹0 · cost ₹0 ·
+    pilot gate 0/10 · open source</p>
+    <p>ये backup page बनाते समय pilot gate <strong>0/10</strong> है — अभी
+    कोई pilot session पूरा नहीं हुआ, इसलिए backup में भी सिर्फ़ असली
+    session का data आएगा, अंदाज़े का नहीं। ये <strong>play-and-earn
+    बिल्कुल नहीं</strong> है — खेलने या गेम बनाने से कमाई का कोई वादा
+    नहीं, और pilot में हिस्सा लेना paid काम नहीं है।</p>
+  </section>
+
+  <p class="footer">खेलुमा · open source · Hindi-first · touch-friendly ·
+  session के बाद backup लेकर file सुरक्षित रखो 🙏</p>
+</main>
+
+<script type="module">
+import {
+  backupLabels,
+  normalizeBackupLang,
+  buildBackup,
+  serializeBackup,
+  backupFilename,
+  parseBackup,
+  planRestore,
+  restoreBackup,
+  describeSections,
+  describeCurrent,
+} from './src/pilot-backup.js';
+
+const $ = (id) => document.getElementById(id);
+let storage = null;
+try { storage = window.localStorage; } catch { storage = null; }
+
+let lang = 'hi';
+try { lang = normalizeBackupLang(storage?.getItem('kheluma-lang')); } catch { lang = 'hi'; }
+let parsed = null; // parseBackup ka ok result, file chune par
+
+function setStatus(text, isError = false) {
+  const el = $('status');
+  el.textContent = text;
+  el.classList.toggle('error', isError);
+}
+
+function renderCurrent() {
+  const list = $('current-list');
+  list.textContent = '';
+  for (const row of describeCurrent(storage, lang)) {
+    const li = document.createElement('li');
+    li.textContent = row.text;
+    list.appendChild(li);
+  }
+}
+
+function renderLang() {
+  const labels = backupLabels(lang);
+  document.documentElement.lang = lang === 'en' ? 'en' : 'hi';
+  $('headline').textContent = labels.title;
+  $('download-btn').textContent = labels.download;
+  $('restore-btn').textContent = labels.restore;
+  $('choose-label').textContent = labels.chooseFile;
+  for (const btn of document.querySelectorAll('[data-lang]')) {
+    btn.setAttribute('aria-pressed', String(btn.dataset.lang === lang));
+  }
+  renderCurrent();
+}
+
+for (const btn of document.querySelectorAll('[data-lang]')) {
+  btn.addEventListener('click', () => {
+    lang = normalizeBackupLang(btn.dataset.lang);
+    try { storage?.setItem('kheluma-lang', lang); } catch { /* ignore */ }
+    renderLang();
+  });
+}
+
+$('download-btn').addEventListener('click', () => {
+  const labels = backupLabels(lang);
+  const result = buildBackup(storage);
+  if (!result.ok) {
+    setStatus(result.reason === 'no-storage' ? labels.errNoStorage : labels.nothingToBackup, true);
+    return;
+  }
+  const blob = new Blob([serializeBackup(result.backup)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = backupFilename();
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const lines = describeSections(result.backup, lang);
+  setStatus(`${labels.downloaded} ${lines.join(' · ')}`);
+});
+
+$('restore-file').addEventListener('change', async (event) => {
+  const labels = backupLabels(lang);
+  parsed = null;
+  $('restore-list').textContent = '';
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  let text;
+  try {
+    text = await file.text();
+  } catch {
+    setStatus(labels.errNotJson, true);
+    return;
+  }
+  const result = parseBackup(text, lang);
+  if (!result.ok) {
+    setStatus(result.message, true);
+    return;
+  }
+  parsed = result;
+  const list = $('restore-list');
+  for (const line of describeSections(result.backup, lang)) {
+    const li = document.createElement('li');
+    li.textContent = line;
+    list.appendChild(li);
+  }
+  setStatus(labels.fileReady);
+});
+
+$('restore-btn').addEventListener('click', () => {
+  const labels = backupLabels(lang);
+  if (!parsed) {
+    setStatus(labels.noFileChosen, true);
+    return;
+  }
+  const plan = planRestore(parsed.backup, storage);
+  const lines = describeSections(parsed.backup, lang);
+  const overwrites = plan.some((p) => p.willOverwrite);
+  const question = [
+    labels.confirmRestore,
+    ...lines.map((line) => `- ${line}`),
+    overwrites ? labels.confirmOverwrite : labels.confirmFresh,
+  ].join('\n');
+  if (!window.confirm(question)) return; // purana data bina confirm nahi badlega
+  const result = restoreBackup(parsed.backup, storage);
+  renderCurrent();
+  if (!result.ok) {
+    setStatus(
+      result.reason === 'no-storage'
+        ? labels.errNoStorage
+        : `${labels.restoreFailed} ${result.restored.join(', ')}`,
+      true,
+    );
+    return;
+  }
+  setStatus(`${labels.restored} ${lines.join(' · ')}`);
+});
+
+renderLang();
+</script>
+</body>
+</html>

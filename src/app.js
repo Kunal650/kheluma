@@ -1,7 +1,7 @@
 // Kheluma app wiring — Wave 1 complete (Tasks 1-30).
 // Vanilla JS + Canvas 2D, no dependencies, offline. Hindi-first UI.
 import { createEmptyGame, validateGame, MAX_JSON_BYTES } from './schema.js';
-import { createEditor, paintTile, eraseTile, fillTiles, placeEntity, removeEntityAt, undo, redo, clearHistory, ENTITY_PALETTE, LEVEL_SIZES, resizeGame, setGameSetting } from './editor.js';
+import { createEditor, paintTile, eraseTile, tileLine, fillTiles, placeEntity, removeEntityAt, undo, redo, clearHistory, ENTITY_PALETTE, LEVEL_SIZES, resizeGame, setGameSetting } from './editor.js';
 import { createSession, enterPlay, exitToEdit, stepSession } from './session.js';
 import { drawGame, capDpr, THEMES } from './renderer.js';
 import { createInputState, attachKeyboard } from './input.js';
@@ -310,7 +310,7 @@ export function boot(doc = document) {
     return { levelW: editor.game.width * editor.game.tileSize, levelH: editor.game.height * editor.game.tileSize, viewW: canvas.width, viewH: canvas.height };
   }
   function syncZoomLabels() {
-    const set = (id, key) => { const el = el(id); if (el) el.textContent = zoomLabel(lang, key); };
+    const set = (id, key) => { const node = el(id); if (node) node.textContent = zoomLabel(lang, key); };
     set('zoom-in', 'zoomIn'); set('zoom-out', 'zoomOut'); set('zoom-reset', 'reset');
   }
   el('zoom-in')?.addEventListener('click', () => { zoom = zoomIn(zoom, null, zoomBounds()); draw(); });
@@ -609,23 +609,35 @@ export function boot(doc = document) {
       editor.game.tileSize) || { x: -1, y: -1 };
   }
   let painting = false;
+  let lastTile = null; // Wave 28 Task 203: tez drag ke gap bharne ko
   const pointers = new Map();
   let pinch = null;
+  const startPinch = () => {
+    const [a, b] = [...pointers.values()];
+    pinch = { startDist: pinchDistance(a, b), startScale: zoom.scale, lastCenter: pinchCenter(a, b) };
+  };
   canvas.addEventListener('pointerdown', (ev) => {
     keysCursorVisible = false; // Wave 23: pointer aate hi keyboard cursor chhupe
     if (session.mode !== 'edit') return;
     ev.preventDefault();
+    // Capture: mouse drag canvas ke bahar jaaye to bhi move/up yahin
+    // milein (touch par browser khud capture karta hai). Warna bahar
+    // release par pointer map mein atka reh jaata tha aur agli tap
+    // galat pinch ban jaati thi (Task 203 probe C).
+    try { canvas.setPointerCapture?.(ev.pointerId); } catch { /* best-effort */ }
     pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-    if (pointers.size === 2) {
-      painting = false;
-      const [a, b] = [...pointers.values()];
-      panning = false;
-      pinch = { startDist: pinchDistance(a, b), startScale: zoom.scale, lastCenter: pinchCenter(a, b) };
+    if (pointers.size >= 2) {
+      // Do ungli = pinch; teesri ungli paint NA kare (pehle size 3
+      // paint par gir jaata tha — probe A). Teesri par pinch rok do,
+      // do par wapas aate hi endPointer nayi pinch shuru karega.
+      painting = false; panning = false;
+      if (pointers.size === 2) startPinch(); else pinch = null;
       return;
     }
     if (pointerAction(panMode, pointers.size) === 'pan') { panning = true; return; }
     painting = true;
     const { x, y } = canvasTile(ev);
+    lastTile = { x, y };
     if (tool === 'paint') paintTile(editor, layer, x, y, tile);
     else if (tool === 'erase') {
       const r = eraseAt(editor.game, x, y);
@@ -658,8 +670,9 @@ export function boot(doc = document) {
   });
   canvas.addEventListener('pointermove', (ev) => {
     if (session.mode !== 'edit') return;
+    if (!pointers.has(ev.pointerId)) return; // bina dabaye hover: kuch nahi
     const prevPointer = pointers.get(ev.pointerId);
-    if (pointers.has(ev.pointerId)) pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
     if (pinch && pointers.size === 2) {
       const [a, b] = [...pointers.values()];
       const r = canvas.getBoundingClientRect();
@@ -682,22 +695,41 @@ export function boot(doc = document) {
       draw();
       return;
     }
-    if (!painting || (tool !== 'paint' && tool !== 'erase')) return;
+    if (!painting || pointers.size !== 1 || (tool !== 'paint' && tool !== 'erase')) return;
     const { x, y } = canvasTile(ev);
-    if (tool === 'paint') paintTile(editor, layer, x, y, tile); else eraseTile(editor, layer, x, y);
+    // Tez drag: pichhle tile se naye tak poori line, gap nahi
+    // (probe B: 10000001). Erase-drag tap jaisa hi hai — entity bhi
+    // hate (start/aakhri goal eraseAt khud bachata hai), sirf tile nahi.
+    for (const t of tileLine(lastTile?.x ?? x, lastTile?.y ?? y, x, y)) {
+      if (tool === 'paint') paintTile(editor, layer, t.x, t.y, tile);
+      else {
+        const r = eraseAt(editor.game, t.x, t.y);
+        if (r.removed === 'entity') removeEntityAt(editor, t.x, t.y);
+        else if (r.removed === 'tile') eraseTile(editor, layer, t.x, t.y);
+      }
+    }
+    lastTile = { x, y };
     draw();
   });
   const endPointer = (ev) => {
-    pointers.delete(ev.pointerId);
-    if (pointers.size < 2) pinch = null;
-    if (painting) queueAutosave();
-    painting = false; panning = false;
+    if (!pointers.delete(ev.pointerId)) return; // canvas ke bahar ki tap: haath mat lagao
+    if (pointers.size === 2) startPinch(); // 3 -> 2: pinch wahi se, jhatka nahi
+    else if (pointers.size < 2) pinch = null;
+    if (pointers.size === 0) {
+      if (painting) queueAutosave();
+      painting = false; panning = false; lastTile = null;
+    }
   };
   canvas.addEventListener('pointerup', endPointer);
   canvas.addEventListener('pointercancel', endPointer);
-  view?.addEventListener('pointerup', () => {
+  // Bahar release/cancel (capture na mile tab bhi) wahi saaf-safai:
+  // pehle view-up sirf painting band karta tha, pointer atka rehta tha.
+  view?.addEventListener('pointerup', endPointer);
+  view?.addEventListener('pointercancel', endPointer);
+  view?.addEventListener('blur', () => {
     if (painting) queueAutosave();
-    painting = false;
+    pointers.clear(); pinch = null;
+    painting = false; panning = false; lastTile = null;
   });
 
   el('new-game')?.addEventListener('click', async () => {
@@ -724,7 +756,7 @@ export function boot(doc = document) {
   function applyLang() {
     S = STRINGS[lang];
     if (doc.documentElement) doc.documentElement.lang = lang === 'hinglish' ? 'hi-Latn' : lang;
-    const setText = (id, text) => { const el = el(id); if (el && text) el.textContent = text; };
+    const setText = (id, text) => { const node = el(id); if (node && text) node.textContent = text; };
     setText('landing-title', S.landingTitle); setText('landing-subtitle', S.landingSubtitle);
     setText('landing-free', S.landingFree); setText('landing-offline', S.landingOffline);
     setText('landing-noaccount', S.landingNoAccount);
@@ -800,7 +832,7 @@ export function boot(doc = document) {
     }
     const vol = el('music-volume');
     if (vol) vol.value = String(Math.round((st.musicVolume ?? 0.6) * 100));
-    const setLbl = (id, text) => { const el = el(id); if (el && text) el.textContent = text; };
+    const setLbl = (id, text) => { const node = el(id); if (node && text) node.textContent = text; };
     setLbl('theme-label', S.themeLabel); setLbl('music-label', S.musicLabel);
     setLbl('music-volume-label', S.musicVolume); setLbl('level-size-label', S.levelSizeLabel);
     setLbl('hud-customize', S.hudCustomize); setLbl('endtext-customize', S.endTextCustomize);

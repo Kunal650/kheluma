@@ -61,7 +61,8 @@ const MEASURED = {
   'bazaar-coin-run': { urlBytes: 1193, version: 29, size: 133 },
   'school-ki-chhat': { urlBytes: 884, version: 24, size: 113 },
   'mela-ki-raat': { urlBytes: 1065, version: 27, size: 125 },
-  'pahadi-rasta': { urlBytes: 1515, version: 32, size: 145 },
+  'pahadi-rasta': { urlBytes: 1517, // Wave 28 signboard grammar fix: +2 bytes
+    version: 32, size: 145 },
 };
 
 // Size budgets. Current sabse ghana pahadi-rasta hai (v32, 145

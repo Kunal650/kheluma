@@ -99,7 +99,7 @@ test('quiet zone: SVG mein har taraf 4 module safed kinara, koi crop nahi', () =
   // (finder pattern x=4 modules par), kinare par kabhi nahi.
   assert.match(qr.svg, /M16 16h4v4h-4z/, 'finder quiet zone ke baad shuru');
   assert.doesNotMatch(qr.svg, /M0 \d+h4v4h-4z/, 'kinare par kaala module nahi');
-  const enc = encodeQR('x'.repeat(1515)); // pahadi-rasta jitna payload
+  const enc = encodeQR('x'.repeat(1517)); // pahadi-rasta jitna payload
   assert.equal(enc.version, 32);
   assert.equal(enc.size, 145);
 });

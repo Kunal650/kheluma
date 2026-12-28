@@ -28,7 +28,7 @@ const MEASURED = {
   'bazaar-coin-run': { before: 2158, after: 1158 },
   'school-ki-chhat': { before: 1596, after: 849 },
   'mela-ki-raat': { before: 1941, after: 1030 },
-  'pahadi-rasta': { before: 2740, after: 1480 },
+  'pahadi-rasta': { before: 2740, after: 1482 }, // Wave 28 signboard grammar fix: +2,
   demo: { before: 1594, after: 784 },
 };
 

@@ -7,7 +7,7 @@
 // the page's update prompt is accepted and posts SKIP_WAITING (below),
 // or all tabs close. First install still activates on its own.
 
-const CACHE_VERSION = 'v29'; // v29: Wave 27 (Tasks 196-200) board 197
+const CACHE_VERSION = 'v30'; // v30: Wave 28 (Tasks 201-205) board 202
 const CACHE_NAME = `kheluma-cache-${CACHE_VERSION}`;
 
 // App shell. MUST cover index, styles, manifest, icon and every src/*.js
@@ -26,6 +26,7 @@ const PRECACHE_URLS = [
   './pilot-score-sheet.html',
   './pilot-day-checklist.html',
   './pilot-time-tracker.html',
+  './pilot-backup.html',
   './scorecard-tally.html',
   './sample-pack.html',
   './docs/OFFLINE-INSTALL-HINDI.md',
@@ -76,6 +77,7 @@ const PRECACHE_URLS = [
   './src/share-card.js',
   './src/win-share-prompt.js',
   './src/pilot-time-tracker.js',
+  './src/pilot-backup.js',
 ];
 
 self.addEventListener('install', (event) => {

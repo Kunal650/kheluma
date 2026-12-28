@@ -134,6 +134,30 @@ export function eraseTile(editor, layer, x, y) {
 }
 
 /**
+ * Wave 28 Task 203: drag line ke saare tile (Bresenham, dono sire
+ * samet). Tez ungli-drag mein pointermove har tile par nahi aata,
+ * isliye sirf event wala tile rangne se beech mein khaali gap reh
+ * jaata tha — coordinator pichhle tile se naye tile tak ye line
+ * rangta/mitaata hai. Galat/hostile coords par [] (crash nahi);
+ * bahut lambi line par bhi cap, taaki kharab input loop na phansaaye.
+ */
+export function tileLine(x0, y0, x1, y1) {
+  if (![x0, y0, x1, y1].every(Number.isInteger)) return [];
+  const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0);
+  if (dx - dy > 2048) return [{ x: x1, y: y1 }];
+  const sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+  let err = dx + dy, x = x0, y = y0;
+  const out = [];
+  for (;;) {
+    out.push({ x, y });
+    if (x === x1 && y === y1) return out;
+    const e2 = 2 * err;
+    if (e2 >= dy) { err += dy; x += sx; }
+    if (e2 <= dx) { err += dx; y += sy; }
+  }
+}
+
+/**
  * Flood fill the 4-connected region of same-valued tiles containing (x, y)
  * with `tile`. Bounded: never leaves the map, never crosses a different
  * tile value, visits each cell at most once. Returns the changed count

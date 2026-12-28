@@ -15,8 +15,8 @@ const TEMPLATES = [
   ["बारिश वाली गली", "Monsoon Lane", "आसान"],
   ["हवेली से भागो", "Escape the Haveli", "मध्यम"],
   ["बाज़ार सिक्का-दौड़", "Bazaar Coin Run", "कठिन"],
-  ["स्कूल की छत", "School ki Chhat", "आसान"],
-  ["मेले की रात", "Mela ki Raat", "मध्यम"],
+  ["स्कूल की छत", "School Ki Chhat", "आसान"],
+  ["मेले की रात", "Mele Ki Raat", "मध्यम"],
   ["पहाड़ी रास्ता", "Pahadi Rasta", "कठिन"],
 ];
 

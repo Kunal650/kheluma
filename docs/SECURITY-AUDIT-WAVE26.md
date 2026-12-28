@@ -68,7 +68,18 @@ Board/ledger/README numbers is audit mein nahi chhue gaye. Push nahi.
 
 1. **QR-display:** `print-qr.html?link=<koi bhi URL>` auto QR bana deta
    hai — Kheluma branding wali sheet par kisi aur ka QR print ho sakta
-   hai (link neeche dikhta hai, isliye Low). `qrToSVG` ke
+   hai (link neeche dikhta hai, isliye Low). **Fix status:** scheme
+   check Wave 27 Task 197 mein laga (sirf https/http, userinfo bhi
+   reject); host allowlist Wave 28 Task 201 mein laga — sirf
+   `kunal650.github.io` aur dev ke liye `localhost`/`127.0.0.1`
+   (exact match; subdomain trick, trailing-dot, homograph, LAN IP
+   sab reject, trilingual error, purana QR saaf; dono raaste
+   `?link=` + paste covered, `test/print-qr-scheme.test.mjs`).
+   Bacha hua sach: allowed host ke andar kisi bhi path/query ka QR
+   ban sakta hai, aur localhost wala QR scan karne wale ke apne
+   device par jayega — ye jaan-boojh kar dev ke liye hai. Asal
+   phone scan/print abhi bhi **UNTESTED** hai (Node/fake-DOM saboot
+   hi hai). `qrToSVG` ke
    `dark/light` rang verbatim SVG mein jaate hain (doc mein "trusted
    literals" likha hai) — hostile opts mile to SVG injection; aaj koi
    caller hostile opts nahi deta.

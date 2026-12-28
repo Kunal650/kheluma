@@ -295,7 +295,7 @@ const melaRaat = buildGame({
       when: { event: "keyCollected" },
       then: {
         action: "showText",
-        textHi: "चाबी मिल गई! अब दरवाज़ा की ओर जाओ, दुश्मन से बचकर।",
+        textHi: "चाबी मिल गई! अब दरवाज़े की ओर जाओ, दुश्मन से बचकर।",
         textEn: "Got the key! Head for the door, and mind the enemy.",
       },
     },
@@ -325,7 +325,7 @@ const pahadiRasta = buildGame({
   entities: [
     ent("start-1", "start", 1, 12),
     sign("sign-1", 3, 12,
-      "पहाड़ी रास्ता मुश्किल है! पत्थरों से कूदो, चलता प्लेटफ़ॉर्म से बोनस सिक्के लो।",
+      "पहाड़ी रास्ता मुश्किल है! पत्थरों से कूदो, चलते प्लेटफ़ॉर्म से बोनस सिक्के लो।",
       "The mountain path is hard! Jump the rocks, ride the moving platforms for bonus coins."),
     coin("coin-1", 5, 12),
     coin("coin-2", 6, 12),
@@ -379,7 +379,7 @@ export const TEMPLATES = [
   entry({
     id: "monsoon-gali",
     name: tri("बारिश वाली गली", "Monsoon Lane", "Baarish Wali Gali"),
-    description: tri("पहला गेम बनाने के लिए आसान गली: सिक्के, गड्ढे और छतें। नीचे के कदमों से इसे अपना बनाओ।", "An easy lane for your first game: coins, puddles and rooftops. Follow the steps to make it yours.", "Pehla game banane ke liye aasan gali: sikke, gaddhe aur chhatein. Neeche ke kadmon se ise apna banao."),
+    description: tri("पहला गेम बनाने के लिए आसान गली: सिक्के, गड्ढे और छतें। नीचे दिए कदमों से इसे अपना बनाओ।", "An easy lane for your first game: coins, puddles and rooftops. Follow the steps to make it yours.", "Pehla game banane ke liye aasan gali: sikke, gaddhe aur chhatein. Neeche diye kadmon se ise apna banao."),
     difficulty: "easy",
     tutorialSteps: [
       step(1, "पहले गेम खेलकर देखो — सिक्के लो और मंज़िल तक पहुँचो।", "Play the game first — collect coins and reach the goal.", "Pehle game khel kar dekho — sikke lo aur manzil tak pahuncho."),
@@ -394,7 +394,7 @@ export const TEMPLATES = [
   entry({
     id: "haveli-escape",
     name: tri("हवेली से भागो", "Escape the Haveli", "Haveli Se Bhaago"),
-    description: tri("चाबी ऊपर है, दुश्मन पीछे है, दरवाज़ा आगे है। चाबी लो, दुश्मन से बचो, भाग निकलो।", "The key is up high, an enemy is on patrol, and the door is ahead. Grab the key, dodge the enemy, escape.", "Chaabi upar hai, dushman peeche hai, darwaza aage hai. Chaabi lo, dushman se bacho, bhaag niklo."),
+    description: tri("चाबी ऊपर है, दुश्मन रास्ते में है, दरवाज़ा आगे है। चाबी लो, दुश्मन से बचो, भाग निकलो।", "The key is up high, an enemy is on patrol, and the door is ahead. Grab the key, dodge the enemy, escape.", "Chaabi upar hai, dushman raaste me hai, darwaza aage hai. Chaabi lo, dushman se bacho, bhaag niklo."),
     difficulty: "medium",
     tutorialSteps: [
       step(2, "खेलो: पहले बालकनी से चाबी लो, फिर दरवाज़ा खोलो।", "Play it: fetch the key from the balcony, then open the door.", "Khelo: pehle balcony se chaabi lo, phir darwaza kholo."),
@@ -407,7 +407,7 @@ export const TEMPLATES = [
   entry({
     id: "bazaar-coin-run",
     name: tri("बाज़ार सिक्का-दौड़", "Bazaar Coin Run", "Bazaar Sikka-Daud"),
-    description: tri("समय के साथ दौड़: बटन से चलता प्लेटफ़ॉर्म चलाओ, सिक्कों की लाइन बटोरो, 90 सेकंड में मंज़िल।", "A race against the clock: start the moving platform with the switch, sweep the coin route, finish in 90 seconds.", "Samay ke saath daud: button se chalta platform chalao, sikkon ki line batoro, 90 second me manzil."),
+    description: tri("समय की दौड़ है: बटन दबाकर चलता प्लेटफ़ॉर्म चलाओ, सिक्के बटोरो, 90 सेकंड में मंज़िल तक पहुँचो।", "A race against the clock: start the moving platform with the switch, collect the coins, and reach the goal in 90 seconds.", "Samay ki daud hai: button daba kar chalta platform chalao, sikke batoro, 90 second me manzil tak pahuncho."),
     difficulty: "hard",
     tutorialSteps: [
       step(2, "खेलो: बटन दबाकर प्लेटफ़ॉर्म चलाओ और सिक्के बटोरो।", "Play it: press the switch to start the platform and sweep the coins.", "Khelo: button daba kar platform chalao aur sikke batoro."),
@@ -420,7 +420,7 @@ export const TEMPLATES = [
   entry({
     id: "school-ki-chhat",
     name: tri("स्कूल की छत", "School Rooftop", "School Ki Chhat"),
-    description: tri("आसान छत वाली दौड़: छोटे कदम, सिक्के और पानी के गड्ढे। पहला गेम बनाने के लिए बढ़िया।", "An easy rooftop run: small steps, coins and water puddles. Great for a first game.", "Aasan chhat wali daud: chhote kadam, sikke aur paani ke gaddhe. Pehla game banane ke liye badhiya."),
+    description: tri("आसान छत की दौड़: छोटी कूद, सिक्के और पानी के गड्ढे। पहला गेम बनाने के लिए बढ़िया।", "An easy rooftop run: small jumps, coins and water puddles. Great for a first game.", "Aasan chhat ki daud: chhoti kood, sikke aur paani ke gaddhe. Pehla game banane ke liye badhiya."),
     difficulty: "easy",
     tutorialSteps: [
       step(1, "पहले छत पर खेलकर देखो — सिक्के लो और मंज़िल तक पहुँचो।", "Play on the rooftop first — collect coins and reach the goal.", "Pehle chhat par khel kar dekho — sikke lo aur manzil tak pahuncho."),
@@ -433,13 +433,13 @@ export const TEMPLATES = [
   }),
   entry({
     id: "mela-ki-raat",
-    name: tri("मेले की रात", "Mela Night", "Mela Ki Raat"),
-    description: tri("चाबी दुकान की छाँव के नीचे है, दुश्मन बीच में है, दरवाज़ा आगे है। चाबी लो, दरवाज़ा खोलो, मेला जीतो।", "The key is under the stall awning, an enemy patrols the middle, and the door is ahead. Take the key, open the door, win the fair.", "Chaabi dukaan ki chhaanv ke neeche hai, dushman beech me hai, darwaza aage hai. Chaabi lo, darwaza kholo, mela jeeto."),
+    name: tri("मेले की रात", "Night at the Mela", "Mele Ki Raat"),
+    description: tri("चाबी दुकान की छोटी छत के नीचे है, दुश्मन बीच में है, दरवाज़ा आगे है। चाबी लो, दरवाज़ा खोलो, मेले से बाहर निकलो।", "The key is under the small stall roof, an enemy is in the middle, and the door is ahead. Take the key, open the door, and get out of the fair.", "Chaabi dukaan ki chhoti chhat ke neeche hai, dushman beech me hai, darwaza aage hai. Chaabi lo, darwaza kholo, mele se baahar niklo."),
     difficulty: "medium",
     tutorialSteps: [
       step(2, "खेलो: पहले दुकान के नीचे से चाबी लो, फिर दरवाज़ा खोलो।", "Play it: take the key from under the stall, then open the door.", "Khelo: pehle dukaan ke neeche se chaabi lo, phir darwaza kholo."),
       step(2, "दुश्मन की रफ़्तार या घूमने की दूरी बदलकर खेल आसान या मुश्किल बनाओ।", "Change the enemy's speed or patrol range to make it easier or harder.", "Dushman ki raftaar ya ghoomne ki doori badal kar khel aasan ya mushkil banao."),
-      step(2, "चाबी को किसी और दुकान पर छिपाओ — पर दरवाज़ा से पहले ही रखना।", "Hide the key at a different stall — but keep it before the door.", "Chaabi ko kisi aur dukaan par chhipao — par darwaze se pehle hi rakhna."),
+      step(2, "चाबी को किसी और दुकान पर छिपाओ — पर दरवाज़े से पहले ही रखना।", "Hide the key at a different stall — but keep it before the door.", "Chaabi ko kisi aur dukaan par chhipao — par darwaze se pehle hi rakhna."),
       step(2, "जाँच चलाओ और फिर पूरा खेलकर लिंक भेजो।", "Run the level check, play it through, then share the link.", "Jaanch chalao aur phir poora khel kar link bhejo."),
     ],
     game: melaRaat,
@@ -447,10 +447,10 @@ export const TEMPLATES = [
   entry({
     id: "pahadi-rasta",
     name: tri("पहाड़ी रास्ता", "Mountain Path", "Pahadi Rasta"),
-    description: tri("मुश्किल पहाड़ी चढ़ाई: ऊँचे कदम, पत्थरों की कतार और चलता प्लेटफ़ॉर्म पर बोनस सिक्के। नीचे का रास्ता हमेशा खुला है।", "A hard mountain climb: high steps, rockfall runs and bonus coins on moving platforms. The path below always stays open.", "Mushkil pahadi chadhai: unche kadam, pattharon ki kataar aur chalta platform par bonus sikke. Neeche ka raasta hamesha khula hai."),
+    description: tri("मुश्किल पहाड़ी चढ़ाई: ऊँची कूद, बड़े पत्थर और चलते प्लेटफ़ॉर्म पर बोनस सिक्के। नीचे का रास्ता हमेशा खुला है।", "A hard mountain climb: high jumps, big rocks and bonus coins on moving platforms. The path below always stays open.", "Mushkil pahadi chadhai: unchi kood, bade patthar aur chalte platform par bonus sikke. Neeche ka raasta hamesha khula hai."),
     difficulty: "hard",
     tutorialSteps: [
-      step(2.5, "खेलो: पत्थरों से कूदो और चलता प्लेटफ़ॉर्म से बोनस सिक्के लो।", "Play it: jump the rocks and ride the moving platforms for bonus coins.", "Khelo: pattharon se koodo aur chalta platform se bonus sikke lo."),
+      step(2.5, "खेलो: पत्थरों से कूदो और चलते प्लेटफ़ॉर्म से बोनस सिक्के लो।", "Play it: jump the rocks and ride the moving platforms for bonus coins.", "Khelo: pattharon se koodo aur chalta platform se bonus sikke lo."),
       step(2, "प्लेटफ़ॉर्म की दूरी या रफ़्तार बदलो — सिक्के फिर भी पहुँच में रहने चाहिए।", "Change how far or fast a platform travels — the coins should stay reachable.", "Platform ki doori ya raftaar badlo — sikke phir bhi pahunch me rehne chahiye."),
       step(1, "समय बदलो — 120 की जगह 90 या 150 सेकंड करके देखो।", "Change the timer — try 90 or 150 seconds instead of 120.", "Samay badlo — 120 ki jagah 90 ya 150 second karke dekho."),
       step(2, "जाँच चलाओ, पूरा खेलो, और लिंक भेजकर दोस्त को चुनौती दो।", "Run the level check, play it through, and challenge a friend with the link.", "Jaanch chalao, poora khelo, aur link bhej kar dost ko chunauti do."),

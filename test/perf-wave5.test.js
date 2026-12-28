@@ -29,10 +29,11 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => readFileSync(join(root, p));
 
 // Pilot-only page logic (pilot-time-tracker.html / scorecard-tally.html
-// inline copies) editor shell nahi hai — woh alag pilot pages par
-// chalta hai, editor boot par load nahi hota (load-time-budget test
-// bhi yahi maanta hai). Baaki har src/*.js shell mein gina jaata hai.
-const PILOT_PAGE_MODULES = new Set(['pilot-time-tracker.js', 'scorecard-tally.js']);
+// inline copies, Task 202 se pilot-backup.html ka module bhi) editor
+// shell nahi hai — woh alag pilot pages par chalta hai, editor boot
+// par load nahi hota (load-time-budget test bhi yahi maanta hai).
+// Baaki har src/*.js shell mein gina jaata hai.
+const PILOT_PAGE_MODULES = new Set(['pilot-time-tracker.js', 'scorecard-tally.js', 'pilot-backup.js']);
 function allShellFiles() {
   return ['index.html', 'styles.css', 'manifest.webmanifest', 'icon.svg',
     'icon-192.png', 'icon-512.png', 'sw.js',
@@ -174,6 +175,11 @@ test('Task 171: templates/tutorial/remix lazy, total headroom >= 20 KiB, koi sta
   const lazy = new Set(LAZY_SHELL_MODULES);
   for (const file of readdirSync(join(root, 'src')).filter((f) => f.endsWith('.js'))) {
     if (lazy.has(file.replace(/\.js$/, ''))) continue;
+    // Pilot page modules initial shell mein hain hi nahi (upar
+    // PILOT_PAGE_MODULES), isliye unka lazy module import karna
+    // (pilot-backup -> feedback, Task 202) shell leak nahi hai:
+    // woh sirf pilot-backup.html par load hota hai.
+    if (PILOT_PAGE_MODULES.has(file)) continue;
     const src = read(`src/${file}`).toString('utf8');
     for (const m of src.matchAll(/^(?:import|export)[^;]*?from\s+['"]\.\/([\w-]+)\.js['"]/gm)) {
       assert.ok(!lazy.has(m[1]),
@@ -225,6 +231,6 @@ test('PERF-GATE doc carries current caps + honest UNTESTED labels', () => {
   assert.match(doc, /920 KiB/, 'total incl. lazy cap bhi doc mein');
   assert.match(doc, /16\.7 ms/);
   assert.match(doc, /UNTESTED/);
-  assert.match(doc, /197\/100,000/);
+  assert.match(doc, /202\/100,000/);
   assert.doesNotMatch(doc, /288\.9 KiB \(18\.8%\)/, 'stale Task 29 shell number gone');
 });
