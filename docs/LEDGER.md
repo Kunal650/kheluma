@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 227 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 232 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -556,3 +556,15 @@ Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/dow
 | 230 | Docs stale sweep + guard sakht | PASS | ~14 stale current daave 10 files mein fix (shell/export/boot size, share 1,482, README 6 templates, WIN-SHARE wired sach); guard 8 tests — nonzero users/revenue daava mana, size pins disk-naap se bandhe; historical nahi chhua. Coordinator: shell headroom pin bachane comment condense, size dobara naap (initial 611.6 KiB, total 866.7, headroom 53.3) |
 
 Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **227 / 100,000 PASS**.
+
+## Wave 34 — rules import kinare/HUD aria-live editor/checklist B&W print/entities cap playtest/retrospective (Tasks 231-235 PASS)
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 231 | Rules import test aur + fix | PASS | test/rules-import-edges.test.mjs 13 tests; 3 asal bug fix (non-object rule aur galat-type rules chup-chaap chhootte the, notice nahi aata tha; warnings-cap ki baadh mein rule-loss warning record hi nahi hota tha — ab pehla rule-loss warning cap ke baad bhi); docs/RULES-IMPORT-EDGES.md, real phone UNTESTED |
+| 232 | HUD aria-live editor jaanch + fix | PASS | test/hud-aria-live-editor.test.mjs 11 tests; editor play/edit HUD aria-live har frame likhta tha (~60 writes/s), keyboard double announcement, validate duplicate — ek hi setLiveText raasta, sirf badlaav par write; docs/HUD-ARIA-LIVE-EDITOR.md, real screen-reader UNTESTED |
+| 233 | Checklist B&W print sim + fix | PASS | test/checklist-bw-print-sim.test.mjs 20 tests; day checklist/score sheet print CSS fix (border contrast ≥4.5:1, tick-box 16pt, clip/overflow guard, header repeat, Nirmala UI fallback); docs/CHECKLIST-BW-PRINT-SIM-HINDI.md, asal print UNTESTED |
+| 234 | Entities cap playtest sim + fix | PASS | test/entities-cap-playtest.test.mjs 11 tests; 999 enemy + 999 door par sim tick 81–183 ms tha — door tile-cell index se 300 ticks 24.3–54.9 s → 1.3–5.2 s, simHash identical; cap fixture validate/share/export naap; docs/ENTITIES-CAP-PLAYTEST.md, real phone UNTESTED |
+| 235 | Wave 32-33 retrospective | PASS | docs/RETROSPECTIVE-WAVE32-33.md ledger 217→227 sach, gate 0/10, deferred 104/106/107 barkarar, Captain650 sign-off pending sach, UNTESTED list; 12 tests |
+
+Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **232 / 100,000 PASS**.

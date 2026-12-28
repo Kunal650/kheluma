@@ -1,12 +1,6 @@
-// Kheluma undo/redo button state + autosave indicator. Pure
-// module; apply* helpers sirf caller ke diye element-shaped
-// objects par likhte hain (fake se testable). No deps.
-// Editor canUndo/canRedo nahi deta — button state stack lambai se
-// banta hai (boolean/function flag aaye to woh bhi maana jaata hai).
-// Save-status text storage backend ka naam KABHI nahi lega
-// (baccha "सेव हो गया (indexeddb)" na dekhe): saari strings
-// backend-free hain, autosaveIndicator backend field ignore karta
-// hai, leak is module se wapas nahi aa sakta.
+// Kheluma undo/redo button state + autosave indicator. Pure,
+// fake-testable. Save-status text storage backend ka naam KABHI
+// nahi lega (backend-free strings, backend field ignore hota hai).
 
 import { tri } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
@@ -17,8 +11,7 @@ export function normalizeIndicatorLang(lang) {
   return lang === 'en' || lang === 'hinglish' ? lang : 'hi';
 }
 
-// Labels match src/strings.js (undo/redo) and index.html exactly, so
-// swapping the wiring changes no visible wording — only disabled state.
+// Labels strings.js/index.html se exact match.
 export const UNDO_LABELS = tri('↩ वापस', '↩ Undo', '↩ Wapas');
 export const REDO_LABELS = tri('↪ फिर से', '↪ Redo', '↪ Phir se');
 const UNDO_ARIA = tri('वापस — Undo', 'Undo', 'Wapas — Undo');
@@ -42,10 +35,7 @@ function stackLength(value) {
   return null;
 }
 
-/** Ek direction ki availability kisi bhi history shape se:
- * {undoStack,redoStack}, {canUndo:bool|fn}, {undoCount},
- * {past,future}. Na pehchana jaaye to "kuch nahi" — safe default
- * disabled button hai, crash kabhi nahi. */
+/** Availability kisi bhi history shape se; anjaan shape = disabled, crash nahi. */
 function directionAvailable(history, kind) {
   if (!history || typeof history !== 'object') return false;
   const flag = kind === 'undo' ? history.canUndo : history.canRedo;
@@ -94,11 +84,7 @@ function buttonState(history, kind, lang) {
   };
 }
 
-/**
- * Undo button state: { disabled, label, labels:{hi,en,hinglish},
- * ariaLabel, lang, canUndo }. Label stays '↩ वापस' (hi) even when
- * disabled — a greyed-out button must still say what it is.
- */
+/** Undo button state; disabled par bhi label rehta hai. */
 export function undoButtonState(history, lang = 'hi') {
   return buttonState(history, 'undo', lang);
 }
@@ -181,8 +167,7 @@ export function formatSavedTime(savedAt, lang = 'hi', now) {
   return `${hour12}:${minute} ${hour24 < 12 ? 'AM' : 'PM'}`;
 }
 
-// Strip a backend name if a caller-supplied detail string contains one,
-// so even opt-in error detail can never reintroduce the F14 leak.
+// Caller detail se backend naam hatao (F14 leak wapas na aaye).
 function stripBackendName(text) {
   return String(text)
     .replace(/\s*\((?:indexeddb|memory|localstorage)\)/gi, '')
@@ -442,7 +427,7 @@ export function applySaveIndicator(element, state, lang = 'hi', options = {}) {
     SAVE_STATES.includes(state.status)
       ? state
       : autosaveIndicator(state, lang, options);
-  element.textContent = indicator.text;
+  if (element.textContent !== indicator.text) element.textContent = indicator.text;
   element.hidden = !indicator.visible;
   if (element.dataset && typeof element.dataset === 'object') {
     element.dataset.status = indicator.status;

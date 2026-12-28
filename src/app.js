@@ -112,6 +112,9 @@ export function boot(doc = document) {
   attachKeyboard(view || doc, input);
 
   const status = el('status');
+  // Task 232: aria-live text sirf badlaav par (draw har frame hai).
+  const setLiveText = (node, text) => { if (node && node.textContent !== text) node.textContent = text; };
+  const setStatus = (text) => setLiveText(status, text);
   const modeBtn = el('mode');
   const cardEl = el('card');
   const viewport = { w: canvas.width, h: canvas.height };
@@ -138,10 +141,11 @@ export function boot(doc = document) {
   const recovery = createDraftRecovery({ storage: localStore });
   const backupBanner = el('backup-banner');
   let backupEdited = false, backupSnoozed = false, backupDismissed = false, backupTrigger = 'share';
-  function hideBackup() { if (backupBanner) { backupBanner.hidden = true; backupBanner.innerHTML = ''; } }
-  async function maybeBackupReminder(trigger) {
+  function hideBackup() { if (backupBanner) { backupBanner.hidden = true; if (backupBanner.innerHTML !== '') backupBanner.innerHTML = ''; } }
+  async function maybeBackupReminder(trigger, force = false) {
     backupTrigger = trigger;
     if (!backupBanner || backupSnoozed || backupDismissed) return;
+    if (!force && !backupBanner.hidden) return; // Task 232: wahi banner dobara nahi
     try {
       const m = await import('./backup-reminder.js');
       if (!m.shouldShowBackupReminder({ storage: localStore, game: editor.game, trigger, edited: backupEdited, dismissed: backupDismissed }).show) return;
@@ -224,7 +228,7 @@ export function boot(doc = document) {
       adoptGame(draft.game, draft.projectId || null);
       draftCandidate = { showBanner: false, reason: 'restored', draft: null };
       renderDraftBanner();
-      if (session.mode === 'play') { exitToEdit(session); hideCard(); }
+      if (session.mode === 'play') { exitToEdit(session); hideCard(false); }
       renderRules();
       queueAutosave(draft.projectId || undefined);
       pendingStatus = L.restored;
@@ -304,7 +308,7 @@ export function boot(doc = document) {
       }
       ctx.setTransform(1, 0, 0, 1, 0, 0);
     }
-    status.textContent = pendingStatus ?? (inPlay ? hud() : `${S.edit} · ${editor.game.name}`);
+    setStatus(pendingStatus ?? (inPlay ? hud() : `${S.edit} · ${editor.game.name}`));
     pendingStatus = null;
   }
   function zoomBounds() {
@@ -340,6 +344,7 @@ export function boot(doc = document) {
 
   function showCard(html) {
     if (!cardEl) return;
+    if (cardOpen && !cardEl.hidden && cardEl.innerHTML === html) return; // Task 232
     const active = doc.activeElement;
     if (active && active !== doc.body && !cardEl.contains?.(active)) {
       cardReturnFocus = active;
@@ -348,19 +353,20 @@ export function boot(doc = document) {
     cardEl.hidden = false;
     cardOpen = true;
     const dismiss = cardEl.querySelector('[data-dismiss], [data-action="dismiss-signboard"]');
-    dismiss?.addEventListener('click', hideCard);
+    dismiss?.addEventListener('click', () => hideCard());
     const focusTarget = dismiss
       ?? cardEl.querySelector('[data-action="next"], [data-action="finish"]');
     try { focusTarget?.focus?.(); } catch { /* focus na mile to card dikh to raha hai */ }
   }
-  function hideCard() {
-    if (cardEl) { cardEl.hidden = true; cardEl.innerHTML = ''; }
+  function hideCard(redraw = true) {
+    if (cardEl) { cardEl.hidden = true; if (cardEl.innerHTML !== '') cardEl.innerHTML = ''; }
     cardOpen = false;
     const back = cardReturnFocus;
     cardReturnFocus = null;
     if (back && back !== doc.body && back.isConnected !== false) {
       try { back.focus?.(); } catch { /* purana element gaya ho to chhodo */ }
     }
+    if (redraw) draw();
   }
   cardEl?.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape' && cardOpen) { ev.preventDefault(); hideCard(); }
@@ -408,7 +414,7 @@ export function boot(doc = document) {
   function enterPlayMode() {
     syncSessionGame();
     const check = validateGame(session.game);
-    if (!check.ok) { status.textContent = formatErrors(check.errors, lang); return false; }
+    if (!check.ok) { setStatus(formatErrors(check.errors, lang)); return false; }
     enterPlay(session); modeBtn.textContent = S.edit;
     tutorialWinRecorded = false; // Task 132: ek play session, ek ✓ mark
     stomps = 0;
@@ -421,7 +427,7 @@ export function boot(doc = document) {
     return true;
   }
   modeBtn.addEventListener('click', () => {
-    if (session.mode === 'play') { exitToEdit(session); sfx.stopMusic(); modeBtn.textContent = S.play; hideCard(); if (winShareEl) winShareEl.hidden = true; draw(); maybeBackupReminder('session-end'); }
+    if (session.mode === 'play') { exitToEdit(session); sfx.stopMusic(); modeBtn.textContent = S.play; hideCard(false); if (winShareEl) winShareEl.hidden = true; draw(); maybeBackupReminder('session-end'); }
     else enterPlayMode();
   });
   undoBtn?.addEventListener('click', () => { if (undo(editor)) queueAutosave(); syncHistoryButtons(); draw(); });
@@ -435,7 +441,7 @@ export function boot(doc = document) {
     validateBtn.disabled = true;
     validateBtn.setAttribute('aria-busy', 'true');
     validateBtn.textContent = S.validateRunning;
-    status.textContent = S.validateRunning;
+    setStatus(S.validateRunning);
     try {
       await new Promise((resolve) => {
         if (view?.requestAnimationFrame) {
@@ -444,14 +450,13 @@ export function boot(doc = document) {
       });
       let validateLevel;
       try { ({ validateLevel } = await import('./validator.js')); }
-      catch { status.textContent = S.validateFailed; return; }
+      catch { setStatus(S.validateFailed); return; }
       const r = validateLevel(editor.game);
       const lines = [
         r.ok ? `✅ ${S.levelOk}` : `❌ ${S.levelBad}`,
         ...r.errors.map((e) => `❌ ${lang === 'hi' ? e.messageHi : lang === 'hinglish' ? (e.messageHinglish || e.messageHi) : e.messageEn}`),
         ...r.warnings.map((e) => `⚠️ ${lang === 'hi' ? e.messageHi : lang === 'hinglish' ? (e.messageHinglish || e.messageHi) : e.messageEn}`),
       ];
-      status.textContent = lines[0]; // "जाँच हो रही है…" stale na rahe
       showCard(`<div class="text-card" role="dialog" aria-label="${escapeHTML(S.validate)}">` +
         lines.map((l) => `<p>${escapeHTML(l)}</p>`).join('') +
         `<button type="button" data-dismiss>${escapeHTML(S.ok)}</button></div>`);
@@ -465,7 +470,7 @@ export function boot(doc = document) {
 
   el('export')?.addEventListener('click', () => {
     const out = exportGameJSON(editor.game);
-    if (!out.ok) { status.textContent = formatErrors(out.errors, lang); return; }
+    if (!out.ok) { setStatus(formatErrors(out.errors, lang)); return; }
     const blob = new Blob([out.text], { type: 'application/json' });
     const a = doc.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -480,12 +485,12 @@ export function boot(doc = document) {
     const file = importInput.files?.[0];
     if (!file) return;
     if (typeof file.size === 'number' && file.size > MAX_JSON_BYTES) {
-      status.textContent = formatErrors([{ code: 'TOO_LARGE' }], lang); return;
+      setStatus(formatErrors([{ code: 'TOO_LARGE' }], lang)); return;
     }
     let result;
     try { result = importGameJSON(await file.text()); }
-    catch { status.textContent = formatErrors([{ code: 'BAD_JSON' }], lang); return; }
-    if (!result.ok) { status.textContent = formatErrors(result.errors, lang); return; }
+    catch { setStatus(formatErrors([{ code: 'BAD_JSON' }], lang)); return; }
+    if (!result.ok) { setStatus(formatErrors(result.errors, lang)); return; }
     adoptGame(result.game);
     renderRules();
     queueAutosave();
@@ -538,7 +543,7 @@ export function boot(doc = document) {
   function updateRulePreview() {
     if (!rulePreview) return;
     const { draft } = currentDraft();
-    rulePreview.textContent = ruleSentence(draftToRule(draft, 'preview').rule ?? { when: draft.when, then: draft.then }, lang);
+    setLiveText(rulePreview, ruleSentence(draftToRule(draft, 'preview').rule ?? { when: draft.when, then: draft.then }, lang));
   }
   whenSelect?.addEventListener('change', renderRuleParams);
   thenSelect?.addEventListener('change', renderRuleParams);
@@ -547,15 +552,15 @@ export function boot(doc = document) {
   renderRuleParams();
   el('rule-add')?.addEventListener('click', () => {
     const { draft, errors: paramErrors } = currentDraft();
-    if (paramErrors.length) { status.textContent = formatErrors(paramErrors, lang); return; }
+    if (paramErrors.length) { setStatus(formatErrors(paramErrors, lang)); return; }
     const existing = editor.game.rules ?? [];
     // Task 224: MAX_RULES cap yahan bhi.
     if (existing.length >= MAX_RULES) {
-      status.textContent = formatErrors([{ code: 'TOO_MANY_RULES' }], lang); return;
+      setStatus(formatErrors([{ code: 'TOO_MANY_RULES' }], lang)); return;
     }
     // Task 229: nextRuleId khaali id deta hai.
     const { ok, rule, errors } = draftToRule(draft, nextRuleId(existing));
-    if (!ok) { status.textContent = formatErrors(errors, lang); return; }
+    if (!ok) { setStatus(formatErrors(errors, lang)); return; }
     editor.game.rules = [...existing, rule];
     renderRules();
     queueAutosave();
@@ -570,7 +575,7 @@ export function boot(doc = document) {
     if (!view?.confirm(ruleDeleteConfirmText(rule, lang))) return;
     const r = removeRule(editor.game, index);
     if (r.ok) { renderRules(); queueAutosave(); pendingStatus = ruleDeleteLabels(lang).removed; draw(); }
-    else status.textContent = formatErrors(r.errors, lang);
+    else setStatus(formatErrors(r.errors, lang));
   });
 
   const paletteEl = el('palette');
@@ -583,7 +588,7 @@ export function boot(doc = document) {
       }
       paletteEl.hidden = v.hidden; paletteEl.setAttribute('aria-hidden', String(v.ariaHidden));
     }
-    if (paletteHint) paletteHint.textContent = v.hint;
+    setLiveText(paletteHint, v.hint);
   }
   const panBtn = el('pan-toggle');
   const panHintEl = el('pan-hint');
@@ -593,7 +598,7 @@ export function boot(doc = document) {
       panBtn.classList.toggle('on', isPanMode(panMode));
       panBtn.textContent = panLabel(lang, 'toggle');
     }
-    if (panHintEl) panHintEl.textContent = isPanMode(panMode) ? panHint(panMode, lang) : '';
+    setLiveText(panHintEl, isPanMode(panMode) ? panHint(panMode, lang) : '');
   }
   panBtn?.addEventListener('click', () => {
     panMode = togglePanMode(panMode);
@@ -808,7 +813,7 @@ export function boot(doc = document) {
     const naam = view?.prompt(L.namePrompt, DEFAULT_GAME_NAME);
     if (naam === null || naam === undefined) return;
     adoptGame(createBlankGame(naam));
-    if (session.mode === 'play') { exitToEdit(session); hideCard(); }
+    if (session.mode === 'play') { exitToEdit(session); hideCard(false); }
     renderRules(); queueAutosave(); refreshProjects();
     pendingStatus = L.created; draw();
   });
@@ -818,7 +823,7 @@ export function boot(doc = document) {
     if (naam === null || naam === undefined) return;
     const r = renameGame(editor.game, naam);
     if (r.ok) { queueAutosave(); refreshProjects(); pendingStatus = L.renamed; hideShareCard(); draw(); }
-    else status.textContent = r.errors?.[0]?.code === 'EMPTY_NAME' ? L.emptyName : L.renameFailed;
+    else setStatus(r.errors?.[0]?.code === 'EMPTY_NAME' ? L.emptyName : L.renameFailed);
   });
 
   const langSelect = doc.getElementById('lang');
@@ -848,7 +853,7 @@ export function boot(doc = document) {
     const ng = NEW_GAME_LABELS[lang] ?? NEW_GAME_LABELS.hi;
     setText('new-game', ng.newGameButton); setText('rename-game', ng.renameButton);
     applyPalette(); syncPan(); syncCb(); renderDraftBanner();
-    if (backupBanner && !backupBanner.hidden) maybeBackupReminder(backupTrigger);
+    if (backupBanner && !backupBanner.hidden) maybeBackupReminder(backupTrigger, true);
     renderShareNotice(el('share-notice'), lang, 'creator', doc);
     const pn = el('landing-share-notice');
     if (pn && !pn.hidden) renderShareNotice(pn, lang, 'player', doc);
@@ -1043,14 +1048,15 @@ export function boot(doc = document) {
         const game = templateCopy(tpl.id);
         if (!game) return;
         adoptGame(game);
-        if (session.mode === 'play') { exitToEdit(session); modeBtn.textContent = S.play; hideCard(); }
+        if (session.mode === 'play') { exitToEdit(session); modeBtn.textContent = S.play; hideCard(false); }
         renderRules(); queueAutosave(); draw();
         const tut = el('tutorial');
         if (tut) {
           tut.hidden = false;
-          tut.innerHTML = `<strong>${escapeHTML(S.tutorial)} — ${escapeHTML(name)}</strong><ol>` +
+          const tutHtml = `<strong>${escapeHTML(S.tutorial)} — ${escapeHTML(name)}</strong><ol>` +
             tpl.tutorialSteps.map((s) => `<li>${escapeHTML(s[lang] || s.hi)}</li>`).join('') +
             `</ol><p>*${escapeHTML(tpl.tutorialEstimateNote[lang] || tpl.tutorialEstimateNote.hi)}</p>`;
+          if (tut.innerHTML !== tutHtml) tut.innerHTML = tutHtml;
         }
       });
       card.appendChild(btn);
@@ -1064,7 +1070,7 @@ export function boot(doc = document) {
           const { startRemix } = await import('./remix.js'); // Task 171: lazy
           adoptGame(startRemix(tpl.id, { lang }));
         } catch { return; }
-        if (session.mode === 'play') { exitToEdit(session); modeBtn.textContent = S.play; hideCard(); }
+        if (session.mode === 'play') { exitToEdit(session); modeBtn.textContent = S.play; hideCard(false); }
         renderRules(); queueAutosave(); draw();
       });
       card.appendChild(remixStartBtn);
@@ -1109,13 +1115,14 @@ export function boot(doc = document) {
       btn.addEventListener('click', () => {
         adoptGame(lvl.game);
         activeTutorialId = lvl.id;
-        if (session.mode === 'play') { exitToEdit(session); modeBtn.textContent = S.play; hideCard(); }
+        if (session.mode === 'play') { exitToEdit(session); modeBtn.textContent = S.play; hideCard(false); }
         renderRules(); queueAutosave(); draw();
         const tut = el('tutorial');
         if (tut) {
           tut.hidden = false;
-          tut.innerHTML = `<strong>${escapeHTML(S.tutorial)} — ${escapeHTML(name)}</strong><ol>` +
+          const tutHtml = `<strong>${escapeHTML(S.tutorial)} — ${escapeHTML(name)}</strong><ol>` +
             lvl.steps.map((st) => `<li>${escapeHTML(st[lang] || st.hi)}</li>`).join('') + `</ol>`;
+          if (tut.innerHTML !== tutHtml) tut.innerHTML = tutHtml;
         }
       });
       card.appendChild(btn);
@@ -1153,7 +1160,7 @@ export function boot(doc = document) {
     try { input?.focus?.(); input?.select?.(); } catch { /* dabba dikh raha hai, haath se chuno */ }
   }
   function applyShareCardResult(res) {
-    status.textContent = res.message;
+    setStatus(res.message);
     if (res.manualCopy) showManualCopyBox(res.url);
     else if (res.method === 'copy') {
       const manual = el('share-card-manual');
@@ -1172,10 +1179,8 @@ export function boot(doc = document) {
       const img = el('share-card-img');
       const caption = el('share-card-caption');
       if (img) { img.src = card.dataUrl; img.alt = S.shareCardAlt; }
-      if (caption) {
-        caption.textContent = `${card.name} • ${lang === 'en' ? card.theme.labelEn : card.theme.labelHi}` +
-          (card.linkText ? ` • ${card.linkText}` : '');
-      }
+      setLiveText(caption, `${card.name} • ${lang === 'en' ? card.theme.labelEn : card.theme.labelHi}` +
+        (card.linkText ? ` • ${card.linkText}` : ''));
       const manual = el('share-card-manual');
       if (manual) manual.hidden = true;
       const copyInput = doc.getElementById('share-card-copy');
@@ -1202,12 +1207,12 @@ export function boot(doc = document) {
   async function shareCurrentGame(shareText = 'Mera game khelo!') {
     const base = (view?.location?.href || '').split('#')[0];
     const link = encodeShareLink(editor.game, base);
-    if (!link.ok) { status.textContent = formatErrors(link.errors, lang); return; }
+    if (!link.ok) { setStatus(formatErrors(link.errors, lang)); return; }
     const inputEl = el('share-link');
     if (inputEl) { inputEl.hidden = false; inputEl.value = link.url; inputEl.select?.(); }
     const res = await shareFlow({ navigator: view?.navigator, url: link.url, title: editor.game.name, text: shareText, lang });
-    status.textContent = res.message +
-      (link.warning ? ' ⚠️ ' + (link.warning[lang] || link.warning.hi) : '');
+    setStatus(res.message +
+      (link.warning ? ' ⚠️ ' + (link.warning[lang] || link.warning.hi) : ''));
     const qrEl = el('share-qr');
     if (qrEl) {
       const zoomBtn = el('share-qr-zoom');
@@ -1229,7 +1234,7 @@ export function boot(doc = document) {
           qrEl.hidden = true;
           if (zoomBtn) zoomBtn.hidden = true;
           zoom?.close();
-          if (!link.warning) status.textContent += ' ' + formatError(qr.error?.code, lang);
+          if (!link.warning) setStatus(status.textContent + ' ' + formatError(qr.error?.code, lang));
         }
       } catch {
         qrEl.hidden = true; /* QR optional hai, share link upar mil gaya */
@@ -1238,13 +1243,13 @@ export function boot(doc = document) {
       }
     }
     const card = await showShareCard(link);
-    if (card) status.textContent += ' ' + (card.qr.drawn ? S.shareCardReady : S.shareCardReadyNoQr);
+    if (card) setStatus(status.textContent + ' ' + (card.qr.drawn ? S.shareCardReady : S.shareCardReadyNoQr));
     sfx.play('tap');
     if (res.method !== 'cancelled') maybeBackupReminder('share'); // Task 148
   }
   async function downloadCardOrFallback(card) {
     if (shareCardModule?.downloadShareCard(doc, card)) {
-      status.textContent = card.qr.drawn ? S.thumbnailDone : S.thumbnailDoneNoQr;
+      setStatus(card.qr.drawn ? S.thumbnailDone : S.thumbnailDoneNoQr);
       return;
     }
     const res = await shareCardModule.shareCardFlow({
@@ -1259,18 +1264,18 @@ export function boot(doc = document) {
   }
   el('thumbnail')?.addEventListener('click', async () => {
     const { card } = await freshShareCard();
-    if (!card) { status.textContent = S.thumbnailFailed; return; }
+    if (!card) { setStatus(S.thumbnailFailed); return; }
     await downloadCardOrFallback(card);
   });
   doc.getElementById('share-card-download')?.addEventListener('click', async () => {
     const { card } = await freshShareCard();
-    if (!card) { status.textContent = S.thumbnailFailed; return; }
+    if (!card) { setStatus(S.thumbnailFailed); return; }
     await downloadCardOrFallback(card);
   });
   doc.getElementById('share-card-share')?.addEventListener('click', async () => {
     if (!lastShareCard || !shareCardModule) {
       const { card } = await freshShareCard();
-      if (!card) { status.textContent = S.thumbnailFailed; return; }
+      if (!card) { setStatus(S.thumbnailFailed); return; }
     }
     const res = await shareCardModule.shareCardFlow({
       navigator: view?.navigator,
@@ -1293,11 +1298,11 @@ export function boot(doc = document) {
     adoptGame(remix, remix.id);
     sharedGame = null;
     remixBtn.hidden = true;
-    if (session.mode === 'play') { exitToEdit(session); modeBtn.textContent = S.play; hideCard(); }
+    if (session.mode === 'play') { exitToEdit(session); modeBtn.textContent = S.play; hideCard(false); }
     renderRules();
     recovery.noteDraft(remix, { projectId: remix.id });
     autosaver.schedule(remix, { id: remix.id });
-    autosaver.flush().then(refreshProjects).catch(() => { if (saveStatus) saveStatus.textContent = S.saveFailed; });
+    autosaver.flush().then(refreshProjects).catch(() => setLiveText(saveStatus, S.saveFailed));
     draw();
   });
 
@@ -1315,16 +1320,16 @@ export function boot(doc = document) {
     try {
       const { buildExportHtml, EXPORT_REQUIRED_MODULES } = await import('./exporter.js'); // Task 131: lazy
       const out = buildExportHtml(editor.game, await loadRuntimeSources(EXPORT_REQUIRED_MODULES), { lang });
-      if (!out.ok) { status.textContent = formatErrors(out.errors, lang); return; }
+      if (!out.ok) { setStatus(formatErrors(out.errors, lang)); return; }
       const a = doc.createElement('a');
       a.href = URL.createObjectURL(new Blob([out.html], { type: 'text/html' }));
       a.download = out.filename;
       a.click();
       URL.revokeObjectURL(a.href);
-      status.textContent = '⬇ ' + (out.sizeReport[lang] || out.sizeReport.hi);
+      setStatus('⬇ ' + (out.sizeReport[lang] || out.sizeReport.hi));
       noteBackupDone(); // Task 148
     } catch {
-      status.textContent = formatError('EXPORT_MISSING_RUNTIME', lang);
+      setStatus(formatError('EXPORT_MISSING_RUNTIME', lang));
     }
   });
 
@@ -1346,7 +1351,7 @@ export function boot(doc = document) {
     else if (action === 'play') { if (session.mode !== 'play') enterPlayMode(); }
     else if (action === 'remix') {
       adoptGame(remixCopy(editor.game, { lang }));
-      if (session.mode === 'play') { exitToEdit(session); hideCard(); }
+      if (session.mode === 'play') { exitToEdit(session); hideCard(false); }
       renderRules(); queueAutosave(); draw();
       canvas.scrollIntoView({ block: 'center' });
     }
@@ -1365,7 +1370,7 @@ export function boot(doc = document) {
     if (pn2) { renderShareNotice(pn2, lang, 'player', doc); pn2.hidden = false; }
     enterPlayMode();
   } else if (decision.mode === 'invalid') {
-    status.textContent = '⚠️ ' + (landingStrings(lang).invalidBody || 'Link kharab hai');
+    setStatus('⚠️ ' + (landingStrings(lang).invalidBody || 'Link kharab hai'));
   } else {
     try {
       const tour = createOnboarding({
@@ -1407,7 +1412,6 @@ export function boot(doc = document) {
       const placed = placeEntity(editor, it.entityType, it.x, it.y, it.entityProps);
       if (!placed && editor.game.entities.length >= MAX_ENTITIES) {
         capStatus = formatErrors([{ code: 'TOO_MANY_ENTITIES' }], lang);
-        pendingStatus = capStatus;
       }
     }
     else if (it.type === 'removeEntity') {
@@ -1417,9 +1421,9 @@ export function boot(doc = document) {
     else if (it.type === 'redo') redo(editor);
     else if (it.type === 'help') { showCard(`<div class="text-card" role="dialog" aria-label="${escapeHTML(S.helpSummary)}"><pre>${escapeHTML(editorKeysHelp(lang))}</pre><button type="button" data-dismiss>${escapeHTML(S.ok)}</button></div>`); return; }
     if (['paint','erase','fill','placeEntity','removeEntity','undo','redo'].includes(it.type)) queueAutosave();
+    if (capStatus) pendingStatus = capStatus;
+    else if (r.announcement) pendingStatus = r.announcement[lang] ?? r.announcement.hi ?? '';
     draw();
-    if (capStatus) status.textContent = capStatus;
-    else if (r.announcement) status.textContent = r.announcement[lang] ?? r.announcement.hi ?? '';
   });
 
   el('feedback-copy')?.addEventListener('click', async () => {
@@ -1436,11 +1440,11 @@ export function boot(doc = document) {
     try {
       const { buildFeedbackSummary, validateFeedback } = await import('./feedback.js'); // Task 131: lazy
       const check = validateFeedback(input, lang);
-      if (!check.ok) { if (out) out.textContent = '⚠️ ' + check.errors.map((e) => e.message || e.code).join(' '); return; }
+      if (!check.ok) { setLiveText(out, '⚠️ ' + check.errors.map((e) => e.message || e.code).join(' ')); return; }
       summary = buildFeedbackSummary(input, lang);
-    } catch { if (out) out.textContent = S.feedbackSummaryFailed; return; }
-    try { await view.navigator.clipboard.writeText(summary); if (out) out.textContent = S.copied; }
-    catch { if (out) out.textContent = summary; }
+    } catch { setLiveText(out, S.feedbackSummaryFailed); return; }
+    try { await view.navigator.clipboard.writeText(summary); setLiveText(out, S.copied); }
+    catch { setLiveText(out, summary); }
   });
 
   let last = performance.now(); let acc = 0;

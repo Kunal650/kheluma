@@ -221,8 +221,56 @@ function doorRects(state) {
   return state._doorRects;
 }
 
-function closedDoors(state) {
-  return doorRects(state).filter((door) => !state.openedDoors.has(door.id));
+// Task 234: rect cache akela cap (2000) par kaafi nahi tha —
+// closedDoors() har clamp par 999 darwaze filter karta tha, 999
+// enemy x 2 clamp/tick = ~81 ms/tick. Darwaze static hain, isliye
+// tile-cell index; clamp ko sirf paas wale band darwaze. Exact hai:
+// overlap wala darwaza covered cell share karta hai (far edge bina
+// -EPS, sub-EPS sliver bhi), extra candidates exact overlap check
+// se kat-te hain. Poora naap docs/ENTITIES-CAP-PLAYTEST.md mein.
+function doorIndex(state) {
+  if (!state._doorIndex) {
+    const ts = state.tileSize;
+    const byCell = new Map();
+    for (const rect of doorRects(state)) {
+      const cx1 = Math.floor((rect.x + rect.w) / ts);
+      const cy1 = Math.floor((rect.y + rect.h) / ts);
+      for (let cy = Math.floor(rect.y / ts); cy <= cy1; cy++) {
+        for (let cx = Math.floor(rect.x / ts); cx <= cx1; cx++) {
+          // Numeric key; collision sirf extra candidate deta hai.
+          const key = cx * 8192 + cy;
+          let cell = byCell.get(key);
+          if (!cell) byCell.set(key, (cell = []));
+          cell.push(rect);
+        }
+      }
+    }
+    state._doorIndex = byCell;
+  }
+  return state._doorIndex;
+}
+
+function closedDoorsNear(state, x, y, w, h) {
+  const byCell = doorIndex(state);
+  if (byCell.size === 0) return [];
+  const ts = state.tileSize;
+  const x1 = Math.floor((x + w) / ts);
+  const y1 = Math.floor((y + h) / ts);
+  const out = [];
+  // Stamp dedupe (Set nahi): cap par ~2000 query/tick chalti hai.
+  const seq = (state._doorQuerySeq = (state._doorQuerySeq || 0) + 1);
+  for (let ty = Math.floor(y / ts); ty <= y1; ty++) {
+    for (let tx = Math.floor(x / ts); tx <= x1; tx++) {
+      const cell = byCell.get(tx * 8192 + ty);
+      if (!cell) continue;
+      for (const door of cell) {
+        if (door._q === seq || state.openedDoors.has(door.id)) continue;
+        door._q = seq;
+        out.push(door);
+      }
+    }
+  }
+  return out;
 }
 
 function rectTiles(state, x, y, w, h) {
@@ -248,7 +296,7 @@ function clampRectX(state, x, y, w, h, dx) {
       edge = dx > 0 ? Math.min(edge, tx * ts) : Math.max(edge, (tx + 1) * ts);
     }
   }
-  for (const door of closedDoors(state)) {
+  for (const door of closedDoorsNear(state, x, y, w, h)) {
     if (!(x < door.x + door.w && x + w > door.x && y < door.y + door.h && y + h > door.y)) continue;
     hit = true;
     edge = dx > 0 ? Math.min(edge, door.x) : Math.max(edge, door.x + door.w);
@@ -281,7 +329,7 @@ function clampRectY(state, x, y, w, h, dy, prevBottom) {
       }
     }
   }
-  for (const door of closedDoors(state)) {
+  for (const door of closedDoorsNear(state, x, y, w, h)) {
     if (!(x < door.x + door.w && x + w > door.x && y < door.y + door.h && y + h > door.y)) continue;
     hit = true;
     edge = falling ? Math.min(edge, door.y) : Math.max(edge, door.y + door.h);
@@ -297,7 +345,7 @@ function rectOverlapsSolid(state, x, y, w, h) {
       if (isSolid(tileAt(state, tx, ty))) return true;
     }
   }
-  return closedDoors(state).some(
+  return closedDoorsNear(state, x, y, w, h).some(
     (door) => x < door.x + door.w && x + w > door.x && y < door.y + door.h && y + h > door.y,
   );
 }
@@ -317,7 +365,7 @@ function moveX(state, dt) {
       edge = p.vx > 0 ? Math.min(edge, tx * ts) : Math.max(edge, (tx + 1) * ts);
     }
   }
-  for (const door of closedDoors(state)) {
+  for (const door of closedDoorsNear(state, p.x, p.y, p.w, p.h)) {
     if (!overlapsRect(p, door.x, door.y, door.w, door.h)) continue;
     hit = true;
     edge = p.vx > 0 ? Math.min(edge, door.x) : Math.max(edge, door.x + door.w);
@@ -361,7 +409,7 @@ function moveY(state, dt) {
       }
     }
   }
-  for (const door of closedDoors(state)) {
+  for (const door of closedDoorsNear(state, p.x, p.y, p.w, p.h)) {
     if (!overlapsRect(p, door.x, door.y, door.w, door.h)) continue;
     hit = true;
     if (wasFalling) {

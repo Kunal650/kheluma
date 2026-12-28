@@ -9,11 +9,14 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 227/100,000 PASS
-(Waves 1–33; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 232/100,000 PASS
+(Waves 1–34; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 34 — rules import kinare/HUD aria-live/checklist B&W/entities cap playtest/retrospective (tasks 231–235 PASS, 2026-12-28)
+- Rules import kinare jaanch mein 3 bug fix (rule chup-chaap chhootta tha, notice nahi aata tha; warnings-cap mein rule-loss warning gum ho jaata tha); editor HUD aria-live har frame likhta tha — ab sirf badlaav par, keyboard/validate duplicate band (real screen-reader UNTESTED); checklist B&W print sim — day/score print CSS fix, tick-box 16pt, contrast majboor (asal print UNTESTED); entities cap playtest — 999 enemy + 999 door sim bahut slow tha, door index se ~10x fast, vyavhaar identical; Wave 32–33 retrospective gate 0/10 sach. Size dobara naap initial 614.1 KiB, total 869.2 KiB, cap nahi badhaya. Real phone UNTESTED. Users 0, revenue ₹0.
 
 ### Wave 33 — entities cap copy/export darwaza/checklist print docs/rules cap/docs sweep (tasks 226–230 PASS, 2026-12-28)
 - Entities cap copy jaanch mein 2 bug fix (keyboard par cap wajah announcement se overwrite hokar jhootha "रखा" screen-reader ko jaata tha; copy mein 2000 seema number teeno bhasha); export band darwaza gehri jaanch mein 2 bug fix (HUD aria-live har frame likha jaata tha, switch/rule darwaze par galat "चाबी लो" salah); pilot checklist print-test docs Hindi + page print bug fix (tick-box 16pt, clip guard, B&W rang, asal print UNTESTED); editor rules cap jaanch mein 3 bug fix (delete+re-add duplicate id se game invalid, import kaatne ka kram, rule chhootne ka tri-bhasha notice); docs stale sweep ~14 daave fix + guard sakht (nonzero users/revenue mana, size disk-naap). Shell headroom bachane comment condense, cap nahi badhaya. Real phone UNTESTED. Users 0, revenue ₹0.

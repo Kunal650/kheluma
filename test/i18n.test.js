@@ -58,7 +58,7 @@ test('descriptor exact + honest board zeros in every language', () => {
     assert.match(STRINGS[code].board, /Users 0/);
     assert.match(STRINGS[code].board, /Revenue ₹0/);
     assert.match(STRINGS[code].board, /Cost ₹0/);
-    assert.match(STRINGS[code].board, /Ledger 227\/100,000/);
+    assert.match(STRINGS[code].board, /Ledger 232\/100,000/);
   }
 });
 

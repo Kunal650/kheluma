@@ -14,8 +14,10 @@
 //   strings inert data hain, evaluate kabhi nahi; renderer escape
 //   kare (signboard text ke liye pehle se zaroori hai).
 // - rules: pehle MAX_RULES (100) sahi unique rules bachte hain;
-//   kharab/duplicate INVALID_RULE_DROPPED, usse zyada sahi hon to
-//   TRUNCATED warning; dangerous keys pehle drop.
+//   kharab/duplicate/non-object/non-array INVALID_RULE_DROPPED,
+//   usse zyada sahi hon to TRUNCATED warning; dangerous keys
+//   pehle drop. Rule-loss warning warnings-cap ki baadh mein bhi
+//   record hota hai taaki import notice kabhi chup na rahe.
 // - settings bounded depth tak recursively sanitised; name saaf
 //   (hidden/control out, grapheme-safe 80 code-point cap), kuch
 //   usable na bache to Hindi default, game phir bhi import hota hai.
@@ -27,7 +29,8 @@ import { validateGame, MAX_JSON_BYTES, MAX_NAME_CHARS, cleanGameName } from './s
 import { validateRules } from './rules.js';
 
 export const MAX_RULES = 100;
-/** Cap on sanitiser warnings (plus one WARNINGS_TRUNCATED marker). */
+/** Cap on sanitiser warnings (plus one WARNINGS_TRUNCATED marker,
+ * plus pehla rule-loss warning har kind ka — Task 231, warn() dekho). */
 export const MAX_SANITIZE_WARNINGS = 100;
 const MAX_STRING_CHARS = 1000;
 const MAX_ARRAY_ITEMS = 100;
@@ -56,13 +59,28 @@ function isPlainObject(v) {
 function warn(warnings, code, path, message) {
   // Bounded report: hostile file ke hazaaron junk keys hazaaron
   // warning objects na banayein; path/message bhi truncated.
+  // Task 231: rule-loss warning (INVALID_RULE_DROPPED, ya rules
+  // TRUNCATED) cap bharne ke baad bhi pehli baar zaroor record
+  // hota hai — warna junk keys ki baadh import notice ko daba
+  // deti thi aur rule chup-chaap chhoot jaata tha. Extra zyada
+  // se zyada 2 (ek har kind ka), report phir bhi bounded hai.
+  const entry = {
+    code,
+    path: String(path ?? '').slice(0, 256),
+    message: String(message ?? '').slice(0, 256),
+  };
   if (warnings.length < MAX_SANITIZE_WARNINGS) {
-    warnings.push({
-      code,
-      path: String(path ?? '').slice(0, 256),
-      message: String(message ?? '').slice(0, 256),
-    });
-  } else if (warnings.length === MAX_SANITIZE_WARNINGS) {
+    warnings.push(entry);
+    return;
+  }
+  const ruleLoss = code === 'INVALID_RULE_DROPPED' ||
+    (code === 'TRUNCATED' && entry.path === 'rules');
+  if (ruleLoss && !warnings.some((w) => w.code === code &&
+      (code !== 'TRUNCATED' || w.path === 'rules'))) {
+    warnings.push(entry);
+    return;
+  }
+  if (!warnings.some((w) => w.code === 'WARNINGS_TRUNCATED')) {
     warnings.push({
       code: 'WARNINGS_TRUNCATED',
       path: '',
@@ -175,7 +193,10 @@ function sanitizeEntity(entity, index, warnings) {
 
 function sanitizeRules(rules, warnings) {
   if (!Array.isArray(rules)) {
-    warn(warnings, 'DROPPED_VALUE', 'rules', 'rules must be an array; dropped');
+    // Task 231: INVALID_RULE_DROPPED hi do, DROPPED_VALUE nahi —
+    // import notice sirf rule-loss codes par aata hai, warna
+    // rules:"junk" wali file ke saare rule chup-chaap gayab the.
+    warn(warnings, 'INVALID_RULE_DROPPED', 'rules', 'rules must be an array; dropped');
     return undefined;
   }
   // Wave 33 Task 229: pehle kharab/duplicate chhoote hain, phir
@@ -192,7 +213,9 @@ function sanitizeRules(rules, warnings) {
     }
     const rule = rules[i];
     if (!isPlainObject(rule)) {
-      warn(warnings, 'DROPPED_VALUE', `rules[${i}]`, 'rule must be a plain object; dropped');
+      // Task 231: upar wala hi kaaran — null/string/array rule
+      // chhootne par bhi notice aana chahiye.
+      warn(warnings, 'INVALID_RULE_DROPPED', `rules[${i}]`, 'rule must be a plain object; dropped');
       continue;
     }
     const clean = sanitizeObject(rule, DEEP_DEPTH, `rules[${i}]`, warnings);

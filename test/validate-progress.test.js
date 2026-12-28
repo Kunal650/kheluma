@@ -28,7 +28,7 @@ test('validateRunning string teeno bhasha mein, Hindi pehle', () => {
 
 test('indicator tap par turant: kisi await se pehle button + status', () => {
   const btnLabel = handler.indexOf('validateBtn.textContent = S.validateRunning');
-  const statusLabel = handler.indexOf('status.textContent = S.validateRunning');
+  const statusLabel = handler.indexOf('setStatus(S.validateRunning)');
   const firstAwait = handler.indexOf('await ');
   assert.ok(btnLabel >= 0 && statusLabel >= 0, 'button + status dono par indicator');
   assert.ok(btnLabel < firstAwait && statusLabel < firstAwait,
@@ -59,10 +59,14 @@ test('double-tap guard + finally mein button wapas normal', () => {
     'label wapas "जाँचो" (fail par bhi, finally se)');
 });
 
-test('result par status update, load-fail par purana message', () => {
-  assert.match(handler, /status\.textContent = lines\[0\];/,
-    '"जाँच हो रही है…" result ke baad stale nahi rehta');
-  assert.match(handler, /catch \{ status\.textContent = S\.validateFailed; return; \}/,
+test('result sirf card sunata hai, load-fail par purana message', () => {
+  // Task 232: status mein lines[0] dobara likhne se result do baar
+  // sunta tha (status + aria-live card). Ab result sirf card mein;
+  // card band hote hi hideCard->draw status ko edit label par le
+  // aata hai, "जाँच हो रही है…" stale nahi rehta.
+  assert.doesNotMatch(handler, /setStatus\(lines/,
+    'status mein result ki duplicate line nahi');
+  assert.match(handler, /catch \{ setStatus\(S\.validateFailed\); return; \}/,
     'import fail par validateFailed waisa hi');
   assert.match(handler, /showCard\(/, 'result card waisa hi');
 });

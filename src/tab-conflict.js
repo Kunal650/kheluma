@@ -453,7 +453,8 @@ export function applyTabConflictWarning(element, state, lang = "hi", gameName = 
     const labels = tabConflictLabels(lang);
     element.hidden = !clashing;
     // textContent hi: gameName kabhi markup nahi banta.
-    element.textContent = clashing ? tabConflictWarning(lang, gameName) : "";
+    const nextText = clashing ? tabConflictWarning(lang, gameName) : "";
+    if (element.textContent !== nextText) element.textContent = nextText;
     if (typeof element.setAttribute === "function") {
       element.setAttribute("role", "status");
       element.setAttribute("aria-live", "polite");
