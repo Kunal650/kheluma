@@ -7,11 +7,12 @@ import { drawGame, capDpr } from './renderer.js';
 import { createInputState, attachKeyboard } from './input.js';
 import { touchControlsHTML, bindTouchButtons } from './touch.js';
 import { createTextCard, signboardCardHTML, escapeHTML } from './signboard.js';
-import { RULE_EVENTS, RULE_ACTIONS, createRuleDraft, setWhen, setThen, draftToRule, ruleSentence, createRuleEngine } from './rules.js';
+import { RULE_EVENTS, RULE_ACTIONS, createRuleDraft, setWhen, setThen, draftToRule, ruleSentence, createRuleEngine, ruleParamFormHTML, collectRuleParams, updateRuleDraftParams, defaultRuleParams } from './rules.js';
+import { qrToSVG } from './qr.js';
 import { validateLevel } from './validator.js';
 import { createProjectStore, createAutosaver } from './storage.js';
 import { exportGameJSON, importGameJSON } from './transfer.js';
-import { STRINGS, LANGS, normalizeLang } from './strings.js';
+import { STRINGS, LANGS, normalizeLang, CB_SAFE_CLASS, CB_SAFE_STORAGE_KEY } from './strings.js';
 import { encodeShareLink, decodeShareHash, isShareHash, remixCopy } from './share.js';
 import { buildExportHtml, EXPORT_REQUIRED_MODULES } from './exporter.js';
 import { registerServiceWorker, createInstallPrompt } from './pwa.js';
@@ -264,23 +265,36 @@ export function boot(doc = document) {
       ? rules.map((r) => `<li>${escapeHTML(ruleSentence(r, lang))}</li>`).join('')
       : `<li>${escapeHTML(S.noRules)}</li>`;
   }
+  const whenParamsEl = doc.getElementById('rule-when-params');
+  const thenParamsEl = doc.getElementById('rule-then-params');
+  const rulePreview = doc.getElementById('rule-preview');
+  function currentDraft() {
+    let draft = setThen(setWhen(createRuleDraft(), whenSelect.value, {}), thenSelect.value, {});
+    const ctx = { entities: editor.game.entities, lang };
+    let r = updateRuleDraftParams(draft, 'when', whenParamsEl ? collectRuleParams(whenParamsEl.querySelectorAll('[data-rule-param]')) : {}, ctx);
+    if (r.ok) draft = r.draft;
+    r = updateRuleDraftParams(draft, 'then', thenParamsEl ? collectRuleParams(thenParamsEl.querySelectorAll('[data-rule-param]')) : {}, ctx);
+    if (r.ok) draft = r.draft;
+    return { draft, errors: r.errors ?? [] };
+  }
+  function renderRuleParams() {
+    if (whenParamsEl) whenParamsEl.innerHTML = ruleParamFormHTML('when', whenSelect.value, { lang, entities: editor.game.entities, values: defaultRuleParams('when', whenSelect.value, { entities: editor.game.entities }) });
+    if (thenParamsEl) thenParamsEl.innerHTML = ruleParamFormHTML('then', thenSelect.value, { lang, entities: editor.game.entities, values: defaultRuleParams('then', thenSelect.value, { entities: editor.game.entities }) });
+    updateRulePreview();
+  }
+  function updateRulePreview() {
+    if (!rulePreview) return;
+    const { draft } = currentDraft();
+    rulePreview.textContent = ruleSentence(draftToRule(draft, 'preview').rule ?? { when: draft.when, then: draft.then }, lang);
+  }
+  whenSelect?.addEventListener('change', renderRuleParams);
+  thenSelect?.addEventListener('change', renderRuleParams);
+  whenParamsEl?.addEventListener('input', updateRulePreview);
+  thenParamsEl?.addEventListener('input', updateRulePreview);
+  renderRuleParams();
   doc.getElementById('rule-add')?.addEventListener('click', () => {
-    const when = whenSelect.value;
-    const then = thenSelect.value;
-    const whenParams = {};
-    const thenParams = {};
-    // Sensible defaults so tap-to-add works without a param form (V1).
-    if (when === 'timerBelow') whenParams.seconds = 10;
-    if (when === 'scoreAtLeast') whenParams.n = 5;
-    if (when === 'coinCollected') whenParams.count = 3;
-    if (then === 'openDoor' || then === 'closeDoor') {
-      thenParams.doorId = editor.game.entities.find((e) => e.type === 'door')?.id ?? 'door-1';
-    }
-    if (then === 'addScore') thenParams.n = 10;
-    if (then === 'addLife') thenParams.n = 1;
-    if (then === 'showText') thenParams.textHi = 'शाबाश!';
-    if (then === 'playSound') thenParams.name = 'coin';
-    const draft = setThen(setWhen(createRuleDraft(), when, whenParams), then, thenParams);
+    const { draft, errors: paramErrors } = currentDraft();
+    if (paramErrors.length) { status.textContent = '⚠️ ' + paramErrors.map((e) => e.code).join(', '); return; }
     const existing = editor.game.rules ?? [];
     const { ok, rule, errors } = draftToRule(draft, `rule-${existing.length + 1}`);
     if (!ok) { status.textContent = '⚠️ ' + errors.map((e) => e.code).join(', '); return; }
@@ -441,6 +455,12 @@ export function boot(doc = document) {
     try { await doc.defaultView.navigator.clipboard.writeText(link.url); copied = true; } catch { /* visible input fallback */ }
     status.textContent = (copied ? S.copied : S.copyFailed) +
       (link.overCap ? ' ⚠️ ' + (link.warning[lang] || link.warning.hi) : '');
+    const qrEl = doc.getElementById('share-qr');
+    if (qrEl) {
+      const qr = qrToSVG(link.url, { scale: 4 });
+      if (qr.ok) { qrEl.innerHTML = qr.svg; qrEl.hidden = false; }
+      else { qrEl.hidden = true; status.textContent += ' QR: ' + qr.errors.map((e) => e.code).join(', '); }
+    }
     sfx.play('tap');
   });
   remixBtn?.addEventListener('click', () => {
@@ -469,7 +489,7 @@ export function boot(doc = document) {
   }
   doc.getElementById('export-html')?.addEventListener('click', async () => {
     try {
-      const out = buildExportHtml(editor.game, await loadRuntimeSources());
+      const out = buildExportHtml(editor.game, await loadRuntimeSources(), { lang });
       if (!out.ok) { status.textContent = '⚠️ ' + out.errors.map((e) => e.code).join(', '); return; }
       const a = doc.createElement('a');
       a.href = URL.createObjectURL(new Blob([out.html], { type: 'text/html' }));
@@ -482,7 +502,20 @@ export function boot(doc = document) {
     }
   });
 
-  applyLang();
+  // --- Colour-blind safe palette toggle (Task 38) ---
+  const cbBtn = doc.getElementById('cb-toggle');
+  function syncCb() {
+    const on = doc.body?.classList.contains(CB_SAFE_CLASS);
+    if (cbBtn) { cbBtn.setAttribute('aria-pressed', String(!!on)); cbBtn.textContent = on ? S.cbSafeOff : S.cbSafe; }
+  }
+  try { if (doc.defaultView?.localStorage?.getItem(CB_SAFE_STORAGE_KEY) === '1') doc.body?.classList.add(CB_SAFE_CLASS); } catch { /* ignore */ }
+  cbBtn?.addEventListener('click', () => {
+    const on = doc.body?.classList.toggle(CB_SAFE_CLASS);
+    try { doc.defaultView?.localStorage?.setItem(CB_SAFE_STORAGE_KEY, on ? '1' : '0'); } catch { /* ignore */ }
+    syncCb();
+  });
+
+  applyLang(); syncCb();
 
   // Open a shared game straight into play + remix invitation (Task 21).
   const hash = doc.defaultView?.location?.hash || '';

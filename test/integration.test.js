@@ -94,8 +94,8 @@ test('index wires validator/rules/projects/export controls; board shows 30', () 
   for (const id of ['validate', 'export', 'import', 'import-file', 'projects', 'rule-when', 'rule-then', 'rule-add', 'rules-list', 'card']) {
     assert.match(html, new RegExp(`id="${id}"`), `index has #${id}`);
   }
-  assert.match(html, /Ledger 30\/100,000/);
+  assert.match(html, /Ledger 40\/100,000/);
   assert.doesNotMatch(html, /https?:\/\//);
   const strings = readFileSync(new URL('../src/strings.js', import.meta.url), 'utf8');
-  assert.match(strings, /Ledger 30\/100,000/);
+  assert.match(strings, /Ledger 40\/100,000/);
 });

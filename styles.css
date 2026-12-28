@@ -40,3 +40,52 @@ footer { font-size: 13px; opacity: .85; }
 .tutorial { border: 3px solid #6b4423; border-radius: 12px; background: #fff3d6; padding: 10px 14px; margin: 8px 0; line-height: 1.55; }
 #share-link { flex: 1 1 240px; min-height: 48px; padding: 8px; border: 2px solid #c98f2e; border-radius: 12px; font: inherit; }
 :focus-visible { outline: 3px solid #1c6b3c; outline-offset: 2px; }
+
+/* --- Wave 2 Task 38: accessibility ------------------------------------- */
+/* Colour-blind safe palette (Okabe-Ito based). Coordinator toggles the
+   cb-safe class on <body> (see CB_SAFE_CLASS in src/strings.js) and
+   persists it; these rules only restyle the UI chrome. Canvas game
+   colours are drawn by the renderer and are NOT changed by this class. */
+body.cb-safe {
+  --cb-blue: #0072b2;    /* primary / links — safe vs orange & yellow */
+  --cb-orange: #d55e00;  /* focus / accents */
+  --cb-yellow: #f0e442;  /* selected state, always with dark text */
+  --cb-sky: #56b4e9;
+  background: #ffffff;
+  color: #000000;
+}
+body.cb-safe button { border-color: var(--cb-blue); background: #ffffff; color: #000000; }
+body.cb-safe button.on { background: var(--cb-yellow); color: #000000; box-shadow: inset 0 0 0 2px #000000; }
+body.cb-safe button.primary { background: var(--cb-blue); border-color: var(--cb-blue); color: #ffffff; }
+body.cb-safe select, body.cb-safe #share-link { border-color: var(--cb-blue); }
+body.cb-safe .group { border-left-color: var(--cb-sky); }
+body.cb-safe .landing { border-color: var(--cb-blue); background: #eaf4fb; }
+body.cb-safe .template-card { border-color: var(--cb-blue); }
+body.cb-safe .text-card, body.cb-safe .signboard-card,
+body.cb-safe .tutorial { border-color: #000000; background: #fff8d6; }
+body.cb-safe .touch-btn { background: #dceefb; }
+body.cb-safe canvas#game { border-color: #000000; background: var(--cb-sky); }
+body.cb-safe a { color: var(--cb-blue); }
+body.cb-safe :focus-visible { outline-color: var(--cb-orange); }
+
+/* Verify harness status colours: text label always present, never
+   colour-only (PASS/FAIL/UNTESTED word is printed next to the colour). */
+.verify-pass { color: #1c6b3c; }
+.verify-fail { color: #b3261e; }
+.verify-untested { color: #6b4423; }
+body.cb-safe .verify-pass { color: var(--cb-blue); }
+body.cb-safe .verify-fail { color: var(--cb-orange); }
+body.cb-safe .verify-untested { color: #000000; }
+#verify-list li { margin: 10px 0; line-height: 1.55; }
+#verify-list input[type="checkbox"] { width: 24px; height: 24px; vertical-align: middle; }
+
+/* Reduced motion: honour the OS setting — no animation/transition/
+   smooth-scroll for people who asked their device to calm down. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

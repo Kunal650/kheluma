@@ -1,4 +1,8 @@
-// Kheluma Jab/Agar/Toh rule cards + whitelist interpreter — Tasks 15+16.
+// Kheluma Jab/Agar/Toh rule cards + whitelist interpreter — Tasks 15+16,
+// Wave 2 Task 34 (rule builder param form: param definitions with
+// defaults/ranges/targets, coerce/clamp of raw form values, form HTML,
+// hinglish sentences). Param-form API is below the builder model; the
+// coordinator wires it into app.js/index.html (see ruleParamFormHTML).
 // Rules live in game.rules: [{ id, when: { event, ...params },
 //                               then: { action, ...params } }]
 // Pure logic, no DOM, no dependencies, Hindi-first. There is no dynamic
@@ -197,6 +201,65 @@ export const RULE_ACTIONS = [
     ],
   },
 ];
+
+// --- Task 34: hinglish labels/phrases + param-form metadata ---
+// Merged into the catalogues above so every entry/param carries:
+// labelHinglish (+ phraseHinglish/conditionHinglish on entries) and,
+// per param, default/step (int), targetType/allowAny (id target
+// choices: door/switch/checkpoint entities), maxLength (text).
+// Defaults match the tap-to-add defaults app.js used in Wave 1, so
+// wiring the form in changes no existing behaviour.
+const HINGLISH_ENTRIES = {
+  coinCollected: { label: 'Sikka mile', phrase: 'sikka mile', condition: 'agar sikke {count} ya zyada hon' },
+  keyCollected: { label: 'Chaabi mile', phrase: 'chaabi mile' },
+  doorOpened: { label: 'Darwaza khule', phrase: 'darwaza khule ({doorId})' },
+  switchPressed: { label: 'Button dabe', phrase: 'button dabe ({switchId})' },
+  checkpointReached: { label: 'Checkpoint mile', phrase: 'checkpoint mile ({checkpointId})' },
+  enemyStomped: { label: 'Dushman dabe', phrase: 'dushman dabe', condition: 'agar kul {count} dushman dabe hon' },
+  timerBelow: { label: 'Samay kam bache', phrase: 'samay {seconds} second se kam bache', condition: 'agar samay {seconds} second se kam bache' },
+  scoreAtLeast: { label: 'Ank poore hon', phrase: 'ank {n} ya zyada hon', condition: 'agar ank {n} ya zyada hon' },
+  gameStart: { label: 'Khel shuru ho', phrase: 'khel shuru ho' },
+  openDoor: { label: 'Darwaza kholo', phrase: 'darwaza khule ({doorId})' },
+  closeDoor: { label: 'Darwaza band karo', phrase: 'darwaza band ho ({doorId})' },
+  addScore: { label: 'Ank do', phrase: '{n} ank milen' },
+  addLife: { label: 'Jaan do', phrase: '{n} jaan mile' },
+  showText: { label: 'Sandesh dikhao', phrase: 'sandesh dikhe: "{text}"' },
+  winGame: { label: 'Khel jitao', phrase: 'khiladi jeet jaye' },
+  loseGame: { label: 'Khel harao', phrase: 'khiladi haar jaye' },
+  playSound: { label: 'Awaaz bajao', phrase: 'awaaz baje ({name})' },
+};
+const PARAM_FORM_META = {
+  'coinCollected.count': { default: 3, step: 1, labelHinglish: 'Kul sikke kam se kam' },
+  'doorOpened.doorId': { default: '', targetType: 'door', allowAny: true, labelHinglish: 'Kaun-sa darwaza (khaali = koi bhi)' },
+  'switchPressed.switchId': { default: '', targetType: 'switch', allowAny: true, labelHinglish: 'Kaun-sa button (khaali = koi bhi)' },
+  'checkpointReached.checkpointId': { default: '', targetType: 'checkpoint', allowAny: true, labelHinglish: 'Kaun-sa checkpoint (khaali = koi bhi)' },
+  'enemyStomped.count': { default: 3, step: 1, labelHinglish: 'Kul dushman kam se kam' },
+  'timerBelow.seconds': { default: 10, step: 5, labelHinglish: 'Second' },
+  'scoreAtLeast.n': { default: 5, step: 1, labelHinglish: 'Ank' },
+  'openDoor.doorId': { default: '', targetType: 'door', allowAny: false, labelHinglish: 'Kaun-sa darwaza' },
+  'closeDoor.doorId': { default: '', targetType: 'door', allowAny: false, labelHinglish: 'Kaun-sa darwaza' },
+  'addScore.n': { default: 10, step: 5, labelHinglish: 'Kitne ank' },
+  'addLife.n': { default: 1, step: 1, labelHinglish: 'Kitni jaan' },
+  'showText.textHi': { default: 'शाबाश!', maxLength: MAX_RULE_TEXT_CHARS, labelHinglish: 'Sandesh (Hindi)' },
+  'showText.textEn': { default: '', maxLength: MAX_RULE_TEXT_CHARS, labelHinglish: 'Sandesh (English)' },
+  'playSound.name': { default: 'coin', labelHinglish: 'Kaun-si awaaz' },
+};
+for (const entry of [...RULE_EVENTS, ...RULE_ACTIONS]) {
+  const hinglish = HINGLISH_ENTRIES[entry.id];
+  if (hinglish) {
+    entry.labelHinglish = hinglish.label;
+    entry.phraseHinglish = hinglish.phrase;
+    if (hinglish.condition) entry.conditionHinglish = hinglish.condition;
+  }
+  for (const param of entry.params) {
+    Object.assign(param, PARAM_FORM_META[`${entry.id}.${param.name}`] ?? {});
+  }
+}
+
+/** 'hi' | 'en' | 'hinglish'; anything else falls back to Hindi. */
+export function normalizeRuleLang(lang) {
+  return lang === 'en' || lang === 'hinglish' ? lang : 'hi';
+}
 
 const EVENT_BY_ID = new Map(RULE_EVENTS.map((entry) => [entry.id, entry]));
 const ACTION_BY_ID = new Map(RULE_ACTIONS.map((entry) => [entry.id, entry]));
@@ -412,6 +475,396 @@ export function draftToRule(draft, id) {
   return { ok: true, rule, errors: [] };
 }
 
+// --- Param form (Task 34): definitions, defaults, targets, coerce ---
+// Coordinator wiring (app.js/index.html, not done here):
+//   1. On when/then select change, render the form:
+//        whenBox.innerHTML = ruleParamFormHTML('when', whenSelect.value,
+//          { lang, values: draft.when, entities: editor.game.entities });
+//        thenBox.innerHTML = ruleParamFormHTML('then', thenSelect.value,
+//          { lang, values: draft.then, entities: editor.game.entities });
+//      (add two containers, e.g. #rule-when-params / #rule-then-params,
+//      plus a preview line #rule-preview.)
+//   2. On 'input'/'change' inside a box, collect + apply + preview:
+//        const raw = collectRuleParams(box.querySelectorAll('[data-rule-param]'));
+//        const res = updateRuleDraftParams(draft, 'when', raw,
+//          { entities: editor.game.entities, lang });
+//        if (res.ok) draft = res.draft;
+//        preview.textContent = res.sentence; // reflects the params
+//        // res.errors / res.clamped: show codes / note adjusted values
+//   3. "Add rule" keeps using draftToRule(draft, id) as today; the old
+//      hard-coded defaults in app.js can be replaced by
+//      defaultRuleParams('when'|'then', id, { entities }) — same values.
+// setWhen/setThen stay raw (no clamping) for backward compatibility;
+// clamping lives only in coerceRuleParams/updateRuleDraftParams.
+
+function entryFor(kind, id) {
+  if (kind === 'when' || kind === 'event') {
+    const entry = EVENT_BY_ID.get(id);
+    return entry ? { entry, side: 'when', kindKey: 'event' } : null;
+  }
+  if (kind === 'then' || kind === 'action') {
+    const entry = ACTION_BY_ID.get(id);
+    return entry ? { entry, side: 'then', kindKey: 'action' } : null;
+  }
+  return null;
+}
+
+/**
+ * Param definitions for one event/action, as copies the UI may mutate.
+ * kind: 'when'|'event' or 'then'|'action'. Each def:
+ * { name, type:'int'|'id'|'text'|'sound', required, labelHi, labelEn,
+ *   labelHinglish, default, min?, max?, step?, targetType?, allowAny?,
+ *   options? (sound), maxLength? (text) }. [] for unknown kind/id.
+ */
+export function ruleParamDefs(kind, id) {
+  const found = entryFor(kind, id);
+  if (!found) return [];
+  return found.entry.params.map((param) => ({
+    ...param,
+    ...(param.options ? { options: [...param.options] } : {}),
+  }));
+}
+
+function contextEntities(context) {
+  if (Array.isArray(context)) return context;
+  if (!isPlainObject(context)) return null;
+  if (Array.isArray(context.entities)) return context.entities;
+  if (isPlainObject(context.game) && Array.isArray(context.game.entities)) {
+    return context.game.entities;
+  }
+  return null;
+}
+
+function hasTargetContext(context) {
+  return contextEntities(context) !== null ||
+    (isPlainObject(context) && isPlainObject(context.targets));
+}
+
+/**
+ * Target choices [{ value, label }] for a targetType ('door' |
+ * 'switch' | 'checkpoint'). Context may be an entities array, a game
+ * ({ entities }), { entities }, { game }, or { targets: { door:
+ * ['door-1', { value, label }] } }. Invalid/duplicate ids are dropped.
+ */
+export function ruleTargetChoices(targetType, context) {
+  const choices = [];
+  const seen = new Set();
+  const add = (value, label) => {
+    if (typeof value !== 'string' || !ID_PATTERN.test(value) || seen.has(value)) return;
+    seen.add(value);
+    choices.push({ value, label: typeof label === 'string' && label ? label : value });
+  };
+  const entities = contextEntities(context);
+  if (entities) {
+    for (const entity of entities) {
+      if (isPlainObject(entity) && entity.type === targetType) add(entity.id);
+    }
+  } else if (isPlainObject(context) && isPlainObject(context.targets)) {
+    const list = context.targets[targetType];
+    if (Array.isArray(list)) {
+      for (const item of list) {
+        if (typeof item === 'string') add(item);
+        else if (isPlainObject(item)) add(item.value ?? item.id, item.label);
+      }
+    }
+  }
+  return choices;
+}
+
+/**
+ * Storable default params for one event/action (empty optionals are
+ * omitted, so the result can go straight into setWhen/setThen). A
+ * required target defaults to the first matching entity in context;
+ * with no such entity it is omitted and draftToRule reports it missing.
+ */
+export function defaultRuleParams(kind, id, context) {
+  const params = {};
+  for (const param of ruleParamDefs(kind, id)) {
+    let value = param.default;
+    if (param.targetType && param.required && !value) {
+      value = ruleTargetChoices(param.targetType, context)[0]?.value ?? '';
+    }
+    if (value === '' || value === undefined || value === null) {
+      if (!param.required) continue;
+      if (value === '') continue; // required but unfilled: omit, don't store ''
+    }
+    params[param.name] = value;
+  }
+  return params;
+}
+
+/**
+ * Coerce raw form values (strings from inputs, or numbers) into
+ * storable params. Returns { ok, params, errors, clamped } where
+ * clamped lists every adjusted value: { name, from, to, reason:
+ * 'range'|'round'|'length' }.
+ * - int: parsed, rounded, clamped to min..max (coin count 0->1,
+ *   lives 99->5, seconds 99999->3600). Empty optional int is omitted
+ *   (coin/enemy count empty = fire every time, no Agar clause);
+ *   empty/non-numeric required int is an error, never a silent default.
+ * - id target: trimmed; empty optional omitted (= any); when context
+ *   supplies entities/targets, a value outside the choices is
+ *   UNKNOWN_TARGET. Without context any id-shaped value is accepted.
+ * - sound: must be one of RULE_SOUNDS. text: trimmed, truncated to
+ *   maxLength (reported in clamped); dangerous/control text errors.
+ * - unknown raw keys error (UNKNOWN_PARAM) so wiring bugs surface.
+ */
+export function coerceRuleParams(kind, id, raw = {}, context) {
+  const found = entryFor(kind, id);
+  if (!found) {
+    const code = kind === 'then' || kind === 'action' ? 'UNKNOWN_ACTION' : 'UNKNOWN_EVENT';
+    return { ok: false, params: {}, errors: [err(code, String(kind), `unknown ${String(kind)} "${String(id)}"`)], clamped: [] };
+  }
+  const { entry, side } = found;
+  const errors = [];
+  const clamped = [];
+  const params = {};
+  const input = isPlainObject(raw) ? raw : {};
+  if (!isPlainObject(raw)) {
+    errors.push(err('BAD_PARAMS', side, 'params must be an object'));
+  }
+  const known = new Set(entry.params.map((param) => param.name));
+  for (const key of Object.keys(input)) {
+    if (!known.has(key)) {
+      errors.push(err('UNKNOWN_PARAM', `${side}.${key}`, `unknown parameter "${key}"`));
+    }
+  }
+  for (const param of entry.params) {
+    const path = `${side}.${param.name}`;
+    let value = input[param.name];
+    if (typeof value === 'string') value = value.trim();
+    const empty = value === undefined || value === null || value === '';
+    if (empty) {
+      if (param.required) {
+        errors.push(err('MISSING_PARAM', path, `"${param.name}" is required`));
+      }
+      continue;
+    }
+    if (param.type === 'int') {
+      const num = typeof value === 'number' ? value : Number(value);
+      if (!Number.isFinite(num)) {
+        errors.push(err('BAD_PARAM', path, `"${param.name}" must be a whole number ${param.min}..${param.max}`));
+        continue;
+      }
+      let coerced = Math.round(num);
+      if (coerced !== num) clamped.push({ name: param.name, from: num, to: coerced, reason: 'round' });
+      const bounded = Math.min(param.max, Math.max(param.min, coerced));
+      if (bounded !== coerced) {
+        clamped.push({ name: param.name, from: coerced, to: bounded, reason: 'range' });
+        coerced = bounded;
+      }
+      params[param.name] = coerced;
+    } else if (param.type === 'id') {
+      if (typeof value !== 'string' || !ID_PATTERN.test(value)) {
+        errors.push(err('BAD_PARAM', path, `"${param.name}" must be an id (letters, digits, - or _)`));
+        continue;
+      }
+      if (param.targetType && hasTargetContext(context)) {
+        const choices = ruleTargetChoices(param.targetType, context);
+        if (!choices.some((choice) => choice.value === value)) {
+          errors.push(err('UNKNOWN_TARGET', path, `"${value}" is not a ${param.targetType} in this game`));
+          continue;
+        }
+      }
+      params[param.name] = value;
+    } else if (param.type === 'sound') {
+      if (!RULE_SOUNDS.includes(value)) {
+        errors.push(err('BAD_PARAM', path, `"name" must be one of: ${RULE_SOUNDS.join(', ')}`));
+        continue;
+      }
+      params[param.name] = value;
+    } else if (param.type === 'text') {
+      if (typeof value !== 'string') {
+        errors.push(err('BAD_PARAM', path, `"${param.name}" must be text`));
+        continue;
+      }
+      if (CONTROL_CHARS.test(value) || DANGEROUS_STRING.test(value)) {
+        errors.push(err('BAD_PARAM', path, `"${param.name}" contains markup or control characters`));
+        continue;
+      }
+      const maxLength = param.maxLength ?? MAX_RULE_TEXT_CHARS;
+      if (value.length > maxLength) {
+        clamped.push({ name: param.name, from: value.length, to: maxLength, reason: 'length' });
+        value = value.slice(0, maxLength).trimEnd();
+      }
+      if (value) params[param.name] = value;
+    }
+  }
+  if (entry.id === 'showText' && !params.textHi && !params.textEn &&
+      !errors.some((e) => e.path.startsWith(`${side}.text`))) {
+    errors.push(err('MISSING_PARAM', side, 'showText needs textHi or textEn'));
+  }
+  return { ok: errors.length === 0, params, errors, clamped };
+}
+
+/**
+ * Strict validation of already-typed params (no clamping): out-of-range
+ * values error instead of adjusting. Same target-context rule as
+ * coerceRuleParams. Returns { ok, errors }.
+ */
+export function validateRuleParams(kind, id, params, context) {
+  const found = entryFor(kind, id);
+  if (!found) {
+    const code = kind === 'then' || kind === 'action' ? 'UNKNOWN_ACTION' : 'UNKNOWN_EVENT';
+    return { ok: false, errors: [err(code, String(kind), `unknown ${String(kind)} "${String(id)}"`)] };
+  }
+  if (!isPlainObject(params)) {
+    return { ok: false, errors: [err('BAD_PARAMS', found.side, 'params must be an object')] };
+  }
+  const errors = [];
+  validateParams(
+    { [found.kindKey]: id, ...params }, found.entry, found.kindKey, found.side, errors,
+  );
+  if (hasTargetContext(context)) {
+    for (const param of found.entry.params) {
+      const value = params[param.name];
+      if (!param.targetType || typeof value !== 'string' || !value) continue;
+      const choices = ruleTargetChoices(param.targetType, context);
+      if (!choices.some((choice) => choice.value === value)) {
+        errors.push(err('UNKNOWN_TARGET', `${found.side}.${param.name}`,
+          `"${value}" is not a ${param.targetType} in this game`));
+      }
+    }
+  }
+  return { ok: errors.length === 0, errors };
+}
+
+/**
+ * Apply raw form values to one side of a draft (immutable).
+ * Returns { ok, draft, errors, clamped, sentence } — on error the
+ * original draft is returned unchanged; sentence is the Jab/Agar/Toh
+ * preview in context.lang (default hi) reflecting the new params.
+ */
+export function updateRuleDraftParams(draft, side, raw, context) {
+  const lang = isPlainObject(context) ? context.lang : undefined;
+  const base = isPlainObject(draft) ? draft : createRuleDraft();
+  const holder = side === 'when' ? base.when : side === 'then' ? base.then : null;
+  if (!isPlainObject(holder)) {
+    const code = side === 'then' ? 'MISSING_THEN' : 'MISSING_WHEN';
+    return {
+      ok: false, draft: base, clamped: [],
+      errors: [err(code, String(side), `choose a ${side === 'then' ? 'Toh' : 'Jab'} card first`)],
+      sentence: draftSentence(base, lang),
+    };
+  }
+  const id = side === 'when' ? holder.event : holder.action;
+  const result = coerceRuleParams(side, id, raw, context);
+  if (!result.ok) {
+    return { ok: false, draft: base, errors: result.errors, clamped: result.clamped, sentence: draftSentence(base, lang) };
+  }
+  const next = side === 'when'
+    ? { ...base, when: { event: id, ...result.params } }
+    : { ...base, then: { action: id, ...result.params } };
+  return { ok: true, draft: next, errors: [], clamped: result.clamped, sentence: draftSentence(next, lang) };
+}
+
+/** updateRuleDraftParams for the Jab side. Same return shape. */
+export function setWhenParams(draft, raw, context) {
+  return updateRuleDraftParams(draft, 'when', raw, context);
+}
+
+/** updateRuleDraftParams for the Toh side. Same return shape. */
+export function setThenParams(draft, raw, context) {
+  return updateRuleDraftParams(draft, 'then', raw, context);
+}
+
+/**
+ * Collect raw values from form controls into a plain object for
+ * coerceRuleParams. Accepts an iterable/array of elements with
+ * dataset.ruleParam + value (what ruleParamFormHTML emits), plain
+ * { name, value } objects, or an already-plain params object.
+ */
+export function collectRuleParams(inputs) {
+  const raw = {};
+  if (!inputs) return raw;
+  if (isPlainObject(inputs) && typeof inputs[Symbol.iterator] !== 'function') {
+    return { ...inputs };
+  }
+  for (const input of inputs) {
+    if (!input || typeof input !== 'object') continue;
+    const name = input.dataset?.ruleParam ?? input.name;
+    if (typeof name === 'string' && name) raw[name] = input.value;
+  }
+  return raw;
+}
+
+const SOUND_LABELS = {
+  jump: { hi: 'कूद', en: 'Jump', hinglish: 'Kood' },
+  coin: { hi: 'सिक्का', en: 'Coin', hinglish: 'Sikka' },
+  door: { hi: 'दरवाज़ा', en: 'Door', hinglish: 'Darwaza' },
+  win: { hi: 'जीत', en: 'Win', hinglish: 'Jeet' },
+  lose: { hi: 'हार', en: 'Lose', hinglish: 'Haar' },
+  tap: { hi: 'टैप', en: 'Tap', hinglish: 'Tap' },
+};
+const FORM_TEXT = {
+  any: { hi: 'कोई भी', en: 'Any', hinglish: 'Koi bhi' },
+  choose: { hi: '— चुनो —', en: '— choose —', hinglish: '— chuno —' },
+  emptyEveryTime: { hi: 'खाली = हर बार', en: 'empty = every time', hinglish: 'khaali = har baar' },
+};
+
+/**
+ * Escaped HTML for one side's param form (no inline handlers).
+ * options: { lang, values, entities | game | targets, idPrefix }.
+ * Controls carry data-rule-side + data-rule-param for collectRuleParams;
+ * number inputs carry min/max/step, targets/sounds are <select>s,
+ * text inputs carry maxlength. '' for unknown kind/id or no params.
+ */
+export function ruleParamFormHTML(kind, id, options = {}) {
+  const found = entryFor(kind, id);
+  if (!found || found.entry.params.length === 0) return '';
+  const opts = isPlainObject(options) ? options : {};
+  const lang = normalizeRuleLang(opts.lang);
+  const values = isPlainObject(opts.values) ? opts.values : {};
+  const idPrefix = typeof opts.idPrefix === 'string' && opts.idPrefix
+    ? opts.idPrefix : `rule-${found.side}-param`;
+  const labelOf = (param) =>
+    (lang === 'en' ? param.labelEn : lang === 'hinglish' ? param.labelHinglish : param.labelHi) ??
+    param.labelHi;
+  const fields = found.entry.params.map((param) => {
+    const fieldId = `${idPrefix}-${param.name}`;
+    const current = values[param.name] ?? param.default ?? '';
+    const attrs = `id="${escapeHTML(fieldId)}" data-rule-side="${found.side}" ` +
+      `data-rule-param="${escapeHTML(param.name)}"${param.required ? ' required' : ''}`;
+    let control;
+    let hint = '';
+    if (param.type === 'int') {
+      control = `<input type="number" inputmode="numeric" ${attrs} ` +
+        `min="${param.min}" max="${param.max}" step="${param.step ?? 1}" ` +
+        `value="${escapeHTML(current)}">`;
+      hint = `${param.min}–${param.max}` +
+        (param.required ? '' : ` · ${FORM_TEXT.emptyEveryTime[lang]}`);
+    } else if (param.type === 'id' || param.type === 'sound') {
+      const choices = param.type === 'sound'
+        ? RULE_SOUNDS.map((name) => ({ value: name, label: SOUND_LABELS[name][lang] }))
+        : ruleTargetChoices(param.targetType, opts);
+      const optionsHtml = [];
+      if (param.allowAny) {
+        optionsHtml.push(`<option value=""${current === '' ? ' selected' : ''}>${escapeHTML(FORM_TEXT.any[lang])}</option>`);
+      } else if (!current) {
+        optionsHtml.push(`<option value="" selected>${escapeHTML(FORM_TEXT.choose[lang])}</option>`);
+      }
+      if (current && !choices.some((choice) => choice.value === current)) {
+        optionsHtml.push(`<option value="${escapeHTML(current)}" selected>${escapeHTML(current)}</option>`);
+      }
+      for (const choice of choices) {
+        optionsHtml.push(
+          `<option value="${escapeHTML(choice.value)}"${choice.value === current ? ' selected' : ''}>${escapeHTML(choice.label)}</option>`,
+        );
+      }
+      control = `<select ${attrs}>${optionsHtml.join('')}</select>`;
+    } else {
+      control = `<input type="text" ${attrs} maxlength="${param.maxLength ?? MAX_RULE_TEXT_CHARS}" ` +
+        `value="${escapeHTML(current)}">`;
+    }
+    return `<div class="rule-param">` +
+      `<label for="${escapeHTML(fieldId)}">${escapeHTML(labelOf(param))}</label>` +
+      control +
+      (hint ? `<span class="rule-param-hint">${escapeHTML(hint)}</span>` : '') +
+      `</div>`;
+  });
+  return `<div class="rule-params" data-rule-side="${found.side}">${fields.join('')}</div>`;
+}
+
 // --- Sentences and cards ---
 
 function fillPhrase(template, values) {
@@ -429,30 +882,33 @@ function sentenceParts(rule, lang) {
   const eventEntry = EVENT_BY_ID.get(rule.when.event);
   const actionEntry = ACTION_BY_ID.get(rule.then.action);
   if (!eventEntry || !actionEntry) return null;
-  const hi = lang !== 'en';
+  const L = normalizeRuleLang(lang);
+  const pick = (entry, base) =>
+    entry[base + (L === 'en' ? 'En' : L === 'hinglish' ? 'Hinglish' : 'Hi')] ??
+    entry[base + 'Hi'];
 
   const whenValues = { ...rule.when };
   const thenValues = { ...rule.then };
   if (rule.then.action === 'showText') {
-    thenValues.text = hi
-      ? rule.then.textHi || rule.then.textEn || ''
-      : rule.then.textEn || rule.then.textHi || '';
+    thenValues.text = L === 'en'
+      ? rule.then.textEn || rule.then.textHi || ''
+      : rule.then.textHi || rule.then.textEn || '';
   }
 
-  const whenPhrase = fillPhrase(hi ? eventEntry.phraseHi : eventEntry.phraseEn, whenValues);
-  const thenPhrase = fillPhrase(hi ? actionEntry.phraseHi : actionEntry.phraseEn, thenValues);
+  const whenPhrase = fillPhrase(pick(eventEntry, 'phrase'), whenValues);
+  const thenPhrase = fillPhrase(pick(actionEntry, 'phrase'), thenValues);
 
   // The Agar clause appears when an optional threshold is set. Required
   // thresholds (timerBelow/scoreAtLeast) are already inside the phrase.
   let agar = null;
-  const condition = hi ? eventEntry.conditionHi : eventEntry.conditionEn;
+  const condition = pick(eventEntry, 'condition');
   if (condition && COUNT_THRESHOLD.has(rule.when.event) && rule.when.count !== undefined) {
     agar = fillPhrase(condition, whenValues);
   }
 
-  return hi
-    ? { jab: `जब ${whenPhrase}`, agar, toh: `तो ${thenPhrase}` }
-    : { jab: `When ${whenPhrase}`, agar, toh: thenPhrase };
+  if (L === 'en') return { jab: `When ${whenPhrase}`, agar, toh: thenPhrase };
+  if (L === 'hinglish') return { jab: `Jab ${whenPhrase}`, agar, toh: `toh ${thenPhrase}` };
+  return { jab: `जब ${whenPhrase}`, agar, toh: `तो ${thenPhrase}` };
 }
 
 /**
@@ -465,9 +921,17 @@ export function ruleSentence(rule, lang = 'hi') {
   if (!parts) return '';
   return parts.agar
     ? `${parts.jab}, ${parts.agar}, ${parts.toh}`
-    : lang === 'en'
+    : normalizeRuleLang(lang) === 'en'
       ? `${parts.jab}, ${parts.toh}`
       : `${parts.jab} ${parts.toh}`;
+}
+
+/** Sentence preview for a builder draft; '' until both sides are chosen. */
+export function draftSentence(draft, lang = 'hi') {
+  if (!isPlainObject(draft) || !isPlainObject(draft.when) || !isPlainObject(draft.then)) {
+    return '';
+  }
+  return ruleSentence({ when: draft.when, then: draft.then }, lang);
 }
 
 /** Escaped HTML card showing the Jab/Agar/Toh sentence. '' if invalid. */

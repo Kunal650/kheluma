@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 30 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 40 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -49,8 +49,28 @@ Integration (11-20): demo level now showcases key+door, patrol enemy, switch+mov
 
 Integration (21-30): 4 specialists (share+export / PWA+i18n / templates / SFX+perf+pilot-docs) + coordinator wiring in app.js/index.html (share→copy link, open hash into play + remix, HTML export download, language switcher hi/en/hinglish persisted, template cards + tutorial, mute button, install prompt, landing/pilot section), primary-button contrast fix, sw precache completed + CACHE_VERSION v2, board bumped 20→30 everywhere (index/strings/BOARD/README/guide/scorecard/perf-gate). Coordinator re-ran FULL suite: **273/273 pass** (node --test; was 183). HTTP smoke: index/styles/manifest/icon/sw/src/docs all 200. Secret scan clean. Honest limits: real-phone FPS/airplane-reload/IndexedDB/clipboard/install-prompt untested (Node + fake-DOM/fake-AudioContext evidence only), SVG-only PWA icon may block Chrome install prompt, exported player Hindi-UI play-only, validator approximation, tutorial minutes are estimates, pilot gate NOT started (0 creators, no outreach — Kunal approval needed).
 
+
+## Wave 2 — Hardening + pilot readiness (Tasks 31-40 PASS)
+Kunal "keep working" 2026-12-28. No new genres/accounts/hosting (co-boss: scale waits pilot proof). Pilot Wave A sent 5/5 tutors, awaiting replies.
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 31 | PNG icons 192/512 + manifest maskable | PASS | zero-dep generator tools/make-icons.mjs, icons tests parse PNG/CRC/dims/safe-zone, SW v3 precache |
+| 32 | Verify harness IDB/PWA offline | PASS | verify.html+src/verify.js, UNTESTED-honest, fake-IDB tests; real device run owed |
+| 33 | Export player language hi/en/hinglish | PASS | exporter tests per-lang boot fake-DOM, zero external |
+| 34 | Rule builder param form | PASS | rules API coerce/clamp/targets/form HTML, wired in app with preview |
+| 35 | Enemy gravity/walls, platform-wall, door-on-player | PASS | sim-hardening tests 15 exact-face clamps, determinism |
+| 36 | Validator moving-platform modelling | PASS | pose/slot BFS, gap/lift solvable, too-short still FAIL, warning only unmodelled |
+| 37 | Share QR offline own encoder | PASS | qr.js byte-mode EC-M v1-40, max 2331B, format/capacity tests, wired share UI; phone scan owed |
+| 38 | Accessibility labels/reduced-motion/cb-safe | PASS | a11y tests 26 group, aria all controls, Okabe-Ito toggle wired+persisted |
+| 39 | Pilot handout + tutor checklist | PASS | docs/PILOT-HANDOUT.md + TUTOR-CHECKLIST.md CC BY, safeguarding |
+| 40 | Wave B mod-ask pack | PASS | docs/WAVE-B-MOD-ASKS.md drafts only, NOT sent, approval checklist |
+
+Integration: coordinator wired cb-toggle, exporter lang, rule param form+preview, QR share UI. Full suite re-ran **348/348 pass**. Honest limits: real-phone verify/QR scan/install prompt UNTESTED, QR dense for long links (2331B cap), cb palette UI chrome only not canvas, validator platform approximation (wait-for-pose), Wave B not sent.
+
 | Wave | Planned | PASS | REWORK | REJECT | Notes |
 |---|---:|---:|---:|---:|---|
 | 0 hunt | — | 0 counted | — | — | research only |
 | 1 MVP slice | 30 | 30 | 0 | 0 | Wave 1 complete, 273/273 tests coordinator re-ran |
-| **Total** | | **30 / 100,000** | | | users 0, ₹0/₹0 |
+| 2 Hardening | 10 | 10 | 0 | 0 | Wave 2 complete, 348/348 tests coordinator re-ran |
+| **Total** | | **40 / 100,000** | | | users 0, ₹0/₹0 |

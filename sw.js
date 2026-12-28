@@ -4,7 +4,7 @@
 // network fallback + runtime cache for other same-origin GETs.
 // No external URLs: everything precached is same-origin and relative.
 
-const CACHE_VERSION = 'v2';
+const CACHE_VERSION = 'v3'; // v3: Wave 2 icons + verify harness
 const CACHE_NAME = `kheluma-cache-${CACHE_VERSION}`;
 
 // App shell. MUST cover index, styles, manifest, icon and every src/*.js
@@ -15,12 +15,16 @@ const PRECACHE_URLS = [
   './styles.css',
   './manifest.webmanifest',
   './icon.svg',
+  './icon-192.png',
+  './icon-512.png',
+  './verify.html',
   './src/app.js',
   './src/editor.js',
   './src/exporter.js',
   './src/input.js',
   './src/perf.js',
   './src/pwa.js',
+  './src/qr.js',
   './src/renderer.js',
   './src/rules.js',
   './src/schema.js',
@@ -35,6 +39,7 @@ const PRECACHE_URLS = [
   './src/touch.js',
   './src/transfer.js',
   './src/validator.js',
+  './src/verify.js',
 ];
 
 self.addEventListener('install', (event) => {

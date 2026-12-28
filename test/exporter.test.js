@@ -11,6 +11,8 @@ import { sanitizeGame } from '../src/transfer.js';
 import {
   buildExportHtml,
   exportFilename,
+  normalizeExportLang,
+  EXPORT_LANGS,
   EXPORT_MAX_BYTES,
   EXPORT_REQUIRED_MODULES,
 } from '../src/exporter.js';
@@ -294,4 +296,114 @@ test('exported file boots offline and plays: HUD, touch, signboard, timer', () =
   els.restart.click();
   assert.ok(els.status.textContent.includes('सिक्के: 0'));
   assert.ok(els.status.textContent.includes('⏱ 120'));
+});
+
+// --- Wave 2 Task 33: exported player language follows lang param ---
+
+test('Task33: static chrome is in the requested lang (hi/en/hinglish)', () => {
+  const game = createDemoGame();
+  const cases = {
+    hi: {
+      htmlLang: 'lang="hi"',
+      present: ['🔁 फिर से शुरू करो', 'ऑफ़लाइन खेलो, बिना खाते के', 'aria-label="आवाज़"',
+        'कीबोर्ड: ← → चलो', 'खेलुमा से बनाया गया', 'aria-label="गेम कैनवस"'],
+      absent: ['Phir se shuru karo', 'Play offline, no account'],
+    },
+    en: {
+      htmlLang: 'lang="en"',
+      present: ['🔁 Restart', 'Play offline, no account needed', 'aria-label="Sound"',
+        'Keyboard: ← → move', 'Made with Kheluma', 'aria-label="Game canvas"'],
+      absent: ['फिर से शुरू करो', 'ऑफ़लाइन खेलो', 'Phir se shuru karo'],
+    },
+    hinglish: {
+      htmlLang: 'lang="hi-Latn"',
+      present: ['🔁 Phir se shuru karo', 'Offline khelo, bina khate ke', 'aria-label="Awaaz"',
+        'Keyboard: ← → chalo', 'Kheluma se banaya gaya', 'aria-label="Khel ka canvas"'],
+      absent: ['फिर से शुरू करो', 'ऑफ़लाइन खेलो', 'Play offline, no account'],
+    },
+  };
+  assert.deepEqual(EXPORT_LANGS, ['hi', 'en', 'hinglish']);
+  for (const [lang, expected] of Object.entries(cases)) {
+    const out = buildExportHtml(game, runtimeSources(), { lang });
+    assert.equal(out.ok, true, lang);
+    assert.equal(out.lang, lang);
+    // Static chrome only: the bundled strings module legitimately
+    // contains every language table inside the script.
+    const chrome = out.html.split('<script>')[0];
+    assert.ok(chrome.includes(`<html ${expected.htmlLang}>`), lang);
+    assert.ok(chrome.includes('Kheluma: make 2D games in your browser'), lang);
+    for (const text of expected.present) assert.ok(chrome.includes(text), `${lang}: ${text}`);
+    for (const text of expected.absent) assert.ok(!chrome.includes(text), `${lang} must not show: ${text}`);
+    // Zero external refs + size cap preserved in every language.
+    assert.equal(out.externalRequests, 0, lang);
+    assert.equal(out.overCap, false, lang);
+    assert.ok(out.bytes < EXPORT_MAX_BYTES, `${lang}: ${out.bytes} bytes`);
+    assert.ok(!/https?:\/\//.test(out.html), lang);
+    assert.ok(!/\bsrc\s*=/.test(out.html), lang);
+    assert.ok(out.sizeReport.hinglish.includes('Bahari request: 0'), lang);
+    assert.doesNotThrow(() => new Function(extractScript(out.html)), lang);
+  }
+});
+
+test('Task33: lang fallback is Hindi; options beat runtimeSources.lang', () => {
+  const game = createDemoGame();
+  for (const bad of [undefined, null, '', 'fr', 'EN', 42, {}]) {
+    assert.equal(normalizeExportLang(bad), 'hi', String(bad));
+    const out = buildExportHtml(game, runtimeSources(), { lang: bad });
+    assert.equal(out.lang, 'hi', String(bad));
+    assert.ok(out.html.split('<script>')[0].includes('🔁 फिर से शुरू करो'), String(bad));
+  }
+  const viaSources = buildExportHtml(game, { ...runtimeSources(), lang: 'en' });
+  assert.equal(viaSources.lang, 'en');
+  const overridden = buildExportHtml(
+    game, { ...runtimeSources(), lang: 'en' }, { lang: 'hinglish' },
+  );
+  assert.equal(overridden.lang, 'hinglish');
+  const bareString = buildExportHtml(game, runtimeSources(), 'en');
+  assert.equal(bareString.lang, 'en');
+  // Deterministic per lang, and languages actually differ.
+  const en1 = buildExportHtml(game, runtimeSources(), { lang: 'en' });
+  const en2 = buildExportHtml(game, runtimeSources(), { lang: 'en' });
+  const hi = buildExportHtml(game, runtimeSources(), { lang: 'hi' });
+  assert.equal(en1.html, en2.html);
+  assert.notEqual(en1.html, hi.html);
+});
+
+test('Task33: exported player boots in English (HUD/touch/signboard)', () => {
+  const out = buildExportHtml(createDemoGame(), runtimeSources(), { lang: 'en' });
+  const { els, frames, key } = bootExported(out.html);
+  assert.ok(els.status.textContent.includes('Coins: 0'), els.status.textContent);
+  assert.ok(els.restart.textContent.includes('Restart'));
+  assert.ok(els.touch.innerHTML.includes('>Jump<'), els.touch.innerHTML);
+  assert.ok(els.touch.innerHTML.includes('aria-label="Left"'));
+  assert.ok(!els.touch.innerHTML.includes('कूदो'), 'no Hindi touch labels in en export');
+  assert.equal(els.mute['aria-label'], 'Sound');
+
+  key('keydown', 'ArrowRight');
+  frames(90);
+  assert.equal(els.card.hidden, false);
+  assert.ok(els.card.innerHTML.includes('Jump for coins'), els.card.innerHTML);
+  assert.ok(els.card.innerHTML.includes('>OK<'));
+  assert.ok(!els.card.innerHTML.includes('ठीक है'));
+});
+
+test('Task33: exported player boots in Hinglish (HUD/touch/signboard)', () => {
+  const out = buildExportHtml(createDemoGame(), runtimeSources(), { lang: 'hinglish' });
+  const { els, frames, key } = bootExported(out.html);
+  assert.ok(els.status.textContent.includes('Sikke: 0'), els.status.textContent);
+  assert.ok(els.restart.textContent.includes('Phir se shuru karo'));
+  assert.ok(els.touch.innerHTML.includes('>Koodo<'), els.touch.innerHTML);
+  assert.ok(els.touch.innerHTML.includes('aria-label="Baayaan"'));
+  assert.ok(!els.touch.innerHTML.includes('कूदो'), 'no Devanagari touch labels in hinglish export');
+  assert.equal(els.mute['aria-label'], 'Awaaz');
+
+  key('keydown', 'ArrowRight');
+  frames(90);
+  assert.equal(els.card.hidden, false);
+  // Game content has textHi/textEn only: hinglish shows the Hindi text,
+  // but the card chrome (dismiss/aria) is Hinglish.
+  assert.ok(els.card.innerHTML.includes('कूदकर सिक्के लो'), els.card.innerHTML);
+  assert.ok(els.card.innerHTML.includes('>Theek hai<'), els.card.innerHTML);
+  assert.ok(els.card.innerHTML.includes('aria-label="Board ka sandesh"'));
+  assert.ok(!els.card.innerHTML.includes('>ठीक है<'));
 });

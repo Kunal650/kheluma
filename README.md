@@ -21,7 +21,7 @@ players or creators.
 | Users | 0 |
 | Revenue | ₹0 |
 | Cost | ₹0 |
-| Ledger | 30/100,000 PASS (Wave 1 tasks 1-30) |
+| Ledger | 40/100,000 PASS (Wave 1-2 tasks 1-40) |
 
 Zeros are shown on purpose. The code is public on GitHub, but the product
 is not launched for the public yet, no one has paid for anything, and no
@@ -80,7 +80,7 @@ before commercial launch.
 ट्रेडमार्क, डोमेन और हैंडल की अंतिम जाँच बाकी है। वेब/GitHub पर कुछ न मिलना
 कानूनी मंज़ूरी नहीं है।
 
-## What works today / आज क्या चलता है (Wave 1 tasks 1-30)
+## What works today / आज क्या चलता है (Wave 1-2 tasks 1-40)
 
 - Tile/entity editor (paint/erase/fill, 3 layers, 11 entity types incl.
   switch, undo/redo), edit⇄play, keyboard + touch controls.
@@ -108,20 +108,18 @@ before commercial launch.
 
 ## Honest limits / ईमानदार सीमाएँ
 
-Wave 1 prototype complete (30 tasks), not a finished product:
+Prototype (Wave 1 + hardening, 40 tasks), not a finished product:
 
 - **No real low-end phone test yet**: FPS, airplane-mode PWA reload,
-  real-browser IndexedDB, clipboard share and install prompt are unverified
-  on hardware. Evidence so far is unit tests (273) and local checks.
-- **Pilot not started**: 0 creators tried it, users 0, revenue ₹0. No
-  checkout, no pack for sale; pricing above is a plan, not live.
-- Share links have no expiry or revocation (no server, by design);
-  anyone with a link can play and remix.
-- Validator is a physics approximation, not a proof: moving platforms and
-  enemies are not simulated, so false-unreachable warnings are possible.
-- Exported HTML player is play-only with fixed Hindi UI.
+  real-browser IndexedDB, QR scan and install prompt are unverified on
+  hardware (verify.html harness exists to measure). Evidence is unit
+  tests (348) and local checks.
+- **Pilot in progress**: Wave A tutor outreach sent, replies awaited,
+  users 0, revenue ₹0. No checkout, no pack for sale; pricing is a plan.
+- Share links/QR have no expiry or revocation (no server, by design).
+- Validator is a physics approximation, not a proof.
 
-यह शुरुआती प्रोटोटाइप है। असली फ़ोन पर टेस्ट और पायलट अभी बाकी हैं,
+यह शुरुआती प्रोटोटाइप है। असली फ़ोन टेस्ट और पायलट जवाब बाकी हैं,
 यूज़र 0 और कमाई ₹0 है।
 
 ## Run locally / अपने कंप्यूटर पर चलाओ

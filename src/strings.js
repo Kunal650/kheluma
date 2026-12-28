@@ -34,7 +34,7 @@ export const STRINGS = {
     won: '🎉 मंज़िल मिल गई!',
     dead: '💥 ओह! फिर कोशिश करो — बनाओ दबाकर फिर खेलो',
     help: 'कीबोर्ड: ← → चलो, ↑ / Space कूदो। फ़ोन पर नीचे वाले बटन दबाओ। बनाओ मोड में कैनवस पर टैप करके टाइल/चीज़ रखो।',
-    board: 'Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 30/100,000',
+    board: 'Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 40/100,000',
     validate: '🔍 जाँचो',
     levelOk: 'लेवल पूरा हो सकता है!',
     levelBad: 'लेवल में दिक्कत है',
@@ -108,6 +108,13 @@ export const STRINGS = {
     left: 'बायाँ',
     right: 'दायाँ',
     jump: 'कूदो',
+    // Accessibility (Wave 2 Task 38; coordinator wires the toggle)
+    accessibility: 'पहुँच (एक्सेसिबिलिटी)',
+    cbSafe: '🎨 रंग-पहचान आसान रंग',
+    cbSafeOn: 'रंग-पहचान आसान रंग चालू',
+    cbSafeOff: 'रंग-पहचान आसान रंग बंद',
+    cbSafeHint: 'लाल-हरा पहचानने में दिक्कत हो तो ये रंग चालू करो',
+    canvasLabel: 'गेम कैनवस — बनाओ मोड में टैप करके टाइल रखो, खेलो मोड में ← → चलो और ↑ कूदो',
   },
   en: {
     title: 'Kheluma — make 2D games in your browser',
@@ -131,7 +138,7 @@ export const STRINGS = {
     won: '🎉 You reached the goal!',
     dead: '💥 Ouch! Try again — press Edit, then Play',
     help: 'Keyboard: ← → move, ↑ / Space jump. On phone use the buttons below. In Edit mode tap the canvas to place tiles/entities.',
-    board: 'Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 30/100,000',
+    board: 'Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 40/100,000',
     validate: '🔍 Check',
     levelOk: 'Level can be finished!',
     levelBad: 'Level has a problem',
@@ -202,6 +209,13 @@ export const STRINGS = {
     left: 'Left',
     right: 'Right',
     jump: 'Jump',
+    // Accessibility (Wave 2 Task 38; coordinator wires the toggle)
+    accessibility: 'Accessibility',
+    cbSafe: '🎨 Colour-blind safe colours',
+    cbSafeOn: 'Colour-blind safe colours on',
+    cbSafeOff: 'Colour-blind safe colours off',
+    cbSafeHint: 'Turn these colours on if red and green are hard to tell apart',
+    canvasLabel: 'Game canvas — tap to place tiles in Edit mode; in Play mode use left/right arrows to move and up arrow to jump',
   },
   hinglish: {
     title: 'Kheluma — browser me 2D game banao',
@@ -225,7 +239,7 @@ export const STRINGS = {
     won: '🎉 Manzil mil gayi!',
     dead: '💥 Oh! Phir koshish karo — Banao dabakar phir khelo',
     help: 'Keyboard: ← → chalo, ↑ / Space koodo. Phone par neeche wale button dabao. Banao mode me canvas par tap karke tile/cheez rakho.',
-    board: 'Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 30/100,000',
+    board: 'Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 40/100,000',
     validate: '🔍 Jaancho',
     levelOk: 'Level pura ho sakta hai!',
     levelBad: 'Level me dikkat hai',
@@ -296,6 +310,13 @@ export const STRINGS = {
     left: 'Baayaan',
     right: 'Daayaan',
     jump: 'Koodo',
+    // Accessibility (Wave 2 Task 38; coordinator wires the toggle)
+    accessibility: 'Accessibility (pahunch)',
+    cbSafe: '🎨 Rang-pehchan aasan rang',
+    cbSafeOn: 'Rang-pehchan aasan rang chalu',
+    cbSafeOff: 'Rang-pehchan aasan rang band',
+    cbSafeHint: 'Laal-hara pehchanne me dikkat ho to ye rang chalu karo',
+    canvasLabel: 'Game canvas — Banao mode me tap karke tile rakho, Khelo mode me left/right chalo aur up koodo',
   },
 };
 
@@ -336,3 +357,11 @@ export function missingKeys(table = STRINGS) {
   return out;
 }
 export const findMissingKeys = missingKeys;
+
+// Accessibility palette toggle contract (Wave 2 Task 38).
+// Coordinator wiring: toggle CB_SAFE_CLASS on <body>, persist the choice
+// under CB_SAFE_STORAGE_KEY ('1'/'0'), set aria-pressed on #cb-toggle and
+// its label from strings.cbSafe. Palette itself lives in styles.css
+// (body.cb-safe, Okabe-Ito based) so it works with zero JS colour maths.
+export const CB_SAFE_CLASS = 'cb-safe';
+export const CB_SAFE_STORAGE_KEY = 'kheluma-cb-safe';

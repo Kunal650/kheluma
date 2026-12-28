@@ -1,4 +1,5 @@
-// Kheluma single-file HTML export — Wave 1 Task 22.
+// Kheluma single-file HTML export — Wave 1 Task 22, Wave 2 Task 33
+// (exported player language follows the lang param: hi/en/hinglish).
 // buildExportHtml(game, runtimeSources) produces ONE .html file that
 // plays the game offline: no server, no account, zero external requests.
 // Send it on WhatsApp, put it on a pen drive, open it from file:// —
@@ -46,6 +47,55 @@ import { sanitizeGame, gameFilename } from './transfer.js';
 import { escapeHTML } from './signboard.js';
 
 export const EXPORT_MAX_BYTES = 2 * 1024 * 1024;
+
+/** Languages the exported player UI can speak. Hindi is the fallback. */
+export const EXPORT_LANGS = ['hi', 'en', 'hinglish'];
+
+/** Unknown/missing lang -> 'hi' (Hindi-first, never throws). */
+export function normalizeExportLang(lang) {
+  return EXPORT_LANGS.includes(lang) ? lang : 'hi';
+}
+
+// Static player chrome per language. Dynamic HUD/touch/signboard strings
+// come from the bundled strings/touch/signboard modules, localised in
+// the bootstrap below. The English descriptor is brand text and stays
+// verbatim in every language.
+const EXPORT_UI = {
+  hi: {
+    htmlLang: 'hi',
+    titleBrand: 'खेलुमा | Kheluma: make 2D games in your browser',
+    meta: 'Kheluma: make 2D games in your browser. ऑफ़लाइन खेलो, बिना खाते के, एक ही फ़ाइल।',
+    descriptorLine: 'Kheluma: make 2D games in your browser · ऑफ़लाइन खेलो, बिना खाते के।',
+    canvasAria: 'गेम कैनवस',
+    restart: '🔁 फिर से शुरू करो',
+    sound: 'आवाज़',
+    help: 'कीबोर्ड: ← → चलो, ↑ / Space कूदो। फ़ोन पर नीचे वाले बटन दबाओ।',
+    footer: 'खेलुमा से बनाया गया — एडिटर हमेशा मुफ़्त, MIT ओपन सोर्स। बनाने का औज़ार है — खेलकर कमाई वाला नहीं।',
+  },
+  en: {
+    htmlLang: 'en',
+    titleBrand: 'Kheluma: make 2D games in your browser',
+    meta: 'Kheluma: make 2D games in your browser. Playable offline, single file, no account.',
+    descriptorLine: 'Kheluma: make 2D games in your browser · Play offline, no account needed.',
+    canvasAria: 'Game canvas',
+    restart: '🔁 Restart',
+    sound: 'Sound',
+    help: 'Keyboard: ← → move, ↑ / Space jump. On phone use the buttons below.',
+    footer: 'Made with Kheluma — editor free forever, MIT open source. Maker tool — never play-and-earn.',
+  },
+  hinglish: {
+    // BCP 47 for Hindi in Latin script; the lang param stays 'hinglish'.
+    htmlLang: 'hi-Latn',
+    titleBrand: 'Kheluma: make 2D games in your browser',
+    meta: 'Kheluma: make 2D games in your browser. Offline khelo, bina khate ke, ek hi file.',
+    descriptorLine: 'Kheluma: make 2D games in your browser · Offline khelo, bina khate ke.',
+    canvasAria: 'Khel ka canvas',
+    restart: '🔁 Phir se shuru karo',
+    sound: 'Awaaz',
+    help: 'Keyboard: ← → chalo, ↑ / Space koodo. Phone par neeche wale button dabao.',
+    footer: 'Kheluma se banaya gaya — editor hamesha muft, MIT open source. Banane ka auzaar hai — khelkar kamai wala nahi.',
+  },
+};
 /** Modules the standalone player needs. `sfx` is optional. */
 export const EXPORT_REQUIRED_MODULES = [
   'signboard',
@@ -268,11 +318,54 @@ function escapeInlineCss(source) {
 // Standalone player, embedded via Function#toString. It runs only inside
 // the exported file, where __KHELUMA_GAME__ and __kheluma_modules exist.
 // Keep it dependency-free beyond the registry; mirror app.js play mode.
-function khelumaExportBootstrap() {
+function khelumaExportBootstrap(exportLang) {
   var M = __kheluma_modules;
   var game = __KHELUMA_GAME__;
-  var lang = 'hi';
-  var S = (M.strings && M.strings.STRINGS && M.strings.STRINGS[lang]) || {};
+  var lang = exportLang === 'en' || exportLang === 'hinglish' ? exportLang : 'hi';
+  // Fallbacks keep the HUD in-language even if a bundled strings module
+  // predates a language table; bundled strings win when present.
+  var FALLBACK = {
+    hi: { score: 'सिक्के', won: '🎉 मंज़िल मिल गई!', dead: '💥 ओह! फिर कोशिश करो', restart: '🔁 फिर से शुरू करो', sound: 'आवाज़' },
+    en: { score: 'Coins', won: '🎉 You reached the goal!', dead: '💥 Ouch! Try again', restart: '🔁 Restart', sound: 'Sound' },
+    hinglish: { score: 'Sikke', won: '🎉 Manzil mil gayi!', dead: '💥 Oh! Phir koshish karo', restart: '🔁 Phir se shuru karo', sound: 'Awaaz' },
+  };
+  var S = {};
+  var bundled = (M.strings && M.strings.STRINGS && M.strings.STRINGS[lang]) || {};
+  for (var fk in FALLBACK[lang]) S[fk] = FALLBACK[lang][fk];
+  for (var bk in bundled) S[bk] = bundled[bk];
+  // touch.js/signboard.js speak hi/en; translate their chrome for
+  // hinglish (and drop the bilingual aria labels) so the exported
+  // player speaks one language. Game content text is untouched.
+  function localizeChrome(html) {
+    var swaps = {
+      hi: [
+        ['खेल के बटन / Game controls', 'खेल के बटन'],
+        ['aria-label="बायाँ / Left"', 'aria-label="बायाँ"'],
+        ['aria-label="दायाँ / Right"', 'aria-label="दायाँ"'],
+        ['aria-label="कूदो / Jump"', 'aria-label="कूदो"'],
+      ],
+      en: [
+        ['Game controls / खेल के बटन', 'Game controls'],
+        ['aria-label="बायाँ / Left"', 'aria-label="Left"'],
+        ['aria-label="दायाँ / Right"', 'aria-label="Right"'],
+        ['aria-label="कूदो / Jump"', 'aria-label="Jump"'],
+      ],
+      hinglish: [
+        ['खेल के बटन / Game controls', 'Khel ke button'],
+        ['aria-label="बायाँ / Left"', 'aria-label="Baayaan"'],
+        ['aria-label="दायाँ / Right"', 'aria-label="Daayaan"'],
+        ['aria-label="कूदो / Jump"', 'aria-label="Koodo"'],
+        ['>बायाँ<', '>Baayaan<'],
+        ['>दायाँ<', '>Daayaan<'],
+        ['>कूदो<', '>Koodo<'],
+        ['aria-label="बोर्ड का संदेश"', 'aria-label="Board ka sandesh"'],
+        ['>ठीक है<', '>Theek hai<'],
+      ],
+    }[lang];
+    var out = html;
+    for (var i = 0; i < swaps.length; i++) out = out.split(swaps[i][0]).join(swaps[i][1]);
+    return out;
+  }
   var doc = document;
   var canvas = doc.getElementById('game');
   var ctx = canvas.getContext('2d');
@@ -282,7 +375,7 @@ function khelumaExportBootstrap() {
   var input = M.input.createInputState();
   var touchEl = doc.getElementById('touch');
   if (touchEl && M.touch) {
-    touchEl.innerHTML = M.touch.touchControlsHTML(lang);
+    touchEl.innerHTML = localizeChrome(M.touch.touchControlsHTML(lang));
     M.touch.bindTouchButtons(touchEl, input);
   }
   M.input.attachKeyboard(doc.defaultView || doc, input);
@@ -297,7 +390,7 @@ function khelumaExportBootstrap() {
     else {
       var syncMute = function () {
         muteBtn.textContent = sfx.isMuted() ? '🔇' : '🔊';
-        muteBtn.setAttribute('aria-label', (S.sound || 'आवाज़') + ' / Sound');
+        muteBtn.setAttribute('aria-label', S.sound);
       };
       muteBtn.addEventListener('click', function () {
         sfx.setMuted(!sfx.isMuted());
@@ -322,18 +415,18 @@ function khelumaExportBootstrap() {
   }
   function showCard(html) {
     if (!cardEl) return;
-    cardEl.innerHTML = html;
+    cardEl.innerHTML = localizeChrome(html);
     cardEl.hidden = false;
     cardOpen = true;
     var btn = cardEl.querySelector('[data-dismiss], [data-action="dismiss-signboard"]');
     if (btn) btn.addEventListener('click', hideCard);
   }
   function hud() {
-    if (sim.won) return S.won || '🎉 मंज़िल मिल गई!';
-    if (sim.dead) return S.dead || '💥 ओह! फिर कोशिश करो';
+    if (sim.won) return S.won;
+    if (sim.dead) return S.dead;
     var time = sim.timeLeft === null || sim.timeLeft === undefined
       ? '' : ' · ⏱ ' + Math.ceil(sim.timeLeft);
-    return (S.score || 'सिक्के') + ': ' + sim.score + ' · ❤️ ' + (sim.lives == null ? 3 : sim.lives) + time;
+    return S.score + ': ' + sim.score + ' · ❤️ ' + (sim.lives == null ? 3 : sim.lives) + time;
   }
   function draw() {
     M.renderer.drawGame(ctx, sim.game, sim, viewport, { freshStats: true });
@@ -371,7 +464,9 @@ function khelumaExportBootstrap() {
       }
     }
     if (sim.pendingText) {
-      var text = sim.pendingText.textHi || sim.pendingText.textEn;
+      var text = lang === 'en'
+        ? sim.pendingText.textEn || sim.pendingText.textHi
+        : sim.pendingText.textHi || sim.pendingText.textEn;
       if (text) showCard(M.signboard.signboardCardHTML({ id: 'rule-text', text: text, lang: lang }, lang));
       sim.pendingText = null;
     }
@@ -391,7 +486,7 @@ function khelumaExportBootstrap() {
   }
   var restartBtn = doc.getElementById('restart');
   if (restartBtn) {
-    restartBtn.textContent = S.restart || '🔁 फिर से शुरू करो';
+    restartBtn.textContent = S.restart;
     restartBtn.addEventListener('click', restart);
   }
   restart();
@@ -452,11 +547,18 @@ export function exportFilename(game) {
 
 /**
  * Build a single-file playable HTML export.
- *   buildExportHtml(game, { css, jsModules: { name: source, ... } })
- * Returns { ok, html, bytes, overCap, sizeReport: {hi,en},
+ *   buildExportHtml(game, { css, jsModules: { name: source, ... } }, { lang })
+ * `lang` ('hi' | 'en' | 'hinglish', default/fallback 'hi') sets the
+ * exported player's UI language: static chrome, HUD, touch labels,
+ * signboard/rule cards (game text picks textEn for 'en', else textHi).
+ * It may also be passed as runtimeSources.lang, or as a bare string
+ * third argument; the options argument wins. Coordinator wiring:
+ * pass the editor's current lang, e.g. buildExportHtml(game, sources,
+ * { lang }) — and show sizeReport[lang] (hinglish included).
+ * Returns { ok, html, bytes, overCap, lang, sizeReport: {hi,en,hinglish},
  *           externalRequests, filename, errors, warnings }.
  * - `bytes` is the UTF-8 byte length of `html`; `sizeReport` is a
- *   ready-to-show hi/en line (size vs 2 MiB cap, 0 external requests,
+ *   ready-to-show hi/en/hinglish line (size vs 2 MiB cap, 0 external requests,
  *   offline). Over-cap exports return ok:true, overCap:true + warning.
  * - Invalid game / missing or unsupported runtime / external-loading
  *   constructs return ok:false, html:null, named error codes:
@@ -464,14 +566,22 @@ export function exportFilename(game) {
  *   EXPORT_EXTERNAL_REF, EXPORT_CYCLE.
  * - The embedded game is the sanitised form (transfer.js).
  */
-export function buildExportHtml(game, runtimeSources = {}) {
+export function buildExportHtml(game, runtimeSources = {}, options = {}) {
   const filename = exportFilename(game);
+  const opts = typeof options === 'string' ? { lang: options }
+    : options && typeof options === 'object' ? options : {};
+  const lang = normalizeExportLang(
+    opts.lang ?? (runtimeSources && typeof runtimeSources === 'object'
+      ? runtimeSources.lang : undefined)
+  );
+  const ui = EXPORT_UI[lang];
   const fail = (errors, warnings = [], externalRequests = 0) => ({
     ok: false,
     html: null,
     bytes: 0,
     overCap: false,
-    sizeReport: { hi: '', en: '' },
+    lang,
+    sizeReport: { hi: '', en: '', hinglish: '' },
     externalRequests,
     filename,
     errors,
@@ -586,17 +696,17 @@ export function buildExportHtml(game, runtimeSources = {}) {
     `const __KHELUMA_GAME__ = ${gameJson};`,
     'const __kheluma_modules = {};',
     moduleCode,
-    `(${escapeInlineJs(khelumaExportBootstrap.toString())})();`,
+    `(${escapeInlineJs(khelumaExportBootstrap.toString())})(${JSON.stringify(lang)});`,
   ].join('\n');
 
   const html = [
     '<!DOCTYPE html>',
-    '<html lang="hi">',
+    `<html lang="${ui.htmlLang}">`,
     '<head>',
     '<meta charset="utf-8">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
-    `<title>${title} — खेलुमा | Kheluma: make 2D games in your browser</title>`,
-    '<meta name="description" content="Kheluma: make 2D games in your browser. Playable offline, single file, no account.">',
+    `<title>${title} — ${escapeHTML(ui.titleBrand)}</title>`,
+    `<meta name="description" content="${escapeHTML(ui.meta)}">`,
     '<style>',
     escapeInlineCss(css),
     EXPORT_CSS,
@@ -605,22 +715,21 @@ export function buildExportHtml(game, runtimeSources = {}) {
     '<body>',
     '<header>',
     `<h1>${title}</h1>`,
-    '<p class="descriptor">Kheluma: make 2D games in your browser · ऑफ़लाइन खेलो, बिना खाते के।</p>',
+    `<p class="descriptor">${escapeHTML(ui.descriptorLine)}</p>`,
     '</header>',
     '<main>',
-    '<canvas id="game" width="1024" height="448" aria-label="Game canvas"></canvas>',
+    `<canvas id="game" width="1024" height="448" aria-label="${escapeHTML(ui.canvasAria)}"></canvas>`,
     '<div id="card" hidden></div>',
     '<p id="status" role="status"></p>',
     '<div class="export-bar">',
-    '<button id="restart" type="button">🔁 फिर से शुरू करो</button>',
-    '<button id="mute" type="button" aria-label="आवाज़ / Sound">🔊</button>',
+    `<button id="restart" type="button">${escapeHTML(ui.restart)}</button>`,
+    `<button id="mute" type="button" aria-label="${escapeHTML(ui.sound)}">🔊</button>`,
     '</div>',
     '<div id="touch"></div>',
-    '<p class="help">कीबोर्ड: ← → चलो, ↑ / Space कूदो। फ़ोन पर नीचे वाले बटन दबाओ।<br>',
-    'Keyboard: ← → move, ↑ / Space jump. On phone use the buttons below.</p>',
+    `<p class="help">${escapeHTML(ui.help)}</p>`,
     '</main>',
     '<footer>',
-    '<p>खेलुमा से बनाया गया · Made with Kheluma — editor free forever, MIT open source. Maker tool — never play-and-earn.</p>',
+    `<p>${escapeHTML(ui.footer)}</p>`,
     '</footer>',
     '<script>',
     script,
@@ -644,9 +753,11 @@ export function buildExportHtml(game, runtimeSources = {}) {
     html,
     bytes,
     overCap,
+    lang,
     sizeReport: {
       hi: `फ़ाइल का आकार: ${formatKb(bytes)} (सीमा ${formatKb(EXPORT_MAX_BYTES)}) · बाहरी रिक्वेस्ट: 0 · इंटरनेट के बिना चलेगी${overCap ? ' · ⚠️ सीमा से बड़ी है' : ''}`,
       en: `File size: ${formatKb(bytes)} (cap ${formatKb(EXPORT_MAX_BYTES)}) · External requests: 0 · Plays offline${overCap ? ' · ⚠️ over cap' : ''}`,
+      hinglish: `File ka size: ${formatKb(bytes)} (seema ${formatKb(EXPORT_MAX_BYTES)}) · Bahari request: 0 · Internet ke bina chalegi${overCap ? ' · ⚠️ seema se badi hai' : ''}`,
     },
     externalRequests: 0,
     filename,
