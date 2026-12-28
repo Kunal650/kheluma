@@ -104,7 +104,27 @@ img, svg, video { max-width: 100%; height: auto; }
 p, li, h1, h2, .descriptor, .board, #status, .help { overflow-wrap: break-word; }
 .toolbar, .palette, .template-list, .touch-controls { max-width: 100%; }
 .touch-btn { min-width: 48px; }
-#share-qr { max-width: 100%; }
+/* Wave 26 Task 191: share QR poori chaudaai par. Ghane QR
+   (version 24-32) mein har CSS px module ko bada karta hai, isliye
+   QR apni poori row leta hai aur chhoti screen par page padding ke
+   paar kinare tak (edge-to-edge) jaata hai — quiet zone SVG ke
+   andar hai, isliye kinare tak jaane se scan nahi bigadta. */
+#share-qr { flex: 1 1 100%; max-width: 100%; cursor: zoom-in; }
+@media (max-width: 560px) {
+  #share-qr { flex-basis: calc(100% + 24px); max-width: calc(100% + 24px); margin-inline: -12px; }
+}
+@media (max-width: 360px) {
+  #share-qr { flex-basis: calc(100% + 16px); max-width: calc(100% + 16px); margin-inline: -8px; }
+}
+#share-qr-zoom[hidden] { display: none; }
+/* Bada QR view: poori screen safed, QR poori chaudaai ka (unchaai
+   se hint + band-button ki 112px jagah chhodkar — qr.js
+   QR_FULLSCREEN_CHROME_PX wahi number hai). */
+#share-qr-overlay { position: fixed; inset: 0; z-index: 50; background: #ffffff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+#share-qr-overlay[hidden] { display: none; }
+#share-qr-big { line-height: 0; }
+#share-qr-big svg { display: block; width: min(100vw, calc(100dvh - 112px)); max-width: 100vw; height: auto; background: #ffffff; }
+#share-qr-hint { margin: 0; padding-inline: 12px; text-align: center; font-weight: 700; line-height: 1.4; }
 /* Task 153: auto share card preview, poori chaudaai par, 48px button. */
 #share-card { flex: 1 1 100%; max-width: 100%; border: 3px solid #6b4423; border-radius: 12px; background: #fff3d6; padding: 10px 12px; }
 #share-card[hidden] { display: none; }
@@ -117,7 +137,11 @@ p, li, h1, h2, .descriptor, .board, #status, .help { overflow-wrap: break-word; 
 #share-card-manual[hidden] { display: none; }
 #share-card-copy-label { display: block; margin-bottom: 6px; font-weight: 700; }
 #share-card-copy { box-sizing: border-box; width: 100%; max-width: 100%; min-height: 48px; padding: 8px; border: 2px solid #b57f24; border-radius: 12px; font: inherit; }
-#share-qr svg { display: block; max-width: 100%; height: auto; }
+/* width:min(100%,560px) — chhota (kam version) QR bhi container
+   tak phailta hai, sirf ghana QR sikudta nahi; cap qr.js
+   QR_INLINE_MAX_PX se mel khaata hai. Safed background quiet zone
+   ko kinare tak saaf rakhta hai, koi border/crop nahi. */
+#share-qr svg { display: block; width: min(100%, 560px); max-width: 100%; height: auto; margin-inline: auto; background: #ffffff; }
 #update-banner { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; max-width: 100%; }
 #update-banner[hidden] { display: none; }
 /* Task 134: crash-recovery banner — upar, bade tap-target button ke saath. */

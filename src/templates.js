@@ -1,38 +1,15 @@
 // Kheluma starter templates (Tasks 25-27, 95-97) — six complete,
 // valid, completable games to play/remix. Vanilla JS, no DOM.
 // Entry: {id, name:{hi,en,hinglish}, description:{...},
-// difficulty:'easy'|'medium'|'hard',
-// tutorialSteps:[{hi,en,hinglish,minutes}], tutorialEstimateMinutes,
-// tutorialEstimateNote:{...}, game} (schema-v1 JSON, schema.js).
-// Tutorial minutes are a SCRIPT ESTIMATE by the author, not a
-// measured user-study result — UI must label them estimate.
-// Validator honesty: every template passes validateLevel() with
-// no errors. Bazaar carries MOVING_PLATFORM_NOT_MODELED by
-// design: switch-started platforms are coin shortcuts above a
-// fully walkable/jumpable ground route, so core path + every
-// coin is provable without riding; riding is bonus, never needed.
-// Jumps gentle (rises/gaps/hazards <=2 tiles vs physics ~3.34 up
-// / ~4.74 across) so first-time touch players finish all six;
-// Pahadi Rasta (hard) uses top of fair range, never near-max.
-// Pahadi platforms ACTIVE + tile-aligned, so validator models
-// them (bonus coins provable by riding) and ground route is also
-// provable — stricter than Bazaar's by-design warning.
-// templateCopy(id) deep-copies + fresh id; editing a copy never
-// mutates the template.
 
-import { SCHEMA_VERSION, TILE_SIZE, TILE } from "./schema.js";
+import { SCHEMA_VERSION, TILE_SIZE, TILE, MAX_NAME_CHARS, cleanGameName } from "./schema.js";
 
-// Task 171 shell shrink: compact authoring forms, same objects out.
 const ent = (id, type, x, y, props) => ({ id, type, x, y, ...(props ? { props } : {}) });
 const tri = (hi, en, hinglish) => ({ hi, en, hinglish });
 const step = (minutes, hi, en, hinglish) => ({ hi, en, hinglish, minutes });
 
 const ESTIMATE_NOTE = tri("यह समय का अंदाज़ा है (लिखा हुआ अनुमान), नापा हुआ समय नहीं।", "Times are a written estimate, not measured.", "Ye samay ka andaaza hai (likha hua andaaza), naapa hua samay nahi.");
 
-// --- tiny level builder -----------------------------------------------------
-// Layers are flat row-major arrays (schema v1). Solid-layer ids 3-9 are
-// solid colour variants (see renderer TILE_COLORS); background/foreground
-// ids are decorative only.
 
 function buildGame({ name, width, height, paint, entities, settings, rules }) {
   const size = width * height;
@@ -69,7 +46,6 @@ const coin = (id, x, y, value) => ({
   id, type: "coin", x, y, ...(value ? { props: { value } } : {}),
 });
 
-// --- Task 25: Monsoon Gali (easy platformer + remix tutorial) ---------------
 
 const monsoonGali = buildGame({
   name: "बारिश वाली गली",
@@ -77,14 +53,12 @@ const monsoonGali = buildGame({
   height: 14,
   settings: { lives: 5, timeLimitSec: 0, theme: "gali", music: "gali-dhun", musicVolume: 0.6 }, // generous lives, no timer pressure
   paint({ set, rect, row, width }) {
-    // Wet blue street; rooftops silhouetted behind; rain streaks in front.
     row("solid", 0, width - 1, 13, 6);
     for (let x = 0; x < width; x += 6) {
       rect("background", x, 8, 4, 5, 6);
       rect("background", x + 1, 7, 2, 1, 1);
     }
     for (let x = 1; x < width; x += 3) set("foreground", x, (x * 7) % 5, 9);
-    // Brick steps up to a one-way awning, then higher steps to a rooftop.
     set("solid", 6, 12, 5);
     row("solid", 12, 15, 11, TILE.ONE_WAY); // awning (stand y=10)
     set("solid", 18, 12, 5);
@@ -98,13 +72,6 @@ const monsoonGali = buildGame({
       "Welcome to Monsoon Lane! Grab coins and jump over the puddles."),
     coin("coin-1", 5, 12),
     coin("coin-2", 6, 11),
-    // Wave 5 balance: the puddle moved off x=8, where it punished the
-    // very first jump of the easy template. Wave 23 Task 179 re-audit
-    // (scripted sim, jump-hold sweep): at x=10 a full-hold jump over
-    // the x=6 brick step still landed at ~x=9.5, inside the puddle's
-    // edge — holding jump is the natural touch input, so the puddle
-    // now sits at x=11 (landing runway x=7..10) and the reward coin
-    // just past it at x=12. Clean bot wins 16/60 -> 34/60 combos.
     ent("hazard-1", "hazard", 11, 12), // puddle
     coin("coin-3", 12, 12),
     coin("coin-4", 13, 10),
@@ -121,12 +88,10 @@ const monsoonGali = buildGame({
     ent("goal-1", "goal", 34, 12),
   ],
   rules: [
-    // Jab/Agar/Toh: when coins collected, if 5 or more, then +1 life.
     { id: "rule-1", when: { event: "coinCollected", count: 5 }, then: { action: "addLife", n: 1 } },
   ],
 });
 
-// --- Task 26: Haveli key-door escape (guard enemy) --------------------------
 
 const haveliEscape = buildGame({
   name: "हवेली से भागो",
@@ -134,22 +99,15 @@ const haveliEscape = buildGame({
   height: 14,
   settings: { lives: 3, timeLimitSec: 180, theme: "haveli", music: "pahad-dhun", musicVolume: 0.6 },
   paint({ set, rect, row, width }) {
-    // Brick floor, purple pillars behind, golden trim in front.
     row("solid", 0, width - 1, 13, 5);
     for (let x = 2; x < width; x += 5) rect("background", x, 4, 1, 9, 8);
     row("background", 0, width - 1, 3, 8);
     for (let x = 4; x < width; x += 5) set("foreground", x, 2, 7);
-    // Steps up to the key balcony (one-way, stand y=8).
     set("solid", 7, 12, 4);
     rect("solid", 8, 11, 1, 2, 4); // stand y=10
     row("solid", 10, 13, 9, TILE.ONE_WAY);
-    // Awning with coins before the door (stand y=10). It starts at x=25
-    // so the ground landing after the hazard jump (x=23-24) stays open
-    // and the player can walk under the awning to the door.
     row("solid", 25, 27, 11, TILE.ONE_WAY);
-    // The haveli wall: full height, only the door tile (x=28,y=12) opens.
     rect("solid", 28, 0, 1, 12, 5);
-    // Small step behind the door up to a coin ledge.
     set("solid", 33, 12, 4);
   },
   entities: [
@@ -161,7 +119,6 @@ const haveliEscape = buildGame({
     coin("coin-2", 11, 8),
     ent("key-1", "key", 12, 8, { keyId: "haveli" }),
     ent("checkpoint-1", "checkpoint", 14, 12),
-    // Guard: chases within its leash (x 15..21), patrols otherwise.
     ent("enemy-1", "enemy", 18, 12, { behaviour: "chase", range: 3, speed: 55 }),
     coin("coin-3", 22, 11),
     ent("hazard-1", "hazard", 22, 12), // broken glass
@@ -190,7 +147,6 @@ const haveliEscape = buildGame({
   ],
 });
 
-// --- Task 27: Bazaar coin-run (moving platforms + switch + timer) -----------
 
 const bazaarRun = buildGame({
   name: "बाज़ार सिक्का-दौड़",
@@ -198,14 +154,12 @@ const bazaarRun = buildGame({
   height: 14,
   settings: { lives: 3, timeLimitSec: 90, theme: "mela", music: "mela-dhun", musicVolume: 0.6 },
   paint({ set, rect, row, width }) {
-    // Golden bazaar street, brick shopfronts behind, green awning trim.
     row("solid", 0, width - 1, 13, 7);
     for (let x = 0; x < width; x += 7) {
       rect("background", x, 9, 5, 4, 5);
       row("background", x, x + 4, 8, 3);
     }
     for (let x = 3; x < width; x += 7) set("foreground", x, 7, 3);
-    // Shop awning (one-way, stand y=10) on the coin route.
     row("solid", 23, 26, 11, TILE.ONE_WAY);
   },
   entities: [
@@ -218,8 +172,6 @@ const bazaarRun = buildGame({
     ent("hazard-1", "hazard", 9, 12), // spilled oil
     coin("coin-3", 11, 12),
     coin("coin-4", 12, 12),
-    // Switch starts platform-1 (it begins stopped). Ground route stays
-    // open underneath, so the level is finishable without riding it.
     ent("switch-1", "switch", 14, 12, { targetId: "platform-1" }),
     ent("platform-1", "movingPlatform", 16, 10, { axis: "x", distance: 3, speed: 50, wTiles: 3, active: false }),
     coin("coin-5", 17, 9),
@@ -232,7 +184,6 @@ const bazaarRun = buildGame({
     ent("hazard-3", "hazard", 31, 12),
     coin("coin-10", 33, 12),
     coin("coin-11", 34, 12),
-    // Vertical lift shortcut to a bonus coin; ground route passes below.
     ent("platform-2", "movingPlatform", 36, 11, { axis: "y", distance: 2, speed: 45, wTiles: 2, active: true }),
     coin("coin-12", 37, 9, 5),
     sign("sign-2", 39, 12,
@@ -241,7 +192,6 @@ const bazaarRun = buildGame({
     ent("goal-1", "goal", 41, 12),
   ],
   rules: [
-    // Jab/Agar/Toh: when 10+ coins, then +100 score.
     { id: "rule-1", when: { event: "coinCollected", count: 10 }, then: { action: "addScore", n: 100 } },
     {
       id: "rule-2",
@@ -255,7 +205,6 @@ const bazaarRun = buildGame({
   ],
 });
 
-// --- Wave 8 Task 95: School ki Chhat (easy rooftop) -------------------------
 
 const schoolChhat = buildGame({
   name: "स्कूल की छत",
@@ -263,7 +212,6 @@ const schoolChhat = buildGame({
   height: 14,
   settings: { lives: 6, timeLimitSec: 0, theme: "gali", music: "gali-dhun", musicVolume: 0.6 }, // most generous lives, no timer
   paint({ set, rect, row, width }) {
-    // Rooftop floor; school building with windows behind; flags in front.
     row("solid", 0, width - 1, 13, 8);
     rect("background", 0, 5, width, 8, 4);
     for (let x = 2; x < width - 2; x += 5) {
@@ -271,9 +219,6 @@ const schoolChhat = buildGame({
       rect("background", x, 10, 2, 2, 9);
     }
     for (let x = 1; x < width; x += 4) set("foreground", x, 3, 7); // bunting
-    // One gentle step up (stand y=11), then a one-way water-tank shade
-    // (stand y=10, a 2-tile rise from the roof) with bonus coins. The
-    // roof route underneath stays open the whole way.
     set("solid", 8, 12, 4);
     row("solid", 20, 23, 11, TILE.ONE_WAY);
   },
@@ -284,12 +229,6 @@ const schoolChhat = buildGame({
       "Welcome to the school rooftop! Grab coins and jump over the water."),
     coin("coin-1", 5, 12),
     coin("coin-2", 8, 11),
-    // Landing runway x=9..12 after the step jump; the puddle sits at
-    // x=13 so the first jump is never punished (Monsoon lesson). Wave
-    // 23 Task 179 re-audit: at x=12 a full-hold jump over the x=8 step
-    // landed at ~x=11.5, inside the puddle's edge (scripted sim);
-    // x=13 gives the full-hold landing room. Clean bot wins 12/60 ->
-    // 30/60 parameter combos.
     ent("hazard-1", "hazard", 13, 12), // leaked water
     coin("coin-3", 17, 12),
     ent("checkpoint-1", "checkpoint", 18, 12),
@@ -304,12 +243,10 @@ const schoolChhat = buildGame({
     ent("goal-1", "goal", 36, 12),
   ],
   rules: [
-    // Jab/Agar/Toh: when coins collected, if 4 or more, then +50 score.
     { id: "rule-1", when: { event: "coinCollected", count: 4 }, then: { action: "addScore", n: 50 } },
   ],
 });
 
-// --- Wave 8 Task 96: Mela ki Raat (medium key-door fair) --------------------
 
 const melaRaat = buildGame({
   name: "मेले की रात",
@@ -317,8 +254,6 @@ const melaRaat = buildGame({
   height: 14,
   settings: { lives: 4, timeLimitSec: 150, theme: "mela", music: "mela-dhun", musicVolume: 0.6 },
   paint({ set, rect, row, width }) {
-    // Fairground ground; ferris-wheel spokes and stall fronts behind;
-    // string lights in front.
     row("solid", 0, width - 1, 13, 9);
     for (let x = 0; x < width; x += 8) {
       rect("background", x, 9, 6, 4, 3); // stall fronts
@@ -327,13 +262,7 @@ const melaRaat = buildGame({
     rect("background", 20, 1, 1, 7, 8); // ferris-wheel mast
     row("background", 16, 24, 2, 8);
     for (let x = 2; x < width; x += 4) set("foreground", x, 4, 7); // lights
-    // Stall awning (one-way, stand y=10) over the key: the key itself
-    // sits on the main route under it, well before the door, so the
-    // key-then-door path is validator-provable and a running player
-    // cannot jump clean over the key and soft-lock at the gate.
     row("solid", 16, 18, 11, TILE.ONE_WAY);
-    // The mela gate wall: full height, only the door tile (x=30,y=12)
-    // opens, and only with the key — there is no way around or over.
     rect("solid", 30, 0, 1, 12, 3);
   },
   entities: [
@@ -348,8 +277,6 @@ const melaRaat = buildGame({
     ent("checkpoint-1", "checkpoint", 14, 12),
     coin("coin-7", 17, 10),
     ent("key-1", "key", 17, 12, { keyId: "mela" }),
-    // Fair guard patrolling between the key and the gate (leash x 21..25,
-    // clear of both checkpoints); slow enough to jump or outrun.
     ent("enemy-1", "enemy", 23, 12, { behaviour: "patrol", range: 2, speed: 45 }),
     coin("coin-4", 28, 12),
     ent("door-1", "door", 30, 12, { keyId: "mela" }),
@@ -376,7 +303,6 @@ const melaRaat = buildGame({
   ],
 });
 
-// --- Wave 8 Task 97: Pahadi Rasta (hard mountain path + platforms) ----------
 
 const pahadiRasta = buildGame({
   name: "पहाड़ी रास्ता",
@@ -384,7 +310,6 @@ const pahadiRasta = buildGame({
   height: 14,
   settings: { lives: 4, timeLimitSec: 120, theme: "pahad", music: "pahad-dhun", musicVolume: 0.6 },
   paint({ set, rect, row, width }) {
-    // Mountain path; stepped peaks behind; pine tops in front.
     row("solid", 0, width - 1, 13, 4);
     for (let x = 0; x < width; x += 11) {
       rect("background", x + 4, 3, 3, 10, 6);
@@ -392,8 +317,6 @@ const pahadiRasta = buildGame({
       rect("background", x, 9, 11, 4, 6);
     }
     for (let x = 5; x < width; x += 9) set("foreground", x, 5, 3);
-    // Two 2-tile step-ups (stand y=10): the hard end of fair — well
-    // inside the ~3.34-tile jump height, with landing runway after each.
     set("solid", 8, 12, 6);
     rect("solid", 9, 11, 1, 2, 6);
     set("solid", 32, 12, 6);
@@ -407,12 +330,9 @@ const pahadiRasta = buildGame({
     coin("coin-1", 5, 12),
     coin("coin-2", 6, 12),
     coin("coin-3", 9, 10),
-    // 2-tile rockfall run: clearable with ~2.7 tiles of jump to spare.
     ent("hazard-1", "hazard", 13, 12),
     ent("hazard-2", "hazard", 14, 12),
     coin("coin-4", 16, 12),
-    // Active, tile-aligned platform: the validator models the ride, so
-    // the deck coins are provable. The path below stays walkable.
     ent("platform-1", "movingPlatform", 18, 10, { axis: "x", distance: 3, speed: 50, wTiles: 3, active: true }),
     coin("coin-5", 19, 9),
     coin("coin-6", 21, 9),
@@ -423,7 +343,6 @@ const pahadiRasta = buildGame({
     coin("coin-9", 33, 10),
     ent("hazard-3", "hazard", 37, 12),
     ent("hazard-4", "hazard", 38, 12),
-    // Vertical lift to a bonus coin; the path passes underneath.
     ent("platform-2", "movingPlatform", 40, 11, { axis: "y", distance: 2, speed: 45, wTiles: 2, active: true }),
     coin("coin-10", 41, 10, 5),
     sign("sign-2", 42, 12,
@@ -433,7 +352,6 @@ const pahadiRasta = buildGame({
     ent("goal-1", "goal", 44, 12),
   ],
   rules: [
-    // Jab/Agar/Toh: when 8+ coins, then +100 score.
     { id: "rule-1", when: { event: "coinCollected", count: 8 }, then: { action: "addScore", n: 100 } },
     {
       id: "rule-2",
@@ -447,7 +365,6 @@ const pahadiRasta = buildGame({
   ],
 });
 
-// --- catalogue ---------------------------------------------------------------
 
 function entry(base) {
   const total = base.tutorialSteps.reduce((sum, s) => sum + s.minutes, 0);
@@ -560,12 +477,12 @@ export function templateCopy(id, newId) {
   if (!template) return null;
   const copy = JSON.parse(JSON.stringify(template.game));
   copy.id = typeof newId === "string" && newId ? newId : `${id}-remix-${++remixCounter}`;
-  copy.name = `${template.game.name} (रीमिक्स)`.slice(0, 80);
+  const suffix = " (रीमिक्स)";
+  copy.name =
+    (cleanGameName(template.game.name, MAX_NAME_CHARS - [...suffix].length) || "मेरा गेम") + suffix;
   return copy;
 }
 
-// Wave 9 Task 110: gallery preview data — theme/music of a template for
-// its card (swatch + label + listen button). Pure, no DOM.
 export function templatePreview(tpl) {
   const settings = (tpl && tpl.game && tpl.game.settings) || {};
   return {

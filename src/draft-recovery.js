@@ -36,7 +36,7 @@
 
 import { validateGame, MAX_JSON_BYTES } from "./schema.js";
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
-import { storageOps } from './storage.js'; // Task 171: shared adapter picker
+import { storageOps, MAX_PROJECT_ID_CHARS } from './storage.js'; // Task 171: shared adapter picker
 
 export const DRAFT_STORAGE_KEY = "kheluma-draft-v1";
 export const SESSION_FLAG_KEY = "kheluma-session-flag-v1";
@@ -65,8 +65,9 @@ function saneMs(value) {
     : null;
 }
 
-function parseJSON(raw) {
-  if (typeof raw !== "string" || raw.length === 0) return null;
+function parseJSON(raw, maxChars = MAX_JSON_BYTES) {
+  // Task 195: planted vishaal record parse se pehle reject.
+  if (typeof raw !== "string" || raw.length === 0 || raw.length > maxChars) return null;
   try {
     const value = JSON.parse(raw);
     return value && typeof value === "object" && !Array.isArray(value)
@@ -83,11 +84,11 @@ function parseJSON(raw) {
  * Kharab/missing ho to null — kabhi throw nahi karta.
  */
 export function parseSessionFlag(raw) {
-  const flag = parseJSON(raw);
+  const flag = parseJSON(raw, 4096);
   if (!flag || (flag.state !== "open" && flag.state !== "clean")) return null;
   return {
     state: flag.state,
-    sessionId: typeof flag.sessionId === "string" ? flag.sessionId : null,
+    sessionId: typeof flag.sessionId === "string" && flag.sessionId.length <= 256 ? flag.sessionId : null,
     startedAt: saneMs(flag.startedAt),
     heartbeatAt: saneMs(flag.heartbeatAt),
     endedAt: saneMs(flag.endedAt),
@@ -105,8 +106,13 @@ export function parseDraft(raw) {
   return {
     game: draft.game,
     savedAt: saneMs(draft.savedAt),
+    // Wave 26 Task 192: bahut lambi projectId wala draft restore par
+    // BAD_ID se pending-forever ho jaata tha; aisi id chhodkar draft
+    // naya project bankar save hota hai — kaam bachta hai.
     projectId:
-      typeof draft.projectId === "string" && draft.projectId.length > 0
+      typeof draft.projectId === "string" &&
+      draft.projectId.length > 0 &&
+      draft.projectId.length <= MAX_PROJECT_ID_CHARS
         ? draft.projectId
         : null,
   };
@@ -199,6 +205,7 @@ export function createDraftRecovery({
     typeof sessionId === "string" && sessionId ? sessionId : defaultSessionId(nowMs());
   let startedAt = null;
   let timer = null;
+  let active = false; // begin() ho chuka, saaf exit nahi hua (bfcache resume)
   let candidate = { showBanner: false, reason: "not-started", draft: null };
 
   function writeFlag(state) {
@@ -240,6 +247,21 @@ export function createDraftRecovery({
      * crash ho to agle open par banner phir aayega.
      */
     begin() {
+      // Wave 26 Task 192: bfcache se wapas (pageshow persisted) par
+      // begin() dobara chalta hai. Wahi session hai — pichla faisla
+      // (banner candidate) waisa hi rakho, sirf heartbeat/flag taaza
+      // karo. Dobara jaanchne se apna hi draft "crash draft" bankar
+      // banner laata ya saaf-exit par draft ud jaata tha.
+      if (active) {
+        recovery.heartbeat();
+        stopHeartbeat();
+        if (heartbeatMs > 0) {
+          timer = setIntervalFn(() => recovery.heartbeat(), heartbeatMs);
+          timer?.unref?.();
+        }
+        return candidate;
+      }
+      active = true;
       const prevFlag = parseSessionFlag(store.get(SESSION_FLAG_KEY));
       const rawDraft = store.get(DRAFT_STORAGE_KEY);
       const draft = parseDraft(rawDraft);
@@ -281,6 +303,14 @@ export function createDraftRecovery({
      * nahi, woh boolean mein milta hai (quota par false).
      */
     noteDraft(game, { projectId = null } = {}) {
+      // Wave 26 Task 192: banner ka faisla baaki ho (crash draft
+      // surakshit hai) to naya edit use overwrite na kare — pehle
+      // maker "wapas lao / chhod do" chune. Warna banner dikhte hue
+      // ek paint crash wale kaam ko mita deta tha, aur phir
+      // "chhod do" naye edit ka draft bhi uda deta tha. Naya kaam
+      // is beech IndexedDB autosave se bachta hai; draft copy
+      // faisle ke baad phir likhi jaati hai.
+      if (candidate.showBanner) return false;
       if (!validateGame(game).ok) return false;
       let text;
       try {
@@ -306,6 +336,13 @@ export function createDraftRecovery({
       return parseDraft(store.get(DRAFT_STORAGE_KEY));
     },
 
+    /** "वापस लाओ" chuna gaya: banner-faisla khatam, draft ab is
+     * session ka hai — noteDraft phir likh sakta hai. Draft copy
+     * waisi hi rehti hai (restore ke baad autosave use taaza karega). */
+    acceptDraft() {
+      candidate = { showBanner: false, reason: "restored", draft: null };
+    },
+
     /** "Chhod do": draft copy hatao. "मेरे गेम" wala save nahi chhuta. */
     discardDraft() {
       store.remove(DRAFT_STORAGE_KEY);
@@ -319,11 +356,16 @@ export function createDraftRecovery({
      */
     markCleanExit({ hasUnsaved = false } = {}) {
       stopHeartbeat();
+      // Unsaved ho to session "active" rehta hai: bfcache se wapas
+      // aane par begin() wahi candidate lautayega, apne draft ko
+      // crash draft nahi banayega. Saaf exit par active khatam —
+      // agla begin() sach mein naya session jaanchega.
       if (hasUnsaved) return false;
       const current = parseSessionFlag(store.get(SESSION_FLAG_KEY));
       if (current && current.sessionId !== ownSessionId && current.state === "open") {
         return false;
       }
+      active = false;
       return writeFlag("clean");
     },
 

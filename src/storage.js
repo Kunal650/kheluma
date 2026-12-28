@@ -50,6 +50,8 @@ export function storageOps(storage) {
 }
 
 export const MAX_PROJECTS = 50;
+/** Task 195: planted records ki bheed list ko hang na kare. */
+export const MAX_LISTED_PROJECTS = 500;
 export const DEFAULT_DB_NAME = 'kheluma';
 export const DEFAULT_AUTOSAVE_DELAY_MS = 800;
 /** Project ids are generated short; 256 is generous headroom. */
@@ -350,22 +352,20 @@ export function createProjectStore({
       }
     );
 
-  /** [{ key, record }] — key is the storage address (for delete/load). */
-  const allEntries = () =>
+  /** [{ key, record }] capped at `limit` — key is the storage address. */
+  const allEntries = (limit = MAX_LISTED_PROJECTS) =>
     withBackend(
       async () => {
+        // count param: planted hazaaron records memory mein na aayein.
         const records = await idbRequest((db) =>
-          req(db, 'readonly', (s) => s.getAll())
+          req(db, 'readonly', (s) => s.getAll(null, limit))
         );
-        const list = Array.isArray(records) ? records : [];
-        // getAllKeys pairs each record with its real key, so even a
-        // record whose own id field is corrupt stays deletable.
-        // Minimal fakes may not implement it; then record.id is the key.
+        const list = (Array.isArray(records) ? records : []).slice(0, limit);
         let keys = null;
         try {
           keys = await idbRequest((db) =>
             req(db, 'readonly', (s) =>
-              typeof s.getAllKeys === 'function' ? s.getAllKeys() : s.getAll()
+              typeof s.getAllKeys === 'function' ? s.getAllKeys(null, limit) : s.getAll(null, limit)
             )
           );
         } catch {
@@ -378,7 +378,7 @@ export function createProjectStore({
         }));
       },
       () =>
-        [...memory.entries()].map(([key, record]) => ({
+        [...memory.entries()].slice(0, limit).map(([key, record]) => ({
           key,
           record: safeCopy(record),
         }))
@@ -433,7 +433,7 @@ export function createProjectStore({
       }
       const existing = await getEntry(projectId);
       if (!existing.exists) {
-        const all = await allEntries();
+        const all = await allEntries(Math.max(1, maxProjects));
         if (all.length >= maxProjects) {
           throw namedError(
             'PROJECT_LIMIT',
@@ -497,7 +497,7 @@ export function createProjectStore({
      * record is damaged beyond a rename.
      */
     async renameProject(id, name) {
-      if (typeof name !== 'string' || name.trim().length === 0 || name.length > MAX_NAME_CHARS) {
+      if (typeof name !== 'string' || name.trim().length === 0 || [...name].length > MAX_NAME_CHARS) {
         throw namedError(
           'BAD_NAME',
           `renameProject: name must be a non-empty string of at most ${MAX_NAME_CHARS} chars`
@@ -553,11 +553,19 @@ export function createAutosaver(
     clearTimeoutFn = (handle) => clearTimeout(handle),
   } = {}
 ) {
-  let projectId = initialId;
+  let projectId = usableProjectId(initialId);
   let pendingGame = null;
   let timer = null;
   let inFlight = null;
+  let flightToken = null; // { cancelled } of the running save
   let lastError = null;
+  // Wave 26 Task 192: identity epoch. reset()/id-switch ke baad purani
+  // in-flight save complete ho to woh nayi identity ko chhue nahi —
+  // warna Wave 25 wala overwrite race se wapas aa jaata tha (purani
+  // save ki id naye game par lag jaati, agla edit purana project
+  // mita deta; fail hui purani save pending bankar nayi id par
+  // save ho jaati thi).
+  let epoch = 0;
 
   function clearTimer() {
     if (timer !== null) {
@@ -583,7 +591,12 @@ export function createAutosaver(
 
     /** Queue `game` for saving after `delayMs` of quiet. Latest edit wins. */
     schedule(game, { id } = {}) {
-      if (id !== undefined) projectId = id;
+      if (id !== undefined) {
+        // Kharab id (khaali/bahut lambi) par BAD_ID pending-forever ki
+        // jagah naya project bane — kaam bachta hai, duplicate chalega.
+        const nextId = usableProjectId(id);
+        if (nextId !== projectId) { projectId = nextId; epoch += 1; }
+      }
       pendingGame = game;
       clearTimer();
       timer = setTimeoutFn(() => {
@@ -599,38 +612,67 @@ export function createAutosaver(
      */
     async flush() {
       clearTimer();
-      if (inFlight) return inFlight;
+      if (inFlight) {
+        // Wave 26 Task 192: save chalte hue naya edit pending ho to
+        // sirf purani promise lautane se naya edit latka rehta tha
+        // (flush ne uska debounce timer bhi saaf kar diya tha) —
+        // "सेव हो गया" dikhta, par aakhri edit save hi nahi hota tha
+        // jab tak agla edit/pagehide na aaye. Ab flight ke baad
+        // pending edit khud save hota hai (chain), fail ho tab bhi.
+        if (pendingGame === null) return inFlight;
+        const chain = () => saver.flush();
+        return inFlight.then(chain, chain);
+      }
       if (pendingGame === null) return null;
       const game = pendingGame;
+      const saveId = projectId;
+      const saveEpoch = epoch;
+      const token = { cancelled: false };
       pendingGame = null;
+      flightToken = token;
       inFlight = (async () => {
         try {
           const result = await store.saveProject(
             game,
-            projectId ? { id: projectId } : {}
+            saveId ? { id: saveId } : {}
           );
-          projectId = result.id;
-          lastError = null;
+          // Identity badal gayi ho (reset/id-switch) to purani save
+          // ki id/lastError naye game par mat lagao.
+          if (epoch === saveEpoch) {
+            projectId = result.id;
+            lastError = null;
+          }
           return result;
         } catch (e) {
-          lastError = e;
-          // Keep the edit pending for retry, unless a newer edit replaced it.
-          if (pendingGame === null) pendingGame = game;
+          if (epoch === saveEpoch) {
+            lastError = e;
+            // Keep the edit pending for retry, unless a newer edit
+            // replaced it or cancel() ne use chhod diya tha.
+            if (pendingGame === null && !token.cancelled) pendingGame = game;
+          }
           throw e;
         } finally {
-          inFlight = null;
+          if (flightToken === token) { inFlight = null; flightToken = null; }
         }
       })();
       return inFlight;
     },
 
     /** Wave 25 Task 187: naya game adopt karne par purani id chhodo
-     * (warna autosave purane project ko overwrite kar deta tha). */
-    reset(newId = null) { clearTimer(); pendingGame = null; projectId = newId; },
-    /** Drop the pending edit without saving. */
+     * (warna autosave purane project ko overwrite kar deta tha).
+     * Wave 26: epoch badhta hai taaki chalti purani save nayi
+     * identity na bigaade; purana lastError bhi saaf (warna pagehide
+     * bina wajah "unsaved" samajhkar banner laata tha). */
+    reset(newId = null) {
+      clearTimer(); pendingGame = null;
+      projectId = usableProjectId(newId); lastError = null; epoch += 1;
+    },
+    /** Drop the pending edit without saving. Chalti save fail ho to
+     * woh edit pending bankar wapas nahi aata (cancel matlab cancel). */
     cancel() {
       clearTimer();
       pendingGame = null;
+      if (flightToken) flightToken.cancelled = true;
     },
   };
 

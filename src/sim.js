@@ -1,35 +1,6 @@
 // Kheluma pure simulation — no DOM, no dependencies, deterministic.
 // Game JSON v1: { version:1, name, tileSize:32, width, height,
 //   layers:{background,solid,foreground} (flat row-major ints),
-//   entities:[{id,type,x,y,props?}] (x,y tile coords),
-//   settings?:{lives?,timeLimitSec?} }
-// Tiles: 0 empty, 1 solid, 2 one-way, 3-9 solid variants.
-// Solid rule: tile!==0 && tile!==2; tile===2 one-way.
-// player.x/y = top-left px; spawn bottom-aligned in start tile.
-// Lives default 3, timeLimitSec default 0 (no timer). Hazard/fall/
-// enemy side-touch: -1 life, respawn at checkpoint/spawn, coins/
-// score/keys/doors kept. Dead only on lives out ('lives'/'fall')
-// or timer ('time'). Goal wins. coin value default 1. Door opens
-// beside a key with matching keyId (any key if door has none),
-// consumes nothing; closed door is a solid blocker.
-// switch (props.targetId), edge-triggered per entry: toggles
-// activeSwitches + door open/close or platform start/stop. Door
-// told to close over the player HOLDS open (pending close) until
-// player leaves — never crushes/embeds; re-press cancels pending.
-// movingPlatform: axis 'x'|'y' (x), distance tiles (2), speed px/s
-// (60), wTiles (3). Deterministic ping-pong, solid on top only,
-// carries standing player by per-tick delta clamped vs solids/
-// closed doors (player stops at face, platform slides on).
-// enemy: behaviour 'patrol'|'chase' (patrol), range tiles (3),
-// speed px/s (60). Patrol ping-pongs around spawn; chase leashed
-// to spawn±range. No randomness. Stomp from top kills + bounce;
-// side/bottom hurts. Gravity: falls, lands, walks off ledges,
-// turns/clamps at walls, removed below kill plane. No platform
-// riding, hazards ignored.
-// checkpoint sets respawn; signboard event once per entry;
-// state.events = last stepSim call's events (cleared each call).
-// Post-respawn ~1s enemy invulnerability (player.invuln) vs
-// chain-death; hazard on respawn point ignored until player leaves.
 
 export const PHYSICS = Object.freeze({
   gravity: 1800, // px / s^2
@@ -50,8 +21,6 @@ const EPS = 1e-6;
 const RESPAWN_INVULN = 1; // s of enemy-contact invulnerability after respawn
 const STOMP_BOUNCE = 420; // px/s upward velocity after stomping an enemy
 const DOOR_REACH = 6; // px: how close the player must be for a key to open a door
-// Kill plane this far below the map bottom: a brief dip below the bottom
-// edge (e.g. running off a bottom-row ledge) does not instantly cost a life.
 const FALL_MARGIN_TILES = 3;
 
 function deepCopy(value) {
@@ -67,7 +36,6 @@ function propsOf(entity) {
   return entity && entity.props && typeof entity.props === 'object' ? entity.props : {};
 }
 
-// Bottom-aligned, horizontally centred inside a tile (spawn / checkpoint).
 function tileSpawn(tileSize, tx, ty) {
   return {
     x: tx * tileSize + (tileSize - PLAYER_W) / 2,
@@ -129,9 +97,6 @@ export function createSim(game) {
     .filter((e) => e && e.type === 'enemy')
     .map((e) => {
       const props = propsOf(e);
-      // Wave 9 Task 105: variants. flyer = udne wala (no gravity, sine
-      // bob, horizontal patrol); guardian = bada rakshak (44px, 3 stomps,
-      // slow). Default normal enemy unchanged.
       const variant = props.variant === 'flyer' || props.variant === 'guardian'
         ? props.variant : 'normal';
       const w = variant === 'guardian' ? 44 : ENEMY_W;
@@ -185,7 +150,6 @@ export function createSim(game) {
     dead: false,
     won: false,
     spawn,
-    // Gameplay state (Tasks 11-13).
     lives: Math.max(1, livesSetting),
     elapsed: 0,
     timeLeft: timeLimitSec > 0 ? timeLimitSec : null,
@@ -199,7 +163,6 @@ export function createSim(game) {
     enemies,
     platforms,
     events: [],
-    // Internal bookkeeping (not part of the observable contract).
     _insideSwitches: new Set(),
     _insideSignboards: new Set(),
     _standingPlatformId: null,
@@ -221,7 +184,6 @@ function isSolid(tile) {
   return tile !== 0 && tile !== 2;
 }
 
-// Tile range overlapped by the player's AABB.
 function overlappedTiles(state) {
   const p = state.player;
   const ts = state.tileSize;
@@ -242,7 +204,6 @@ function overlapsEntity(state, e) {
   return overlapsRect(state.player, e.x * ts, e.y * ts, ts, ts);
 }
 
-// Closed doors are solid tile-sized blockers.
 function closedDoors(state) {
   const ts = state.tileSize;
   const entities = (state.game && state.game.entities) || [];
@@ -254,7 +215,6 @@ function closedDoors(state) {
   return doors;
 }
 
-// Tile range overlapped by an arbitrary AABB.
 function rectTiles(state, x, y, w, h) {
   const ts = state.tileSize;
   return {
@@ -265,9 +225,6 @@ function rectTiles(state, x, y, w, h) {
   };
 }
 
-// Clamp an AABB that was just moved horizontally by `dx` out of any solid
-// tile / closed door it now overlaps, back to the face it entered through.
-// Returns the corrected x. One-way tiles never block sideways.
 function clampRectX(state, x, y, w, h, dx) {
   if (dx === 0) return x;
   const ts = state.tileSize;
@@ -290,10 +247,6 @@ function clampRectX(state, x, y, w, h, dx) {
   return dx > 0 ? edge - w : edge;
 }
 
-// Clamp an AABB that was just moved vertically by `dy` out of solid tiles /
-// closed doors, back to the face it entered through. When falling (dy > 0)
-// one-way tiles also count, but only if the feet were previously at or
-// above their top (prevBottom). Returns { y, landed }.
 function clampRectY(state, x, y, w, h, dy, prevBottom) {
   if (dy === 0) return { y, landed: false };
   const ts = state.tileSize;
@@ -327,7 +280,6 @@ function clampRectY(state, x, y, w, h, dy, prevBottom) {
   return falling ? { y: edge - h, landed: true } : { y: edge, landed: false };
 }
 
-// Does an AABB overlap any solid tile or closed door? (One-way excluded.)
 function rectOverlapsSolid(state, x, y, w, h) {
   const { x0, x1, y0, y1 } = rectTiles(state, x, y, w, h);
   for (let ty = y0; ty <= y1; ty++) {
@@ -390,12 +342,10 @@ function moveY(state, dt) {
           hit = true;
           edge = Math.min(edge, ty * ts);
         } else if (tile === 2 && prevBottom <= ty * ts + EPS) {
-          // One-way: land only when falling with feet previously above its top.
           hit = true;
           edge = Math.min(edge, ty * ts);
         }
       } else if (isSolid(tile)) {
-        // Rising: one-way platforms are passed through from below.
         hit = true;
         edge = Math.max(edge, (ty + 1) * ts);
       }
@@ -412,12 +362,9 @@ function moveY(state, dt) {
     }
   }
   if (wasFalling) {
-    // Moving platforms: solid on top only, like one-way tiles.
     for (const plat of state.platforms) {
       const xOverlap = p.x < plat.x + plat.w && p.x + p.w > plat.x;
       if (!xOverlap) continue;
-      // Never land the player embedded in a ceiling/door: a deck rising
-      // under a low ceiling passes through instead of crushing upward.
       if (rectOverlapsSolid(state, p.x, plat.y - p.h, p.w, p.h)) continue;
       if (prevBottom <= plat.y + 1 && p.y + p.h >= plat.y) {
         if (plat.y < edge) {
@@ -440,7 +387,6 @@ function moveY(state, dt) {
   }
 }
 
-// Move platforms ping-pong; carry a standing player by the platform delta.
 function updatePlatforms(state, dt) {
   const p = state.player;
   for (const plat of state.platforms) {
@@ -466,10 +412,6 @@ function updatePlatforms(state, dt) {
       p.x < oldX + plat.w &&
       p.x + p.w > oldX
     ) {
-      // Carry, then clamp against solid tiles / closed doors so the
-      // platform can never embed the player in a wall, floor or ceiling.
-      // The player stops at the face; the platform slides on, and once it
-      // no longer overlaps the player the carry (and the footing) ends.
       const prevBottom = p.y + p.h;
       p.x += plat.dx;
       p.y += plat.dy;
@@ -488,8 +430,6 @@ function updateEnemies(state, dt) {
     if (!enemy.alive) continue;
 
     if (enemy.variant === 'flyer') {
-      // Udne wala: horizontal ping-pong + deterministic sine bob, no
-      // gravity, never falls. Wall clamp still applies sideways.
       enemy.phase = (enemy.phase || 0) + dt;
       if (enemy.speed > 0 && enemy.rangePx > 0) {
         const step = enemy.dir * enemy.speed * dt;
@@ -507,9 +447,6 @@ function updateEnemies(state, dt) {
       continue;
     }
 
-    // Horizontal: patrol ping-pong / chase, leashed to spawn ± range,
-    // then clamped at walls and closed doors. A wall hit sets the patrol
-    // direction away from the wall (turn), never embeds the enemy.
     if (enemy.speed > 0) {
       const enemyCx = enemy.x + enemy.w / 2;
       const dx = playerCx - enemyCx;
@@ -522,8 +459,6 @@ function updateEnemies(state, dt) {
       }
       if (step !== 0) {
         enemy.x += step;
-        // Range bound / leash first (explicit direction, so a wall clamp
-        // below can override it without a double flip).
         if (enemy.x >= enemy.originX + enemy.rangePx) {
           enemy.x = enemy.originX + enemy.rangePx;
           if (enemy.behaviour !== 'chase') enemy.dir = -1;
@@ -539,9 +474,6 @@ function updateEnemies(state, dt) {
       }
     }
 
-    // Gravity: fall, land on solid / one-way tiles and closed doors,
-    // walk off ledges. Applies even at speed 0 (a stationary enemy
-    // spawned in the air still drops to the ground).
     enemy.vy = Math.min((enemy.vy || 0) + PHYSICS.gravity * dt, PHYSICS.maxFall);
     const prevBottom = enemy.y + enemy.h;
     enemy.y += enemy.vy * dt;
@@ -550,7 +482,6 @@ function updateEnemies(state, dt) {
     enemy.onGround = resolved.landed;
     if (resolved.landed) enemy.vy = 0;
 
-    // Fell past the kill plane below the map: removed, deterministically.
     if (enemy.y > (state.height + FALL_MARGIN_TILES) * state.tileSize) {
       enemy.alive = false;
     }
@@ -568,8 +499,6 @@ function overlappingHazard(state) {
   return entities.some((e) => e && e.type === 'hazard' && overlapsEntity(state, e));
 }
 
-// Cost one life. Respawn at checkpoint/spawn, or die when lives run out.
-// reason: 'lives' (hazard/enemy) or 'fall'. Returns true (state changed).
 function hurt(state, reason, sourceId) {
   const p = state.player;
   state.lives -= 1;
@@ -591,11 +520,7 @@ function hurt(state, reason, sourceId) {
   p.invuln = RESPAWN_INVULN;
   state._standingPlatformId = null;
   state.respawnCount += 1;
-  // A hazard overlapping the respawn point is ignored until the player
-  // leaves it, so a checkpoint inside a hazard cannot chain-die.
   state._hazardGrace = overlappingHazard(state);
-  // Edge-trigger sets restart from whatever the respawn point overlaps,
-  // so respawning on a switch/signboard does not re-fire it.
   state._insideSwitches = insideIds(state, 'switch');
   state._insideSignboards = insideIds(state, 'signboard');
   emit(state, 'respawn', state.checkpointId ?? undefined);
@@ -611,10 +536,6 @@ function insideIds(state, type) {
   return ids;
 }
 
-// Close any door whose close was held because the player overlapped it,
-// once the player has moved clear. Deterministic: pending ids are
-// processed in sorted order, and a held door is simply still open (it
-// blocks nothing and crushes nobody) until this runs.
 function processPendingDoorCloses(state) {
   if (!state._pendingDoorCloses || state._pendingDoorCloses.size === 0) return;
   const ts = state.tileSize;
@@ -638,14 +559,10 @@ function toggleSwitchTarget(state, targetId) {
   const target = entities.find((e) => e && e.id === targetId);
   if (target && target.type === 'door') {
     if (state._pendingDoorCloses.has(targetId)) {
-      // A close is being held for the player standing in the doorway;
-      // toggling again cancels it — the door stays open.
       state._pendingDoorCloses.delete(targetId);
     } else if (state.openedDoors.has(targetId)) {
       const ts = state.tileSize;
       if (overlapsRect(state.player, target.x * ts, target.y * ts, ts, ts)) {
-        // Never close on the player: hold open until they step clear
-        // (processPendingDoorCloses), no crush, no embed.
         state._pendingDoorCloses.add(targetId);
       } else {
         state.openedDoors.delete(targetId);
@@ -665,10 +582,8 @@ function checkEntities(state) {
   const ts = state.tileSize;
   const entities = (state.game && state.game.entities) || [];
 
-  // Held door closes land as soon as the player is clear of the doorway.
   processPendingDoorCloses(state);
 
-  // Pickups, checkpoints, signboards, switches, doors.
   for (const e of entities) {
     if (!e) continue;
     if (e.type === 'coin' && overlapsEntity(state, e)) {
@@ -681,7 +596,6 @@ function checkEntities(state) {
     } else if (e.type === 'key' && overlapsEntity(state, e)) {
       if (!state.collectedKeys.has(e.id)) {
         state.collectedKeys.add(e.id);
-        // keys holds the keyId (or the entity id when no keyId is set).
         state.keys.add(propsOf(e).keyId ?? e.id);
         emit(state, 'key', e.id);
       }
@@ -713,8 +627,6 @@ function checkEntities(state) {
         state._insideSwitches.delete(e.id);
       }
     } else if (e.type === 'door' && !state.openedDoors.has(e.id)) {
-      // A closed door blocks movement, so the player opens it from beside
-      // it: check overlap with a small reach margin around the door tile.
       const near = overlapsRect(
         p,
         e.x * ts - DOOR_REACH,
@@ -734,7 +646,6 @@ function checkEntities(state) {
     }
   }
 
-  // Goal wins before hazards/enemies are checked on the same tick.
   for (const e of entities) {
     if (e && e.type === 'goal' && overlapsEntity(state, e)) {
       state.won = true;
@@ -743,7 +654,6 @@ function checkEntities(state) {
     }
   }
 
-  // Enemies: stomp from above, otherwise hurt (unless invulnerable).
   for (const enemy of state.enemies) {
     if (!enemy.alive) continue;
 
@@ -757,8 +667,6 @@ function checkEntities(state) {
         enemy.alive = false;
         emit(state, 'enemyStomp', enemy.id);
       } else {
-        // Bada rakshak: bounce off, brief invuln so the bounce cannot
-        // chain into a side-touch hurt on the next tick.
         p.invuln = Math.max(p.invuln, 0.5);
         emit(state, 'guardianHit', enemy.id);
       }
@@ -768,7 +676,6 @@ function checkEntities(state) {
     }
   }
 
-  // Hazards.
   const hazard = entities.find(
     (e) => e && e.type === 'hazard' && overlapsEntity(state, e),
   );
@@ -779,7 +686,6 @@ function checkEntities(state) {
     return;
   }
 
-  // Fell below the map (past the kill plane under the bottom edge).
   if (p.y > (state.height + FALL_MARGIN_TILES) * ts) {
     hurt(state, 'fall', undefined);
   }
@@ -825,8 +731,6 @@ function stepOnce(state, input, dt) {
   updateEnemies(state, dt);
   checkEntities(state);
 
-  // Timer expires after movement, so reaching the goal on the final tick
-  // still wins. Already won/dead states never lose to the timer.
   if (state.timeLeft !== null && !state.won && !state.dead) {
     state.timeLeft -= dt;
     if (state.timeLeft <= 0) {
@@ -837,8 +741,6 @@ function stepOnce(state, input, dt) {
     }
   }
 
-  // Timers decay at end of tick. Coyote is not decayed on the tick the
-  // player leaves the ground, so the full coyote window is available.
   if (!p.onGround && !wasGrounded) p.coyote = Math.max(0, p.coyote - dt);
   if (p.buffer > 0) p.buffer = Math.max(0, p.buffer - dt);
   if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
@@ -909,7 +811,6 @@ export function simHash(state) {
     platforms,
   ].join('|');
 
-  // FNV-1a 32-bit.
   let hash = 0x811c9dc5;
   for (let i = 0; i < raw.length; i++) {
     hash ^= raw.charCodeAt(i);
@@ -918,10 +819,6 @@ export function simHash(state) {
   return (hash >>> 0).toString(16).padStart(8, '0');
 }
 
-// Wave 9 Tasks 108-109: creator-customised HUD + end screens. Pure
-// helpers shared by app and exported player (export parity). Labels
-// come from settings.hud (Hindi defaults from the caller); show*
-// flags hide parts. End text from settings.endText, else caller default.
 export function hudText(state, defaults = {}) {
   const settings = (state && state.game && state.game.settings) || {};
   const hud = settings.hud && typeof settings.hud === 'object' ? settings.hud : {};

@@ -5,6 +5,7 @@
 // Ek page-session mein zyada se zyada ek baar (state memory mein;
 // coordinator boot par EK state rakhe). Wiring: docs/WIN-SHARE-PROMPT.md.
 import { triTable } from './strings.js'; // [hi, en, hinglish] rows
+import { cleanGameName } from './schema.js';
 
 export const WIN_SHARE_LABELS = triTable({
   title: ["🎉 तुम जीत गए! ये गेम दोस्तों को भेजो?", "🎉 You won! Send this game to your friends?", "🎉 Tum jeet gaye! Ye game doston ko bhejo?"],
@@ -19,10 +20,10 @@ export const normalizeWinShareLang = (lang) =>
 export const winShareLabels = (lang) => WIN_SHARE_LABELS[normalizeWinShareLang(lang)];
 
 /** shareFlow() ka `text` — jeet ki khabar, inaam ka vaada nahi.
- *  gameName ho to naam ke saath (control chars saaf, 80 cap). */
+ *  gameName ho to naam ke saath (Task 194: control/bidi/tag saaf,
+ *  grapheme-safe 80 code-point cap — aadha emoji nahi katega). */
 export function winShareText(lang, gameName) {
-  const name = typeof gameName === 'string'
-    ? gameName.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, 80).trim() : '';
+  const name = cleanGameName(gameName);
   return (name ? {
     hi: `🎉 मैंने “${name}” जीत लिया! तुम भी खेलो`,
     en: `🎉 I just beat “${name}”! Play it too`,

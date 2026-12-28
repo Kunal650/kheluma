@@ -4,6 +4,7 @@
 // QR aur chhota link text. Editor wiring src/share-card.js + app.js.
 import { TILE_COLORS, themeFor } from "./renderer.js";
 import { encodeQR } from "./qr.js";
+import { truncateGameName } from "./schema.js";
 /** Share card (WhatsApp/OG ratio) aur square (profile/post) sizes. */
 export const THUMBNAIL_SIZES = Object.freeze({
   share: Object.freeze({ width: 1200, height: 630 }),
@@ -55,9 +56,9 @@ export function sanitizeThumbnailName(name, fallback = FALLBACK_THUMBNAIL_NAME) 
       ? value.slice(0, 1024).replace(HOSTILE_CHARS, " ").replace(/\s+/g, " ").trim()
       : "";
   let text = clean(name) || clean(fallback) || FALLBACK_THUMBNAIL_NAME;
-  const chars = Array.from(text);
-  if (chars.length > MAX_THUMBNAIL_NAME_CHARS) {
-    text = chars.slice(0, MAX_THUMBNAIL_NAME_CHARS - 1).join("").trimEnd() + "…";
+  if ([...text].length > MAX_THUMBNAIL_NAME_CHARS) {
+    // Grapheme-safe kaat (Task 194): क्ष/family emoji aadha nahi katega.
+    text = truncateGameName(text, MAX_THUMBNAIL_NAME_CHARS - 1).trimEnd() + "…";
   }
   return text;
 }

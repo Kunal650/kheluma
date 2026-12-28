@@ -1,6 +1,6 @@
 // Kheluma app wiring — Wave 1 complete (Tasks 1-30).
 // Vanilla JS + Canvas 2D, no dependencies, offline. Hindi-first UI.
-import { createEmptyGame, validateGame } from './schema.js';
+import { createEmptyGame, validateGame, MAX_JSON_BYTES } from './schema.js';
 import { createEditor, paintTile, eraseTile, fillTiles, placeEntity, removeEntityAt, undo, redo, clearHistory, ENTITY_PALETTE, LEVEL_SIZES, resizeGame, setGameSetting } from './editor.js';
 import { createSession, enterPlay, exitToEdit, stepSession } from './session.js';
 import { drawGame, capDpr, THEMES } from './renderer.js';
@@ -33,18 +33,13 @@ import { renderShareNotice } from './share-notice.js';
 import { createTabConflict, applyTabConflictWarning } from './tab-conflict.js';
 import { createWinSharePrompt, offerWinSharePrompt, dismissWinSharePrompt, noteWinShareShared, winShareText, renderWinSharePrompt } from './win-share-prompt.js';
 // Task 131+146+171: kam-use modules dynamic import() se lazy (tools/perf.js
-// LAZY_SHELL_MODULES — templates/tutorial-levels/remix bhi; remix ke through
-// validator boot par ghus raha tha, woh leak bhi band); SW precache se
-// offline milte hain, fail par Hindi status / purani list.
 
 /** Demo level: monsoon gali — platforms, coins, key+door, enemy, goal. */
 export function createDemoGame() {
   const game = createEmptyGame({ name: 'बारिश वाली गली', width: 32, height: 14 });
   const W = game.width;
   const set = (layer, x, y, v) => { game.layers[layer][y * W + x] = v; };
-  // Decorative background rooftops.
   for (let x = 0; x < W; x += 4) { set('background', x, 9, 3); set('background', x + 1, 9, 3); set('background', x, 10, 3); }
-  // Steps + one-way platforms.
   set('solid', 6, 11, 1); set('solid', 7, 11, 1);
   for (let x = 9; x <= 12; x++) set('solid', x, 9, 2);
   for (let x = 15; x <= 18; x++) set('solid', x, 7, 2);
@@ -74,14 +69,12 @@ export function createDemoGame() {
   return game;
 }
 
-// Sim event -> rule event name (Tasks 14-16 wiring).
 const EVENT_TO_RULE = {
   coin: 'coinCollected', key: 'keyCollected', doorOpen: 'doorOpened',
   switch: 'switchPressed', checkpoint: 'checkpointReached', enemyStomp: 'enemyStomped',
 };
 
 export function boot(doc = document) {
-  // Task 171 shell shrink: short handles, same DOM lookups.
   const el = (id) => doc.getElementById(id);
   const view = doc.defaultView;
   let lang = 'hi';
@@ -101,8 +94,6 @@ export function boot(doc = document) {
   let ruleEngine = null;
   let stomps = 0;
   let cardOpen = false;
-  // Wave 23 Task 180: keysState upar taaki draw() cursor dikha sake
-  // (pehle sirf announcement tha). Pointer dabate hi cursor chhupe.
   let keysState = createEditorKeysState({ width: editor.game.width, height: editor.game.height, lang });
   let keysCursorVisible = false;
   let cardReturnFocus = null;
@@ -110,13 +101,9 @@ export function boot(doc = document) {
   let panMode = createPanMode(); // Wave 7 Task 88 one-finger pan
   let panning = false;
   let pendingStatus = null; // draw() ke baad dikhane wala message
-  // Task 132: tutorial completion, local only (localStorage; memory
-  // fallback inside the tracker if storage is unavailable/throwing).
   let tutorialStorage = null;
   try { tutorialStorage = doc.defaultView?.localStorage ?? null; } catch { /* privacy mode */ }
   const tutorialProgress = createTutorialProgress({ storage: tutorialStorage });
-  // Set only by a tutorial card; cleared whenever another game loads,
-  // so winning a template/project can never mark a tutorial complete.
   let activeTutorialId = null;
   let tutorialWinRecorded = false; // one mark per play session
 
@@ -129,7 +116,6 @@ export function boot(doc = document) {
   const cardEl = el('card');
   const viewport = { w: canvas.width, h: canvas.height };
 
-  // --- Autosave + project list (Task 19) ---
   const store = createProjectStore();
   const saveStatus = el('save-status');
   const projectSelect = el('projects');
@@ -147,13 +133,9 @@ export function boot(doc = document) {
         list.map((p) => `<option value="${escapeHTML(p.id)}">${escapeHTML(p.name)}</option>`).join('');
     } catch { /* storage unavailable: editor still works */ }
   }
-  // --- Draft recovery (Task 134): pichla session crash se khatam hua ho
-  // aur adhura kaam local draft mein bacha ho to Hindi banner. Saaf exit
-  // (pagehide, kuch unsaved nahi) par banner kabhi nahi aata.
   let localStore = null;
   try { localStore = view?.localStorage ?? null; } catch { /* file:// */ }
   const recovery = createDraftRecovery({ storage: localStore });
-  // Task 148: backup reminder (lazy module) — share / play-session-end par.
   const backupBanner = el('backup-banner');
   let backupEdited = false, backupSnoozed = false, backupDismissed = false, backupTrigger = 'share';
   function hideBackup() { if (backupBanner) { backupBanner.hidden = true; backupBanner.innerHTML = ''; } }
@@ -175,7 +157,6 @@ export function boot(doc = document) {
     import('./backup-reminder.js').then((m) => m.noteBackupDone(localStore, editor.game)).catch(() => {});
   }
   let draftCandidate = recovery.begin();
-  // Task 144: do tab mein wahi game khula ho to warning (autosave rukta nahi).
   const tabBanner = el('tab-conflict-banner');
   const tabConflict = createTabConflict({
     storage: localStore, storageEvents: view,
@@ -184,14 +165,16 @@ export function boot(doc = document) {
   tabConflict.start();
   const draftBanner = el('draft-banner');
   let autosaveInFlight = 0;
+  let autosaveSeq = 0; // Wave 26: sirf aakhri queue indicator badle
   function queueAutosave(projectId) {
     backupEdited = true; // Task 148
-    // Draft ki local copy pehle (synchronous): IndexedDB save ke beech
-    // crash ho to bhi aakhri edit banner se wapas milta hai.
-    if (!recovery.noteDraft(editor.game, { projectId: projectId ?? autosaver.id })) {
-      pendingStatus = lang === 'en' ? '⚠️ Draft could not be saved (storage full) — download a backup.'
-        : lang === 'hinglish' ? '⚠️ Draft save nahi hua (jagah bhar gayi) — backup download kar lo.'
-        : '⚠️ ड्राफ्ट सेव नहीं हुआ (जगह भर गई) — बैकअप डाउनलोड कर लो।';
+    const seq = ++autosaveSeq;
+    const gameAtQueue = editor.game;
+    if (!recovery.noteDraft(editor.game, { projectId: projectId ?? autosaver.id })
+        && !draftCandidate.showBanner) {
+      pendingStatus = lang === 'en' ? '⚠️ Draft could not be saved — download a backup.'
+        : lang === 'hinglish' ? '⚠️ Draft save nahi hua — backup download kar lo.'
+        : '⚠️ ड्राफ्ट सेव नहीं हुआ — बैकअप डाउनलोड कर लो।';
     }
     saveIndicator.saving();
     syncHistoryButtons();
@@ -199,16 +182,16 @@ export function boot(doc = document) {
     else autosaver.schedule(editor.game);
     autosaveInFlight += 1;
     autosaver.flush().then((r) => {
-      if (r?.id) { recovery.noteDraft(editor.game, { projectId: r.id }); tabConflict.setProject(r.id); }
-      saveIndicator.saved(r?.updatedAt);
+      if (r?.id && editor.game === gameAtQueue) {
+        recovery.noteDraft(editor.game, { projectId: r.id }); tabConflict.setProject(r.id);
+      }
+      if (seq === autosaveSeq) saveIndicator.saved(r?.updatedAt);
       refreshProjects();
-    }).catch((err) => saveIndicator.error(err))
+    }).catch((err) => { if (seq === autosaveSeq) saveIndicator.error(err); })
       .finally(() => { autosaveInFlight -= 1; });
   }
-  // Wave 25 Task 187: game wholesale badalne ki ek jagah — purani
-  // autosave id + purani undo history dono saaf (purana project
-  // overwrite / undo se naya game mitna, dono band).
   function adoptGame(game, projectId = null) {
+    if (autosaver.pending) autosaver.flush().catch(() => { /* draft/indicator sach bolega */ });
     editor.game = game; activeTutorialId = null;
     autosaver.reset(projectId); clearHistory(editor); syncHistoryButtons();
   }
@@ -236,12 +219,12 @@ export function boot(doc = document) {
     restoreBtn.className = 'primary';
     restoreBtn.textContent = L.restore;
     restoreBtn.addEventListener('click', () => {
+      recovery.acceptDraft(); // Wave 26: faisla ho gaya, draft phir likh sakta hai
       adoptGame(draft.game, draft.projectId || null);
       draftCandidate = { showBanner: false, reason: 'restored', draft: null };
       renderDraftBanner();
       if (session.mode === 'play') { exitToEdit(session); hideCard(); }
       renderRules();
-      // projectId ke saath autosave: wahi game update hota hai, duplicate nahi.
       queueAutosave(draft.projectId || undefined);
       pendingStatus = L.restored;
       draw();
@@ -251,6 +234,7 @@ export function boot(doc = document) {
     discardBtn.textContent = L.discard;
     discardBtn.addEventListener('click', () => {
       recovery.discardDraft();
+      if (backupEdited) recovery.noteDraft(editor.game, { projectId: autosaver.id });
       draftCandidate = { showBanner: false, reason: 'discarded', draft: null };
       renderDraftBanner();
       pendingStatus = L.discarded;
@@ -259,17 +243,19 @@ export function boot(doc = document) {
     draftBanner.append(msg, restoreBtn, discardBtn);
   }
   renderDraftBanner();
-  // Saaf band hona: pagehide par nishan, par kuch unsaved ho (pending /
-  // save chal raha ho / save fail) to nishan nahi — banner agle open par.
   view?.addEventListener('pagehide', () => {
     const hasUnsaved = autosaver.pending || autosaveInFlight > 0 || !!autosaver.lastError;
     if (hasUnsaved) autosaver.flush().catch(() => { /* draft local mein hai */ });
     recovery.markCleanExit({ hasUnsaved });
     tabConflict.stop();
   });
-  // bfcache se wapas aaye to session phir "open" + heartbeat dobara.
   view?.addEventListener('pageshow', (ev) => {
-    if (ev.persisted) { recovery.begin(); tabConflict.start(); }
+    if (ev.persisted) { draftCandidate = recovery.begin(); renderDraftBanner(); tabConflict.start(); }
+  });
+  doc.addEventListener?.('visibilitychange', () => {
+    if (doc.visibilityState === 'hidden' && autosaver.pending) {
+      autosaver.flush().catch(() => { /* draft local mein hai */ });
+    }
   });
   projectSelect?.addEventListener('change', async () => {
     const id = projectSelect.value;
@@ -304,7 +290,6 @@ export function boot(doc = document) {
       const camera = zoomCamera(zoom);
       drawGame(ctx, editor.game, null, zoomViewport(zoom, canvas.width, canvas.height),
         { edit: true, camera, freshStats: true });
-      // Wave 23: keyboard cursor dabba (gehra+safed kinari).
       if (keysCursorVisible && typeof ctx.strokeRect === 'function') {
         const ts = editor.game.tileSize || 32;
         const cx = Math.min(keysState.x, editor.game.width - 1) * ts - camera.x;
@@ -334,8 +319,6 @@ export function boot(doc = document) {
 
   function showCard(html) {
     if (!cardEl) return;
-    // Wave 23 Task 180: dialog khulte hi focus andar, band par wapas
-    // (tour ke agle kadam par card ke andar ka focus return nahi banta).
     const active = doc.activeElement;
     if (active && active !== doc.body && !cardEl.contains?.(active)) {
       cardReturnFocus = active;
@@ -358,7 +341,6 @@ export function boot(doc = document) {
       try { back.focus?.(); } catch { /* purana element gaya ho to chhodo */ }
     }
   }
-  // Escape se card band (focus card ke andar ho tab).
   cardEl?.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape' && cardOpen) { ev.preventDefault(); hideCard(); }
   });
@@ -424,14 +406,6 @@ export function boot(doc = document) {
   undoBtn?.addEventListener('click', () => { if (undo(editor)) queueAutosave(); syncHistoryButtons(); draw(); });
   redoBtn?.addEventListener('click', () => { if (redo(editor)) queueAutosave(); syncHistoryButtons(); draw(); });
 
-  // --- Validator (Tasks 17-18; Task 146: 64 KiB module sirf is
-  // button par chahiye, isliye dynamic import se lazy load) ---
-  // Task 168: bade map par validateLevel sync hai aur screen 1-3s
-  // freeze kar sakta hai. Isliye tap par turant (kisi await se pehle)
-  // button + status par "जाँच हो रही है…" dikhao, phir paint ka mauka
-  // dekar (double rAF; na mile to setTimeout yield) jaanch chalao —
-  // freeze ke dauraan wahi painted indicator dikhta rahega.
-  // validateLevel semantics waisi ki waisi; result card bhi wahi.
   const validateBtn = doc.getElementById('validate');
   let validateRunning = false;
   validateBtn?.addEventListener('click', async () => {
@@ -468,7 +442,6 @@ export function boot(doc = document) {
     }
   });
 
-  // --- Export / import (Task 20) ---
   el('export')?.addEventListener('click', () => {
     const out = exportGameJSON(editor.game);
     if (!out.ok) { status.textContent = formatErrors(out.errors, lang); return; }
@@ -485,7 +458,12 @@ export function boot(doc = document) {
   importInput?.addEventListener('change', async () => {
     const file = importInput.files?.[0];
     if (!file) return;
-    const result = importGameJSON(await file.text());
+    if (typeof file.size === 'number' && file.size > MAX_JSON_BYTES) {
+      status.textContent = formatErrors([{ code: 'TOO_LARGE' }], lang); return;
+    }
+    let result;
+    try { result = importGameJSON(await file.text()); }
+    catch { status.textContent = formatErrors([{ code: 'BAD_JSON' }], lang); return; }
     if (!result.ok) { status.textContent = formatErrors(result.errors, lang); return; }
     adoptGame(result.game);
     renderRules();
@@ -493,7 +471,6 @@ export function boot(doc = document) {
     draw();
   });
 
-  // --- Jab/Agar/Toh rule builder (Task 15 UI) ---
   const whenSelect = el('rule-when');
   const thenSelect = el('rule-then');
   const rulesList = el('rules-list');
@@ -561,13 +538,11 @@ export function boot(doc = document) {
     else status.textContent = formatErrors(r.errors, lang);
   });
 
-  // --- Wave 7: palette visibility (F8) + pan toggle (Task 88) ---
   const paletteEl = el('palette');
   const paletteHint = el('palette-hint');
   function applyPalette() {
     const v = paletteVisibility(tool, lang);
     if (paletteEl) {
-      // Wave 23: palette chhupne par focus aria-hidden ke andar na rahe.
       if (v.hidden && paletteEl.contains?.(doc.activeElement)) {
         try { canvas.focus?.(); } catch { /* ignore */ }
       }
@@ -596,8 +571,6 @@ export function boot(doc = document) {
     });
     panOff(); applyPalette();
   }));
-  // Wave 15 Task 139 (a11y): .on class ke saath aria-pressed bhi sync —
-  // warna screen reader purani parat/tile/tool ko hi chuna hua batata hai.
   function syncPressed(selector, isOn) {
     doc.querySelectorAll(selector).forEach((x) => {
       x.classList.toggle('on', isOn(x));
@@ -727,11 +700,10 @@ export function boot(doc = document) {
     painting = false;
   });
 
-  // --- Wave 7 F6: naya game + naam badlo ---
   el('new-game')?.addEventListener('click', async () => {
     const L = NEW_GAME_LABELS[lang] ?? NEW_GAME_LABELS.hi;
     if (!view?.confirm(L.confirmNewGame)) return;
-    try { await store.saveProject(editor.game); } catch { /* purana save na ho to bhi aage badho, confirm sach tha */ }
+    try { await store.saveProject(editor.game, autosaver.id ? { id: autosaver.id } : {}); } catch { /* purana save na ho to bhi aage badho, confirm sach tha */ }
     const naam = view?.prompt(L.namePrompt, DEFAULT_GAME_NAME);
     if (naam === null || naam === undefined) return;
     adoptGame(createBlankGame(naam));
@@ -745,10 +717,9 @@ export function boot(doc = document) {
     if (naam === null || naam === undefined) return;
     const r = renameGame(editor.game, naam);
     if (r.ok) { queueAutosave(); refreshProjects(); pendingStatus = L.renamed; hideShareCard(); draw(); }
-    else status.textContent = naam.trim() ? L.renameFailed : L.emptyName;
+    else status.textContent = r.errors?.[0]?.code === 'EMPTY_NAME' ? L.emptyName : L.renameFailed;
   });
 
-  // --- Language switcher (Task 24) ---
   const langSelect = doc.getElementById('lang');
   function applyLang() {
     S = STRINGS[lang];
@@ -759,8 +730,6 @@ export function boot(doc = document) {
     setText('landing-noaccount', S.landingNoAccount);
     setText('pilot-title', S.pilotTitle); setText('pilot-body', S.pilotBody); setText('pilot-note', S.pilotNote);
     setText('templates-title', S.templates);
-    // Wave 8 F15/F16/F17: board explainer + collapsed feedback/help
-    // summaries follow the language; board numbers themselves never do.
     setText('board-explainer', S.boardExplainer);
     setText('feedback-summary', S.feedbackOptionalSummary);
     setText('feedback-optional-note', S.feedbackOptionalNote);
@@ -784,7 +753,6 @@ export function boot(doc = document) {
     if (pn && !pn.hidden) renderShareNotice(pn, lang, 'player', doc);
     applyTabConflictWarning(tabBanner, tabConflict.state(), lang, editor.game.name);
     if (winShareEl && !winShareEl.hidden) showWinSharePrompt();
-    // Rule option labels bhasha ke saath, chuni value bacha kar
     if (whenSelect && thenSelect) {
       const wv = whenSelect.value; const tv = thenSelect.value;
       whenSelect.innerHTML = RULE_EVENTS.map((e) =>
@@ -808,7 +776,6 @@ export function boot(doc = document) {
     });
   }
 
-  // --- Wave 9: theme / music / size / HUD / end-text controls ---
   function syncWave9Controls() {
     const st = editor.game.settings || {};
     const themeSel = el('theme-select');
@@ -877,7 +844,6 @@ export function boot(doc = document) {
     }
   });
 
-  // --- Sound mute (Task 28) ---
   const muteBtn = doc.getElementById('mute');
   function syncMute() {
     if (!muteBtn) return;
@@ -889,7 +855,6 @@ export function boot(doc = document) {
     if (!sfx.isMuted()) sfx.play('tap');
   });
 
-  // --- PWA (Task 23) ---
   registerServiceWorker().then((reg) => {
     if (!reg.ok || !view) return;
     const banner = el('update-banner');
@@ -921,8 +886,6 @@ export function boot(doc = document) {
     installBtn.addEventListener('click', () => install.promptInstall());
   }
 
-  // --- Templates + tutorial (Tasks 25-27; Task 171: dono module lazy,
-  // list pehle paint ke baad bharti hai, precache se offline bhi) ---
   async function renderTemplates() {
     const list = el('template-list');
     if (!list) return;
@@ -938,7 +901,6 @@ export function boot(doc = document) {
       card.className = 'template-card';
       const name = tpl.name[lang] || tpl.name.hi;
       const desc = tpl.description[lang] || tpl.description.hi;
-      // Wave 8 F7: difficulty apni bhasha mein (raw easy/medium/hard nahi).
       const difficulty = { easy: S.difficultyEasy, medium: S.difficultyMedium, hard: S.difficultyHard }[tpl.difficulty] || tpl.difficulty;
       const preview = templatePreview(tpl);
       const theme = THEMES[preview.theme] || THEMES.gali;
@@ -1006,8 +968,6 @@ export function boot(doc = document) {
       card.appendChild(remixStartBtn);
       list.appendChild(card);
     }
-    // Wave 13 Task 126: 3 guided tutorial levels, same load path.
-    // Task 132: local ✓ completion marks + progress line + reset.
     const tutLabels = tutorialProgressLabels(lang);
     const tutSummary = tutorialProgress.summary();
     const progressCard = doc.createElement('div');
@@ -1059,10 +1019,6 @@ export function boot(doc = document) {
       card.appendChild(btn);
       list.appendChild(card);
     }
-    // Wave 13 Task 127: Hindi help for every editor tool.
-    // Task 131: help band <details> ke andar hai, isliye module lazy
-    // load hota hai; bhasha badal jaaye to purana render rok do (naya
-    // renderTemplates sahi bhasha mein phir chalega).
     const helpEl = el('help-overlay');
     if (helpEl) {
       const helpLang = lang;
@@ -1076,11 +1032,8 @@ export function boot(doc = document) {
     }
   }
 
-  // --- Share link + remix (Task 21) + auto share card (Task 153) ---
   let sharedGame = null;
   const remixBtn = el('remix');
-  // Preview mein dikh raha card + lazy module, taaki 'card bhejo'
-  // button bina der kiye native share sheet khol sake (gesture).
   let lastShareCard = null;
   let shareCardModule = null;
   function hideShareCard() {
@@ -1090,8 +1043,6 @@ export function boot(doc = document) {
     const manual = el('share-card-manual');
     if (manual) manual.hidden = true;
   }
-  // Task 158: clipboard bhi fail ho to link wala dabba dikhao aur
-  // poora link chun do, taaki phone par long-press karke copy ho.
   function showManualCopyBox(url) {
     const manual = el('share-card-manual');
     const input = doc.getElementById('share-card-copy');
@@ -1107,9 +1058,6 @@ export function boot(doc = document) {
       if (manual) manual.hidden = true;
     }
   }
-  // Game naam/theme/QR/link-text wala card canvas se banakar preview
-  // dikhao (drawing thumbnail.js, flow share-card.js — dono lazy).
-  // Card na bane to null, share link wala flow kabhi nahi rukta.
   async function showShareCard(link) {
     try {
       shareCardModule = await import('./share-card.js'); // Task 131: lazy
@@ -1126,7 +1074,6 @@ export function boot(doc = document) {
         caption.textContent = `${card.name} • ${lang === 'en' ? card.theme.labelEn : card.theme.labelHi}` +
           (card.linkText ? ` • ${card.linkText}` : '');
       }
-      // Task 158: taaza card = purana manual dabba band, link taaza.
       const manual = el('share-card-manual');
       if (manual) manual.hidden = true;
       const copyInput = doc.getElementById('share-card-copy');
@@ -1140,7 +1087,6 @@ export function boot(doc = document) {
     const link = encodeShareLink(editor.game, base);
     return { link, card: await showShareCard(link) };
   }
-  // Wave 25 Task 189: jeet par ek-baar Hindi share prompt.
   const winShare = createWinSharePrompt();
   const winShareEl = el('win-share');
   function showWinSharePrompt() {
@@ -1158,29 +1104,42 @@ export function boot(doc = document) {
     const inputEl = el('share-link');
     if (inputEl) { inputEl.hidden = false; inputEl.value = link.url; inputEl.select?.(); }
     const res = await shareFlow({ navigator: view?.navigator, url: link.url, title: editor.game.name, text: shareText, lang });
-    // Task 178: lamba link ho to chetaavni (QR tier ya long tier,
-    // chuni bhasha mein) — share rukta nahi, sirf bataya jata hai.
     status.textContent = res.message +
       (link.warning ? ' ⚠️ ' + (link.warning[lang] || link.warning.hi) : '');
     const qrEl = el('share-qr');
     if (qrEl) {
+      const zoomBtn = el('share-qr-zoom');
+      const bigEl = el('share-qr-big');
+      const overlayEl = el('share-qr-overlay');
       try {
-        const { qrToSVG } = await import('./qr.js'); // Task 131: lazy
+        const { qrToSVG, wireShareQrZoom } = await import('./qr.js'); // Task 131: lazy
         const qr = qrToSVG(link.url, { scale: 4, decorative: true });
-        if (qr.ok) { qrEl.innerHTML = qr.svg; qrEl.hidden = false; }
-        // Task 178: lambai wali chetaavni upar aa chuki ho to wahi
-        // baat QR_TOO_LARGE se doosri baar mat kaho.
-        else { qrEl.hidden = true; if (!link.warning) status.textContent += ' ' + formatError(qr.error?.code, lang); }
-      } catch { qrEl.hidden = true; /* QR optional hai, share link upar mil gaya */ }
+        const zoom = wireShareQrZoom({
+          qrEl, zoomButton: zoomBtn, overlay: overlayEl,
+          closeButton: el('share-qr-close'), doc,
+        });
+        if (qr.ok) {
+          qrEl.innerHTML = qr.svg; qrEl.hidden = false;
+          if (bigEl) bigEl.innerHTML = qr.svg;
+          if (zoomBtn) zoomBtn.hidden = false;
+        }
+        else {
+          qrEl.hidden = true;
+          if (zoomBtn) zoomBtn.hidden = true;
+          zoom?.close();
+          if (!link.warning) status.textContent += ' ' + formatError(qr.error?.code, lang);
+        }
+      } catch {
+        qrEl.hidden = true; /* QR optional hai, share link upar mil gaya */
+        if (zoomBtn) zoomBtn.hidden = true;
+        if (overlayEl) overlayEl.hidden = true;
+      }
     }
-    // Task 153: share karte hi naam wala card apne aap banao + preview.
     const card = await showShareCard(link);
     if (card) status.textContent += ' ' + (card.qr.drawn ? S.shareCardReady : S.shareCardReadyNoQr);
     sfx.play('tap');
     if (res.method !== 'cancelled') maybeBackupReminder('share'); // Task 148
   }
-  // Task 158: download sach mein fail ho (phone par aksar) to jhootha
-  // 'utar gaya' nahi — link copy, warna haath se copy wala dabba.
   async function downloadCardOrFallback(card) {
     if (shareCardModule?.downloadShareCard(doc, card)) {
       status.textContent = card.qr.drawn ? S.thumbnailDone : S.thumbnailDoneNoQr;
@@ -1196,15 +1155,11 @@ export function boot(doc = document) {
     });
     applyShareCardResult(res);
   }
-  // Share card button: card banao, preview dikhao aur tasveer utaaro
-  // (purana thumbnail download wala vyavhaar bana raha).
   el('thumbnail')?.addEventListener('click', async () => {
     const { card } = await freshShareCard();
     if (!card) { status.textContent = S.thumbnailFailed; return; }
     await downloadCardOrFallback(card);
   });
-  // Preview ke button: download hamesha taaza card (naam/theme/link
-  // abhi ke), share preview wala hi card bhejta hai jo dikh raha hai.
   doc.getElementById('share-card-download')?.addEventListener('click', async () => {
     const { card } = await freshShareCard();
     if (!card) { status.textContent = S.thumbnailFailed; return; }
@@ -1225,11 +1180,8 @@ export function boot(doc = document) {
       lang,
       download: (c) => shareCardModule.downloadShareCard(doc, c),
     });
-    // Task 158: copy ho to Hindi confirm, manual ho to link dabba.
     applyShareCardResult(res);
   });
-  // Manual dabbe par tap = poora link phir se chun jaye (phone par
-  // aadha link copy hone se bache).
   doc.getElementById('share-card-copy')?.addEventListener('click', (ev) => {
     try { ev.target?.select?.(); } catch { /* haath se chuno */ }
   });
@@ -1247,7 +1199,6 @@ export function boot(doc = document) {
     draw();
   });
 
-  // --- Single-file HTML export (Task 22) ---
   let runtimeCache = null;
   async function loadRuntimeSources(requiredModules) {
     if (runtimeCache) return runtimeCache;
@@ -1275,7 +1226,6 @@ export function boot(doc = document) {
     }
   });
 
-  // --- Colour-blind safe palette toggle (Task 38) ---
   const cbBtn = el('cb-toggle');
   function syncCb() {
     const on = doc.body?.classList.contains(CB_SAFE_CLASS);
@@ -1301,7 +1251,6 @@ export function boot(doc = document) {
   });
   applyLang(); syncCb(); syncHistoryButtons();
 
-  // Open a shared game straight into play + remix invitation (Task 21).
   const hash = view?.location?.hash || '';
   const landing = parseLandingHash(hash, { lang });
   const decision = landingDecision(landing);
@@ -1316,7 +1265,6 @@ export function boot(doc = document) {
   } else if (decision.mode === 'invalid') {
     status.textContent = '⚠️ ' + (landingStrings(lang).invalidBody || 'Link kharab hai');
   } else {
-    // First-run Hindi tour (Task 43), only when not arriving via share link.
     try {
       const tour = createOnboarding({
         storage: view?.localStorage,
@@ -1340,8 +1288,6 @@ export function boot(doc = document) {
     } catch { /* tour is optional */ }
   }
 
-  // --- Wave 3: keyboard-only editor path (Task 49) ---
-  // keysState upar declare hai (Wave 23 Task 180, draw() cursor ke liye).
   canvas.addEventListener('keydown', (ev) => {
     if (session.mode !== 'edit') return;
     const r = handleEditorKey(keysState, ev);
@@ -1365,7 +1311,6 @@ export function boot(doc = document) {
     if (r.announcement) status.textContent = r.announcement[lang] ?? r.announcement.hi ?? '';
   });
 
-  // --- Wave 3: local pilot feedback, copy summary only (Task 50) ---
   el('feedback-copy')?.addEventListener('click', async () => {
     const rating = Number(doc.querySelector('input[name="fb-rating"]:checked')?.value || 0);
     const input = {
@@ -1387,7 +1332,6 @@ export function boot(doc = document) {
     catch { if (out) out.textContent = summary; }
   });
 
-  // Fixed-timestep play loop; signboard/rule card pauses the sim.
   let last = performance.now(); let acc = 0;
   function frame(now) {
     acc += Math.min(0.1, (now - last) / 1000); last = now;
@@ -1401,7 +1345,6 @@ export function boot(doc = document) {
         acc -= 1 / 60;
         if (cardOpen) break;
       }
-      // Task 132: tutorial level jeeta to ✓ local mein save + card update.
       if (!cardOpen && offerWinSharePrompt(winShare, session.sim, lang)) showWinSharePrompt();
       if (session.sim.won && activeTutorialId && !tutorialWinRecorded) {
         tutorialWinRecorded = true;
@@ -1413,7 +1356,6 @@ export function boot(doc = document) {
     } else acc = 0;
     requestAnimationFrame(frame);
   }
-  // DPR-aware backing store, capped for low-end phones.
   const dpr = capDpr(view?.devicePixelRatio || 1);
   canvas.dataset.dpr = String(dpr);
   draw();

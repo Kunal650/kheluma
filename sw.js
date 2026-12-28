@@ -7,7 +7,7 @@
 // the page's update prompt is accepted and posts SKIP_WAITING (below),
 // or all tabs close. First install still activates on its own.
 
-const CACHE_VERSION = 'v26'; // v26: Wave 25 QR scan sim/error recovery/tutor FAQ/win share prompt/retrospective
+const CACHE_VERSION = 'v28'; // v28: Wave 26 security audit (Task 195) + pilot tracker shell
 const CACHE_NAME = `kheluma-cache-${CACHE_VERSION}`;
 
 // App shell. MUST cover index, styles, manifest, icon and every src/*.js
@@ -25,6 +25,7 @@ const PRECACHE_URLS = [
   './pilot-invite.html',
   './pilot-score-sheet.html',
   './pilot-day-checklist.html',
+  './pilot-time-tracker.html',
   './scorecard-tally.html',
   './sample-pack.html',
   './docs/OFFLINE-INSTALL-HINDI.md',
@@ -74,6 +75,7 @@ const PRECACHE_URLS = [
   './src/backup-reminder.js',
   './src/share-card.js',
   './src/win-share-prompt.js',
+  './src/pilot-time-tracker.js',
 ];
 
 self.addEventListener('install', (event) => {
@@ -86,8 +88,14 @@ self.addEventListener('install', (event) => {
 });
 
 // Page accepted the update prompt (src/pwa.js buildSkipWaitingMessage).
+// Task 195: sirf apne scope ke page ka sandesh maano — same-origin
+// doosra project bhi registration pakad kar update zabardasti na kare.
+const SCOPE_PATH = new URL('./', self.location.href).pathname;
 self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
+  const src = event.source && event.source.url ? new URL(event.source.url) : null;
+  if (event.data && event.data.type === 'SKIP_WAITING' &&
+      src && src.origin === self.location.origin &&
+      src.pathname.startsWith(SCOPE_PATH)) {
     self.skipWaiting();
   }
 });
@@ -115,7 +123,13 @@ self.addEventListener('fetch', (event) => {
       if (cached) return cached; // cache-first: offline app shell
       return fetch(request)
         .then((response) => {
-          if (response && response.ok) {
+          // Task 195: runtime cache sirf apne scope ki chhoti text/
+          // icon files — bina hadd badi/binary file quota na khaye.
+          const cacheable = response && response.ok &&
+            url.pathname.startsWith(SCOPE_PATH) &&
+            /\.(?:html|css|js|md|json|webmanifest|svg|png|srt|txt)$/i.test(url.pathname) &&
+            Number(response.headers.get('content-length') || 0) <= 2 * 1024 * 1024;
+          if (cacheable) {
             const copy = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
           }

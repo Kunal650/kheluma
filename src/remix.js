@@ -25,11 +25,10 @@
 
 import { TEMPLATES, getTemplate, templateCopy } from "./templates.js";
 import { validateLevel } from "./validator.js";
+import { MAX_NAME_CHARS, cleanGameName } from "./schema.js";
 import { tri, triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
 export const REMIX_SUFFIX = tri(" (मेरा वर्शन)", " (Remix)", " (mera version)");
-
-const MAX_NAME_CHARS = 80;
 
 export const REMIX_LABELS = triTable({
   remixThis: ["रीमिक्स करो — अपनी कॉपी बनाओ", "Remix — make your own copy", "Remix karo — apni copy banao"],
@@ -113,11 +112,10 @@ export function startRemix(templateId, { lang = "hi", idGen, newId, validate = t
   }
 
   const suffix = REMIX_SUFFIX[lang] ?? REMIX_SUFFIX.hi;
+  // Grapheme-safe budget (Task 194): suffix poora, akshar aadha nahi.
   const baseName =
-    typeof template.game.name === "string" && template.game.name
-      ? template.game.name
-      : "मेरा गेम";
-  game.name = baseName.slice(0, MAX_NAME_CHARS - suffix.length).trimEnd() + suffix;
+    cleanGameName(template.game.name, MAX_NAME_CHARS - [...suffix].length) || "मेरा गेम";
+  game.name = baseName + suffix;
   game.author = "";
 
   if (validate) {

@@ -46,7 +46,7 @@ export const ERROR_MESSAGES = Object.freeze({
   // --- schema.js: validateGame (play / import / export / share) ---
   BAD_GAME: msg('गेम की जानकारी पढ़ी नहीं जा रही — सही गेम फ़ाइल चुनो या नया गेम बनाओ।', 'The game could not be read — choose a valid game file or make a new game.', 'Game ki jaankari padhi nahi ja rahi — sahi game file chuno ya naya game banao.'),
   BAD_VERSION: msg('यह गेम किसी और ढंग से बना है — खेलुमा में बना गेम चुनो।', 'This game was made in a different format — choose a game made in Kheluma.', 'Ye game kisi aur dhang se bana hai — Kheluma me bana game chuno.'),
-  BAD_NAME: msg('नाम खाली या बहुत लंबा है — छोटा-सा नाम रखो।', 'The name is empty or too long — add a short name.', 'Naam khaali ya bahut lamba hai — chhota-sa naam rakho.'),
+  BAD_NAME: msg('नाम खाली, बहुत लंबा या छिपे निशानों वाला है — छोटा-सा साफ़ नाम रखो।', 'The name is empty, too long, or has hidden characters — add a short, plain name.', 'Naam khaali, bahut lamba ya chhupe nishaanon wala hai — chhota-sa saaf naam rakho.'),
   BAD_TILE_SIZE: msg('टाइल का आकार सही नहीं है — गेम को खेलुमा में फिर बनाओ या सही फ़ाइल चुनो।', 'The tile size is wrong — make the game again in Kheluma or choose a valid file.', 'Tile ka aakaar sahi nahi hai — game ko Kheluma me phir banao ya sahi file chuno.'),
   BAD_SIZE: msg('लेवल का आकार सही नहीं है — चौड़ाई और ऊँचाई 4 से 256 के बीच रखो।', 'The level size is wrong — keep the width and height between 4 and 256.', 'Level ka aakaar sahi nahi hai — chaudaai aur unchaai 4 se 256 ke beech rakho.'),
   BAD_LAYERS: msg('लेवल की परतें ग़ायब हैं — गेम को खेलुमा में फिर बनाओ।', 'The level layers are missing — make the game again in Kheluma.', 'Level ki partein gaayab hain — game ko Kheluma me phir banao.'),

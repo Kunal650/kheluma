@@ -1,28 +1,13 @@
 // Kheluma share-link landing — Wave 3 Task 45. Pure helpers for
 // opening a shared link: decides WHAT to show, touches no
 // storage/network, hash is data never code (decoded by share.js).
-// Only DOM part renderFirstVisit() builds via createElement/
-// textContent inside caller element — no markup strings parsed.
-// Rule: play first, edit only via remix. Valid share hash lands
-// in PLAY with remix button ("Apna version banao"); no direct-
-// edit path into another's game, original never mutated by a
-// visitor (`&mode=edit` honoured only as play-first). No payload
-// (empty hash/anchor/#edit) = normal editor landing, mode 'edit'.
-// Broken/hostile share-looking hash = mode 'invalid' + named
-// error, never silent fall-through to demo (damaged link must
-// not look like it worked).
-// Hostile-input caps reuse share.js: hash length capped before
-// decoding (LANDING_MAX_HASH_CHARS from MAX_SHARE_PAYLOAD_CHARS);
-// decodeShareHash enforces payload/frame caps, CRC, strict
-// base64url, import sanitisation. Duplicate `g=` rejected as
-// ambiguous instead of guessing. Wired in app.js via
-// parseLandingHash + landingDecision + landingRemix.
 import {
   decodeShareHash,
   remixCopy,
   MAX_SHARE_PAYLOAD_CHARS,
 } from './share.js';
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
+import { cleanGameName } from './schema.js';
 
 export const LANDING_MODES = Object.freeze(['play', 'edit', 'invalid']);
 export const LANDING_LANGS = Object.freeze(['hi', 'en', 'hinglish']);
@@ -36,12 +21,6 @@ export const LANDING_LANGS = Object.freeze(['hi', 'en', 'hinglish']);
  */
 export const LANDING_MAX_HASH_CHARS = MAX_SHARE_PAYLOAD_CHARS + 1024;
 
-// Landing copy. Hindi-first; hinglish is Hindi in Latin script for
-// players who read that faster. Every language carries the same keys
-// (asserted in test/landing.test.js) so the UI never shows a blank.
-// Brand descriptor stays verbatim English everywhere, per lock pack:
-// "Kheluma: make 2D games in your browser" — maker tool, never
-// play-and-earn positioning.
 export const LANDING_STRINGS = triTable({
   title: ["किसी ने तुम्हारे लिए गेम भेजा है!", "Someone shared a game with you!", "Kisi ne tumhare liye game bheja hai!"],
   subtitle: ["Kheluma: make 2D games in your browser", "Kheluma: make 2D games in your browser", "Kheluma: make 2D games in your browser"],
@@ -73,14 +52,11 @@ function result({ mode, game = null, errors = [], warnings = [], lang, requested
     mode,
     ok: mode !== 'invalid',
     game,
-    // First error duplicated as `error` for callers that only need the
-    // code; `errors` keeps the full share/schema list.
     error: errors[0] ?? null,
     errors,
     warnings,
     lang,
     requestedMode,
-    // True only for a shared game: editing it requires a remix copy.
     editRequiresRemix: mode === 'play',
   };
 }
@@ -107,7 +83,6 @@ export function parseLandingHash(hash, options = {}) {
   const opts = options && typeof options === 'object' ? options : {};
   const preferredLang = LANDING_LANGS.includes(opts.lang) ? opts.lang : null;
 
-  // No hash at all is the plain editor landing, not an error.
   if (hash === null || hash === undefined) {
     return result({ mode: 'edit', lang: preferredLang ?? 'hi' });
   }
@@ -119,8 +94,6 @@ export function parseLandingHash(hash, options = {}) {
     });
   }
 
-  // Raw-length cap before trim() copies a hostile mega-string; the
-  // trimmed cap below still applies exactly as before.
   if (hash.length > LANDING_MAX_HASH_CHARS + 4096) {
     return result({
       mode: 'invalid',
@@ -139,7 +112,6 @@ export function parseLandingHash(hash, options = {}) {
     return result({ mode: 'edit', lang: preferredLang ?? 'hi' });
   }
 
-  // Length cap before any parsing/decoding work on hostile input.
   if (input.length > LANDING_MAX_HASH_CHARS) {
     return result({
       mode: 'invalid',
@@ -153,7 +125,6 @@ export function parseLandingHash(hash, options = {}) {
     });
   }
 
-  // Script-bearing schemes are never a landing; reject, don't interpret.
   if (/^(?:javascript|data|vbscript):/i.test(input)) {
     return result({
       mode: 'invalid',
@@ -162,8 +133,6 @@ export function parseLandingHash(hash, options = {}) {
     });
   }
 
-  // Reduce a full URL to its fragment; a URL without one is just the
-  // editor landing. Bare payloads ('g1....', 'g=g1....') pass through.
   let fragment = input;
   const hashIndex = input.indexOf('#');
   if (hashIndex >= 0) fragment = input.slice(hashIndex + 1);
@@ -174,17 +143,12 @@ export function parseLandingHash(hash, options = {}) {
     return result({ mode: 'edit', lang: preferredLang ?? 'hi' });
   }
 
-  // Manual param parse: no percent-decoding (a share payload is
-  // base64url and needs none; '%' in it is invalid and share.js will
-  // say so), no prototype tricks (Map, not a plain object).
   const params = new Map();
   let duplicateGame = false;
   for (const part of fragment.split('&')) {
     if (part === '') continue;
     const eq = part.indexOf('=');
     if (eq < 0) {
-      // Bare token: 'play'/'edit' are mode requests, 'g1....' is a bare
-      // share payload, anything else is a plain in-page anchor.
       if (part === 'play' || part === 'edit') {
         if (!params.has('mode')) params.set('mode', part);
       } else if (/^g\d+\./.test(part) || part === 'g1') {
@@ -221,9 +185,6 @@ export function parseLandingHash(hash, options = {}) {
   }
 
   if (!params.has('g')) {
-    // Anchor / mode-only / lang-only hash: editor landing. A play
-    // request without a game has nothing to play, so it lands in edit
-    // too (requestedMode still reports what was asked).
     return result({ mode: 'edit', lang, requestedMode });
   }
 
@@ -237,10 +198,6 @@ export function parseLandingHash(hash, options = {}) {
     });
   }
 
-  // Reuse the share boundary wholesale: payload cap, strict base64url,
-  // frame caps, CRC, sanitisation, schema validation.
-  // payload already carries its 'g1.' version tag, so only the '#g='
-  // param name is re-attached for the share decoder.
   const decoded = decodeShareHash(`#g=${payload}`);
   if (!decoded.ok) {
     return result({
@@ -252,8 +209,6 @@ export function parseLandingHash(hash, options = {}) {
     });
   }
 
-  // Play first — even when the hash asked for edit. Editing this game
-  // is only possible through landingRemix().
   return result({
     mode: 'play',
     game: decoded.game,
@@ -313,12 +268,7 @@ export function landingDecision(hashOrParsed, options = {}) {
     return {
       ...base,
       screen: 'play',
-      // Title is rendered as text by callers; only ever hand them a
-      // real string, even if a caller forged the parsed object.
-      title:
-        typeof parsed.game?.name === 'string' && parsed.game.name
-          ? parsed.game.name
-          : strings.title,
+      title: cleanGameName(parsed.game?.name) || strings.title,
       autoPlay: true,
       primaryAction: 'play',
       actions: ['play', 'remix'],
@@ -400,21 +350,6 @@ export function landingRemix(hashOrParsed, options = {}) {
   };
 }
 
-// --- Wave 6 Task 74: first-visit 3-tap path (audit F7) ---------------------
-//
-// A first-time visitor should not have to choose between two similar
-// template buttons or read the whole tour to start. The whole path is
-// three taps, Hindi-first:
-//   1 तैयार गेम चुनो   2 ▶ खेलो   3 ♻️ रीमिक्स करके अपना बनाओ
-// firstVisitSteps() is the pure copy; renderFirstVisit() builds it as
-// <ol class="first-visit-steps"><li data-step="1"><button
-// data-action="template">…</button></li>…</ol> inside a caller element.
-// Coordinator wiring: one delegated click listener on the container,
-// reading button[data-action] ∈ template|play|remix — e.g. template →
-// scroll to / focus #template-list (first button on a card), play →
-// enter play mode, remix → remix the current/template game into an
-// editable copy. Re-call renderFirstVisit on language change; it
-// replaces its previous list instead of appending a second one.
 
 export const FIRST_VISIT_ACTIONS = Object.freeze(['template', 'play', 'remix']);
 

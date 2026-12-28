@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>खेलुमा Pilot Session Time Tracker — समय, milestone, मदद | Kheluma: make 2D games in your browser</title>
+<meta name="description" content="Kheluma: make 2D games in your browser. Pilot session ka Hindi time tracker — start/stop, pehla tile, pehla playtest, publish/share aur madad ke samay, score sheet ke liye summary ke saath.">
+<!--
+  Wave 26 Task 193: pilot session time tracker — ek creator ke
+  session ka samay naapne ka chhota Hindi tool, pilot-score-sheet
+  .html aur pilot-day-checklist.html wala hi pattern: inline
+  CSS/JS only, zero external requests — koi bahari file, font,
+  image ya link nahi; bina internet, file se bhi khulta hai.
+  Data sirf isi browser ke localStorage mein rehta hai, kahin
+  bheja nahi jaata. Creator sirf code (C-01..C-10) se — is page
+  par koi fake naam ya sampark yahan nahi likha, aur shuru mein
+  koi fake session data nahi hai: ghadi 00:00, sab khaali.
+  Pause button jaan-bujhkar nahi hai taaki 30-minute wala gate
+  samay sach rahe. Logic src/pilot-time-tracker.js ki inline
+  copy hai; tests dono ko pin karte hain.
+-->
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px;
+    font-family: system-ui, "Noto Sans Devanagari", "Segoe UI", sans-serif;
+    background: #eef3ee; color: #14201a; line-height: 1.4;
+  }
+  .toolbar { max-width: 190mm; margin: 0 auto 14px; text-align: center; }
+  .toolbar p { margin: 0 0 10px; }
+  .sheet {
+    max-width: 190mm; margin: 0 auto; background: #fff;
+    border: 3px solid #2e9e5b; border-radius: 14px;
+    padding: 6mm 8mm 5mm;
+  }
+  .head { text-align: center; }
+  .kicker {
+    margin: 0; font-weight: 700; letter-spacing: 0.04em;
+    color: #1c6b3c; text-transform: uppercase; font-size: 0.9rem;
+  }
+  h1 { margin: 1px 0 0; font-size: 2rem; line-height: 1.15; }
+  .headline { margin: 2px 0 0; font-size: 1.25rem; font-weight: 800; line-height: 1.25; }
+  .descriptor { margin: 3px 0 0; font-size: 0.95rem; font-weight: 700; }
+  h2 { margin: 0 0 6px; font-size: 1.08rem; color: #1c6b3c; }
+  p { margin: 3px 0; }
+  .box {
+    border: 2px solid #cfd8cf; border-radius: 10px;
+    padding: 9px 12px; margin-top: 10px;
+  }
+  .safe { border-color: #d8b25c; background: #fdf8ec; }
+  .honest { border: 2px dashed #8aa892; background: #f4f8f4; }
+  .board { font-weight: 800; }
+  .small { font-size: 0.9rem; color: #3c4a41; }
+  .codes { display: flex; flex-wrap: wrap; gap: 6px; }
+  .codes label {
+    display: inline-flex; align-items: center; gap: 5px;
+    border: 2px solid #cfd8cf; border-radius: 999px;
+    padding: 7px 13px; min-height: 44px; cursor: pointer; font-weight: 700;
+  }
+  .codes input { width: 1.15em; height: 1.15em; accent-color: #2e9e5b; }
+  .codes label:has(input:checked) { border-color: #2e9e5b; background: #e7f4ec; }
+  .timer {
+    text-align: center; font-size: 3.4rem; font-weight: 800;
+    font-variant-numeric: tabular-nums; line-height: 1.1; margin: 4px 0 0;
+  }
+  .timer.over { color: #b3261e; }
+  .gate-line { text-align: center; font-weight: 700; margin: 2px 0 8px; }
+  .bar {
+    height: 16px; background: #eef3ee; border: 1.5px solid #cfd8cf;
+    border-radius: 999px; overflow: hidden;
+  }
+  .bar-fill { height: 100%; width: 0%; background: #2e9e5b; }
+  .bar-fill.over { background: #b3261e; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  button {
+    font: inherit; font-weight: 700; cursor: pointer; min-height: 48px;
+    border: 2px solid #2e9e5b; border-radius: 10px;
+    background: #fff; color: #14201a; padding: 11px 18px; flex: 1 1 auto;
+  }
+  button.primary { background: #2e9e5b; color: #fff; }
+  button.danger { border-color: #b3261e; color: #b3261e; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible {
+    outline: 3px solid #1c6b3c; outline-offset: 2px;
+  }
+  .milestone { text-align: left; }
+  .milestone .when { display: block; font-size: 0.92rem; font-weight: 600; color: #3c4a41; }
+  .milestone.done { background: #e7f4ec; }
+  input[type="text"] {
+    font: inherit; width: 100%; min-height: 48px;
+    border: 2px solid #cfd8cf; border-radius: 10px; padding: 10px 12px;
+  }
+  ul.help-list { margin: 6px 0 0; padding-left: 1.3em; }
+  ul.help-list li { margin: 2px 0; }
+  .verdict { font-size: 1.12rem; font-weight: 800; }
+  .verdict.pass { color: #1c6b3c; }
+  .verdict.fail { color: #b3261e; }
+  textarea {
+    font: inherit; width: 100%; min-height: 190px; resize: vertical;
+    border: 2px solid #cfd8cf; border-radius: 10px; padding: 10px 12px;
+    background: #fbfdfb;
+  }
+  .footer { margin: 10px 0 0; font-size: 0.88rem; color: #3c4a41; text-align: center; }
+  @media (max-width: 640px) {
+    h1 { font-size: 1.7rem; }
+    .headline { font-size: 1.1rem; }
+    .sheet { padding: 5mm 4mm 4mm; }
+    .timer { font-size: 2.8rem; }
+    .row button { flex-basis: 100%; }
+  }
+  @media print {
+    @page { size: A4; margin: 9mm; }
+    body { background: #fff; padding: 0; font-size: 10pt; }
+    .no-print { display: none !important; }
+    .sheet {
+      max-width: none; border-width: 2.5pt; border-radius: 0;
+      padding: 4mm 5mm 3mm;
+    }
+    .safe, .honest { background: #fff; }
+    textarea { border: 0; min-height: 0; }
+    .small { font-size: 9pt; }
+    .footer { font-size: 9pt; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar no-print">
+  <p>ये pilot session का <strong>time tracker</strong> है — session चलाने
+  वाला इसे अपने फ़ोन/PC पर खोले, creator के सामने नहीं। Creator code चुनो,
+  maker खोलते ही <strong>Session शुरू करो</strong> दबाओ, फिर milestone और
+  मदद के button उसी समय दबाते जाओ। बिना internet के भी ये file खुलती है
+  और data सिर्फ़ <strong>इसी browser में</strong> रहता है।</p>
+</div>
+
+<main class="sheet" aria-label="खेलुमा pilot session time tracker">
+  <div class="head">
+    <p class="kicker">⏱️ Pilot session time tracker — एक creator, एक session</p>
+    <h1>खेलुमा</h1>
+    <p class="headline">समय सच-सच नापो — milestone और मदद के साथ</p>
+    <p class="descriptor">Kheluma: make 2D games in your browser</p>
+  </div>
+
+  <section class="box" aria-label="Creator code">
+    <h2>Creator code (सिर्फ़ code — नाम कभी नहीं)</h2>
+    <div class="codes" id="codes" role="radiogroup" aria-label="Creator code चुनो"></div>
+    <p class="small">इस page पर <strong>नाम, फ़ोन नंबर या email मत लिखो</strong> —
+    score sheet में सिर्फ़ यही code जाएगा।</p>
+  </section>
+
+  <section class="box" aria-label="Session की घड़ी">
+    <h2>Session की घड़ी</h2>
+    <p class="timer" id="timer" aria-label="बीता समय">00:00</p>
+    <p class="gate-line" id="gate-line">Gate: publish 30 मिनट से कम में,
+    बिना मदद — लक्ष्य 10 creators में से कम से कम 7</p>
+    <div class="bar" aria-hidden="true"><div class="bar-fill" id="bar-fill"></div></div>
+    <div class="row no-print">
+      <button id="start-btn" type="button" class="primary">▶ Session शुरू करो</button>
+      <button id="stop-btn" type="button" class="danger" disabled>⏹ Session ख़त्म (stop)</button>
+    </div>
+    <p class="small"><strong>Pause नहीं है</strong> — घड़ी एक बार शुरू तो
+    चलती रहेगी, ताकि 30-मिनट वाला समय सच रहे। Break हो या दिक्कत आए तो
+    score sheet की “दिक्कत कहाँ आई” वाली जगह लिखो।</p>
+    <p class="small" id="status" aria-live="polite">Session अभी शुरू नहीं हुआ।</p>
+  </section>
+
+  <section class="box" aria-label="Milestone">
+    <h2>Milestone — होते ही button दबाओ</h2>
+    <div class="row no-print" id="milestones"></div>
+    <p class="small">हर milestone का <strong>पहली बार</strong> का समय जम
+    जाएगा; दोबारा दबाने से पुराना समय नहीं बदलेगा। Publish का मतलब:
+    खेलने लायक गेम editor के बाहर — share link खुला और चला, या file दी।
+    आधा बना level publish नहीं गिना जाएगा।</p>
+  </section>
+
+  <section class="box safe" aria-label="मदद माँगी">
+    <h2>🙋 मदद माँगी — हर बार दर्ज करो</h2>
+    <label class="small" for="help-note">क्या मदद दी? (छोटा note, चाहो तो —
+    नाम/नंबर कभी नहीं)</label>
+    <input type="text" id="help-note" maxlength="120" autocomplete="off"
+      placeholder="जैसे: tile कहाँ लगता है, बताया">
+    <div class="row no-print">
+      <button id="help-btn" type="button" disabled>🙋 मदद माँगी — अभी दर्ज करो</button>
+      <button id="undo-btn" type="button" disabled>↩ ग़लती सुधारो (आख़िरी entry हटाओ)</button>
+    </div>
+    <p class="small">कोई step करके दिया तो “बिना मदद” नहीं रहा — जो हुआ
+    वही दर्ज करो। Publish के बाद की मदद भी दर्ज होगी, पर gate-2 सिर्फ़
+    publish से पहले की मदद से गिरेगा।</p>
+    <ul class="help-list" id="help-list"></ul>
+    <p class="small" id="help-empty">अभी कोई मदद दर्ज नहीं है।</p>
+  </section>
+
+  <section class="box" aria-label="Score sheet के लिए summary">
+    <h2>Score sheet के लिए summary</h2>
+    <p class="verdict" id="verdict" aria-live="polite">Gate-2: अभी तय नहीं —
+    session शुरू नहीं हुआ।</p>
+    <label class="small" for="summary">ये summary score sheet
+    (pilot-score-sheet.html) पर उतारो — शुरू/publish समय, कुल मिनट,
+    मदद कितनी बार, gate-2 हाँ/ना:</label>
+    <textarea id="summary" readonly></textarea>
+    <div class="row no-print">
+      <button id="copy-btn" type="button">📋 Summary copy करो</button>
+      <button id="print-btn" type="button">🖨️ Print करो (A4)</button>
+      <button id="reset-btn" type="button" class="danger">🗑 नया session (सब साफ़)</button>
+    </div>
+    <p class="small" id="save-note">Data सिर्फ़ इसी browser के
+    localStorage में save होता है, कहीं भेजा नहीं जाता। Page बंद करके
+    फिर खोलो तो चलता session वहीं से मिलेगा — पर summary score sheet पर
+    उतारना मत भूलो, browser data साफ़ हो तो ये भी जाएगा।</p>
+  </section>
+
+  <section class="box honest" aria-label="सच board">
+    <h2>🙏 सच board — ईमानदारी से</h2>
+    <p class="board">Board (ईमानदारी से): users 0 · revenue ₹0 · cost ₹0 ·
+    pilot gate 0/10 · open source</p>
+    <p>ये tracker बनाते समय pilot gate <strong>0/10</strong> है —
+    अभी कोई pilot session पूरा नहीं हुआ, इसलिए हर समय असली session से ही आएगा,
+    अंदाज़े से नहीं। ये <strong>play-and-earn बिल्कुल नहीं</strong> है —
+    खेलने या गेम बनाने से कमाई का कोई वादा नहीं, और pilot में हिस्सा
+    लेना paid काम नहीं है।</p>
+  </section>
+
+  <p class="footer">खेलुमा · open source · Hindi-first · touch-friendly ·
+  session के बाद summary score sheet में सिर्फ़ creator code से उतारो 🙏</p>
+</main>
+
+<script>
+// === inline pilot-time-tracker logic (src/pilot-time-tracker.js ki copy) ===
+// Kheluma pilot session time tracker logic — Wave 26 Task 193.
+//
+// Local-only timing tool for one pilot session, jodkar
+// pilot-score-sheet.html se: creator code (C-01..C-10, naam kabhi
+// nahi), start/stop, milestones (pehla tile, pehla playtest,
+// publish/share) aur har "madad maangi" ka samay. Gate wahi hai jo
+// docs/PILOT-SCORECARD.md mein locked hai — 10 creators, kam se kam
+// 7 publish unaided 30 minute se kam mein; ye tool sirf ek creator
+// ke liye gate-2 (publish + <30 min + bina madad) ka sach naapta
+// hai, gate badalta nahi.
+//
+// Honesty rules baked in:
+//   - Khaali session mein sab khaali hai. Koi sample/fake data nahi.
+//   - Pause button hi nahi hai: ghadi ek baar shuru to chalti
+//     rehti hai, taaki 30-minute wala samay sach rahe.
+//   - Milestone pehli baar ka samay rakhta hai; dobara dabane se
+//     purana samay nahi badalta. Galti ho to undo se aakhiri
+//     entry hat ti hai, samay haath se edit nahi hota.
+//   - Publish ke baad ki madad gate-2 ko nahi girati (madad
+//     publish se pehle ki gini jaati hai), par summary mein dikhti
+//     zaroor hai — kuch chhupta nahi.
+//   - Bad/corrupt saved data sanitise hokar khaali/safe banta hai,
+//     kabhi aadha-bharosa karke samay nahi banata.
+//
+// Pure functions only; storage caller ka adapter hai (page mein
+// localStorage, tests mein Map/fake). Vanilla JS, no dependencies.
+// pilot-time-tracker.html is file ki copy inline rakhta hai
+// (file:// safe, zero external refs); test/pilot-time-tracker
+// .test.mjs copy ko is source se pin karta hai taaki drift na ho.
+
+const TRACKER_VERSION = 1;
+const TRACKER_STORAGE_KEY = 'kheluma-pilot-time-tracker-v1';
+
+// Locked gate hadd: publish 30 minute se kam mein (sakht <, = nahi).
+const GATE_LIMIT_MS = 30 * 60 * 1000;
+
+// Creator sirf code se — C-01..C-10, score sheet wala hi kram.
+const CREATOR_CODES = Object.freeze([
+  'C-01', 'C-02', 'C-03', 'C-04', 'C-05',
+  'C-06', 'C-07', 'C-08', 'C-09', 'C-10',
+]);
+
+// Session ke teen milestone, usi kram mein jis kram mein aam taur
+// par hote hain. Frozen: runtime par milestone badal kar gate ka
+// matlab nahi badla ja sakta.
+const MILESTONES = Object.freeze([
+  Object.freeze({ key: 'firstTile', labelHi: 'पहला tile लगाया' }),
+  Object.freeze({ key: 'firstPlaytest', labelHi: 'पहला playtest (▶ खेलो)' }),
+  Object.freeze({ key: 'publish', labelHi: 'Publish / share हुआ' }),
+]);
+
+const MAX_HELP_EVENTS = 100;
+const MAX_NOTE_CHARS = 120;
+// Ek session 12 ghante se lamba nahi maana jaayega; isse badi
+// value corrupt data hai, asli samay nahi.
+const MAX_ELAPSED_MS = 12 * 60 * 60 * 1000;
+const MAX_TRACKER_RECORD_CHARS = 16384;
+
+function cleanMs(value) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null;
+  if (value < 0) return null;
+  return Math.min(MAX_ELAPSED_MS, Math.floor(value));
+}
+
+function cleanEpoch(value) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return null;
+  if (value <= 0) return null;
+  return Math.floor(value);
+}
+
+function cleanNote(value) {
+  if (typeof value !== 'string') return '';
+  // Note ek line ka hai: control chars/newline hatao, hadd rakho.
+  return value.replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, MAX_NOTE_CHARS);
+}
+
+function cleanSeq(value) {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 1) return 0;
+  return Math.min(100000, Math.floor(value));
+}
+
+/** The honest starting point: kuch shuru nahi, kuch record nahi. */
+function emptySession(creatorCode = '') {
+  return {
+    creatorCode: CREATOR_CODES.includes(creatorCode) ? creatorCode : '',
+    startedAt: null,
+    stoppedAt: null,
+    accumulatedMs: 0,
+    milestones: { firstTile: null, firstPlaytest: null, publish: null },
+    help: [],
+    nextSeq: 1,
+  };
+}
+
+/**
+ * Sanitise raw input (saved record ya haath ka object) into a
+ * session. Unknown fields gir jaate hain; galat samay null/0 banta
+ * hai — kabhi andaze se samay nahi banta.
+ */
+function normalizeSession(input) {
+  const session = emptySession();
+  if (input === null || typeof input !== 'object' || Array.isArray(input)) {
+    return session;
+  }
+  try {
+    if (CREATOR_CODES.includes(input.creatorCode)) {
+      session.creatorCode = input.creatorCode;
+    }
+    session.startedAt = cleanEpoch(input.startedAt);
+    session.stoppedAt = cleanEpoch(input.stoppedAt);
+    const acc = cleanMs(input.accumulatedMs);
+    session.accumulatedMs = acc === null ? 0 : acc;
+    if (session.startedAt === null) {
+      // Shuru hi nahi hua to baaki sab bekaar hai.
+      session.stoppedAt = null;
+      session.accumulatedMs = 0;
+      return session;
+    }
+    if (session.stoppedAt !== null && session.stoppedAt < session.startedAt) {
+      session.stoppedAt = null;
+    }
+    const rawMilestones =
+      input.milestones && typeof input.milestones === 'object'
+        ? input.milestones
+        : {};
+    let maxSeq = 0;
+    for (const { key } of MILESTONES) {
+      const raw = rawMilestones[key];
+      if (raw && typeof raw === 'object') {
+        const atMs = cleanMs(raw.atMs);
+        if (atMs !== null) {
+          const seq = cleanSeq(raw.seq);
+          session.milestones[key] = { atMs, seq };
+          if (seq > maxSeq) maxSeq = seq;
+        }
+      }
+    }
+    if (Array.isArray(input.help)) {
+      for (const raw of input.help.slice(0, MAX_HELP_EVENTS)) {
+        if (!raw || typeof raw !== 'object') continue;
+        const atMs = cleanMs(raw.atMs);
+        if (atMs === null) continue;
+        const seq = cleanSeq(raw.seq);
+        session.help.push({ atMs, seq, note: cleanNote(raw.note) });
+        if (seq > maxSeq) maxSeq = seq;
+      }
+      session.help.sort((a, b) => a.seq - b.seq || a.atMs - b.atMs);
+    }
+    const next = cleanSeq(input.nextSeq);
+    session.nextSeq = Math.max(next, maxSeq + 1, 1);
+  } catch {
+    return emptySession();
+  }
+  return session;
+}
+
+function isRunning(session) {
+  const s = normalizeSession(session);
+  return s.startedAt !== null && s.stoppedAt === null;
+}
+
+/** Ab tak ka samay (ms). Ghadi peeche jaaye to bhi negative nahi. */
+function elapsedMs(session, now = Date.now()) {
+  const s = normalizeSession(session);
+  if (s.startedAt === null) return 0;
+  if (s.stoppedAt !== null) return s.accumulatedMs;
+  const end = cleanEpoch(now);
+  if (end === null) return s.accumulatedMs;
+  const delta = Math.max(0, end - s.startedAt);
+  return Math.min(MAX_ELAPSED_MS, delta);
+}
+
+function result(session, ok, reason) {
+  return reason ? { session, ok, reason } : { session, ok };
+}
+
+/** Creator code chuno/badlo (sirf C-01..C-10; naam kabhi nahi). */
+function setCreatorCode(session, code) {
+  const s = normalizeSession(session);
+  if (!CREATOR_CODES.includes(code)) return result(s, false, 'bad-code');
+  s.creatorCode = code;
+  return result(s, true);
+}
+
+/** Session shuru karo. Ek baar shuru, ghadi rukti nahi (no pause). */
+function startSession(session, now = Date.now()) {
+  const s = normalizeSession(session);
+  if (s.startedAt !== null) return result(s, false, 'already-started');
+  const at = cleanEpoch(now);
+  if (at === null) return result(s, false, 'bad-clock');
+  s.startedAt = at;
+  s.accumulatedMs = 0;
+  return result(s, true);
+}
+
+/** Session khatm karo; kul samay wahin jam jaata hai. */
+function stopSession(session, now = Date.now()) {
+  const s = normalizeSession(session);
+  if (s.startedAt === null) return result(s, false, 'not-started');
+  if (s.stoppedAt !== null) return result(s, false, 'already-stopped');
+  const at = cleanEpoch(now);
+  if (at === null || at < s.startedAt) return result(s, false, 'bad-clock');
+  s.accumulatedMs = elapsedMs(s, at);
+  s.stoppedAt = at;
+  return result(s, true);
+}
+
+/**
+ * Milestone dabao — pehli baar ka samay jam jaata hai. Session
+ * chalte hue hi chalega; dobara dabane se purana samay nahi badlega.
+ */
+function markMilestone(session, key, now = Date.now()) {
+  const s = normalizeSession(session);
+  if (!MILESTONES.some((m) => m.key === key)) return result(s, false, 'bad-milestone');
+  if (s.startedAt === null) return result(s, false, 'not-started');
+  if (s.stoppedAt !== null) return result(s, false, 'already-stopped');
+  if (s.milestones[key] !== null) return result(s, false, 'already-marked');
+  s.milestones[key] = { atMs: elapsedMs(s, now), seq: s.nextSeq };
+  s.nextSeq += 1;
+  return result(s, true);
+}
+
+/** "Madad maangi" — har baar ka samay aur chhota note (chaaho to). */
+function addHelp(session, now = Date.now(), note = '') {
+  const s = normalizeSession(session);
+  if (s.startedAt === null) return result(s, false, 'not-started');
+  if (s.stoppedAt !== null) return result(s, false, 'already-stopped');
+  if (s.help.length >= MAX_HELP_EVENTS) return result(s, false, 'too-many');
+  s.help.push({ atMs: elapsedMs(s, now), seq: s.nextSeq, note: cleanNote(note) });
+  s.nextSeq += 1;
+  return result(s, true);
+}
+
+/** Galti sudhaaro: sabse aakhiri entry (milestone ya madad) hatao. */
+function undoLast(session) {
+  const s = normalizeSession(session);
+  let best = null;
+  for (const { key } of MILESTONES) {
+    const m = s.milestones[key];
+    if (m && (best === null || m.seq > best.seq)) best = { kind: 'milestone', key, seq: m.seq };
+  }
+  for (let i = 0; i < s.help.length; i++) {
+    if (best === null || s.help[i].seq > best.seq) {
+      best = { kind: 'help', index: i, seq: s.help[i].seq };
+    }
+  }
+  if (best === null) return result(s, false, 'nothing-to-undo');
+  if (best.kind === 'milestone') s.milestones[best.key] = null;
+  else s.help.splice(best.index, 1);
+  return result(s, true);
+}
+
+/**
+ * Is creator ka gate-2 sach: publish hua? 30 minute se kam mein?
+ * Publish se pehle madad mili? Teenon sahi tabhi pass.
+ */
+function verdict(session) {
+  const s = normalizeSession(session);
+  const publish = s.milestones.publish;
+  const publishMs = publish ? publish.atMs : null;
+  const helpBeforePublish =
+    publishMs === null
+      ? s.help.length
+      : s.help.filter((h) => h.atMs <= publishMs).length;
+  const under30 = publishMs !== null && publishMs < GATE_LIMIT_MS;
+  const unaided = publishMs !== null && helpBeforePublish === 0;
+  const gate2Pass = publishMs !== null && under30 && unaided;
+  let status;
+  if (s.startedAt === null) status = 'not-started';
+  else if (publishMs !== null) status = gate2Pass ? 'published-pass' : 'published-fail';
+  else if (s.stoppedAt !== null) status = 'stopped-no-publish';
+  else status = 'running';
+  return {
+    status,
+    published: publishMs !== null,
+    publishMs,
+    under30,
+    unaided,
+    helpBeforePublish,
+    helpTotal: s.help.length,
+    gate2Pass,
+  };
+}
+
+/** ms ko "MM:SS" (ghante ho to "H:MM:SS") mein dikhao. */
+function formatDuration(ms) {
+  const clean = cleanMs(ms);
+  const totalSec = Math.floor((clean === null ? 0 : clean) / 1000);
+  const sec = totalSec % 60;
+  const min = Math.floor(totalSec / 60) % 60;
+  const hours = Math.floor(totalSec / 3600);
+  const pad = (n) => String(n).padStart(2, '0');
+  return hours > 0
+    ? `${hours}:${pad(min)}:${pad(sec)}`
+    : `${pad(min)}:${pad(sec)}`;
+}
+
+function clockText(epoch) {
+  const d = new Date(epoch);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+
+/**
+ * Score sheet par utaarne layak summary — sirf code, samay aur
+ * sach. Jo nahi hua, wo "नहीं हुआ" likha aayega, khaali nahi.
+ */
+function summaryText(session, now = Date.now()) {
+  const s = normalizeSession(session);
+  const v = verdict(s);
+  const lines = [];
+  lines.push(`Creator code: ${s.creatorCode || '(code नहीं चुना)'}`);
+  if (s.startedAt === null) {
+    lines.push('Session: अभी शुरू नहीं हुआ');
+    return lines.join('\n');
+  }
+  lines.push(`Session शुरू (घड़ी): ${clockText(s.startedAt)}`);
+  if (s.stoppedAt !== null) {
+    lines.push(`Session ख़त्म (घड़ी): ${clockText(s.stoppedAt)}`);
+  }
+  lines.push(`कुल समय: ${formatDuration(elapsedMs(s, now))} (mm:ss)`);
+  for (const { key, labelHi } of MILESTONES) {
+    const m = s.milestones[key];
+    lines.push(`${labelHi}: ${m ? formatDuration(m.atMs) : 'नहीं हुआ'}`);
+  }
+  lines.push(`मदद माँगी: ${s.help.length} बार`);
+  for (const h of s.help) {
+    lines.push(`  - ${formatDuration(h.atMs)} पर${h.note ? ` — ${h.note}` : ''}`);
+  }
+  lines.push(
+    `Publish 30 मिनट से कम में: ${v.published ? (v.under30 ? 'हाँ' : 'ना') : 'publish नहीं हुआ'}`
+  );
+  lines.push(
+    `बिना मदद publish: ${v.published ? (v.unaided ? 'हाँ' : 'ना') : 'publish नहीं हुआ'}`
+  );
+  lines.push(`Gate-2 (publish + <30 मिनट + बिना मदद): ${v.gate2Pass ? 'PASS' : 'pass नहीं'}`);
+  return lines.join('\n');
+}
+
+// --- Optional storage adapter -------------------------------------------------
+// Wahi adapter shape jo src/scorecard-tally.js ka hai:
+// getItem/setItem/removeItem (localStorage) ya get/set/delete (Map).
+// Adapter na ho to kuch save nahi hota aur caller ko sach pata chalta hai.
+
+function adapterOps(storage) {
+  if (!storage || typeof storage !== 'object') return null;
+  try {
+    return adapterOpsInner(storage);
+  } catch {
+    return null;
+  }
+}
+
+function adapterOpsInner(storage) {
+  if (
+    typeof storage.getItem === 'function' &&
+    typeof storage.setItem === 'function' &&
+    typeof storage.removeItem === 'function'
+  ) {
+    return {
+      get: (k) => storage.getItem(k),
+      set: (k, v) => storage.setItem(k, v),
+      remove: (k) => storage.removeItem(k),
+    };
+  }
+  if (
+    typeof storage.get === 'function' &&
+    typeof storage.set === 'function' &&
+    typeof storage.delete === 'function'
+  ) {
+    return {
+      get: (k) => storage.get(k),
+      set: (k, v) => storage.set(k, v),
+      remove: (k) => storage.delete(k),
+    };
+  }
+  return null;
+}
+
+/** Session ko storage mein save karo. Returns { saved, reason? }. */
+function saveSession(session, storage = null) {
+  const ops = adapterOps(storage);
+  if (!ops) return { saved: false, reason: 'no-storage' };
+  const record = { version: TRACKER_VERSION, session: normalizeSession(session) };
+  try {
+    ops.set(TRACKER_STORAGE_KEY, JSON.stringify(record));
+  } catch {
+    return { saved: false, reason: 'storage-error' };
+  }
+  return { saved: true, key: TRACKER_STORAGE_KEY };
+}
+
+/**
+ * Saved session load karo. Adapter na ho, kuch saved na ho, ya
+ * record corrupt ho to khaali session — corrupt record par aadha
+ * bharosa kabhi nahi.
+ */
+function loadSession(storage = null) {
+  const ops = adapterOps(storage);
+  if (!ops) return emptySession();
+  let raw;
+  try {
+    raw = ops.get(TRACKER_STORAGE_KEY);
+  } catch {
+    return emptySession();
+  }
+  if (typeof raw !== 'string' || raw === '' || raw.length > MAX_TRACKER_RECORD_CHARS) {
+    return emptySession();
+  }
+  let record;
+  try {
+    record = JSON.parse(raw);
+  } catch {
+    return emptySession();
+  }
+  if (!record || typeof record !== 'object' || record.version !== TRACKER_VERSION) {
+    return emptySession();
+  }
+  return normalizeSession(record.session);
+}
+
+/** Saved session hatao. Returns { cleared }. */
+function clearSession(storage = null) {
+  const ops = adapterOps(storage);
+  if (!ops) return { cleared: false, reason: 'no-storage' };
+  try {
+    ops.remove(TRACKER_STORAGE_KEY);
+  } catch {
+    return { cleared: false, reason: 'storage-error' };
+  }
+  return { cleared: true, key: TRACKER_STORAGE_KEY };
+}
+// === inline pilot-time-tracker logic khatm ===
+
+// Page wiring: upar wali logic hi saara hisaab karti hai; yahan sirf
+// button, ghadi ka dikhna aur localStorage hai. Storage fail ho
+// (privacy mode / file) to tracker memory mein chalta rehta hai aur
+// save-note mein sach likha aata hai.
+(function () {
+  var storage = null;
+  try {
+    storage = window.localStorage;
+    var probe = '__kheluma_tracker_probe__';
+    storage.setItem(probe, '1');
+    storage.removeItem(probe);
+  } catch (e) {
+    storage = null;
+  }
+
+  var session = loadSession(storage);
+  var els = {};
+  ['codes', 'timer', 'gate-line', 'bar-fill', 'start-btn', 'stop-btn',
+   'status', 'milestones', 'help-note', 'help-btn', 'undo-btn',
+   'help-list', 'help-empty', 'verdict', 'summary', 'copy-btn',
+   'print-btn', 'reset-btn', 'save-note'].forEach(function (id) {
+    els[id] = document.getElementById(id);
+  });
+
+  // Creator code radio pills C-01..C-10.
+  CREATOR_CODES.forEach(function (code) {
+    var label = document.createElement('label');
+    var input = document.createElement('input');
+    input.type = 'radio';
+    input.name = 'creator-code';
+    input.value = code;
+    input.addEventListener('change', function () {
+      apply(setCreatorCode(session, code));
+    });
+    label.appendChild(input);
+    label.appendChild(document.createTextNode(code));
+    els.codes.appendChild(label);
+  });
+
+  // Milestone buttons, logic wale hi kram aur naam se.
+  var milestoneBtns = {};
+  MILESTONES.forEach(function (m) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'milestone';
+    btn.addEventListener('click', function () {
+      apply(markMilestone(session, m.key, Date.now()));
+    });
+    milestoneBtns[m.key] = btn;
+    els.milestones.appendChild(btn);
+  });
+
+  function persist() {
+    if (!storage) {
+      els['save-note'].textContent =
+        'ध्यान दो: इस browser में localStorage नहीं मिला, इसलिए session सिर्फ़ इस खुले page में है — page बंद करने से पहले summary score sheet पर उतार लो। Data कहीं भेजा नहीं जाता।';
+      return;
+    }
+    var saved = saveSession(session, storage);
+    if (!saved.saved) {
+      els['save-note'].textContent =
+        'ध्यान दो: session save नहीं हो पाया (' + saved.reason + ') — page बंद करने से पहले summary score sheet पर उतार लो।';
+    }
+  }
+
+  function apply(outcome) {
+    if (outcome && outcome.session) session = outcome.session;
+    persist();
+    render();
+  }
+
+  els['start-btn'].addEventListener('click', function () {
+    if (!session.creatorCode) {
+      els.status.textContent = 'पहले creator code चुनो (C-01..C-10), फिर session शुरू करो।';
+      return;
+    }
+    apply(startSession(session, Date.now()));
+  });
+  els['stop-btn'].addEventListener('click', function () {
+    if (window.confirm('Session ख़त्म करूँ? घड़ी यहीं रुक जाएगी।')) {
+      apply(stopSession(session, Date.now()));
+    }
+  });
+  els['help-btn'].addEventListener('click', function () {
+    var note = els['help-note'].value;
+    var outcome = addHelp(session, Date.now(), note);
+    if (outcome.ok) els['help-note'].value = '';
+    apply(outcome);
+  });
+  els['undo-btn'].addEventListener('click', function () {
+    apply(undoLast(session));
+  });
+  els['copy-btn'].addEventListener('click', function () {
+    els.summary.select();
+    var done = function () {
+      els.status.textContent = 'Summary copy हो गई — score sheet पर उतार लो।';
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(els.summary.value).then(done, function () {
+        document.execCommand('copy');
+        done();
+      });
+    } else {
+      document.execCommand('copy');
+      done();
+    }
+  });
+  els['print-btn'].addEventListener('click', function () {
+    window.print();
+  });
+  els['reset-btn'].addEventListener('click', function () {
+    if (window.confirm('सब साफ़ करके नया session? पुराना समय और मदद हट जाएगी। पहले summary score sheet पर उतार ली है?')) {
+      clearSession(storage);
+      session = emptySession();
+      els['help-note'].value = '';
+      persist();
+      render();
+    }
+  });
+
+  function render() {
+    var now = Date.now();
+    var running = isRunning(session);
+    var started = session.startedAt !== null;
+    var stopped = session.stoppedAt !== null;
+    var elapsed = elapsedMs(session, now);
+    var v = verdict(session);
+
+    els.codes.querySelectorAll('input').forEach(function (input) {
+      input.checked = input.value === session.creatorCode;
+    });
+
+    els.timer.textContent = formatDuration(elapsed);
+    els.timer.classList.toggle('over', elapsed >= GATE_LIMIT_MS);
+    var pct = Math.min(100, Math.round((elapsed / GATE_LIMIT_MS) * 100));
+    els['bar-fill'].style.width = pct + '%';
+    els['bar-fill'].classList.toggle('over', elapsed >= GATE_LIMIT_MS);
+    if (!started) {
+      els['gate-line'].textContent =
+        'Gate: publish 30 मिनट से कम में, बिना मदद — लक्ष्य 10 creators में से कम से कम 7';
+    } else if (v.published) {
+      els['gate-line'].textContent = v.under30
+        ? 'Publish ' + formatDuration(v.publishMs) + ' पर हुआ — 30 मिनट से कम ✓'
+        : 'Publish ' + formatDuration(v.publishMs) + ' पर हुआ — 30 मिनट या ज़्यादा ✗';
+    } else if (elapsed < GATE_LIMIT_MS) {
+      els['gate-line'].textContent =
+        '30 मिनट की hadd में ' + formatDuration(GATE_LIMIT_MS - elapsed) + ' बाकी है';
+    } else {
+      els['gate-line'].textContent =
+        '30 मिनट की hadd पार हो गई — publish अब भी दर्ज करो, सच यही है';
+    }
+
+    els['start-btn'].disabled = started;
+    els['stop-btn'].disabled = !running;
+    els['help-btn'].disabled = !running;
+    els['undo-btn'].disabled =
+      session.help.length === 0 &&
+      MILESTONES.every(function (m) { return session.milestones[m.key] === null; });
+
+    MILESTONES.forEach(function (m) {
+      var mark = session.milestones[m.key];
+      var btn = milestoneBtns[m.key];
+      btn.disabled = !running || mark !== null;
+      btn.classList.toggle('done', mark !== null);
+      btn.textContent = '';
+      btn.appendChild(document.createTextNode((mark ? '✓ ' : '') + m.labelHi));
+      var when = document.createElement('span');
+      when.className = 'when';
+      when.textContent = mark
+        ? formatDuration(mark.atMs) + ' पर हुआ'
+        : 'अभी नहीं हुआ — होते ही दबाओ';
+      btn.appendChild(when);
+    });
+
+    els['help-list'].textContent = '';
+    session.help.forEach(function (h) {
+      var li = document.createElement('li');
+      li.textContent =
+        formatDuration(h.atMs) + ' पर मदद माँगी' +
+        (h.note ? ' — ' + h.note : '');
+      els['help-list'].appendChild(li);
+    });
+    els['help-empty'].style.display = session.help.length ? 'none' : '';
+
+    if (v.status === 'not-started') {
+      els.status.textContent = 'Session अभी शुरू नहीं हुआ।';
+      els.verdict.textContent = 'Gate-2: अभी तय नहीं — session शुरू नहीं हुआ।';
+      els.verdict.className = 'verdict';
+    } else if (v.status === 'running') {
+      els.status.textContent = 'Session चल रहा है' +
+        (session.creatorCode ? ' (' + session.creatorCode + ')' : '') +
+        ' — milestone और मदद समय पर दबाते जाओ।';
+      els.verdict.textContent = 'Gate-2: अभी तय नहीं — publish बाकी है।';
+      els.verdict.className = 'verdict';
+    } else if (v.status === 'published-pass') {
+      els.status.textContent = stopped
+        ? 'Session ख़त्म। Summary score sheet पर उतार लो।'
+        : 'Publish हो गया — session ख़त्म करके summary उतार लो।';
+      els.verdict.textContent =
+        'Gate-2: PASS ✓ — publish ' + formatDuration(v.publishMs) +
+        ' में, बिना मदद। (10 में से 7 ऐसे चाहिए।)';
+      els.verdict.className = 'verdict pass';
+    } else if (v.status === 'published-fail') {
+      var wajah = [];
+      if (!v.under30) wajah.push('30 मिनट या ज़्यादा लगा');
+      if (!v.unaided) wajah.push('publish से पहले ' + v.helpBeforePublish + ' बार मदद मिली');
+      els.status.textContent = stopped
+        ? 'Session ख़त्म। Summary score sheet पर उतार लो।'
+        : 'Publish हो गया — session ख़त्म करके summary उतार लो।';
+      els.verdict.textContent =
+        'Gate-2: pass नहीं — ' + wajah.join(', ') + '। सच यही लिखो।';
+      els.verdict.className = 'verdict fail';
+    } else {
+      els.status.textContent = 'Session ख़त्म, publish नहीं हुआ। Summary score sheet पर उतार लो।';
+      els.verdict.textContent = 'Gate-2: pass नहीं — publish नहीं हुआ। सच यही लिखो।';
+      els.verdict.className = 'verdict fail';
+    }
+
+    els.summary.value = summaryText(session, now);
+  }
+
+  render();
+  // Ghadi har 250ms mein taaza; summary bhi saath-saath.
+  window.setInterval(render, 250);
+})();
+</script>
+</body>
+</html>

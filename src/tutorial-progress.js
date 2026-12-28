@@ -95,7 +95,7 @@ export function createTutorialProgress({
     } catch {
       return null;
     }
-    if (typeof raw !== 'string' || raw === '') return null;
+    if (typeof raw !== 'string' || raw === '' || raw.length > 4096) return null; // Task 195 cap
     let record;
     try {
       record = JSON.parse(raw);

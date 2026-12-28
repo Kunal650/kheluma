@@ -2,7 +2,7 @@
 
 Re-measured 2026-12-28 (Task 131 shell shrink) from the files on disk
 (Node `gzipSync` level 9, per-file sums). Board:
-**Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 187/100,000 PASS.**
+**Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 192/100,000 PASS.**
 
 ## Budgets vs measured
 

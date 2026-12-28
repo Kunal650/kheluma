@@ -40,7 +40,90 @@ const LAYER_NAMES = ["background", "solid", "foreground"];
 const MIN_SIZE = 4;
 const MAX_SIZE = 256;
 const MAX_ENTITIES = 2000;
-const MAX_NAME_CHARS = 80;
+/** Naam cap code points mein (UTF-16 units nahi: 80 emoji = 80). */
+export const MAX_NAME_CHARS = 80;
+
+// Mana chhupe nishan (Task 194): control, bidi override/isolate,
+// zero-width space, word joiner, BOM, tag/noncharacter aadi.
+// ZWNJ/ZWJ NAHI: Hindi conjunct (क्‍ष) + family emoji inhi se bante
+// hain — pehle ye space ban kar naam tod dete the.
+// eslint-disable-next-line no-control-regex
+const NAME_HIDDEN_CHARS = /[\u0000-\u001F\u007F-\u009F\u00AD\u034F\u061C\u180E\u200B\u200E\u200F\u202A-\u202E\u2060-\u2064\u2066-\u206F\uFEFF\uFFF9-\uFFFC\uFDD0-\uFDEF\uFFFE\uFFFF]|\u{E0001}|[\u{E0020}-\u{E007F}]/gu;
+
+let graphemeSegmenter = null;
+function segmentGraphemes(text) {
+  try {
+    graphemeSegmenter ??= new Intl.Segmenter("hi", { granularity: "grapheme" });
+    return [...graphemeSegmenter.segment(text)].map((s) => s.segment);
+  } catch {
+    return null; // purana engine: code-point fallback neeche hai
+  }
+}
+
+/** Grapheme-safe kaat: क्ष/family/flag/skin-tone aadha kabhi nahi. */
+export function truncateGameName(name, maxChars = MAX_NAME_CHARS) {
+  if (typeof name !== "string") return "";
+  const max = Number.isInteger(maxChars) && maxChars > 0 ? maxChars : MAX_NAME_CHARS;
+  const points = [...name];
+  if (points.length <= max) return name;
+  const graphemes = segmentGraphemes(name);
+  if (graphemes) {
+    let out = "";
+    let used = 0;
+    for (const g of graphemes) {
+      const len = [...g].length;
+      if (used + len > max) break;
+      out += g;
+      used += len;
+    }
+    if (out) return out;
+    // Pehli hi grapheme cap se badi hai: neeche wala fallback chalega.
+  }
+  return points
+    .slice(0, max)
+    .join("")
+    // Latka hua joiner / combining nishan / emoji modifier hatao,
+    // taaki aadha akshar ya aadha emoji na bache.
+    .replace(/[\u200C\u200D\p{Mn}\p{Me}\u{1F3FB}-\u{1F3FF}]+$/u, "");
+}
+
+/** Naam saaf karo: NFC, chhupe nishan hatein, space sameto, cap. */
+export function cleanGameName(name, maxChars = MAX_NAME_CHARS) {
+  if (typeof name !== "string") return "";
+  const max = Number.isInteger(maxChars) && maxChars > 0 ? maxChars : MAX_NAME_CHARS;
+  const head = name.length > 4096 ? name.slice(0, 4096) : name;
+  const cleaned = [...head.normalize("NFC").replace(NAME_HIDDEN_CHARS, " ")]
+    .filter((ch) => {
+      const cp = ch.codePointAt(0);
+      // Akela surrogate + plane noncharacter (…FFFE/…FFFF) hatao.
+      return (cp < 0xd800 || cp > 0xdfff) && (cp & 0xfffe) !== 0xfffe;
+    })
+    .join("")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^[\u200C\u200D\p{M}]+/u, "")
+    .replace(/[\u200C\u200D]+$/u, "")
+    .trim();
+  return truncateGameName(cleaned, max).trimEnd().replace(/[\u200C\u200D]+$/u, "");
+}
+
+/** null = sahi; warna "not-string"|"empty"|"too-long"|"hidden-chars".
+ *  Kinare/do space galti nahi (purana save kharab na ho). */
+export function gameNameProblem(name) {
+  if (typeof name !== "string") return "not-string";
+  if (name.length > MAX_NAME_CHARS * 2) return "too-long"; // bina gine
+  if ([...name].length > MAX_NAME_CHARS) return "too-long";
+  NAME_HIDDEN_CHARS.lastIndex = 0;
+  if (NAME_HIDDEN_CHARS.test(name)) return "hidden-chars";
+  for (const ch of name) {
+    const cp = ch.codePointAt(0);
+    if ((cp >= 0xd800 && cp <= 0xdfff) || (cp & 0xfffe) === 0xfffe) {
+      return "hidden-chars";
+    }
+  }
+  if (!cleanGameName(name)) return "empty";
+  return null;
+}
 /** Entity ids are `<type>-N` in the editor; 128 is generous headroom. */
 export const MAX_ENTITY_ID_CHARS = 128;
 /**
@@ -98,11 +181,15 @@ function validateGameInner(game) {
     pushErr(err("BAD_VERSION", "version", `version must be ${SCHEMA_VERSION}`));
   }
 
-  // name
-  if (typeof game.name !== "string" || game.name.length === 0) {
-    pushErr(err("BAD_NAME", "name", "name must be a non-empty string"));
-  } else if (game.name.length > MAX_NAME_CHARS) {
+  // name (Task 194: khaali/sirf-space, chhupe nishan aur code-point
+  // cap — Devanagari/Hinglish/emoji/mixed script sab sahi)
+  const nameProblem = gameNameProblem(game.name);
+  if (nameProblem === "too-long") {
     pushErr(err("BAD_NAME", "name", `name must be at most ${MAX_NAME_CHARS} chars`));
+  } else if (nameProblem === "hidden-chars") {
+    pushErr(err("BAD_NAME", "name", "name must not contain control or hidden characters"));
+  } else if (nameProblem) {
+    pushErr(err("BAD_NAME", "name", "name must be a non-empty string"));
   }
 
   // tileSize (contract fixes it at 32; tolerate absence? No — contract says tileSize:32)
@@ -280,14 +367,34 @@ function validateGameInner(game) {
     for (const e of rv.errors) pushErr(err(e.code, e.path, e.message));
   }
 
-  // serialized size cap
-  try {
-    const bytes = new TextEncoder().encode(JSON.stringify(game)).length;
-    if (bytes > MAX_JSON_BYTES) {
-      pushErr(err("TOO_LARGE", "", `serialized game exceeds ${MAX_JSON_BYTES} bytes`));
+  // Serialized size cap (Task 195): already-invalid game par poora
+  // JSON.stringify nahi — vishaal naam/props planted record se CPU/
+  // memory amplification hota tha. Props/settings ke string kul
+  // lambai pehle gin lo (early bail); tabhi stringify, woh bounded hai.
+  if (errors.length === 0) {
+    let textChars = 0;
+    const stack = [game.settings, ...(Array.isArray(game.entities) ? game.entities.map((e) => e?.props) : [])];
+    const seen = new Set();
+    while (stack.length && textChars <= MAX_JSON_BYTES) {
+      const v = stack.pop();
+      if (typeof v === "string") textChars += v.length;
+      else if (v && typeof v === "object" && !seen.has(v)) {
+        seen.add(v);
+        for (const k of Object.keys(v)) { textChars += k.length; stack.push(v[k]); }
+      }
     }
-  } catch {
-    pushErr(err("TOO_LARGE", "", "game is not JSON-serializable"));
+    if (textChars > MAX_JSON_BYTES) {
+      pushErr(err("TOO_LARGE", "", `serialized game exceeds ${MAX_JSON_BYTES} bytes`));
+    } else {
+      try {
+        const bytes = new TextEncoder().encode(JSON.stringify(game)).length;
+        if (bytes > MAX_JSON_BYTES) {
+          pushErr(err("TOO_LARGE", "", `serialized game exceeds ${MAX_JSON_BYTES} bytes`));
+        }
+      } catch {
+        pushErr(err("TOO_LARGE", "", "game is not JSON-serializable"));
+      }
+    }
   }
 
   return { ok: errors.length === 0, errors };
@@ -296,7 +403,14 @@ function validateGameInner(game) {
 /**
  * Create a minimal valid game: solid floor row, one start, one goal.
  */
-export function createEmptyGame({ name = "मेरा गेम", width = 20, height = 12 } = {}) {
+export function createEmptyGame(options = {}) {
+  const opts = options && typeof options === "object" ? options : {};
+  let name, width, height;
+  try {
+    ({ name = "मेरा गेम", width = 20, height = 12 } = opts);
+  } catch {
+    name = "मेरा गेम"; width = 20; height = 12; // hostile getter
+  }
   const w = Number.isInteger(width) ? Math.min(MAX_SIZE, Math.max(MIN_SIZE, width)) : 20;
   const h = Number.isInteger(height) ? Math.min(MAX_SIZE, Math.max(MIN_SIZE, height)) : 12;
   const size = w * h;
@@ -305,7 +419,9 @@ export function createEmptyGame({ name = "मेरा गेम", width = 20, h
   for (let x = 0; x < w; x++) solid[floorRow * w + x] = TILE.SOLID;
   return {
     version: SCHEMA_VERSION,
-    name: String(name).slice(0, MAX_NAME_CHARS) || "मेरा गेम",
+    // Naam saaf + grapheme-safe cap; khaali/galat naam par Hindi
+    // default (pehle String(null)="null" aur aadha emoji banta tha).
+    name: cleanGameName(name) || "मेरा गेम",
     tileSize: TILE_SIZE,
     width: w,
     height: h,

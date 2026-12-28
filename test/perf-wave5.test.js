@@ -28,11 +28,17 @@ import { TEMPLATES, templateCopy } from '../src/templates.js';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => readFileSync(join(root, p));
 
+// Pilot-only page logic (pilot-time-tracker.html / scorecard-tally.html
+// inline copies) editor shell nahi hai — woh alag pilot pages par
+// chalta hai, editor boot par load nahi hota (load-time-budget test
+// bhi yahi maanta hai). Baaki har src/*.js shell mein gina jaata hai.
+const PILOT_PAGE_MODULES = new Set(['pilot-time-tracker.js', 'scorecard-tally.js']);
 function allShellFiles() {
   return ['index.html', 'styles.css', 'manifest.webmanifest', 'icon.svg',
     'icon-192.png', 'icon-512.png', 'sw.js',
     ...readdirSync(join(root, 'src')).sort()
-      .filter((f) => f.endsWith('.js')).map((f) => `src/${f}`)];
+      .filter((f) => f.endsWith('.js') && !PILOT_PAGE_MODULES.has(f))
+      .map((f) => `src/${f}`)];
 }
 
 // Initial shell: page khulte hi jo load/parse hota hai. Lazy modules
@@ -219,6 +225,6 @@ test('PERF-GATE doc carries current caps + honest UNTESTED labels', () => {
   assert.match(doc, /920 KiB/, 'total incl. lazy cap bhi doc mein');
   assert.match(doc, /16\.7 ms/);
   assert.match(doc, /UNTESTED/);
-  assert.match(doc, /187\/100,000/);
+  assert.match(doc, /192\/100,000/);
   assert.doesNotMatch(doc, /288\.9 KiB \(18\.8%\)/, 'stale Task 29 shell number gone');
 });

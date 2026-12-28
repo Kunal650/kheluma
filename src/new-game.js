@@ -14,7 +14,7 @@
 // game ko project ke roop mein save karna hoga. Isiliye confirm label mein
 // sirf wahi likha hai jo yahan se sach hai: naya game alag banta hai.
 
-import { SCHEMA_VERSION, TILE_SIZE, TILE } from "./schema.js";
+import { SCHEMA_VERSION, TILE_SIZE, TILE, cleanGameName } from "./schema.js";
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
 /** Naam ki adhiktam lambai (schema cap 80 hai; UI ke liye 60 kaafi hai). */
@@ -34,27 +34,24 @@ export const BLANK_GAME_HEIGHT = 14;
 // game id par bhi rakhi hai, taaki storage/project id hamesha chhota rahe.
 const MAX_GAME_ID_CHARS = 128;
 
-// Control characters (C0/C1), zero-width aur bidi-override characters naam
-// se hata diye jaate hain — ye dikhte nahi, par naam ko bigaad/spoof kar
-// sakte hain (jaise ulta dikhne wala naam, ya newline se toota prompt).
+// Game id ke liye control/zero-width/bidi characters hata diye jaate
+// hain (id mein ZWJ/ZWNJ ki koi jagah nahi). Naam ki safai schema.js
+// cleanGameName karta hai — wahan ZWJ/ZWNJ bache rehte hain, kyunki
+// Hindi conjunct (क्‍ष) aur family emoji unhi se bante hain (Task 194:
+// pehle naam mein ye space ban kar akshar/emoji tod dete the).
 // eslint-disable-next-line no-control-regex
 const INVISIBLE_CHARS = /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
 
 /**
- * Naam saaf karo: sirf string chalegi, invisible/control characters hatega,
- * beech ki zyada khaali jagah ek space banegi, kinare trim honge, aur naam
- * MAX_GAME_NAME_CHARS (60) characters par kat jayega (emoji/aksar beech se
- * nahi katega — code points par kaata gaya hai).
- * Kuch bhi kaam ka na bache to "" lautata hai. Kabhi throw nahi karta.
+ * Naam saaf karo: sirf string chalegi, control/chhupe nishan hatega,
+ * beech ki zyada khaali jagah ek space banegi, kinare trim honge, aur
+ * naam MAX_GAME_NAME_CHARS (60) code points par grapheme-safe katega
+ * (क्ष/family emoji/flag beech se nahi katega). Devanagari, Hinglish,
+ * mixed script aur emoji jaise ke taise. Kuch kaam ka na bache to ""
+ * lautata hai. Kabhi throw nahi karta.
  */
 export function sanitizeGameName(name) {
-  if (typeof name !== "string") return "";
-  const cleaned = name
-    .replace(INVISIBLE_CHARS, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  const capped = [...cleaned].slice(0, MAX_GAME_NAME_CHARS).join("").trimEnd();
-  return capped;
+  return cleanGameName(name, MAX_GAME_NAME_CHARS);
 }
 
 let idCounter = 0;
@@ -126,8 +123,16 @@ export function createBlankGame(name, options = {}) {
   };
 }
 
-function renameError(code, message) {
-  return { code, message };
+function renameError(code, message, labelKey) {
+  // message (English, developer ke liye) ke saath creator ko dikhane
+  // wali hi/en/hinglish line bhi — NEW_GAME_LABELS se, ek hi jagah.
+  return {
+    code,
+    message,
+    messageHi: NEW_GAME_LABELS.hi[labelKey],
+    messageEn: NEW_GAME_LABELS.en[labelKey],
+    messageHinglish: NEW_GAME_LABELS.hinglish[labelKey],
+  };
 }
 
 /**
@@ -135,10 +140,10 @@ function renameError(code, message) {
  * Lautata hai { ok, name, errors }:
  * - ok=true: `name` sanitise kiya hua naya naam hai, errors khaali hai.
  * - ok=false: naam nahi badla; `name` purana naam hai (padh sakte to),
- *   errors mein { code, message } hai — code: BAD_GAME (game object nahi),
- *   EMPTY_NAME (naam khaali reh gaya), RENAME_FAILED (frozen/hostile game
- *   par naam likha nahi ja saka). UI ke liye Hindi line NEW_GAME_LABELS
- *   ke emptyName/renameFailed se lo.
+ *   errors mein { code, message, messageHi, messageEn, messageHinglish }
+ *   hai — code: BAD_GAME (game object nahi), EMPTY_NAME (naam khaali/
+ *   sirf-space/sirf chhupe nishan reh gaya), RENAME_FAILED (frozen/
+ *   hostile game par naam likha nahi ja saka).
  * Naam sanitise + 60-char cap createBlankGame jaisa hi hai, par yahan
  * khaali naam par default NAHI lagta — khaali naam ek galti hai, taaki
  * galti se prompt khaali chhodne par purana naam chupchaap na ude.
@@ -156,7 +161,7 @@ export function renameGame(game, name) {
     return {
       ok: false,
       name: oldName,
-      errors: [renameError("BAD_GAME", "game must be an object")],
+      errors: [renameError("BAD_GAME", "game must be an object", "renameFailed")],
     };
   }
 
@@ -165,7 +170,7 @@ export function renameGame(game, name) {
     return {
       ok: false,
       name: oldName,
-      errors: [renameError("EMPTY_NAME", "name must not be empty")],
+      errors: [renameError("EMPTY_NAME", "name must not be empty", "emptyName")],
     };
   }
 
@@ -177,7 +182,7 @@ export function renameGame(game, name) {
     return {
       ok: false,
       name: oldName,
-      errors: [renameError("RENAME_FAILED", "name could not be written")],
+      errors: [renameError("RENAME_FAILED", "name could not be written", "renameFailed")],
     };
   }
 

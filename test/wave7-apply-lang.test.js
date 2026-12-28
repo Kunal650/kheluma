@@ -75,7 +75,9 @@ function buildPage() {
   const ids = ['mode', 'lang', 'mute', 'cb-toggle', 'install', 'undo', 'redo',
     'zoom-in', 'zoom-out', 'zoom-reset', 'game', 'touch', 'validate', 'export',
     'import', 'import-file', 'share', 'remix', 'export-html', 'share-link',
-    'share-qr', 'thumbnail', 'share-card-heading', 'share-card-img',
+    'share-qr', 'share-qr-zoom', 'share-qr-overlay', 'share-qr-big',
+    'share-qr-hint', 'share-qr-close', // Task 191 bada QR view
+    'thumbnail', 'share-card-heading', 'share-card-img',
     'share-card-download', 'share-card-share',
     'share-card-copy-label', 'share-card-copy', // Task 158 manual dabba
     'projects', 'rule-when', 'rule-then', 'rule-add', 'rules-list',

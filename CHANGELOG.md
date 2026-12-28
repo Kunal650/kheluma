@@ -9,11 +9,14 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 187/100,000 PASS
-(Waves 1–25; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 192/100,000 PASS
+(Waves 1–26; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 26 — QR small-screen/autosave re-audit/pilot tracker/naam/security (tasks 191–195 PASS, 2026-12-28)
+- Share QR chhoti screen par edge-to-edge + tap-to-zoom fullscreen (asal scan UNTESTED); autosave dobara audit mein 8 asal bug mile aur fix hue; pilot session time tracker Hindi (30-min gate, offline); game naam Hindi validation (emoji/ZWJ/grapheme, hidden-char reject); security dobara audit — koi High/Critical nahi, 8 findings fix (import size cap, export scan+CSP). Shell comment shrink + pilot-page modules editor-shell se alag gine, cap nahi badhaya. Users 0, revenue ₹0.
 
 ### Wave 25 — QR scan sim/error recovery/tutor FAQ/win share/retrospective (tasks 186–190 PASS, 2026-12-28)
 - Share QR scan sim: 6 templates encode→independent decode exact, blur/noise/shift sim, asal phone scan UNTESTED; editor error-recovery audit mein 4 asal bug mile aur fix hue (autosave purana project overwrite, undo purana game, stale draft, memory-fallback chetaavni); pilot FAQ tutor version Hindi; jeet par ek-baar Hindi share prompt wired; Wave 22–24 retrospective gate 0/10 sach. Shell comment shrink se headroom wapas, cap nahi badhaya. Users 0, revenue ₹0.

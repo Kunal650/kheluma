@@ -1,29 +1,6 @@
 // Kheluma single-file HTML export (Tasks 22/33/51). Player lang
 // follows lang param (hi/en/hinglish); runtime minified at export.
 // buildExportHtml(game, runtimeSources) -> ONE .html, plays
-// offline, zero external requests, Hindi-first, touch+keyboard.
-// No bundler/deps: coordinator passes sources as strings
-// {css, jsModules:{...}} (browser fetch/inline, Node read disk).
-// Each module wrapped in its own IIFE (helper names cannot
-// collide); imports become registry destructures, exports fill
-// registry; emitted in topological order parsed from imports.
-// Game JSON embedded escaped (\u003c etc.) so signboard text like
-// "</script>..." is inert data; inlined JS/CSS escape "</script",
-// "</style", "<!--" likewise. Bootstrap wires sim+renderer+input+
-// touch+rules+signboard like app.js play mode; editor/storage/
-// validator/app modules NOT needed (app.js expects editor DOM).
-// Optional sfx module = event sounds + mute toggle; absent = silent.
-// Supported syntax: named imports (multi-line, `as`), side-effect
-// imports, `export const/let/var/function/async function/class`,
-// `export {a, b as c}` (with/without `from`). Rejected, never
-// silently broken: default/namespace imports, dynamic import(),
-// top-level await (EXPORT_UNSUPPORTED_SOURCE); network constructs
-// fetch/XHR/WebSocket/@import/url(//)/src="http" (EXPORT_EXTERNAL_REF).
-// Minifier (lexer-based): strips comments/redundant whitespace,
-// copies string/template/regex literals verbatim, keeps newlines
-// where ASI/restricted productions could matter; no mangling.
-// Deterministic byte-identical output. Over EXPORT_MAX_BYTES
-// (2 MiB) still returned with overCap:true + hi/en warning.
 import { validateGame } from './schema.js';
 import { sanitizeGame, gameFilename } from './transfer.js';
 import { escapeHTML } from './signboard.js';
@@ -44,10 +21,6 @@ export function normalizeExportLang(lang) {
   return EXPORT_LANGS.includes(lang) ? lang : 'hi';
 }
 
-// Static player chrome per language. Dynamic HUD/touch/signboard strings
-// come from the bundled strings/touch/signboard modules, localised in
-// the bootstrap below. The English descriptor is brand text and stays
-// verbatim in every language.
 const EXPORT_UI = {
   hi: {
     htmlLang: 'hi',
@@ -72,7 +45,6 @@ const EXPORT_UI = {
     footer: 'Made with Kheluma — editor free forever, MIT open source. Maker tool — never play-and-earn.',
   },
   hinglish: {
-    // BCP 47 for Hindi in Latin script; the lang param stays 'hinglish'.
     htmlLang: 'hi-Latn',
     titleBrand: 'Kheluma: make 2D games in your browser',
     meta: 'Kheluma: make 2D games in your browser. Offline khelo, bina khata banaye, ek hi file.',
@@ -95,7 +67,6 @@ export const EXPORT_REQUIRED_MODULES = [
   'touch',
   'strings',
 ];
-// Emission tie-break order for modules with no dependency relation.
 const MODULE_ORDER = [...EXPORT_REQUIRED_MODULES, 'sfx'];
 
 function err(code, message) {
@@ -111,7 +82,6 @@ function normalizeModuleName(name) {
   return String(name).split('/').pop().replace(/\.m?js$/, '');
 }
 
-// ------------------------------------------------------- source transform
 const IMPORT_FROM_RE = /^\s*import\s+(.+?)\s+from\s+(['"])([^'"]+)\2\s*;?\s*$/;
 const IMPORT_SIDE_EFFECT_RE = /^\s*import\s+(['"])([^'"]+)\1\s*;?\s*$/;
 const EXPORT_DECL_RE =
@@ -152,7 +122,6 @@ function transformModule(name, source) {
   for (let i = 0; i < lines.length; i++) {
     let line = lines[i];
 
-    // Multi-line named import: accumulate until the `from '...'` line.
     if (/^\s*import\s*\{/.test(line) && !IMPORT_FROM_RE.test(line)) {
       const start = i;
       while (i < lines.length && !IMPORT_FROM_RE.test(lines[i])) i++;
@@ -215,9 +184,6 @@ function transformModule(name, source) {
 
   const body = out.join('\n');
   if (/\bimport\s*\(/.test(body)) return unsupported('dynamic import()');
-  // Top-level await would break inside a plain IIFE. Heuristic: an
-  // `await` on a line that starts at brace depth 0 (await inside async
-  // functions is indented within braces and stays legal).
   let depth = 0;
   for (const line of body.split('\n')) {
     if (depth === 0 && /(^|[=(:,]\s*)await\s/.test(line.trim())) {
@@ -261,7 +227,6 @@ function orderModules(transformed) {
   return cycle ? null : ordered;
 }
 
-// ---------------------------------------------------------- external refs
 const EXTERNAL_PATTERNS = [
   { re: /@import\b/, what: '@import' },
   { re: /url\(\s*['"]?\s*(?:https?:)?\/\//i, what: 'url(//...)' },
@@ -272,12 +237,17 @@ const EXTERNAL_PATTERNS = [
   { re: /\bWebSocket\s*\(/, what: 'WebSocket' },
   { re: /\bimportScripts\s*\(/, what: 'importScripts()' },
   { re: /\bsendBeacon\s*\(/, what: 'sendBeacon()' },
-  // Dynamic-code / DOM-injection constructs have no place in the
-  // offline player runtime and are classic external-load bypasses.
   { re: /\beval\s*\(/, what: 'eval()' },
   { re: /\bFunction\s*\(/, what: 'Function()' },
   { re: /\bdocument\.write(?:ln)?\s*\(/, what: 'document.write()' },
   { re: /\bnew\s+Image\s*\(/, what: 'new Image() (external load)' },
+  { re: /\bnew\s+Audio\s*\(/, what: 'new Audio() (external load)' },
+  { re: /\bwindow\.open\s*\(/, what: 'window.open()' },
+  { re: /\blocation\.(?:assign|replace)\s*\(/, what: 'location navigation' },
+  { re: /createElement\s*\(\s*['"](?:script|img|iframe|link|audio|video|source|embed|object)['"]/i, what: 'createElement(external-load tag)' },
+  { re: /image-set\s*\(/i, what: 'image-set()' },
+  { re: /(?<![-\w])action\s*=\s*['"]?\s*(?:https?:)?\/\//i, what: 'form action to external URL' },
+  { re: /http-equiv\s*=\s*['"]?\s*refresh/i, what: 'meta refresh' },
 ];
 
 function scanExternal(text, where, findings) {
@@ -286,7 +256,6 @@ function scanExternal(text, where, findings) {
   }
 }
 
-// ---------------------------------------------------------------- escaping
 /** Escape a JSON text for safe embedding inside an inline <script>. */
 function escapeJsonForScript(json) {
   return json
@@ -309,33 +278,11 @@ function escapeInlineCss(source) {
   return source.replace(/<\/style/gi, '<\\/style').replace(/<!--/g, '<\\!--');
 }
 
-// ------------------------------------------------------------ minifying
-// Lexer-based JS minifier for the inlined runtime (Task 51). Safety
-// rules, in order of importance:
-//   - string, template-literal and regex literals are copied byte for
-//     byte (template ${...} nesting, nested templates/strings/regexes
-//     inside expressions included); only code between literals shrinks.
-//   - comments are dropped; a comment containing a line terminator
-//     still counts as one (return /*\n*/ x stays `return` + newline).
-//   - a newline between tokens is kept unless it provably cannot
-//     matter: previous token cannot end a statement, or next token
-//     clearly continues/closes the expression. Restricted productions
-//     (return/throw/break/continue/yield) and postfix ++/-- always
-//     keep their newline. This preserves ASI exactly.
-//   - a same-line space is kept wherever joining would re-tokenize
-//     (word/word, + +, - -, / /, number ., < !, < /, -- >: the last
-//     three also stop `<!--`, `</script`, `-->` forming by accident).
-//   - regex vs division follows the previous significant token, with
-//     a brace stack so `}` closing a block allows a regex while `}`
-//     closing an object literal means division.
-// No mangling, no reordering: output is the same token stream.
 const REGEX_AFTER_KEYWORD = new Set([
   'return', 'typeof', 'case', 'delete', 'void', 'in', 'instanceof',
   'new', 'do', 'else', 'yield', 'await', 'throw',
 ]);
 const RESTRICTED_KEYWORD = new Set(['return', 'throw', 'break', 'continue', 'yield']);
-// Keywords after which a newline cannot trigger ASI (async excluded on
-// purpose: `async\nfunction` / `async\n()` are not async functions).
 const NEWLINE_AFTER_KEYWORD = new Set([
   'const', 'let', 'var', 'function', 'class', 'extends', 'import',
   'export', 'default', 'if', 'for', 'while', 'switch', 'catch',
@@ -378,7 +325,6 @@ function scanJsTemplate(src, i) {
 function scanJsTemplateExpr(src, i) {
   let j = i;
   let depth = 1;
-  // 'start' | 'operand' | 'operator' | 'keyword': decides regex/division.
   let prevKind = 'start';
   let word = '';
   let lastCh = '';
@@ -402,7 +348,6 @@ function scanJsTemplateExpr(src, i) {
       continue;
     }
     if (ch === '/' && (prevKind === 'start' || prevKind === 'operator' || prevKind === 'keyword')) {
-      // Regex literal: skip it so braces inside it don't count.
       let k = j + 1;
       let inClass = false;
       while (k < src.length) {
@@ -457,7 +402,6 @@ function minifySeparator(prev, tok) {
     return '\n';
   }
   if (tok.text === '++' || tok.text === '--') return '\n';
-  // Previous token cannot end a statement: newline is decoration.
   if (prev.kind === 'punct' && ![')', ']', '}', '++', '--'].includes(prev.text)) {
     return minifySpaceIfNeeded(prev, tok);
   }
@@ -465,8 +409,6 @@ function minifySeparator(prev, tok) {
       (REGEX_AFTER_KEYWORD.has(prev.text) || NEWLINE_AFTER_KEYWORD.has(prev.text))) {
     return minifySpaceIfNeeded(prev, tok);
   }
-  // Next token clearly closes or continues the expression (the
-  // original newline did not trigger ASI either).
   if ([';', ')', ']', '}', ',', '.', '?.'].includes(tok.text)) {
     return minifySpaceIfNeeded(prev, tok);
   }
@@ -504,7 +446,6 @@ function minifyJs(source) {
     }
     return false; // string/template/regex/number: division
   };
-  // Is this '{' an object literal (expression position) or a block?
   const braceIsObject = () => {
     if (!prev) return false;
     if (prev.kind === 'word') return REGEX_AFTER_KEYWORD.has(prev.text);
@@ -562,7 +503,6 @@ function minifyJs(source) {
         i = j;
         continue;
       }
-      // Not a regex after all: fall through to punctuation.
     }
     if (/[A-Za-z_$]/.test(c) || c.charCodeAt(0) >= 128) {
       let j = i + 1;
@@ -614,7 +554,6 @@ function minifyCss(source) {
     if (pendingSpace && out) {
       const pLast = out[out.length - 1];
       const tFirst = text[0];
-      // Space before ':' is kept: `a :hover` is not `a:hover`.
       const droppable = '{}:;,>~'.includes(pLast) || '{};,>~)'.includes(tFirst) ||
         pLast === '(' || tFirst === '!';
       if (!droppable) out += ' ';
@@ -639,7 +578,6 @@ function minifyCss(source) {
       continue;
     }
     if ((c === 'u' || c === 'U') && /^url\(/i.test(src.slice(i, i + 4))) {
-      // Copy url(...) verbatim (data URIs must not be re-spaced).
       let j = i + 4;
       let depth = 1;
       while (j < src.length && depth > 0) {
@@ -658,16 +596,10 @@ function minifyCss(source) {
   return out.trim();
 }
 
-// ------------------------------------------------------------- player boot
-// Standalone player, embedded via Function#toString. It runs only inside
-// the exported file, where __KHELUMA_GAME__ and __kheluma_modules exist.
-// Keep it dependency-free beyond the registry; mirror app.js play mode.
 function khelumaExportBootstrap(exportLang) {
   var M = __kheluma_modules;
   var game = __KHELUMA_GAME__;
   var lang = exportLang === 'en' || exportLang === 'hinglish' ? exportLang : 'hi';
-  // Fallbacks keep the HUD in-language even if a bundled strings module
-  // predates a language table; bundled strings win when present.
   var FALLBACK = {
     hi: { score: 'सिक्के', won: '🎉 मंज़िल मिल गई!', dead: '💥 ओह! फिर कोशिश करो', restart: '🔁 फिर से शुरू करो', sound: 'आवाज़' },
     en: { score: 'Coins', won: '🎉 You reached the goal!', dead: '💥 Ouch! Try again', restart: '🔁 Restart', sound: 'Sound' },
@@ -677,9 +609,6 @@ function khelumaExportBootstrap(exportLang) {
   var bundled = (M.strings && M.strings.STRINGS && M.strings.STRINGS[lang]) || {};
   for (var fk in FALLBACK[lang]) S[fk] = FALLBACK[lang][fk];
   for (var bk in bundled) S[bk] = bundled[bk];
-  // touch.js/signboard.js speak hi/en; translate their chrome for
-  // hinglish (and drop the bilingual aria labels) so the exported
-  // player speaks one language. Game content text is untouched.
   function localizeChrome(html) {
     var swaps = {
       hi: [
@@ -848,7 +777,6 @@ function khelumaExportBootstrap(exportLang) {
     }
   }
   function restart() {
-    // Fresh deep copy every run: play never mutates the embedded game.
     sim = M.sim.createSim(JSON.parse(JSON.stringify(game)));
     stomps = 0;
     hideCard();
@@ -885,8 +813,6 @@ function khelumaExportBootstrap(exportLang) {
   requestAnimationFrame(frame);
 }
 
-// Fallback styling when the coordinator passes no css (styles.css is
-// preferred: same look as the editor). Export-only additions always apply.
 const FALLBACK_CSS = [
   '*{box-sizing:border-box}',
   'body{margin:0;font-family:system-ui,"Noto Sans Devanagari",sans-serif;background:#fff8ec;color:#2b2118}',
@@ -900,7 +826,6 @@ const FALLBACK_CSS = [
   '.text-card,.signboard-card{border:3px solid #6b4423;border-radius:12px;background:#fff3d6;padding:12px 14px;font-size:17px;line-height:1.5}',
   '.help{font-size:14px;line-height:1.5}',
 ].join('\n');
-// Wave 23 Task 180: focus outline hamesha, fallback CSS par bhi.
 const EXPORT_CSS = '.export-bar{display:flex;gap:6px;align-items:center;margin:6px 0}'
   + ':focus-visible{outline:3px solid #1c6b3c;outline-offset:2px}';
 
@@ -1006,7 +931,6 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
     if (result.error) return fail([result.error], warnings);
     transformed.set(name, result);
   }
-  // Every import must resolve inside the bundle — no file/network loads.
   const unresolved = [];
   for (const [name, result] of transformed) {
     for (const dep of result.deps) {
@@ -1027,8 +951,6 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
   const css =
     typeof sources.css === 'string' && sources.css.trim() ? sources.css : FALLBACK_CSS;
 
-  // Zero external requests is a hard requirement, checked on everything
-  // except the game JSON (inert data) and the escaped title.
   const findings = [];
   scanExternal(css, 'css', findings);
   for (const name of ordered) scanExternal(provided.get(name), `module "${name}"`, findings);
@@ -1044,8 +966,6 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
       findings.length
     );
   }
-  // Bare URLs in comments/strings load nothing, but flag them so the
-  // "no external URLs" claim stays literally true for shipped exports.
   for (const name of ordered) {
     if (/https?:\/\//.test(provided.get(name))) {
       warnings.push({
@@ -1063,9 +983,6 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
     });
   }
 
-  // Minify first, then escape breakout sequences in the result:
-  // joining tokens can never create an unescaped `</script` because
-  // the escape runs last (and the minifier keeps a space in `< /`).
   const moduleCode = ordered
     .map((name) => {
       const { code, exportEntries } = transformed.get(name);
@@ -1092,6 +1009,7 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
     `<html lang="${ui.htmlLang}">`,
     '<head>',
     '<meta charset="utf-8">',
+    '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data:; media-src \'none\'; connect-src \'none\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'">',
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<title>${title} — ${escapeHTML(ui.titleBrand)}</title>`,
     `<meta name="description" content="${escapeHTML(ui.meta)}">`,

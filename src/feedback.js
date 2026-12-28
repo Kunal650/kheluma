@@ -123,6 +123,10 @@ export function validateFeedback(input, lang = DEFAULT_FEEDBACK_LANG) {
       fail(field, 'not-text', labels.errNotText);
       return '';
     }
+    if (raw.length > 8192) { // Task 195: regex/trim se pehle cap
+      fail(field, 'too-long', longMessage);
+      return '';
+    }
     const cleaned = cleanText(raw);
     if (cleaned.length > maxChars) {
       fail(field, 'too-long', longMessage);
@@ -250,7 +254,7 @@ export function loadFeedback(storage = null) {
   } catch {
     return null;
   }
-  if (typeof raw !== 'string' || raw === '') return null;
+  if (typeof raw !== 'string' || raw === '' || raw.length > 8192) return null; // Task 195 cap
   let record;
   try {
     record = JSON.parse(raw);

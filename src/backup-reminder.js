@@ -26,9 +26,11 @@ export function gameFingerprint(game) {
 /** Yaad rakha state; kharab/foreign record = khaali, throw kabhi nahi. */
 export function readBackupState(storage) {
   try {
-    const p = JSON.parse(storage?.getItem?.(BACKUP_REMINDER_KEY));
+    const raw = storage?.getItem?.(BACKUP_REMINDER_KEY);
+    if (typeof raw !== 'string' || raw.length > 4096) throw new Error('cap'); // Task 195
+    const p = JSON.parse(raw);
     if (p && typeof p === 'object' && p.v === 1) {
-      return { dismissed: p.dismissed === true, lastBackup: typeof p.lastBackup === 'string' ? p.lastBackup : '' };
+      return { dismissed: p.dismissed === true, lastBackup: typeof p.lastBackup === 'string' && p.lastBackup.length <= 64 ? p.lastBackup : '' };
     }
   } catch { /* kharab record / storage nahi */ }
   return { dismissed: false, lastBackup: '' };

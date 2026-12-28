@@ -106,6 +106,12 @@ export const LANG_BINDINGS = Object.freeze([
   aria(byId('export-html'), 'exportHtml'),
   aria(byId('share-link'), 'shareLinkAria'),
   aria(byId('share-qr'), 'shareQrAria'),
+  // Task 191: bada QR view (zoom button, overlay, hint, band).
+  ...both(byId('share-qr-zoom'), 'shareQrZoom'),
+  aria(byId('share-qr-overlay'), 'shareQrBigAria'),
+  aria(byId('share-qr-big'), 'shareQrAria'),
+  text(byId('share-qr-hint'), 'shareQrHint'),
+  ...both(byId('share-qr-close'), 'shareQrClose'),
   // Task 153: share card button + auto preview panel labels.
   ...both(byId('thumbnail'), 'shareCardButton'),
   text(byId('share-card-heading'), 'shareCardHeading'),

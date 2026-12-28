@@ -1,4 +1,4 @@
-import { validateGame, MAX_JSON_BYTES } from './schema.js';
+import { validateGame, MAX_JSON_BYTES, MAX_NAME_CHARS, cleanGameName } from './schema.js';
 import { sanitizeGame, importGameJSON } from './transfer.js';
 import { tri, triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
@@ -43,7 +43,6 @@ const METHOD_LZ77 = 1;
 const METHOD_DICT_RAW = 2;
 const METHOD_DICT_LZ77 = 3;
 const METHOD_DICT_HUFFMAN = 4;
-const MAX_NAME_CHARS = 80;
 
 function err(code, message) {
   return { code, path: '', message };
@@ -699,7 +698,13 @@ export function encodeShareLink(game, baseUrl = '') {
   if (
     typeof baseUrl !== 'string' ||
     baseUrl.length > MAX_BASE_URL_CHARS ||
-    /[\s\u0000-\u001f\u007f]/.test(baseUrl)
+    /[\s\u0000-\u001f\u007f]/.test(baseUrl) ||
+    // Task 195: javascript:/data:/protocol-relative base share link
+    // ko script/phishing URL bana deta; sirf http(s)/file/relative.
+    /^(?:[a-z][a-z0-9+.-]*:)?\/\//i.test(baseUrl) &&
+      !/^(?:https?|file):\/\//i.test(baseUrl) ||
+    /^[a-z][a-z0-9+.-]*:/i.test(baseUrl) &&
+      !/^(?:https?|file):\/\//i.test(baseUrl)
   ) {
     return fail([err('SHARE_BAD_BASE', 'baseUrl must be a string without spaces/control chars')]);
   }
@@ -819,8 +824,10 @@ export function remixCopy(game, { lang = 'hi', idGen } = {}) {
   }
   const { game: copy } = sanitizeGame(game);
   const suffix = lang === 'en' ? ' (Remix)' : ' (रीमिक्स)';
-  const baseName = typeof copy.name === 'string' && copy.name ? copy.name : 'मेरा गेम';
-  copy.name = baseName.slice(0, MAX_NAME_CHARS - suffix.length).trimEnd() + suffix;
+  // Grapheme-safe budget (Task 194): suffix poora lage, base akshar/
+  // emoji beech se na kate; chhupe nishan wala base bhi saaf ho.
+  const baseName = cleanGameName(copy.name, MAX_NAME_CHARS - [...suffix].length) || 'मेरा गेम';
+  copy.name = baseName + suffix;
   copy.id = typeof idGen === 'function' ? idGen() : defaultRemixId();
   return copy;
 }

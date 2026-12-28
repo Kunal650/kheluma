@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 187 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 192 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -460,3 +460,15 @@ Honest limits: real phone/screen-reader/speaker UNTESTED, asal print UNTESTED, p
 | 190 | Wave 22-24 retrospective | PASS | docs/RETROSPECTIVE-WAVE22-24.md ledger 167→182 sach, deferred 104/106/107, gate 0/10, sign-off invent nahi, 10 tests |
 
 Honest limits: real phone/screen-reader/speaker UNTESTED, asal print/scan UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **187 / 100,000 PASS**.
+
+## Wave 26 — QR small-screen/autosave re-audit/pilot time tracker/game naam/security re-audit (Tasks 191-195 PASS)
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 191 | QR ghana kam chhoti screen | PASS | inline QR edge-to-edge poori chaudaai + tap-to-zoom fullscreen, quiet zone pin, EC M review docs/SHARE-QR-SMALL-SCREEN.md, 12 tests, asal scan UNTESTED |
+| 192 | Autosave dobara jaanch + fix | PASS | 8 asal bug mile aur fix (aakhri edit latka, overwrite race, banner draft, bfcache, visibility flush), 15 tests, docs/AUTOSAVE-AUDIT-WAVE26.md, real phone UNTESTED |
+| 193 | Pilot session time tracker Hindi | PASS | pilot-time-tracker.html + src/pilot-time-tracker.js, 30-min gate bar, milestones/madad, gate-2 verdict, offline zero external, 26 tests, asal tap UNTESTED |
+| 194 | Game naam Hindi validation sudhaar | PASS | 80 code-point cap, ZWJ/ZWNJ bache, hidden/bidi reject BAD_NAME trilingual, grapheme-safe truncate, XSS escape verify, 13 tests |
+| 195 | Security dobara audit + fix | PASS | koi High/Critical nahi; 8 findings fix (2 Medium: JSON import size cap, export external scan+CSP; index CSP, SW cache hadd), 11 tests, docs/SECURITY-AUDIT-WAVE26.md |
+
+Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **192 / 100,000 PASS**.

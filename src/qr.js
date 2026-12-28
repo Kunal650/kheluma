@@ -22,6 +22,9 @@
 //                          or the same error shape.
 //   qrCapacityBytes(v)  -> max payload bytes at version v (EC M).
 //   QR_MAX_PAYLOAD_BYTES = 2331 (version 40, EC M).
+//   qrDisplayPlan(...)  -> chhoti screen par inline/fullscreen
+//                          module size ka hisaab (Task 191).
+//   wireShareQrZoom(..) -> tap-to-zoom bada QR view ki wiring.
 //
 // Implementation follows the QR specification structure: mode +
 // length + data bitstream, terminator/padding, Reed-Solomon error
@@ -46,6 +49,48 @@ const NUM_BLOCKS_M = [
 export const QR_MAX_VERSION = 40;
 /** Max payload bytes in one QR at EC level M (version 40). */
 export const QR_MAX_PAYLOAD_BYTES = 2331;
+
+/** QR spec quiet zone: safed kinara, har taraf itne modules. */
+export const QR_QUIET_ZONE_MODULES = 4;
+/** Inline share QR cap (CSS px; styles.css width:min(100%,560px)). */
+export const QR_INLINE_MAX_PX = 560;
+/** Bada view: hint+band-button ki jagah (CSS px; styles.css
+ *  width:min(100vw, calc(100dvh - 112px)) — wahi number). */
+export const QR_FULLSCREEN_CHROME_PX = 112;
+
+/** Ek module kitne CSS px ka dikhega: displayPx / (size + quiet*2).
+ *  Galat input par 0 (kabhi throw nahi, kabhi NaN nahi). */
+export function qrModulePx(displayPx, size) {
+  if (!Number.isFinite(displayPx) || displayPx <= 0) return 0;
+  if (!Number.isInteger(size) || size <= 0) return 0;
+  return displayPx / (size + QR_QUIET_ZONE_MODULES * 2);
+}
+
+/**
+ * Chhoti screen par QR kitna bada dikhega — styles.css niyamo ka
+ * pure hisaab (Task 191). Inline: container poora (edge-to-edge,
+ * cap 560); fullscreen: min(vw, vh-chrome). Galat input = 0.
+ * Asal scan isse sabit NAHI (UNTESTED, docs/SHARE-QR-SMALL-SCREEN.md).
+ */
+export function qrDisplayPlan({ size, containerWidth, viewportWidth, viewportHeight } = {}) {
+  const inlinePx = Number.isFinite(containerWidth) && containerWidth > 0
+    ? Math.min(containerWidth, QR_INLINE_MAX_PX)
+    : 0;
+  const fullscreenPx =
+    Number.isFinite(viewportWidth) && viewportWidth > 0 &&
+    Number.isFinite(viewportHeight) && viewportHeight > 0
+      ? Math.min(viewportWidth, Math.max(0, viewportHeight - QR_FULLSCREEN_CHROME_PX))
+      : 0;
+  return {
+    totalModules: Number.isInteger(size) && size > 0
+      ? size + QR_QUIET_ZONE_MODULES * 2
+      : 0,
+    inlinePx,
+    inlineModulePx: qrModulePx(inlinePx, size),
+    fullscreenPx,
+    fullscreenModulePx: qrModulePx(fullscreenPx, size),
+  };
+}
 
 function rawDataModules(version) {
   // Number of modules available for data + EC (before remainder bits
@@ -538,7 +583,7 @@ export function qrToSVG(text, opts = {}) {
   const encoded = encodeQR(text);
   if (!encoded.ok) return encoded;
   const scale = opts.scale ?? 8;
-  const border = opts.border ?? 4;
+  const border = opts.border ?? QR_QUIET_ZONE_MODULES;
   const dark = opts.dark ?? '#000000';
   const light = opts.light ?? '#ffffff';
   const { size, modules } = encoded;
@@ -564,4 +609,46 @@ export function qrToSVG(text, opts = {}) {
     `<rect width="100%" height="100%" fill="${light}"/>` +
     `<path d="${path}" fill="${dark}"/></svg>`;
   return { ...encoded, svg };
+}
+
+// ------------------------------------------------- tap-to-zoom (Task 191)
+// Share baar-baar dab sakta hai: ek overlay par listener ek hi baar.
+const wiredQrOverlays = new WeakSet();
+
+/**
+ * Bada QR view jodo: QR tap / zoom button -> safed fullscreen
+ * overlay; band button / khaali hisse par tap / Escape -> band.
+ * Focus khulne par band-button, band hone par zoom button par.
+ * zoomButton/overlay na mile to null (share kabhi nahi rukta).
+ * Returns { open, close, isOpen }.
+ */
+export function wireShareQrZoom({ qrEl, zoomButton, overlay, closeButton, doc } = {}) {
+  if (!zoomButton || !overlay) return null;
+  const isOpen = () => overlay.hidden === false;
+  const open = () => {
+    overlay.hidden = false;
+    zoomButton.setAttribute?.('aria-expanded', 'true');
+    try { closeButton?.focus?.(); } catch { /* focus na mile to bhi view khula hai */ }
+  };
+  const close = () => {
+    if (!isOpen()) return;
+    overlay.hidden = true;
+    zoomButton.setAttribute?.('aria-expanded', 'false');
+    try { zoomButton.focus?.(); } catch { /* wapas focus best-effort hai */ }
+  };
+  if (!wiredQrOverlays.has(overlay)) {
+    wiredQrOverlays.add(overlay);
+    zoomButton.addEventListener?.('click', open);
+    qrEl?.addEventListener?.('click', open);
+    closeButton?.addEventListener?.('click', close);
+    // Overlay ke khaali safed hisse par tap = band; QR/hint/button
+    // par tap nahi (target overlay khud ho tabhi).
+    overlay.addEventListener?.('click', (event) => {
+      if (event?.target === overlay) close();
+    });
+    doc?.addEventListener?.('keydown', (event) => {
+      if (event?.key === 'Escape') close();
+    });
+  }
+  return { open, close, isOpen };
 }

@@ -21,7 +21,9 @@
 //     must pass the Task 16 whitelist (validateRules) or it is dropped with
 //     an INVALID_RULE_DROPPED warning; dangerous keys dropped first.
 //   - settings: recursively sanitised plain object to a bounded depth.
-//   - name capped at 80 chars (schema limit), truncated with a warning.
+//   - name cleaned (hidden/control chars out, grapheme-safe 80
+//     code-point cap), truncated/cleaned with a warning; a name with
+//     nothing usable left gets the Hindi default, game still imports.
 //   - The sanitised result must then pass validateGame; if it does not,
 //     import fails with the schema error codes and game: null.
 //
@@ -30,13 +32,12 @@
 // sanitiser strips nothing and the round-trip hash is identical.
 //
 // Vanilla JS, no dependencies, browser + Node compatible.
-import { validateGame, MAX_JSON_BYTES } from './schema.js';
+import { validateGame, MAX_JSON_BYTES, MAX_NAME_CHARS, cleanGameName } from './schema.js';
 import { validateRules } from './rules.js';
 
 export const MAX_RULES = 100;
 /** Cap on sanitiser warnings (plus one WARNINGS_TRUNCATED marker). */
 export const MAX_SANITIZE_WARNINGS = 100;
-const MAX_NAME_CHARS = 80;
 const MAX_STRING_CHARS = 1000;
 const MAX_ARRAY_ITEMS = 100;
 const MAX_OBJECT_KEYS = 100;
@@ -235,11 +236,24 @@ export function sanitizeGame(game) {
     if (key in game) out[key] = game[key];
   }
   if ('name' in game) {
-    if (typeof game.name === 'string' && game.name.length > MAX_NAME_CHARS) {
-      warn(warnings, 'TRUNCATED', 'name', `name truncated to ${MAX_NAME_CHARS} chars`);
-      out.name = game.name.slice(0, MAX_NAME_CHARS);
+    if (typeof game.name === 'string') {
+      // Naam saaf karo (Task 194): control/bidi/tag nishan hatein,
+      // khaali jagah sameti jaye, grapheme-safe cap lage (aadha
+      // emoji/akshar kabhi nahi). Sirf khaali/chhupe nishan wala
+      // naam Hindi default paata hai — naam ki wajah se poora game
+      // import par nahi rukta. Markup wala naam ("<script>…") saaf
+      // text hi rehta hai; render par escapeHTML/textContent hai.
+      const cleaned = cleanGameName(game.name, MAX_NAME_CHARS);
+      out.name = cleaned || 'मेरा गेम';
+      if (out.name !== game.name) {
+        if ([...game.name].length > MAX_NAME_CHARS) {
+          warn(warnings, 'TRUNCATED', 'name', `name truncated to ${MAX_NAME_CHARS} chars`);
+        } else {
+          warn(warnings, 'NAME_CLEANED', 'name', 'name cleaned (hidden characters or extra spaces removed)');
+        }
+      }
     } else {
-      out.name = game.name;
+      out.name = game.name; // validateGame BAD_NAME dega
     }
   }
   if ('layers' in game) {
