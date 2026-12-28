@@ -7,7 +7,7 @@
 // the page's update prompt is accepted and posts SKIP_WAITING (below),
 // or all tabs close. First install still activates on its own.
 
-const CACHE_VERSION = 'v21'; // v21: Wave 20 pilot invite precache
+const CACHE_VERSION = 'v22'; // v22: Wave 21 validate speed + diff undo + progress
 const CACHE_NAME = `kheluma-cache-${CACHE_VERSION}`;
 
 // App shell. MUST cover index, styles, manifest, icon and every src/*.js

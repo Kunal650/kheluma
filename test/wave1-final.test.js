@@ -22,17 +22,17 @@ test('index wires share/remix/export-html/lang/mute/install/templates/landing', 
   }
   assert.match(html, /rel="manifest"/);
   assert.match(html, /theme-color/);
-  assert.match(html, /Ledger 162\/100,000 PASS/);
+  assert.match(html, /Ledger 167\/100,000 PASS/);
   assert.match(html, /Users 0 · Revenue ₹0 · Cost ₹0/);
 });
 
 test('board agrees everywhere: index, strings x3, BOARD.md, ledgers', () => {
   for (const code of ['hi', 'en', 'hinglish']) {
-    assert.match(STRINGS[code].board, /Ledger 162\/100,000/);
+    assert.match(STRINGS[code].board, /Ledger 167\/100,000/);
     assert.match(STRINGS[code].board, /Users 0/);
   }
-  assert.match(read('docs/BOARD.md'), /162\/100,000 PASS/);
-  assert.match(read('docs/LEDGER.md'), /162 \/ 100,000 PASS/);
+  assert.match(read('docs/BOARD.md'), /167\/100,000 PASS/);
+  assert.match(read('docs/LEDGER.md'), /167 \/ 100,000 PASS/);
   assert.match(read('docs/CREATOR-GUIDE.md'), /Users 0/);
   assert.match(read('docs/PILOT-SCORECARD.md'), /Users 0/);
   assert.match(read('docs/PERF-GATE.md'), /132\/100,000/);

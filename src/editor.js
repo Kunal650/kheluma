@@ -84,11 +84,23 @@ function validTile(tile) {
   return Number.isInteger(tile) && tile >= 0 && tile <= 9;
 }
 
-// Snapshot-based undo: push the pre-mutation game, clear redo.
-// Only called when a mutation is certain to happen, so no-ops never
-// pollute the stacks.
-function recordUndo(editor) {
-  editor.undoStack.push(deepCopy(editor.game));
+// Diff-based undo (Wave 21 Task 167; snapshots ~72 KiB/paint dense
+// 48x16, ~70 MiB at cap — BIG-MAP-PERF). Entry = only what changed,
+// "other side" form: applying (undo OR redo) swaps live/stored, one
+// entry both ways, capturing live edits since (signboard text).
+// Kinds: tile {layer,idx,state}, fill {layer,runs,state}, entities
+// {added,removed:[{index,entity}]}, resize/setting {state: other-side
+// copy — resize is rare, not drag-paint; setting is small}.
+// entry.game is a SHARED reference (same live object for all entries
+// of a game, retaining nothing extra) + identity guard: app.js swaps
+// editor.game wholesale (load/import) without clearing stacks, so
+// undo returns to its own game (snapshots also jumped back). Entry
+// shape internal; stack lengths + undo()/redo() returns unchanged.
+// Recorded only when mutation is certain; cap/redo-clear as before.
+
+function recordEntry(editor, entry) {
+  entry.game = editor.game;
+  editor.undoStack.push(entry);
   if (editor.undoStack.length > MAX_UNDO) editor.undoStack.shift();
   editor.redoStack.length = 0;
 }
@@ -107,8 +119,9 @@ export function paintTile(editor, layer, x, y, tile) {
   const { game } = editor;
   if (!validLayer(layer) || !validTile(tile) || !inBounds(game, x, y)) return false;
   const idx = y * game.width + x;
-  if (game.layers[layer][idx] === tile) return false;
-  recordUndo(editor);
+  const before = game.layers[layer][idx];
+  if (before === tile) return false;
+  recordEntry(editor, { kind: 'tile', layer, idx, state: before });
   game.layers[layer][idx] = tile;
   return true;
 }
@@ -133,7 +146,7 @@ export function fillTiles(editor, layer, x, y, tile) {
   if (target === tile) return 0;
 
   // Collect the region first (iterative, visited bitmap) so the undo
-  // snapshot is taken before any cell changes.
+  // entry is recorded before any cell changes.
   const visited = new Uint8Array(width * height);
   const region = [];
   const stack = [y * width + x];
@@ -151,7 +164,14 @@ export function fillTiles(editor, layer, x, y, tile) {
   }
   if (region.length === 0) return 0;
 
-  recordUndo(editor);
+  // Run-length encode: whole-layer fill (768 cells) = one-run entry.
+  region.sort((a, b) => a - b);
+  const runs = [];
+  for (const idx of region) {
+    const last = runs[runs.length - 1];
+    if (last && last[0] + last[1] === idx) last[1] += 1; else runs.push([idx, 1]);
+  }
+  recordEntry(editor, { kind: 'fill', layer, runs, state: target });
   for (const idx of region) cells[idx] = tile;
   return region.length;
 }
@@ -183,12 +203,19 @@ export function placeEntity(editor, type, x, y, props) {
   if (!ENTITY_TYPES.includes(type) || !inBounds(game, x, y)) return null;
   if (props !== undefined && !isPlainObject(props)) return null;
 
-  recordUndo(editor);
+  // Id computed against post-removal list (as before); starts keep indices.
+  const removed = [];
+  let baseEntities = game.entities;
   if (type === 'start') {
-    game.entities = game.entities.filter((e) => e.type !== 'start');
+    baseEntities = [];
+    game.entities.forEach((e, i) => (e.type === 'start'
+      ? removed.push({ index: i, entity: deepCopy(e) }) : baseEntities.push(e)));
   }
-  const entity = { id: nextEntityId(game, type), type, x, y };
+  const entity = { id: nextEntityId({ entities: baseEntities }, type), type, x, y };
   if (props !== undefined) entity.props = deepCopy(props);
+  recordEntry(editor, { kind: 'entities', removed,
+    added: [{ index: baseEntities.length, entity: deepCopy(entity) }] });
+  if (type === 'start') game.entities = baseEntities;
   game.entities.push(entity);
   return deepCopy(entity);
 }
@@ -207,7 +234,8 @@ export function removeEntity(editor, id) {
   const { game } = editor;
   const idx = game.entities.findIndex((e) => e.id === id);
   if (idx === -1) return false;
-  recordUndo(editor);
+  recordEntry(editor, { kind: 'entities', added: [],
+    removed: [{ index: idx, entity: deepCopy(game.entities[idx]) }] });
   game.entities.splice(idx, 1);
   return true;
 }
@@ -217,7 +245,8 @@ export function removeEntityAt(editor, x, y) {
   const { game } = editor;
   for (let i = game.entities.length - 1; i >= 0; i -= 1) {
     if (game.entities[i].x === x && game.entities[i].y === y) {
-      recordUndo(editor);
+      recordEntry(editor, { kind: 'entities', added: [],
+        removed: [{ index: i, entity: deepCopy(game.entities[i]) }] });
       game.entities.splice(i, 1);
       return true;
     }
@@ -225,20 +254,95 @@ export function removeEntityAt(editor, x, y) {
   return false;
 }
 
+// Remove live entities matching `stored`, refreshing stored copy/
+// index from live first (signboard text after placing survives, as
+// with snapshots); resolve all, remove back-to-front, skip gone ones.
+function removeStoredEntities(game, stored) {
+  if (!Array.isArray(game.entities)) return;
+  const claimed = new Set(), resolved = [];
+  for (const item of stored) {
+    const id = item.entity.id;
+    const idx = game.entities[item.index]?.id === id && !claimed.has(item.index)
+      ? item.index
+      : game.entities.findIndex((e, i) => e.id === id && !claimed.has(i));
+    if (idx === -1) continue;
+    claimed.add(idx); resolved.push(idx);
+    item.entity = deepCopy(game.entities[idx]); item.index = idx;
+  }
+  for (const idx of resolved.sort((a, b) => b - a)) game.entities.splice(idx, 1);
+}
+
+// Re-insert at recorded indices (ascending = original order), deep
+// copies; skip ids already present as often as stored.
+function insertStoredEntities(game, stored) {
+  if (!Array.isArray(game.entities)) game.entities = [];
+  for (const item of [...stored].sort((a, b) => a.index - b.index)) {
+    const id = item.entity.id;
+    if (game.entities.filter((e) => e.id === id).length >=
+        stored.filter((x) => x.entity.id === id).length) continue;
+    game.entities.splice(Math.min(item.index, game.entities.length), 0, deepCopy(item.entity));
+  }
+}
+
+// Swap fill region with stored state; return displaced live state.
+function swapFillState(cells, runs, state) {
+  const values = []; let k = 0;
+  for (const [start, length] of runs) for (let i = 0; i < length; i += 1, k += 1) {
+    values.push(cells[start + i]);
+    if (start + i < cells.length) cells[start + i] = Array.isArray(state) ? state[k] : state;
+  }
+  return values.every((v) => v === values[0]) ? values[0] : values;
+}
+
+// Apply one entry (swap kinds: undo = redo; entities: out/insert).
+function applyEntry(editor, entry, direction) {
+  // Wholesale-replacement guard: never diff an unrelated game.
+  if (entry.game && entry.game !== editor.game) editor.game = entry.game;
+  const { game } = editor;
+  if (entry.kind === 'tile') {
+    const cells = game.layers?.[entry.layer];
+    if (Array.isArray(cells) && entry.idx < cells.length) {
+      [cells[entry.idx], entry.state] = [entry.state, cells[entry.idx]];
+    }
+  } else if (entry.kind === 'fill') {
+    const cells = game.layers?.[entry.layer];
+    if (Array.isArray(cells)) entry.state = swapFillState(cells, entry.runs, entry.state);
+  } else if (entry.kind === 'entities') {
+    const [out, into] = direction === 'undo' ? [entry.added, entry.removed]
+      : [entry.removed, entry.added];
+    removeStoredEntities(game, out); insertStoredEntities(game, into);
+  } else if (entry.kind === 'resize') {
+    const current = { width: game.width, height: game.height,
+      layers: deepCopy(game.layers), entities: deepCopy(game.entities) };
+    Object.assign(game, entry.state); entry.state = current;
+  } else if (entry.kind === 'setting') {
+    const current = { present: 'settings' in game, settings: deepCopy(game.settings) };
+    if (entry.state.present) game.settings = entry.state.settings; else delete game.settings;
+    entry.state = current;
+  }
+}
+
+// Undo/redo step: diff entries move between stacks; legacy whole-
+// game snapshot entries keep old behaviour; junk stays, reports false.
+function stepHistory(editor, from, to, direction) {
+  const entry = from[from.length - 1];
+  if (isPlainObject(entry) && 'tile fill entities resize setting'.split(' ').includes(entry.kind)) {
+    from.pop(); applyEntry(editor, entry, direction); to.push(entry); return true;
+  }
+  if (isPlainObject(entry) && isPlainObject(entry.layers) && Array.isArray(entry.entities)) {
+    from.pop(); to.push(deepCopy(editor.game)); editor.game = entry; return true;
+  }
+  return false;
+}
+
 /** Undo the last recorded action. Returns false when there is nothing to undo. */
 export function undo(editor) {
-  if (editor.undoStack.length === 0) return false;
-  editor.redoStack.push(deepCopy(editor.game));
-  editor.game = editor.undoStack.pop();
-  return true;
+  return stepHistory(editor, editor.undoStack, editor.redoStack, 'undo');
 }
 
 /** Redo the last undone action. Returns false when there is nothing to redo. */
 export function redo(editor) {
-  if (editor.redoStack.length === 0) return false;
-  editor.undoStack.push(deepCopy(editor.game));
-  editor.game = editor.redoStack.pop();
-  return true;
+  return stepHistory(editor, editor.redoStack, editor.undoStack, 'redo');
 }
 
 /**
@@ -297,7 +401,9 @@ export function resizeGame(editor, sizeId) {
   if (!size) return { ok: false, dropped: 0 };
   const { game } = editor;
   if (game.width === size.width && game.height === size.height) return { ok: true, dropped: 0 };
-  recordUndo(editor);
+  // Swap-state entry: pre-resize size/layers/entities, deep-copied.
+  const beforeState = { width: game.width, height: game.height,
+    layers: deepCopy(game.layers), entities: deepCopy(game.entities) };
   const layers = {};
   for (const layer of LAYERS) {
     const next = new Array(size.width * size.height).fill(0);
@@ -322,6 +428,7 @@ export function resizeGame(editor, sizeId) {
       entities.push({ ...e, x: Math.min(e.x, size.width - 2), y: size.height - 2 });
     } else dropped++;
   }
+  recordEntry(editor, { kind: 'resize', state: beforeState });
   game.width = size.width; game.height = size.height;
   game.layers = layers; game.entities = entities;
   return { ok: true, dropped };
@@ -335,7 +442,9 @@ export function setGameSetting(editor, key, value) {
   if (key === 'music' && !MUSIC_IDS.includes(value)) return false;
   if (key === 'musicVolume' && !(typeof value === 'number' && value >= 0 && value <= 1)) return false;
   if (!['theme', 'music', 'musicVolume', 'hud', 'endText'].includes(key)) return false;
-  recordUndo(editor);
+  // Prior settings object/absence: undo restores exact shape.
+  recordEntry(editor, { kind: 'setting',
+    state: { present: 'settings' in game, settings: deepCopy(game.settings) } });
   if (!isPlainObject(game.settings)) game.settings = {};
   game.settings[key] = deepCopy(value);
   return true;

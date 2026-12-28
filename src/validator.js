@@ -188,30 +188,40 @@ function buildContext(game, closedDoorIds) {
   const W = game.width;
   const H = game.height;
   const solid = game.layers.solid;
-  const closedDoorCells = new Set();
-  const hazardCells = new Set();
-  const entityTiles = new Map(); // tileKey -> [entity]
+  // Numeric grids (index ty*W+tx), not "x,y" string keys: the tick
+  // inner loop consults cells constantly and string-key lookups
+  // dominated dense-map validateLevel (Task 166). solidGrid = solid
+  // tile or closed door; tileGrid = raw tile; hazardGrid = hazard.
+  // Schema-valid games only, so entity positions are in bounds.
+  const tileGrid = new Int32Array(W * H);
+  const solidGrid = new Uint8Array(W * H);
+  for (let i = 0; i < W * H; i++) {
+    const t = solid[i];
+    const tile = typeof t === "number" ? t : TILE.EMPTY;
+    tileGrid[i] = tile;
+    if (tile !== TILE.EMPTY && tile !== TILE.ONE_WAY) solidGrid[i] = 1;
+  }
+  const hazardGrid = new Uint8Array(W * H);
+  const entityTiles = new Array(W * H).fill(null); // cellIndex -> [entity]
+  const goalTiles = new Array(W * H).fill(null); // cellIndex -> [goal entity]
   for (const e of game.entities) {
     const tx = Math.floor(e.x);
     const ty = Math.floor(e.y);
-    const k = keyOf(tx, ty);
-    if (!entityTiles.has(k)) entityTiles.set(k, []);
-    entityTiles.get(k).push(e);
-    if (e.type === "door" && closedDoorIds.has(e.id)) closedDoorCells.add(k);
-    if (e.type === "hazard") hazardCells.add(k);
+    if (tx < 0 || ty < 0 || tx >= W || ty >= H) continue;
+    const k = ty * W + tx;
+    if (!entityTiles[k]) entityTiles[k] = [];
+    entityTiles[k].push(e);
+    if (e.type === "goal") {
+      if (!goalTiles[k]) goalTiles[k] = [];
+      goalTiles[k].push(e);
+    }
+    if (e.type === "door" && closedDoorIds.has(e.id)) solidGrid[k] = 1;
+    if (e.type === "hazard") hazardGrid[k] = 1;
   }
   const tileAt = (tx, ty) => {
     if (tx < 0 || ty < 0 || tx >= W || ty >= H) return TILE.EMPTY;
-    const t = solid[ty * W + tx];
-    return typeof t === "number" ? t : TILE.EMPTY;
+    return tileGrid[ty * W + tx];
   };
-  const isSolidCell = (tx, ty) => {
-    const t = tileAt(tx, ty);
-    if (t !== TILE.EMPTY && t !== TILE.ONE_WAY) return true;
-    return closedDoorCells.has(keyOf(tx, ty));
-  };
-  const isSupportCell = (tx, ty) =>
-    isSolidCell(tx, ty) || tileAt(tx, ty) === TILE.ONE_WAY;
 
   // Moving platforms (Task 36). Modelled only when active from the start
   // and tile-aligned; anything else is reported unmodelled by the caller.
@@ -254,22 +264,39 @@ function buildContext(game, closedDoorIds) {
     // every half tile, keeping at least 12px of AABB overlap on the deck.
     const relSlots = [];
     for (let rel = -12; rel <= wPx - 12 + EPS; rel += TS / 2) relSlots.push(rel);
+    const poses = offsets.map((offset, idx) => ({
+      idx,
+      offset,
+      left: (e.x + (axis === "x" ? offset : 0)) * TS,
+      top: (e.y + (axis === "y" ? offset : 0)) * TS,
+    }));
     platforms.push({
       id: e.id,
+      idx: platforms.length,
       axis,
       wPx,
       relSlots,
-      poses: offsets.map((offset, idx) => ({
-        idx,
-        offset,
-        left: (e.x + (axis === "x" ? offset : 0)) * TS,
-        top: (e.y + (axis === "y" ? offset : 0)) * TS,
-      })),
+      poses,
+      // Standing-node validity cache per (pose, slot): -1/0/1.
+      validCache: new Int8Array(poses.length * relSlots.length).fill(-1),
     });
   }
+  // Deck index by top edge (modelled pose tops are exact half-tile
+  // multiples): a falling tick crosses a <=15px band, so simulate()
+  // checks 1-2 buckets, not every pose of every platform.
+  const deckByTop = new Map(); // top/16 -> [{ plat, pose }]
+  for (const plat of platforms) {
+    for (const pose of plat.poses) {
+      const k = pose.top / (TS / 2);
+      if (!deckByTop.has(k)) deckByTop.set(k, []);
+      deckByTop.get(k).push({ plat, pose });
+    }
+  }
   return {
-    game, W, H, tileAt, isSolidCell, isSupportCell, hazardCells, entityTiles,
-    platforms, unmodelledPlatformIds,
+    game, W, H, tileAt, tileGrid, solidGrid, hazardGrid,
+    // Standing-cell cache: 0 unknown, 1 yes, 2 no.
+    standingCache: new Uint8Array(W * H),
+    entityTiles, goalTiles, platforms, deckByTop, unmodelledPlatformIds,
   };
 }
 
@@ -282,10 +309,14 @@ function cellNode(x, y) {
     px: x * TS + (TS - PLAYER_W) / 2,
     py: y * TS + TS - PLAYER_H,
     platformId: null,
+    platIdx: -1,
+    poseIdx: -1,
+    rel: 0,
+    slotIdx: -1,
   };
 }
 
-function platformNode(plat, pose, rel) {
+function platformNode(plat, pose, rel, slotIdx) {
   const px = pose.left + rel;
   const py = pose.top - PLAYER_H;
   return {
@@ -297,77 +328,109 @@ function platformNode(plat, pose, rel) {
     px,
     py,
     platformId: plat.id,
+    platIdx: plat.idx,
     poseIdx: pose.idx,
     rel,
+    slotIdx,
   };
 }
 
-function quantizeRel(plat, rel) {
-  let best = plat.relSlots[0];
-  for (const slot of plat.relSlots) {
-    if (Math.abs(slot - rel) < Math.abs(best - rel)) best = slot;
+// Nearest standing slot index; ties keep the earlier slot.
+function quantizeSlot(plat, rel) {
+  let best = 0;
+  for (let i = 1; i < plat.relSlots.length; i++) {
+    if (Math.abs(plat.relSlots[i] - rel) < Math.abs(plat.relSlots[best] - rel)) {
+      best = i;
+    }
   }
   return best;
 }
 
 function aabbOverlapsSolid(ctx, px, py) {
-  const x0 = Math.floor(px / TS);
-  const x1 = Math.floor((px + PLAYER_W - EPS) / TS);
-  const y0 = Math.floor(py / TS);
-  const y1 = Math.floor((py + PLAYER_H - EPS) / TS);
+  const x0 = Math.max(0, Math.floor(px / TS));
+  const x1 = Math.min(ctx.W - 1, Math.floor((px + PLAYER_W - EPS) / TS));
+  const y0 = Math.max(0, Math.floor(py / TS));
+  const y1 = Math.min(ctx.H - 1, Math.floor((py + PLAYER_H - EPS) / TS));
   for (let ty = y0; ty <= y1; ty++) {
+    const row = ty * ctx.W;
     for (let tx = x0; tx <= x1; tx++) {
-      if (ctx.isSolidCell(tx, ty)) return true;
+      if (ctx.solidGrid[row + tx]) return true;
     }
   }
   return false;
+}
+
+// Add AABB-overlapped in-bounds cells to `into`; return hazard hit.
+function scanAabb(ctx, px, py, into) {
+  const x0 = Math.max(0, Math.floor(px / TS));
+  const x1 = Math.min(ctx.W - 1, Math.floor((px + PLAYER_W - EPS) / TS));
+  const y0 = Math.max(0, Math.floor(py / TS));
+  const y1 = Math.min(ctx.H - 1, Math.floor((py + PLAYER_H - EPS) / TS));
+  let hazard = false;
+  for (let ty = y0; ty <= y1; ty++) {
+    const row = ty * ctx.W;
+    for (let tx = x0; tx <= x1; tx++) {
+      into.add(row + tx);
+      if (ctx.hazardGrid[row + tx]) hazard = true;
+    }
+  }
+  return hazard;
 }
 
 function touchedTiles(ctx, px, py, into) {
-  const x0 = Math.floor(px / TS);
-  const x1 = Math.floor((px + PLAYER_W - EPS) / TS);
-  const y0 = Math.floor(py / TS);
-  const y1 = Math.floor((py + PLAYER_H - EPS) / TS);
-  for (let ty = y0; ty <= y1; ty++) {
-    for (let tx = x0; tx <= x1; tx++) {
-      if (tx >= 0 && ty >= 0 && tx < ctx.W && ty < ctx.H) into.add(keyOf(tx, ty));
-    }
-  }
+  scanAabb(ctx, px, py, into);
 }
 
 function touchesHazard(ctx, px, py) {
-  const x0 = Math.floor(px / TS);
-  const x1 = Math.floor((px + PLAYER_W - EPS) / TS);
-  const y0 = Math.floor(py / TS);
-  const y1 = Math.floor((py + PLAYER_H - EPS) / TS);
+  const x0 = Math.max(0, Math.floor(px / TS));
+  const x1 = Math.min(ctx.W - 1, Math.floor((px + PLAYER_W - EPS) / TS));
+  const y0 = Math.max(0, Math.floor(py / TS));
+  const y1 = Math.min(ctx.H - 1, Math.floor((py + PLAYER_H - EPS) / TS));
   for (let ty = y0; ty <= y1; ty++) {
+    const row = ty * ctx.W;
     for (let tx = x0; tx <= x1; tx++) {
-      if (ctx.hazardCells.has(keyOf(tx, ty))) return true;
+      if (ctx.hazardGrid[row + tx]) return true;
     }
   }
   return false;
 }
 
-// A cell the player can stand in: normalised AABB fits, support below,
-// and the cell itself is not a hazard.
+// Standing cell: AABB fits, support below, not a hazard. Memoised
+// per phase; simulate() asks on every grounded tick.
 function isStandingCell(ctx, x, y) {
   if (x < 0 || y < 0 || x >= ctx.W || y >= ctx.H) return false;
-  if (ctx.hazardCells.has(keyOf(x, y))) return false;
-  const px = x * TS + (TS - PLAYER_W) / 2;
-  const py = y * TS + TS - PLAYER_H;
-  if (aabbOverlapsSolid(ctx, px, py)) return false;
-  return ctx.isSupportCell(x, y + 1);
+  const idx = y * ctx.W + x;
+  const cached = ctx.standingCache[idx];
+  if (cached !== 0) return cached === 1;
+  let standing = false;
+  if (!ctx.hazardGrid[idx]) {
+    const px = x * TS + (TS - PLAYER_W) / 2;
+    const py = y * TS + TS - PLAYER_H;
+    if (!aabbOverlapsSolid(ctx, px, py) && y + 1 < ctx.H) {
+      const below = idx + ctx.W;
+      standing = ctx.solidGrid[below] === 1 || ctx.tileGrid[below] === TILE.ONE_WAY;
+    }
+  }
+  ctx.standingCache[idx] = standing ? 1 : 2;
+  return standing;
 }
 
-// A platform standing node is usable when the player's AABB there is
-// inside the map, clear of solid/closed-door tiles, and not on a hazard.
-function isPlatformNodeValid(ctx, node) {
-  if (node.pos.x < 0 || node.pos.y < 0 || node.pos.x >= ctx.W || node.pos.y >= ctx.H) {
-    return false;
-  }
-  if (aabbOverlapsSolid(ctx, node.px, node.py)) return false;
-  if (touchesHazard(ctx, node.px, node.py)) return false;
-  return true;
+// Platform standing node usable: in map, clear of solid, no hazard.
+function isPlatformNodeValid(ctx, plat, poseIdx, slotIdx) {
+  const cacheIdx = poseIdx * plat.relSlots.length + slotIdx;
+  const cached = plat.validCache[cacheIdx];
+  if (cached !== -1) return cached === 1;
+  const pose = plat.poses[poseIdx];
+  const px = pose.left + plat.relSlots[slotIdx];
+  const py = pose.top - PLAYER_H;
+  const posX = Math.floor((px + PLAYER_W / 2) / TS);
+  const posY = Math.floor((py + PLAYER_H - 1) / TS);
+  const valid =
+    posX >= 0 && posY >= 0 && posX < ctx.W && posY < ctx.H &&
+    !aabbOverlapsSolid(ctx, px, py) &&
+    !touchesHazard(ctx, px, py);
+  plat.validCache[cacheIdx] = valid ? 1 : 0;
+  return valid;
 }
 
 // Simulate one action from a standing node — a tile cell or a moving
@@ -382,122 +445,135 @@ function isPlatformNodeValid(ctx, node) {
 // favourable pose); alighting from a platform keeps that platform frozen
 // at the starting pose during the action, while other platforms may be
 // boarded at any pose.
-// Returns { landing: node|null, touched: Set<tileKey>, died: boolean }.
-function simulate(ctx, startNode, vx, jump, delay = 0) {
-  const p = {
-    x: startNode.px,
-    y: startNode.py,
-    vx: delay > 0 ? 0 : vx,
-    vy: jump ? -PHYSICS.jumpVelocity : 0,
-  };
+// Returns { landing: node|null, touched: Set<cellIndex>, died: boolean }.
+// Arithmetic is operation-for-operation the original simulation; only
+// cell lookups and allocation points changed (Task 166).
+function simulate(ctx, startNode, actionVx, jump, delay = 0) {
+  const W = ctx.W;
+  const H = ctx.H;
+  const solidGrid = ctx.solidGrid;
+  const tileGrid = ctx.tileGrid;
+  let x = startNode.px;
+  let y = startNode.py;
+  let vx = delay > 0 ? 0 : actionVx;
+  let vy = jump ? -PHYSICS.jumpVelocity : 0;
   const touched = new Set();
-  let lastRange = "";
-  const recordTouched = () => {
-    const range = `${Math.floor(p.x / TS)},${Math.floor((p.x + PLAYER_W - EPS) / TS)},${Math.floor(p.y / TS)},${Math.floor((p.y + PLAYER_H - EPS) / TS)}`;
-    if (range === lastRange) return;
-    lastRange = range;
-    touchedTiles(ctx, p.x, p.y, touched);
-  };
-  recordTouched();
-  if (touchesHazard(ctx, p.x, p.y)) return { landing: null, touched, died: true };
+  // Rescan touched/hazard only when the AABB tile range changes
+  // (unchanged range = previous verdict: not dead).
+  let lastX0 = Math.floor(x / TS);
+  let lastX1 = Math.floor((x + PLAYER_W - EPS) / TS);
+  let lastY0 = Math.floor(y / TS);
+  let lastY1 = Math.floor((y + PLAYER_H - EPS) / TS);
+  if (scanAabb(ctx, x, y, touched)) return { landing: null, touched, died: true };
 
   let airborne = jump;
   const dt = PHYSICS.fixedDt;
+  const gravityDt = PHYSICS.gravity * dt;
 
   for (let tick = 0; tick < MAX_TICKS; tick++) {
-    if (tick === delay) p.vx = vx; // air steering kicks in
-    p.vy = Math.min(p.vy + PHYSICS.gravity * dt, PHYSICS.maxFall);
+    if (tick === delay) vx = actionVx; // air steering kicks in
+    vy = Math.min(vy + gravityDt, PHYSICS.maxFall);
 
     // Move X (one-way never blocks sideways; closed doors do).
     let hitWall = false;
-    if (p.vx !== 0) {
-      p.x += p.vx * dt;
-      const x0 = Math.floor(p.x / TS);
-      const x1 = Math.floor((p.x + PLAYER_W - EPS) / TS);
-      const y0 = Math.floor(p.y / TS);
-      const y1 = Math.floor((p.y + PLAYER_H - EPS) / TS);
-      let edge = p.vx > 0 ? Infinity : -Infinity;
+    if (vx !== 0) {
+      x += vx * dt;
+      const x0 = Math.max(0, Math.floor(x / TS));
+      const x1 = Math.min(W - 1, Math.floor((x + PLAYER_W - EPS) / TS));
+      const y0 = Math.max(0, Math.floor(y / TS));
+      const y1 = Math.min(H - 1, Math.floor((y + PLAYER_H - EPS) / TS));
+      let edge = vx > 0 ? Infinity : -Infinity;
       for (let ty = y0; ty <= y1; ty++) {
+        const row = ty * W;
         for (let tx = x0; tx <= x1; tx++) {
-          if (!ctx.isSolidCell(tx, ty)) continue;
+          if (!solidGrid[row + tx]) continue;
           hitWall = true;
-          edge = p.vx > 0 ? Math.min(edge, tx * TS) : Math.max(edge, (tx + 1) * TS);
+          edge = vx > 0 ? Math.min(edge, tx * TS) : Math.max(edge, (tx + 1) * TS);
         }
       }
       if (hitWall) {
-        p.x = p.vx > 0 ? edge - PLAYER_W : edge;
-        p.vx = 0;
+        x = vx > 0 ? edge - PLAYER_W : edge;
+        vx = 0;
       }
     }
 
     // Move Y (one-way lands only when falling from above its top).
-    const prevBottom = p.y + PLAYER_H;
-    p.y += p.vy * dt;
+    const prevBottom = y + PLAYER_H;
+    y += vy * dt;
     let grounded = false;
-    let groundedPlat = null; // { plat, pose } when the deck is the landing
-    if (p.vy !== 0) {
-      const falling = p.vy > 0;
-      const x0 = Math.floor(p.x / TS);
-      const x1 = Math.floor((p.x + PLAYER_W - EPS) / TS);
-      const y0 = Math.floor(p.y / TS);
-      const y1 = Math.floor((p.y + PLAYER_H - EPS) / TS);
+    let groundedPlat = null; // { plat, pose, slotIdx, valid } deck landing
+    if (vy !== 0) {
+      const falling = vy > 0;
+      const x0 = Math.max(0, Math.floor(x / TS));
+      const x1 = Math.min(W - 1, Math.floor((x + PLAYER_W - EPS) / TS));
+      const y0 = Math.max(0, Math.floor(y / TS));
+      const y1 = Math.min(H - 1, Math.floor((y + PLAYER_H - EPS) / TS));
       let hit = false;
       let edge = falling ? Infinity : -Infinity;
       for (let ty = y0; ty <= y1; ty++) {
+        const row = ty * W;
         for (let tx = x0; tx <= x1; tx++) {
-          const t = ctx.tileAt(tx, ty);
+          const idx = row + tx;
           if (falling) {
-            if (ctx.isSolidCell(tx, ty)) {
+            if (solidGrid[idx]) {
               hit = true;
               edge = Math.min(edge, ty * TS);
-            } else if (t === TILE.ONE_WAY && prevBottom <= ty * TS + EPS) {
+            } else if (tileGrid[idx] === TILE.ONE_WAY && prevBottom <= ty * TS + EPS) {
               hit = true;
               edge = Math.min(edge, ty * TS);
             }
-          } else if (ctx.isSolidCell(tx, ty)) {
+          } else if (solidGrid[idx]) {
             hit = true;
             edge = Math.max(edge, (ty + 1) * TS);
           }
         }
       }
-      if (falling && ctx.platforms.length > 0) {
-        // Platform decks crossed this tick, strictly above any tile
-        // landing (a tile at the same height wins the tie). Prefer the
-        // highest deck, then a valid standing node, then the pose whose
-        // centre is closest to the player, then the lowest pose index —
-        // fully deterministic.
-        const candidates = [];
-        for (const plat of ctx.platforms) {
-          const poses = startNode.platformId === plat.id
-            ? [plat.poses[startNode.poseIdx]]
-            : plat.poses;
-          for (const pose of poses) {
-            if (!(p.x < pose.left + plat.wPx && p.x + PLAYER_W > pose.left)) continue;
-            if (prevBottom <= pose.top + 1 && p.y + PLAYER_H >= pose.top && pose.top < edge) {
-              candidates.push({ plat, pose });
+      if (falling && ctx.deckByTop.size > 0) {
+        // Decks crossed this tick, strictly above any tile landing
+        // (tile wins ties). Prefer highest deck, then valid node,
+        // then closest centre, then lowest pose index. deckByTop
+        // gives the crossed band; exact conditions re-checked per
+        // candidate. Starting platform stays at its starting pose.
+        const bottom = y + PLAYER_H;
+        const kMin = Math.ceil((prevBottom - 1) / (TS / 2) - 1e-9);
+        const kMax = Math.floor(bottom / (TS / 2) + 1e-9);
+        let chosen = null;
+        for (let k = kMin; k <= kMax; k++) {
+          const entries = ctx.deckByTop.get(k);
+          if (!entries) continue;
+          for (const { plat, pose } of entries) {
+            if (startNode.platformId === plat.id && pose.idx !== startNode.poseIdx) {
+              continue;
+            }
+            if (!(x < pose.left + plat.wPx && x + PLAYER_W > pose.left)) continue;
+            if (!(prevBottom <= pose.top + 1 && bottom >= pose.top && pose.top < edge)) {
+              continue;
+            }
+            const slotIdx = quantizeSlot(plat, x - pose.left);
+            const cand = {
+              plat,
+              pose,
+              slotIdx,
+              valid: isPlatformNodeValid(ctx, plat, pose.idx, slotIdx),
+              centreDist: Math.abs(x + PLAYER_W / 2 - (pose.left + plat.wPx / 2)),
+            };
+            if (
+              !chosen ||
+              cand.pose.top - chosen.pose.top < 0 ||
+              (cand.pose.top === chosen.pose.top &&
+                ((cand.valid && !chosen.valid) ||
+                  (cand.valid === chosen.valid &&
+                    (cand.centreDist < chosen.centreDist ||
+                      (cand.centreDist === chosen.centreDist &&
+                        (cand.plat.id < chosen.plat.id ||
+                          (cand.plat.id === chosen.plat.id &&
+                            cand.pose.idx < chosen.pose.idx)))))))
+            ) {
+              chosen = cand;
             }
           }
         }
-        if (candidates.length > 0) {
-          const centre = p.x + PLAYER_W / 2;
-          const scored = candidates.map((c) => {
-            const rel = quantizeRel(c.plat, p.x - c.pose.left);
-            const node = platformNode(c.plat, c.pose, rel);
-            return {
-              ...c,
-              node,
-              valid: isPlatformNodeValid(ctx, node),
-              centreDist: Math.abs(centre - (c.pose.left + c.plat.wPx / 2)),
-            };
-          });
-          scored.sort((a, b) =>
-            a.pose.top - b.pose.top ||
-            (a.valid === b.valid ? 0 : a.valid ? -1 : 1) ||
-            a.centreDist - b.centreDist ||
-            (a.plat.id < b.plat.id ? -1 : a.plat.id > b.plat.id ? 1 : 0) ||
-            a.pose.idx - b.pose.idx
-          );
-          const chosen = scored[0];
+        if (chosen) {
           // A higher deck beats a lower tile landing; a deck below the
           // tile edge was already filtered out by pose.top < edge.
           edge = chosen.pose.top;
@@ -507,18 +583,32 @@ function simulate(ctx, startNode, vx, jump, delay = 0) {
       }
       if (hit) {
         if (falling) {
-          p.y = edge - PLAYER_H;
+          y = edge - PLAYER_H;
           grounded = true;
         } else {
-          p.y = edge;
+          y = edge;
         }
-        p.vy = 0;
+        vy = 0;
       }
     }
 
-    recordTouched();
-    if (touchesHazard(ctx, p.x, p.y)) return { landing: null, touched, died: true };
-    if (p.y > ctx.H * TS) return { landing: null, touched, died: true }; // fell out
+    const rangeX0 = Math.floor(x / TS);
+    const rangeX1 = Math.floor((x + PLAYER_W - EPS) / TS);
+    const rangeY0 = Math.floor(y / TS);
+    const rangeY1 = Math.floor((y + PLAYER_H - EPS) / TS);
+    if (
+      rangeX0 !== lastX0 || rangeX1 !== lastX1 ||
+      rangeY0 !== lastY0 || rangeY1 !== lastY1
+    ) {
+      lastX0 = rangeX0;
+      lastX1 = rangeX1;
+      lastY0 = rangeY0;
+      lastY1 = rangeY1;
+      if (scanAabb(ctx, x, y, touched)) {
+        return { landing: null, touched, died: true };
+      }
+    }
+    if (y > H * TS) return { landing: null, touched, died: true }; // fell out
 
     if (!grounded) {
       airborne = true;
@@ -527,15 +617,25 @@ function simulate(ctx, startNode, vx, jump, delay = 0) {
     if (groundedPlat) {
       // Landed on a moving-platform deck: the landing node is the pose
       // boarded plus the standing slot nearest the touchdown point.
-      const node = groundedPlat.node;
-      if ((airborne || node.key !== startNode.key) && groundedPlat.valid) {
-        return { landing: node, touched, died: false };
+      const plat = groundedPlat.plat;
+      const pose = groundedPlat.pose;
+      const rel = plat.relSlots[groundedPlat.slotIdx];
+      const differentNode =
+        startNode.platformId !== plat.id ||
+        startNode.poseIdx !== pose.idx ||
+        startNode.rel !== rel;
+      if ((airborne || differentNode) && groundedPlat.valid) {
+        return {
+          landing: platformNode(plat, pose, rel, groundedPlat.slotIdx),
+          touched,
+          died: false,
+        };
       }
-      if (!groundedPlat.valid && p.vx === 0 && airborne) {
+      if (!groundedPlat.valid && vx === 0 && airborne) {
         // Deck node is inside solid/hazard with no way to slide clear.
         return { landing: null, touched, died: false };
       }
-      if (hitWall && p.vx === 0 && !airborne) {
+      if (hitWall && vx === 0 && !airborne) {
         return { landing: null, touched, died: false }; // walked into a wall
       }
       continue; // still settling / walking along the deck
@@ -543,16 +643,21 @@ function simulate(ctx, startNode, vx, jump, delay = 0) {
     // Grounded on tiles. The landing cell is where the player's
     // centre/feet are; it must itself be a valid standing cell (not a
     // straddle over a pit).
-    const cx = Math.floor((p.x + PLAYER_W / 2) / TS);
-    const cy = Math.round((p.y + PLAYER_H) / TS) - 1;
-    const node = cellNode(cx, cy);
-    if ((airborne || node.key !== startNode.key) && isStandingCell(ctx, cx, cy)) {
-      return { landing: node, touched, died: false };
+    const cx = Math.floor((x + PLAYER_W / 2) / TS);
+    const cy = Math.round((y + PLAYER_H) / TS) - 1;
+    const standing = isStandingCell(ctx, cx, cy);
+    const differentCell =
+      startNode.platformId !== null ||
+      startNode.key === "spawn" ||
+      cx !== startNode.pos.x ||
+      cy !== startNode.pos.y;
+    if ((airborne || differentCell) && standing) {
+      return { landing: cellNode(cx, cy), touched, died: false };
     }
-    if (hitWall && p.vx === 0 && !airborne) {
+    if (hitWall && vx === 0 && !airborne) {
       return { landing: null, touched, died: false }; // walked into a wall
     }
-    if (p.vx === 0 && airborne && !isStandingCell(ctx, cx, cy)) {
+    if (vx === 0 && airborne && !standing) {
       // Landed straddling an edge with no horizontal speed: stuck in the
       // model (conservative), give up rather than spin to the timeout.
       return { landing: null, touched, died: false };
@@ -564,15 +669,15 @@ function simulate(ctx, startNode, vx, jump, delay = 0) {
 }
 
 const ACTIONS = [
-  { vx: -PHYSICS.moveSpeed, jump: false },
-  { vx: PHYSICS.moveSpeed, jump: false },
-  { vx: -PHYSICS.moveSpeed / 2, jump: false },
-  { vx: PHYSICS.moveSpeed / 2, jump: false },
-  { vx: -PHYSICS.moveSpeed, jump: true },
-  { vx: -PHYSICS.moveSpeed / 2, jump: true },
-  { vx: 0, jump: true },
-  { vx: PHYSICS.moveSpeed / 2, jump: true },
-  { vx: PHYSICS.moveSpeed, jump: true },
+  { vx: -PHYSICS.moveSpeed, jump: false, delay: 0 },
+  { vx: PHYSICS.moveSpeed, jump: false, delay: 0 },
+  { vx: -PHYSICS.moveSpeed / 2, jump: false, delay: 0 },
+  { vx: PHYSICS.moveSpeed / 2, jump: false, delay: 0 },
+  { vx: -PHYSICS.moveSpeed, jump: true, delay: 0 },
+  { vx: -PHYSICS.moveSpeed / 2, jump: true, delay: 0 },
+  { vx: 0, jump: true, delay: 0 },
+  { vx: PHYSICS.moveSpeed / 2, jump: true, delay: 0 },
+  { vx: PHYSICS.moveSpeed, jump: true, delay: 0 },
   // Air-steered jumps: rise first, then move sideways (stairs, ledges).
   { vx: -PHYSICS.moveSpeed, jump: true, delay: 8 },
   { vx: -PHYSICS.moveSpeed / 2, jump: true, delay: 8 },
@@ -584,8 +689,9 @@ const ACTIONS = [
 
 // BFS over standing nodes (tile cells and moving-platform pose/slots)
 // for one door phase.
-function explore(game, closedDoorIds, startEntity) {
-  const ctx = buildContext(game, closedDoorIds);
+function explore(game, closedDoorIds, startEntity, prebuiltCtx = null) {
+  // Caller may pass its identical all-doors-closed context.
+  const ctx = prebuiltCtx ?? buildContext(game, closedDoorIds);
   const spawnCell = { x: Math.floor(startEntity.x), y: Math.floor(startEntity.y) };
   const result = {
     ctx,
@@ -596,7 +702,9 @@ function explore(game, closedDoorIds, startEntity) {
     dist: new Map(), // nodeKey -> BFS steps
     parent: new Map(), // nodeKey -> parent nodeKey
     edges: new Map(), // nodeKey -> Map(neighborKey -> goalTouchedOnEdge)
-    touched: new Set(),
+    // Per-cell touch state 0/1/2 (unseen/touched/touched safely).
+    touchedFlags: new Uint8Array(ctx.W * ctx.H),
+    touchedCount: 0,
     safeTouchedEntityIds: new Set(), // touched by an action that landed
     touchedEntityIds: new Set(),
     goalFromCells: new Set(),
@@ -606,19 +714,41 @@ function explore(game, closedDoorIds, startEntity) {
     spawnDied: false,
   };
 
+  // Record touched cells; return goal entities among them. A cell
+  // already recorded at this safety level needs no re-marking, but
+  // its goal is still reported (judged per touching node).
   const recordTouched = (touched, safe) => {
     const found = [];
+    const flags = result.touchedFlags;
     for (const k of touched) {
-      result.touched.add(k);
-      const ents = ctx.entityTiles.get(k);
+      const flag = flags[k];
+      if (flag === 2 || (flag === 1 && !safe)) {
+        const goals = ctx.goalTiles[k];
+        if (goals) for (const e of goals) found.push(e);
+        continue;
+      }
+      flags[k] = safe ? 2 : 1;
+      if (flag === 0) result.touchedCount++;
+      const ents = ctx.entityTiles[k];
       if (!ents) continue;
       for (const e of ents) {
         result.touchedEntityIds.add(e.id);
         if (safe) result.safeTouchedEntityIds.add(e.id);
-        found.push(e);
+        if (e.type === "goal") found.push(e);
       }
     }
     return found;
+  };
+
+  // pathTiles memo (parent fixed at discovery, chain never changes).
+  const pathTilesCache = new Map();
+  const cachedPathTiles = (nodeKey) => {
+    let tiles = pathTilesCache.get(nodeKey);
+    if (tiles === undefined) {
+      tiles = pathTiles(result, nodeKey);
+      pathTilesCache.set(nodeKey, tiles);
+    }
+    return tiles;
   };
 
   // Record goal touches from a node / transition; returns whether the
@@ -631,7 +761,7 @@ function explore(game, closedDoorIds, startEntity) {
       result.goalFromCells.add(fromNode.key);
       const tiles =
         result.spawnFallTiles +
-        pathTiles(result, fromNode.key) +
+        cachedPathTiles(fromNode.key) +
         Math.abs(Math.floor(e.x) - fromNode.pos.x) +
         Math.abs(Math.floor(e.y) - fromNode.pos.y);
       if (
@@ -661,6 +791,10 @@ function explore(game, closedDoorIds, startEntity) {
       px: spawnCell.x * TS + (TS - PLAYER_W) / 2,
       py: spawnCell.y * TS + TS - PLAYER_H,
       platformId: null,
+      platIdx: -1,
+      poseIdx: -1,
+      rel: 0,
+      slotIdx: -1,
     };
     const fall = simulate(ctx, spawnNode, 0, false);
     const found = recordTouched(fall.touched, !!fall.landing);
@@ -721,7 +855,7 @@ function explore(game, closedDoorIds, startEntity) {
     recordGoals(recordTouched(ownTiles, true), node);
 
     for (const action of ACTIONS) {
-      const sim = simulate(ctx, node, action.vx, action.jump, action.delay ?? 0);
+      const sim = simulate(ctx, node, action.vx, action.jump, action.delay);
       addTransition(node, sim.landing, sim.touched, sim.died);
     }
 
@@ -730,21 +864,23 @@ function explore(game, closedDoorIds, startEntity) {
       // slot (same pose). A step is refused when the destination node is
       // invalid or the swept midpoint AABB hits solid/hazard — the deck
       // cannot carry the player through a wall or spikes.
-      const plat = ctx.platforms.find((pl) => pl.id === node.platformId);
-      const neighbours = [];
+      const plat = ctx.platforms[node.platIdx];
+      const neighbours = []; // [poseIdx, slotIdx], original visit order
       for (const dPose of [-1, 1]) {
-        const pose = plat.poses[node.poseIdx + dPose];
-        if (pose) neighbours.push(platformNode(plat, pose, node.rel));
+        const poseIdx = node.poseIdx + dPose;
+        if (plat.poses[poseIdx]) neighbours.push([poseIdx, node.slotIdx]);
       }
-      const slotIdx = plat.relSlots.indexOf(node.rel);
       for (const dSlot of [-1, 1]) {
-        const rel = plat.relSlots[slotIdx + dSlot];
-        if (rel !== undefined) {
-          neighbours.push(platformNode(plat, plat.poses[node.poseIdx], rel));
+        const slotIdx = node.slotIdx + dSlot;
+        if (plat.relSlots[slotIdx] !== undefined) {
+          neighbours.push([node.poseIdx, slotIdx]);
         }
       }
-      for (const next of neighbours) {
-        if (!isPlatformNodeValid(ctx, next)) continue;
+      for (const [poseIdx, slotIdx] of neighbours) {
+        if (!isPlatformNodeValid(ctx, plat, poseIdx, slotIdx)) continue;
+        const next = platformNode(
+          plat, plat.poses[poseIdx], plat.relSlots[slotIdx], slotIdx
+        );
         const midX = (node.px + next.px) / 2;
         const midY = (node.py + next.py) / 2;
         if (aabbOverlapsSolid(ctx, midX, midY) || touchesHazard(ctx, midX, midY)) {
@@ -899,7 +1035,7 @@ export function validateLevel(game, opts = {}) {
 
   // --- Key/door phases ------------------------------------------------------
   const openDoors = new Set();
-  let explored = explore(game, allDoorsClosed, start);
+  let explored = explore(game, allDoorsClosed, start, spawnCtx);
   for (;;) {
     const reachableKeys = keys.filter((k) => explored.safeTouchedEntityIds.has(k.id));
     const newlyOpen = doors.filter(
@@ -1195,7 +1331,7 @@ export function validateLevel(game, opts = {}) {
     warnings,
     unreachable,
     solutionLength,
-    reachableTiles: explored.touched.size,
+    reachableTiles: explored.touchedCount,
     path: goalReachable ? reconstructPath(explored, goalEntity) : [],
     model: VALIDATOR_MODEL,
   };

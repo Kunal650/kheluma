@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 162 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 167 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -395,4 +395,16 @@ Honest limits: real phone UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost
 | 164 | Editor bade map performance test | PASS | 48x16 bhara map measured, validateLevel >1s + undo memory flag, real phone UNTESTED |
 | 165 | README demo video section | PASS | sach status, video repo/public link par nahi, koi fake link nahi |
 
-Honest limits: real phone UNTESTED (QR scan/share/clipboard), pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **162/100,000 PASS**.
+Honest limits: real phone UNTESTED (QR scan/share/clipboard), pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **167/100,000 PASS**.
+
+## Wave 21 — validate speed/undo memory/progress/print/cron-setup (Tasks 166-170 PASS)
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 166 | validateLevel speed optimize | PASS | dense bada warm median 1995ms→168ms interleaved A/B ~12x, result byte-identical, 650 random levels differential fuzz 0 mismatch |
+| 167 | Undo memory diff snapshots | PASS | 71.7KiB→~50-105B per paint entry, cap1000 ~70MiB→~52-102KiB, hash-exact undo/redo tests; external edits ab collateral-revert nahi |
+| 168 | Validate progress Hindi indicator | PASS | tap par sync "जाँच हो रही है…" hi/en/hinglish, double-rAF paint yield, double-tap guard, finally restore, 5 tests |
+| 169 | Pilot invite print test docs | PASS | docs/PILOT-INVITE-PRINT-TEST-HINDI.md A4/A5/B&W/font checklist, asal print UNTESTED sach |
+| 170 | Board snapshot cron setup taiyaari | PASS | docs/BOARD-SNAPSHOT-CRON-SETUP.md exact spec+two-key gate+rollback, cron laga NAHI |
+
+Honest limits: real phone UNTESTED, shell headroom sirf ~1.8KiB (940,252/942,080B), pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **167/100,000 PASS**.

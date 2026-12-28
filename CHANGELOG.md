@@ -9,11 +9,14 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 162/100,000 PASS
-(Waves 1–20; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 167/100,000 PASS
+(Waves 1–21; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 21 — validate speed/undo memory/progress indicator/print test/cron setup (tasks 166–170 PASS, 2026-12-28)
+- validateLevel dense bada map warm median ~1995ms → ~168ms interleaved A/B (~12x, semantics byte-identical, 650-level differential fuzz 0 mismatch), diff-based undo 71.7KiB → ~50-105B per paint entry (cap 1000 par ~70MiB → ~52-102KiB), Hindi "जाँच हो रही है…" progress indicator, pilot invite print-test Hindi docs (asal print UNTESTED), board snapshot cron setup taiyaari docs (cron laga NAHI). Users 0, revenue ₹0, real phone UNTESTED.
 
 ### Wave 20 — weekly snapshot cron docs/thumbnail/pilot invite/big-map perf/README demo (tasks 161–165 PASS, 2026-12-28)
 - Weekly snapshot cron runbook + pehla asal snapshot row, demo thumbnail PNG 1280x720, pilot invite ek-page Hindi PDF-ready HTML QR ke saath, bade map (48x16) performance test + measured docs (validateLevel >1s flag, real phone UNTESTED), README demo video section sach bina fake link (video repo/public link par nahi). Users 0, revenue ₹0.

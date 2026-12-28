@@ -371,19 +371,47 @@ export function boot(doc = document) {
 
   // --- Validator (Tasks 17-18; Task 146: 64 KiB module sirf is
   // button par chahiye, isliye dynamic import se lazy load) ---
-  doc.getElementById('validate')?.addEventListener('click', async () => {
-    let validateLevel;
-    try { ({ validateLevel } = await import('./validator.js')); }
-    catch { status.textContent = S.validateFailed; return; }
-    const r = validateLevel(editor.game);
-    const lines = [
-      r.ok ? `✅ ${S.levelOk}` : `❌ ${S.levelBad}`,
-      ...r.errors.map((e) => `❌ ${lang === 'hi' ? e.messageHi : lang === 'hinglish' ? (e.messageHinglish || e.messageHi) : e.messageEn}`),
-      ...r.warnings.map((e) => `⚠️ ${lang === 'hi' ? e.messageHi : lang === 'hinglish' ? (e.messageHinglish || e.messageHi) : e.messageEn}`),
-    ];
-    showCard(`<div class="text-card" role="dialog" aria-label="${escapeHTML(S.validate)}">` +
-      lines.map((l) => `<p>${escapeHTML(l)}</p>`).join('') +
-      `<button type="button" data-dismiss>${escapeHTML(S.ok)}</button></div>`);
+  // Task 168: bade map par validateLevel sync hai aur screen 1-3s
+  // freeze kar sakta hai. Isliye tap par turant (kisi await se pehle)
+  // button + status par "जाँच हो रही है…" dikhao, phir paint ka mauka
+  // dekar (double rAF; na mile to setTimeout yield) jaanch chalao —
+  // freeze ke dauraan wahi painted indicator dikhta rahega.
+  // validateLevel semantics waisi ki waisi; result card bhi wahi.
+  const validateBtn = doc.getElementById('validate');
+  let validateRunning = false;
+  validateBtn?.addEventListener('click', async () => {
+    if (validateRunning) return; // double-tap: dusri jaanch nahi
+    validateRunning = true;
+    validateBtn.disabled = true;
+    validateBtn.setAttribute('aria-busy', 'true');
+    validateBtn.textContent = S.validateRunning;
+    status.textContent = S.validateRunning;
+    try {
+      await new Promise((resolve) => {
+        const view = doc.defaultView;
+        if (view?.requestAnimationFrame) {
+          view.requestAnimationFrame(() => view.requestAnimationFrame(resolve));
+        } else setTimeout(resolve, 0);
+      });
+      let validateLevel;
+      try { ({ validateLevel } = await import('./validator.js')); }
+      catch { status.textContent = S.validateFailed; return; }
+      const r = validateLevel(editor.game);
+      const lines = [
+        r.ok ? `✅ ${S.levelOk}` : `❌ ${S.levelBad}`,
+        ...r.errors.map((e) => `❌ ${lang === 'hi' ? e.messageHi : lang === 'hinglish' ? (e.messageHinglish || e.messageHi) : e.messageEn}`),
+        ...r.warnings.map((e) => `⚠️ ${lang === 'hi' ? e.messageHi : lang === 'hinglish' ? (e.messageHinglish || e.messageHi) : e.messageEn}`),
+      ];
+      status.textContent = lines[0]; // "जाँच हो रही है…" stale na rahe
+      showCard(`<div class="text-card" role="dialog" aria-label="${escapeHTML(S.validate)}">` +
+        lines.map((l) => `<p>${escapeHTML(l)}</p>`).join('') +
+        `<button type="button" data-dismiss>${escapeHTML(S.ok)}</button></div>`);
+    } finally {
+      validateRunning = false;
+      validateBtn.disabled = false;
+      validateBtn.removeAttribute('aria-busy');
+      validateBtn.textContent = S.validate;
+    }
   });
 
   // --- Export / import (Task 20) ---
