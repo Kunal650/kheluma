@@ -9,11 +9,27 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 90/100,000 PASS
-(Waves 1–7, tasks 1–90). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 100/100,000 PASS
+(Waves 1–8, tasks 1–100). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 8 — bache frictions + naye templates (tasks 91–100 PASS, 2026-12-28)
+
+- Template card ke do button saaf alag (गाइड के साथ शुरू करो vs
+  रीमिक्स बिना गाइड), difficulty Hindi/Hinglish mein; board line ke
+  neeche imaandaar-report explainer (number wahi); feedback form
+  optional collapsed; help canvas ke paas collapsed, keyboard `?`
+  ke liye pehle game select karna likha.
+- 3 naye तैयार गेम: स्कूल की छत (आसान), मेले की रात (मध्यम,
+  चाबी-दरवाज़ा), पहाड़ी रास्ता (कठिन, चलती प्लेटफ़ॉर्म) — teeno
+  validator PASS zero error/warning, bot playability check pass.
+  Gallery ab 6 templates ki, difficulty imaandaar, samay ESTIMATE.
+- Touch button hinglish labels (Baayaan/Daayaan/Koodo).
+- Wave 1–8 retrospective + pilot readiness checklist final
+  (docs/RETROSPECTIVE-WAVE1-8.md), UNTESTED list imaandaar.
+  Users 0, revenue ₹0, pilot replies awaited, real phone UNTESTED.
 
 ### Wave 7 — MEDIUM frictions + pilot reserve (tasks 81–90 PASS, 2026-12-28)
 

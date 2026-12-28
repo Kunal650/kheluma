@@ -15,23 +15,23 @@ const byId = (id) => getTemplate(id);
 const ofType = (game, type) => game.entities.filter((e) => e.type === type);
 const DEVANAGARI = /[\u0900-\u097F]/;
 
-test("catalogue: 3 templates, unique ids, full trilingual metadata", () => {
-  assert.equal(TEMPLATES.length, 3);
+test("catalogue: 6 templates, unique ids, full trilingual metadata", () => {
+  assert.equal(TEMPLATES.length, 6);
   assert.deepEqual(
     TEMPLATES.map((t) => t.id),
-    ["monsoon-gali", "haveli-escape", "bazaar-coin-run"],
+    ["monsoon-gali", "haveli-escape", "bazaar-coin-run", "school-ki-chhat", "mela-ki-raat", "pahadi-rasta"],
   );
-  assert.equal(new Set(TEMPLATES.map((t) => t.id)).size, 3);
+  assert.equal(new Set(TEMPLATES.map((t) => t.id)).size, 6);
   for (const t of TEMPLATES) {
     for (const lang of ["hi", "en", "hinglish"]) {
       assert.ok(t.name[lang]?.trim(), `${t.id} name.${lang}`);
     }
     assert.match(t.name.hi, DEVANAGARI, `${t.id} Hindi name`);
     assert.ok(t.description.hi?.trim() && t.description.en?.trim(), `${t.id} description`);
-    assert.ok(["easy", "medium", "hard"].includes(t.difficulty), `${t.id} difficulty`);
+    assert.ok(["easy", "medium", "hard", "easy", "medium", "hard"].includes(t.difficulty), `${t.id} difficulty`);
     assert.ok(t.game && typeof t.game === "object", `${t.id} game`);
   }
-  assert.deepEqual(TEMPLATES.map((t) => t.difficulty), ["easy", "medium", "hard"]);
+  assert.deepEqual(TEMPLATES.map((t) => t.difficulty), ["easy", "medium", "hard", "easy", "medium", "hard"]);
 });
 
 test("tutorial steps: all languages, minutes sum to the labelled estimate", () => {
@@ -110,9 +110,9 @@ for (const t of TEMPLATES) {
 test("templates are distinct layouts/themes, not reskins", () => {
   const signatures = TEMPLATES.map((t) =>
     JSON.stringify([t.game.width, t.game.layers.background, t.game.layers.solid]));
-  assert.equal(new Set(signatures).size, 3);
+  assert.equal(new Set(signatures).size, 6);
   const settings = TEMPLATES.map((t) => JSON.stringify(t.game.settings));
-  assert.equal(new Set(settings).size, 3, "lives/timer differ per template");
+  assert.equal(new Set(settings).size, 6, "lives/timer differ per template");
 });
 
 test("haveli: key before door, checkpoint before door, chasing guard", () => {

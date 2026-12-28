@@ -215,3 +215,30 @@ body.cb-safe .tour-highlight { outline-color: #d55e00; }
 .first-visit-action { width: 100%; font-weight: 700; background: #fff3d6; }
 button:disabled { opacity: .45; cursor: default; }
 #save-status[data-status="error"] { color: #b3261e; font-weight: 700; }
+
+/* --- Wave 8 Tasks 91-94: novice frictions F7/F15/F16/F17 ------------- */
+/* F15: board numbers waise ke waise; explainer chhoti saaf line. */
+.board-explainer { margin: 0 0 8px; font-size: 13px; line-height: 1.45; opacity: .85; max-width: 100%; overflow-wrap: break-word; }
+/* F7: pehla button primary (guide ke saath), dusra saada (remix copy);
+   dono poori chaudaai, >=48px (button rule se), hint upar saaf shabdon mein. */
+.template-buttons-hint { font-size: 13.5px; line-height: 1.5; }
+.template-card .template-use-btn, .template-card .template-remix-btn {
+  display: block; width: 100%; min-height: 48px; margin: 6px 0 0; text-align: center;
+}
+.template-card .template-remix-btn { background: #fff3d6; }
+body.cb-safe .template-card .template-remix-btn { background: #fff8d6; }
+/* F16/F17: collapsed <details> — summary hi bada tap target hai.
+   Native details/summary keyboard + screen-reader accessible hai;
+   :focus-visible outline upar wale rule se milta hai. */
+.help-details, .feedback-details { max-width: 100%; margin: 6px 0; }
+.help-details > summary, .feedback-details > summary {
+  display: flex; align-items: center; min-height: 48px; min-width: 48px;
+  padding: 8px 12px; border: 2px solid #c98f2e; border-radius: 12px;
+  background: #fff3d6; font-weight: 700; font-size: 15px; cursor: pointer;
+  touch-action: manipulation; overflow-wrap: break-word;
+}
+body.cb-safe .help-details > summary, body.cb-safe .feedback-details > summary {
+  border-color: var(--cb-blue); background: #ffffff; color: #000000;
+}
+.help-details .help { margin: 8px 2px; }
+.feedback-details h2 { font-size: 18px; margin: 10px 0 6px; }

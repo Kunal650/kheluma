@@ -3,7 +3,7 @@
 > Kheluma: make 2D games in your browser
 > खेलुमा — ब्राउज़र में 2D गेम बनाओ
 
-Board: **Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 90/100,000 PASS**
+Board: **Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 100/100,000 PASS**
 
 Wave 5, Task 61. Ye ek **code-reading audit** hai: `index.html`,
 `src/app.js`, `src/onboarding.js`, `src/landing.js`,
@@ -275,3 +275,20 @@ Board: **Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 90/100,000 PASS**
 Abhi khule: F7 template do button + angrezi difficulty, F15 board line
 (jaanboojh kar), F16 feedback form page mein (optional likha hai),
 F17 help text neeche. Asal parakh pilot session hi karega.
+
+## Wave 8 re-check (Tasks 91–94, 99) — F7/F15/F16/F17 + touch hinglish
+
+Code-reading re-check, real phone abhi bhi UNTESTED, users 0.
+Board: **Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 100/100,000 PASS**
+
+| Friction | Status | Saboot |
+| --- | --- | --- |
+| F7 Template do milte-julte button + angrezi difficulty | FIXED-in-code (91) | 📖 तैयार गेम गाइड के साथ शुरू करो vs ♻️ रीमिक्स — अपनी कॉपी बनाओ, बिना गाइड; hint line farq samjhati hai; difficulty आसान/बीच का/मुश्किल · Aasan/Beach ka/Mushkil · Easy/Medium/Hard |
+| F15 Board line bina matlab | FIXED-in-code (92), number jaanboojh kar wahi | Board line ke neeche Hindi explainer: ye sachchi report hai, padhna zaroori nahi; Users 0 · Revenue ₹0 · Ledger 100/100,000 dikhta rehta hai |
+| F16 Feedback form raaste mein | FIXED-in-code (93) | Collapsed <details>, summary par optional — चाहो तो बाद में; form andar poora kaam karta hai |
+| F17 Help sabse neeche | FIXED-in-code (94) | Help collapsed details canvas se pehle; keyboard ? ke liye pehle game tap/click karke select karna likha; aria-describedby id wahi |
+| F9 bacha hua: touch hinglish | FIXED-in-code (99) | Baayaan/Daayaan/Koodo visible + aria, exporter se mel |
+
+Ab F1–F17 saare FIXED-in-code/docs hain — par asal novice aur real
+phone par parakh abhi baaki hai (users 0, pilot replies awaited).
+Ye "publish aasan ho gaya" ka naapa hua daava nahi hai.

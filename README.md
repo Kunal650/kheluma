@@ -21,7 +21,7 @@ players or creators.
 | Users | 0 |
 | Revenue | ₹0 |
 | Cost | ₹0 |
-| Ledger | 90/100,000 PASS (Wave 1-7 tasks 1-90) |
+| Ledger | 100/100,000 PASS (Wave 1-8 tasks 1-100) |
 
 Zeros are shown on purpose. The code is public on GitHub, but the product
 is not launched for the public yet, no one has paid for anything, and no
@@ -125,12 +125,12 @@ before commercial launch.
 
 ## Honest limits / ईमानदार सीमाएँ
 
-Prototype (Wave 1-7, 90 tasks), not a finished product:
+Prototype (Wave 1-8, 100 tasks), not a finished product:
 
 - **No real low-end phone test yet**: FPS, airplane-mode PWA reload,
   real-browser IndexedDB, QR scan/print and install prompt are unverified on
   hardware (verify.html harness exists to measure). Evidence is unit
-  tests (723) and local checks.
+  tests (786) and local checks.
 - **Pilot in progress**: Wave A tutor + Wave B community outreach sent,
   replies awaited, users 0, revenue ₹0. No checkout, no pack for sale;
   paid-pack spec and itch.io page are drafts only, pricing is a plan.

@@ -1,131 +1,227 @@
-# Template Gallery — तीन तैयार टेम्पलेट
+# टेम्पलेट गैलरी — छह तैयार टेम्पलेट (Template Gallery)
 
 > Kheluma: make 2D games in your browser — Hindi-first, no-code 2D
 > platformer maker, open source (MIT).
-> Users 0 · Revenue ₹0 · Pilot replies awaited · Real-phone test
-> UNTESTED. Ye play-and-earn nahi hai.
+> **Users 0 · Revenue ₹0** · Pilot replies awaited · Real-phone test
+> UNTESTED.
 >
-> Ye gallery `src/templates.js` ke asal teen templates par based hai —
-> naam, description, difficulty aur samay wahi se liye gaye hain.
-> Samay ke saare number **estimate** hain (template author ka likha
-> hua andaaza), naape hue user-study result nahi.
+> यह एक **maker tool** है — गेम बनाने का औज़ार। यह कभी
+> play-and-earn नहीं है: खेलने या बनाने से पैसे मिलने का कोई वादा
+> नहीं है। यहाँ कोई नकली users, reviews या income के दावे नहीं हैं —
+> ऊपर वाला board ही सच है: Users 0 · Revenue ₹0.
+>
+> समय के सारे नंबर **ESTIMATE (अंदाज़ा)** हैं — लिखे हुए अनुमान,
+> नापे हुए (measured) समय नहीं। कोई user-study नहीं हुई है।
+>
+> नोट: ऐप के अंदर टेम्पलेट कार्ड UI में `src/templates.js` के data
+> से render होते हैं (`src/app.js` उसी data को पढ़ता है)। यह दस्तावेज़
+> उसी data की व्याख्या है; अगर कभी दोनों में फ़र्क़ दिखे तो ऐप का
+> कार्ड (templates.js data) ही असली स्रोत है।
 
-Har template ek pura, khelne layak game hai: khelo, phir uski remix
-copy kholkar apna banao. Asli template kabhi badalta nahi — badlaav
-hamesha tumhari copy mein hota hai.
+हर टेम्पलेट एक पूरा, खेलने लायक गेम है: पहले खेलो, फिर उसकी remix
+copy खोलकर अपना बनाओ। असली टेम्पलेट कभी नहीं बदलता — बदलाव हमेशा
+तुम्हारी copy में होता है।
+
+कठिनाई के शब्द ईमानदारी से: **आसान** = पहली बार खेलने वाले के लिए,
+नरम कूद (jumps), कोई समय का दबाव नहीं या बहुत कम। **मध्यम** =
+एक नया mechanic समझना पड़ता है (जैसे चाबी-दरवाज़ा) या दुश्मन से
+बचना पड़ता है। **कठिन** = समय की दौड़, चलती प्लेटफ़ॉर्म
+(moving platforms) पर सही समय पर कूद, या दोनों — कई कोशिशें लग
+सकती हैं।
 
 ---
 
 ## 1. बारिश वाली गली — Monsoon Lane
 
-- **Difficulty:** आसान (easy) — pehle game ke liye.
-- **Tutorial time: lagbhag 9 minute (estimate)** — 6 steps ka likha
-  hua andaaza hai, naapa hua samay nahi.
-- **Description (template se):** "पहला गेम बनाने के लिए आसान गली:
-  सिक्के, गड्ढे और छतें। नीचे के कदमों से इसे अपना बनाओ।"
+- **कठिनाई:** आसान (easy) — पहला गेम बनाने के लिए।
+- **क्यों आसान है:** कूद नरम है (चढ़ाई और खाई छोटी), 5 lives हैं,
+  कोई timer नहीं — समय का कोई दबाव नहीं।
+- **ट्यूटोरियल समय: लगभग 9 मिनट (ESTIMATE)** — 6 कदमों का लिखा
+  हुआ अंदाज़ा, नापा हुआ समय नहीं।
+- **विवरण:** पहला गेम बनाने के लिए आसान गली: सिक्के, गड्ढे और
+  छतें। नीचे के कदमों से इसे अपना बनाओ।
 
-**Level mein kya hai (asal data):** 36×14 tiles ki baarish wali gali —
-neeche geeli sadak, peeche chhaton ki parchhai, saamne baarish ki
-lakeerein. 8 sikke, 2 paani wale gaddhe (hazard), ek ghoomta hua
-dushman (patrol enemy), ek checkpoint, 2 Hindi signboard, aur manzil
-(goal). Ek "जब / तो" rule pehle se laga hai: 5 ya zyada sikke milein
-to +1 life. Settings naram hain: **5 lives, koi timer nahi** — pehli
-baar khelne wale par samay ka dabav nahi.
+**लेवल में क्या है:** 36×14 tiles की बारिश वाली गली — गीली सड़क,
+पीछे छतों की परछाई, सामने बारिश की लकीरें। 8 सिक्के, 2 पानी वाले
+गड्ढे (hazard), एक घूमता हुआ दुश्मन (patrol enemy), एक checkpoint,
+2 हिंदी signboard और मंज़िल (goal)। एक "जब / तो" rule पहले से लगा
+है: 5 या ज़्यादा सिक्के मिलें तो +1 life।
 
-**Tutorial steps (estimate ke saath):** pehle khelo (~1 min,
-estimate) → ek sikka badlo ya naya lagao (~2 min, estimate) →
-manzil nayi jagah rakho aur phir khelo (~1.5 min, estimate) → apna
-signboard lagao (~2 min, estimate) → pura game shuru se khelo
-(~1.5 min, estimate) → link banakar dost ko bhejo (~1 min, estimate).
+**नया बनाने वाला क्या सीखता / remix करता है:** सिक्का हटाना या नया
+लगाना, मंज़िल नई जगह रखना, अपना signboard संदेश लिखना, और अंत में
+गेम का link बनाकर दोस्त को भेजना। यही पहला पूरा चक्र है — खेलो,
+बदलो, जाँचो, भेजो।
 
-**Validator:** koi error nahi, **koi warning bhi nahi** — har sikka,
-checkpoint aur manzil validator ke hisaab se pahunchne layak hai.
+**Validator:** कोई error नहीं, कोई warning भी नहीं — हर सिक्का,
+checkpoint और मंज़िल validator के हिसाब से पहुँचने लायक है।
 
 ## 2. हवेली से भागो — Escape the Haveli
 
-- **Difficulty:** मध्यम (medium).
-- **Tutorial time: lagbhag 8 minute (estimate)** — 4 steps ka likha
-  hua andaaza hai, naapa hua samay nahi.
-- **Description (template se):** "चाबी ऊपर है, पहरेदार पीछे है,
-  दरवाज़ा आगे है। चाबी लो, पहरेदार से बचो, भाग निकलो।"
+- **कठिनाई:** मध्यम (medium)।
+- **क्यों मध्यम है:** चाबी-दरवाज़ा (key-door) mechanic समझना पड़ता
+  है — पहले ऊपर से चाबी, फिर दरवाज़ा — और एक पहरेदार पीछा करता
+  है। कूद अब भी नरम है, पर क्रम (पहले क्या, फिर क्या) सोचना
+  पड़ता है।
+- **ट्यूटोरियल समय: लगभग 8 मिनट (ESTIMATE)** — 4 कदमों का लिखा
+  हुआ अंदाज़ा, नापा हुआ समय नहीं।
+- **विवरण:** चाबी ऊपर है, पहरेदार पीछे है, दरवाज़ा आगे है। चाबी
+  लो, पहरेदार से बचो, भाग निकलो।
 
-**Level mein kya hai (asal data):** 40×14 tiles ki haveli — eent ka
-farsh, peeche baingani khambe. Upar balcony par **chaabi** hai, neeche
-ek **pehredaar (chase enemy)** ghoomta hai jo paas aane par peeche
-padta hai, phir poori unchai wali deewar mein ek band **darwaaza** —
-chaabi ke bina nahi khulta. 7 sikke, 1 khatra (toota kaanch), 2
-checkpoint (ek darwaaze se pehle, ek baad mein), 2 Hindi signboard.
-Do rule lage hain: chaabi milne par Hindi sandesh dikhta hai, aur
-darwaaza khulne par +50 score. Settings: **3 lives, 180 second ka
-timer**.
+**लेवल में क्या है:** 40×14 tiles की हवेली — ईंट का फ़र्श, पीछे
+बैंगनी खंभे। ऊपर balcony पर चाबी, नीचे पहरेदार (chase enemy) जो
+पास आने पर पीछे पड़ता है, फिर पूरी ऊँचाई वाली दीवार में बंद
+दरवाज़ा — चाबी के बिना नहीं खुलता। 7 सिक्के, 1 ख़तरा (टूटा काँच),
+2 checkpoint (एक दरवाज़े से पहले, एक बाद में), 2 हिंदी signboard।
+दो rule लगे हैं: चाबी मिलने पर हिंदी संदेश, दरवाज़ा खुलने पर +50
+score। Settings: 3 lives, 180 सेकंड का timer।
 
-**Tutorial steps (estimate ke saath):** khelo — pehle chaabi, phir
-darwaaza (~2 min, estimate) → pehredaar ki raftaar/doori badlo
-(~2 min, estimate) → chaabi nayi jagah chhipao, darwaaze se pehle hi
-(~2 min, estimate) → jaanch chalao, pura khelo, link bhejo (~2 min,
-estimate).
+**नया बनाने वाला क्या सीखता / remix करता है:** पहरेदार की रफ़्तार
+या घूमने की दूरी बदलकर कठिनाई घटाना-बढ़ाना, चाबी नई जगह छिपाना
+(पर दरवाज़े से पहले ही), और validator जाँच चलाकर यह पक्का करना कि
+चाबी दरवाज़े से पहले मिलती है।
 
-**Validator:** koi error nahi, **koi warning bhi nahi** — chaabi
-darwaaze se pehle milti hai aur manzil tak ka rasta validator ke
-hisaab se banta hai.
+**Validator:** कोई error नहीं, कोई warning भी नहीं — चाबी दरवाज़े
+से पहले मिलती है और मंज़िल तक का रास्ता validator के हिसाब से
+बनता है।
 
 ## 3. बाज़ार सिक्का-दौड़ — Bazaar Coin Run
 
-- **Difficulty:** कठिन (hard) — teeno mein sabse tez.
-- **Tutorial time: lagbhag 7.5 minute (estimate)** — 4 steps ka
-  likha hua andaaza hai, naapa hua samay nahi. (Tutorial chhota hai,
-  par level khud sabse kathin hai — dono baatein alag hain.)
-- **Description (template se):** "समय के साथ दौड़: बटन से चलती
-  प्लेटफ़ॉर्म चलाओ, सिक्कों की लाइन बटोरो, 90 सेकंड में मंज़िल।"
+- **कठिनाई:** कठिन (hard)।
+- **क्यों कठिन है:** 90 सेकंड की समय-दौड़ है, और चलती प्लेटफ़ॉर्म
+  (moving platforms) पर सही समय पर चढ़ना पड़ता है। ट्यूटोरियल
+  छोटा है, पर लेवल खुद कठिन है — दोनों बातें अलग हैं।
+- **ट्यूटोरियल समय: लगभग 7.5 मिनट (ESTIMATE)** — 4 कदमों का लिखा
+  हुआ अंदाज़ा, नापा हुआ समय नहीं।
+- **विवरण:** समय के साथ दौड़: बटन से चलती प्लेटफ़ॉर्म चलाओ,
+  सिक्कों की लाइन बटोरो, 90 सेकंड में मंज़िल।
 
-**Level mein kya hai (asal data):** 44×14 tiles ka bazaar — sunehri
-sadak, peeche dukaanon ke saamne wale hisse. **12 sikke** (ek bonus
-sikka 5 value ka hai), 3 khatre (gira tel jaisi jagah), ek checkpoint,
-2 Hindi signboard, aur **2 chalti platform**: pehli ek **switch
-(button)** dabane se chalti hai aur sikkon ki line ke neeche se le
-jati hai, dusri ek chhoti lift hai jo bonus sikke tak shortcut deti
-hai. Do rule lage hain: 10+ sikke par +100 score, aur 20 second
-bachne par "जल्दी करो!" wala sandesh. Settings: **3 lives, 90 second
-ka timer**.
+**लेवल में क्या है:** 44×14 tiles का बाज़ार — सुनहरी सड़क, पीछे
+दुकानों के सामने वाले हिस्से। 12 सिक्के (एक bonus सिक्का 5 value
+का), 3 ख़तरे, एक checkpoint, 2 हिंदी signboard, और 2 चलती
+प्लेटफ़ॉर्म: पहली switch (बटन) दबाने से चलती है, दूसरी छोटी lift
+bonus सिक्के तक shortcut देती है। दो rule: 10+ सिक्कों पर +100
+score, और 20 सेकंड बचने पर "जल्दी करो!" संदेश। Settings: 3 lives,
+90 सेकंड का timer।
 
-**Tutorial steps (estimate ke saath):** khelo — button dabakar
-platform chalao, sikke batoro (~2 min, estimate) → timer 60 ya 120
-second karke dekho (~1 min, estimate) → sikkon ki nayi line ya
-platform ki doori badlo (~2.5 min, estimate) → jaanch chalao, pura
-khelo, dost ko chunauti do (~2 min, estimate).
+**नया बनाने वाला क्या सीखता / remix करता है:** timer बदलना
+(60 या 120 सेकंड करके देखना), सिक्कों की नई लाइन बनाना,
+प्लेटफ़ॉर्म की दूरी बदलना, और दोस्त को link भेजकर चुनौती देना।
 
-**Validator — ek warning hai, saaf likhi hui:** koi error nahi, aur
-har sikka/checkpoint/manzil pahunchne layak hai, **lekin ek warning
-aati hai: `MOVING_PLATFORM_NOT_MODELED`** ("यह चलता प्लेटफ़ॉर्म जाँच
-में नहीं गिना गया"). Wajah ye hai ki switch se shuru hone wali
-platform ko validator apne hisaab mein nahi ginta — switch ki haalat
-uska model nahi karta. Ye jaan-boojhkar aisa rakha gaya hai: platform
-sirf shortcut hai, uske neeche zameen wala rasta pura chalne/koodne
-layak hai, isliye level platform par chadhe bina bhi pura hota hai.
-Phir bhi sach yehi hai — platform wala rasta validator se sabit nahi
-hota, use khud khelkar dekhna hoga.
+**Validator — एक warning है, साफ़ लिखी हुई:** कोई error नहीं, और
+हर सिक्का/checkpoint/मंज़िल पहुँचने लायक है, **लेकिन एक warning
+आती है: `MOVING_PLATFORM_NOT_MODELED`** ("यह चलता प्लेटफ़ॉर्म जाँच
+में नहीं गिना गया")। वजह: switch से शुरू होने वाली प्लेटफ़ॉर्म को
+validator अपने हिसाब में नहीं गिनता। यह जान-बूझकर (by design)
+ऐसा रखा गया है: प्लेटफ़ॉर्म सिर्फ़ shortcut है, उसके नीचे ज़मीन
+वाला रास्ता पूरा चलने/कूदने लायक है, इसलिए core path (शुरुआत →
+switch → checkpoint → मंज़िल, और हर सिक्का) प्लेटफ़ॉर्म पर चढ़े
+बिना भी validator से साबित (provable) होता है। फिर भी सच यही है —
+प्लेटफ़ॉर्म वाला रास्ता validator से साबित नहीं होता, उसे खुद
+खेलकर देखना होगा।
+
+## 4. स्कूल की छत — School ki Chhat
+
+- **कठिनाई:** आसान (easy)।
+- **क्यों आसान है:** यह छतों पर कूदने (rooftop jumps) वाला नरम
+  लेवल है — छोटी चढ़ाई, छोटी खाई, कोई चाबी-दरवाज़ा का क्रम नहीं,
+  कोई चलती प्लेटफ़ॉर्म नहीं। बारिश वाली गली के बाद दूसरा आसान
+  अभ्यास, या पहला गेम भी बन सकता है।
+- **ट्यूटोरियल समय: लगभग 7.5 मिनट (ESTIMATE)** — टेम्पलेट लेखक का
+  लिखा हुआ अंदाज़ा, नापा हुआ समय नहीं। ऐप के कार्ड पर जो समय
+  दिखे (templates.js data) वही असली स्रोत है।
+- **विवरण:** स्कूल की छत पर दौड़ो, छत से छत कूदो, सिक्के बटोरो
+  और मंज़िल तक पहुँचो — फिर छतों की ऊँचाई और सिक्कों की जगह
+  बदलकर अपना लेवल बनाओ।
+
+**नया बनाने वाला क्या सीखता / remix करता है:** प्लेटफ़ॉर्म (छत)
+की ऊँचाई और दूरी बदलने से कूद कितनी कठिन होती है, यह हाथ से
+करके सीखना; सिक्कों को कूद के रास्ते में रखना; और यह जाँचना कि
+बदली हुई छत तक कूद सच में पहुँचती है या नहीं।
+
+**Validator:** डिज़ाइन का नियम यही है कि core path (शुरुआत →
+मंज़िल, और हर सिक्का) validator से साबित हो और कोई error न आए।
+अगर तुम्हारे remix में warning या error आए तो समझो कोई छत कूद से
+बाहर चली गई है — उसे नीचे या पास लाओ और फिर जाँच चलाओ।
+
+## 5. मेले की रात — Mela ki Raat
+
+- **कठिनाई:** मध्यम (medium)।
+- **क्यों मध्यम है:** इसमें चाबी-दरवाज़ा (key-door) है — पहले चाबी
+  ढूँढो, फिर दरवाज़ा खोलो। कूद नरम रखी गई है, पर क्रम भूलने पर
+  दरवाज़े पर अटक जाओगे; यही इस लेवल की असली चुनौती है।
+- **ट्यूटोरियल समय: लगभग 8 मिनट (ESTIMATE)** — टेम्पलेट लेखक का
+  लिखा हुआ अंदाज़ा, नापा हुआ समय नहीं। ऐप के कार्ड पर जो समय
+  दिखे (templates.js data) वही असली स्रोत है।
+- **विवरण:** मेले की रात — रोशनी और भीड़ के बीच चाबी खोजो,
+  दरवाज़ा खोलो और मंज़िल तक निकलो। फिर चाबी की जगह बदलकर
+  दोस्त के लिए नई पहेली बनाओ।
+
+**नया बनाने वाला क्या सीखता / remix करता है:** चाबी-दरवाज़ा जोड़ी
+(keyId) कैसे जुड़ती है, चाबी छिपाने की जगह चुनना (हमेशा दरवाज़े
+से पहले), signboard से खिलाड़ी को हिंदी में इशारा देना, और
+validator से यह पक्का करना कि चाबी दरवाज़े के पीछे तो नहीं रह गई।
+
+**Validator:** डिज़ाइन का नियम यही है कि चाबी दरवाज़े से पहले
+मिले और core path validator से साबित हो, बिना error के। अगर
+remix में चाबी दरवाज़े के पीछे रख दी तो validator error देगा —
+यह गलती पकड़ना ही उसकी नौकरी है।
+
+## 6. पहाड़ी रास्ता — Pahadi Rasta
+
+- **कठिनाई:** कठिन (hard)।
+- **क्यों कठिन है:** चलती प्लेटफ़ॉर्म (moving platforms) इस लेवल
+  की जान हैं — प्लेटफ़ॉर्म के आने का इंतज़ार, सही पल पर कूद, और
+  ऊँचाई पर संतुलन। कई कोशिशें लगना सामान्य है; यह छह में सबसे
+  कठिन अभ्यास है।
+- **ट्यूटोरियल समय: लगभग 7.5 मिनट (ESTIMATE)** — टेम्पलेट लेखक का
+  लिखा हुआ अंदाज़ा, नापा हुआ समय नहीं। ऐप के कार्ड पर जो समय
+  दिखे (templates.js data) वही असली स्रोत है।
+- **विवरण:** पहाड़ी रास्ता — चलती प्लेटफ़ॉर्म पर चढ़कर खाई पार
+  करो, ऊपर चढ़ते जाओ और मंज़िल तक पहुँचो। फिर प्लेटफ़ॉर्म की
+  रफ़्तार और दूरी बदलकर अपना पहाड़ बनाओ।
+
+**नया बनाने वाला क्या सीखता / remix करता है:** चलती प्लेटफ़ॉर्म
+की axis (आड़ी/खड़ी), दूरी और रफ़्तार बदलना; यह समझना कि रफ़्तार
+बढ़ाते ही कूद का सही पल कितना छोटा हो जाता है; और checkpoint
+कहाँ रखना चाहिए ताकि गिरने पर पूरी चढ़ाई दोबारा न करनी पड़े।
+
+**Validator — कोई error, कोई warning नहीं:** यहाँ चलती
+प्लेटफ़ॉर्म active और tile-aligned हैं, इसलिए validator ride को
+अपने हिसाब में गिनता है और deck के सिक्के भी पहुँचने लायक साबित
+होते हैं। नीचे ज़मीन वाला core path भी प्लेटफ़ॉर्म पर चढ़े बिना
+पूरा चलने/कूदने लायक है। प्लेटफ़ॉर्म वाला रास्ता
+validator से साबित नहीं होता — उसे खुद खेलकर ही जाँचना होगा।
+Warning error नहीं है, पर उसे छिपाया भी नहीं गया है।
 
 ---
 
-## Validator ke baare mein saaf baat
+## Validator के बारे में साफ़ बात
 
-- Teenon templates validator pass karte hain: **errors 0**, kuch bhi
-  unreachable nahi. Bazaar wali ek warning upar saaf likhi hai;
-  baaki do mein warning bhi nahi hai.
-- Validator ek **andaaza (approximation) hai, guarantee nahi**:
-  khiladi har tile ke beech se koodta maana jata hai, kinare se kood
-  aur chhoti kood nahi gini jati, dushman simulate nahi hote. Jo
-  level validator ko theek lage, use bhi khud khelkar dekhna chahiye.
-- Kood jaan-boojhkar naram rakhi gayi hain (chadhai ≤2 tiles, khaai/
-  khatra ≤2 tiles), taaki pehli baar touch par khelne wala bhi
-  teenon pure kar sake — ye design ka iraada hai, naapa hua result
-  nahi; asal phone par test abhi UNTESTED hai aur pilot replies
-  awaited hain.
+- छहों टेम्पलेटों का डिज़ाइन नियम: **errors 0**, core path
+  (शुरुआत → मंज़िल और हर सिक्का) validator से साबित। बाज़ार
+  सिक्का-दौड़ में एक moving-platform warning by design है;
+  पहाड़ी रास्ता में भी वही warning आ सकती है, ऊपर साफ़ लिखा है।
+  बाकी टेम्पलेटों में warning भी नहीं होनी चाहिए।
+- Validator एक **अंदाज़ा (approximation) है, guarantee नहीं**:
+  खिलाड़ी हर tile के बीच से कूदता माना जाता है, किनारे से कूद और
+  छोटी कूद नहीं गिनी जाती, दुश्मन simulate नहीं होते। जो लेवल
+  validator को ठीक लगे, उसे भी खुद खेलकर देखना चाहिए।
+- आसान/मध्यम टेम्पलेटों में कूद जान-बूझकर नरम रखी गई है (चढ़ाई
+  ≤2 tiles, खाई/ख़तरा ≤2 tiles), ताकि पहली बार touch पर खेलने
+  वाला भी पूरा कर सके — यह डिज़ाइन का इरादा है, नापा हुआ result
+  नहीं; असली phone पर test अभी UNTESTED है और pilot replies
+  awaited हैं। Users 0 · Revenue ₹0 — कोई भी कठिनाई-दावा असली
+  खिलाड़ियों पर नापा नहीं गया है।
 
-## Kaunsa pehle chunein?
+## कौनसा पहले चुनें?
 
-1. **Pehla game hai** → बारिश वाली गली (aasan, timer nahi).
-2. **Chaabi-darwaaza aur pehredaar chahiye** → हवेली से भागो
-   (madhyam).
-3. **Samay ke saath daud aur chalti platform** → बाज़ार सिक्का-दौड़
-   (kathin).
+1. **पहला गेम है** → बारिश वाली गली या स्कूल की छत (आसान, नरम
+   कूद, समय का दबाव नहीं)।
+2. **चाबी-दरवाज़ा सीखना है** → हवेली से भागो या मेले की रात
+   (मध्यम — क्रम सोचना पड़ता है)।
+3. **समय-दौड़ और चलती प्लेटफ़ॉर्म** → बाज़ार सिक्का-दौड़ (कठिन)।
+4. **सबसे कठिन चढ़ाई** → पहाड़ी रास्ता (कठिन — चलती प्लेटफ़ॉर्म
+   पर सही पल की कूद)।
+
+याद रहे: यह maker tool है, play-and-earn नहीं। गेम बनाना और
+दोस्तों को भेजना ही इसका काम है; पैसे का कोई वादा नहीं है।

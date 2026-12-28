@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 80 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 100 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -170,3 +170,21 @@ Pilot replies awaited; Wave 7 fixes docs/NOVICE-AUDIT.md ke 6 sabse bade MEDIUM 
 | 90 | Pilot reply playbook | PASS | docs/PILOT-REPLY-PLAYBOOK.md 7 reply kismein drafts + scheduling checklist, bheja nahi |
 
 Honest limits: real low-end phone still UNTESTED (palette/pan/signboard-edit/applyLang on device), shell 698.3 KiB raw/237.6 gzip caps consciously 760/270 KiB, F7/F15/F16/F17 abhi khule, pilot replies awaited, users 0, revenue ₹0, cost ₹0.
+
+## Wave 8 — Bache frictions + naye templates (Tasks 91-100 PASS)
+Pilot replies awaited; no genre/account/hosting/subscription/outreach/sale, claims/pricing unchanged. 5 specialists + coordinator integration (template-count tests 3→6, tour/guide label sync, gallery estimate/validator alignment, board 90→100, sw cache v8). Coordinator boss-check re-ran full suite **786/786 pass** (baseline 723).
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 91 | F7 template buttons + difficulty | PASS | 📖 गाइड के साथ शुरू करो vs ♻️ रीमिक्स बिना गाइड, hint line, difficulty आसान/बीच का/मुश्किल · Aasan/Beach ka/Mushkil, 48px |
+| 92 | F15 board explainer | PASS | Board numbers unchanged visible (Users 0 · Revenue ₹0 · Ledger 100/100,000), Hindi explainer neeche hi/en/hinglish |
+| 93 | F16 feedback optional | PASS | Collapsed details, summary optional — चाहो तो बाद में, form ids/hooks intact |
+| 94 | F17 help near canvas | PASS | Collapsed help toolbar/canvas ke beech, keyboard ? select-first likha, aria-describedby id wahi; SR UNTESTED |
+| 95 | Template 4 स्कूल की छत easy | PASS | 38x14, lives 6, validator 0 error/0 warning, bot wins 4.97s lives 6/6, tutorial estimate 7.5 min labelled |
+| 96 | Template 5 मेले की रात medium key-door | PASS | 42x14, key x17 → gate door x30 required+provable, validator 0/0, bot wins key+gate 5.55s lives 4/4 |
+| 97 | Template 6 पहाड़ी रास्ता hard moving platforms | PASS | 46x14, validator 0/0 (ride modelled, ground route bhi provable), bot wins core route 6.13s lives 4/4 |
+| 98 | Template gallery 6 | PASS | docs/TEMPLATE-GALLERY.md Hindi desc, honest difficulty+why, ESTIMATE times aligned templates.js, Bazaar warning/Pahadi zero-warning sach |
+| 99 | Touch hinglish labels | PASS | Baayaan/Daayaan/Koodo visible+aria, exporter parity, app.js lang collapse fix, 48px unchanged |
+| 100 | Wave 1-8 retrospective + pilot checklist | PASS | docs/RETROSPECTIVE-WAVE1-8.md wave table, READY vs UNTESTED list, gate actual 0, replies awaited |
+
+Honest limits: real low-end phone still UNTESTED (sticky/pinch/SR/native share/QR/install/airplane/IDB), bot is scripted not human, tutorial minutes estimates, pilot replies awaited, users 0, revenue ₹0, cost ₹0. Ledger **100/100,000 PASS**.

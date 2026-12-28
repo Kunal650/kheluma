@@ -21,7 +21,9 @@
 //
 // Deliberately NOT bound:
 // - .board honest-board line (Users 0 · Revenue ₹0 · Ledger ...) —
-//   language-independent by design, never re-labelled.
+//   language-independent by design, never re-labelled. (Wave 8 F15:
+//   uske neeche wali #board-explainer line app.js applyLang set karta
+//   hai; number wali line phir bhi kabhi nahi badalti.)
 // - #mode / #mute / #cb-toggle visible text — state-dependent
 //   (playtestLabel / mute-unmute / cbSafe-cbSafeOff in app.js); only
 //   their aria-labels are bound. NOTE: app.js applyLang() does not call
@@ -30,7 +32,7 @@
 // - #status, #save-status, #share-link value, #card, #tutorial,
 //   #template-list / #rules-list contents, #first-visit contents,
 //   #touch contents — dynamic, app.js re-renders them per language
-//   (touch is hi/en only today; hinglish falls back to Hindi there).
+//   (touch labels hi/en/hinglish since Wave 8 Task 99).
 // - Rule when/then <option> labels + param forms + preview — built
 //   once at boot in app.js from rules.js labelHi/labelEn (hinglish
 //   gets English); a static binding cannot rebuild them without
@@ -155,7 +157,7 @@ export const LANG_BINDINGS = Object.freeze([
   // --- Pilot feedback section ---
   aria(bySel('section.feedback'), 'feedbackTitle'),
   { ...bySel('.feedback h2'), key: 'feedbackTitle' },
-  { ...bySel('.feedback > p'), key: 'feedbackIntro' },
+  { ...bySel('.feedback p'), key: 'feedbackIntro' }, // Wave 8 F16: intro p ab collapsed <details> ke andar, pehla p wahi hai
   { ...bySel('.feedback legend'), key: 'feedbackRating' },
   aria(byId('fb-easy'), 'fbEasy'),
   aria(byId('fb-hard'), 'fbHard'),

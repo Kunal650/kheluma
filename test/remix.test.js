@@ -1,6 +1,6 @@
 // Wave 3 Task 44: template remix one-tap start — deep-copy isolation,
 // fresh id, title suffix, author cleared, validator PASS with no new
-// errors for all 3 templates, unknown-id error, starter metadata hi/en.
+// errors for all 6 templates, unknown-id error, starter metadata hi/en.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { startRemix, listRemixStarters, isRemixStarter, REMIX_SUFFIX } from "../src/remix.js";
@@ -10,11 +10,11 @@ import { validateLevel } from "../src/validator.js";
 
 const DEVANAGARI = /[\u0900-\u097F]/;
 
-test("listRemixStarters: all 3 templates, hi/en metadata, mutation-safe copies", () => {
+test("listRemixStarters: all 6 templates, hi/en metadata, mutation-safe copies", () => {
   const starters = listRemixStarters();
-  assert.equal(starters.length, 3);
+  assert.equal(starters.length, 6);
   assert.deepEqual(starters.map((s) => s.templateId),
-    ["monsoon-gali", "haveli-escape", "bazaar-coin-run"]);
+    ["monsoon-gali", "haveli-escape", "bazaar-coin-run", "school-ki-chhat", "mela-ki-raat", "pahadi-rasta"]);
   for (const s of starters) {
     assert.equal(s.id, s.templateId);
     assert.match(s.name.hi, DEVANAGARI, `${s.id} Hindi name`);

@@ -1,14 +1,16 @@
-// Kheluma — touch controls (Wave 1, Tasks 4+6).
+// Kheluma — touch controls (Wave 1, Tasks 4+6; Wave 8 Task 99 hinglish).
 // Vanilla JS ES module, no dependencies, offline, Hindi-first labels.
 // Buttons write into the shared input state shape { left, right, jump }.
 // Visual styling (including the >= MIN_TARGET_PX hit area) lives in
 // styles.css under .touch-controls / .touch-btn — this module emits
 // class names and data-touch attributes only, no inline styles.
 
+// labelHinglish spellings match strings.js STRINGS.hinglish left/right/jump
+// and exporter.js localizeChrome, so app and exported player agree.
 export const TOUCH_BUTTONS = [
-  { action: "left", labelHi: "बायाँ", labelEn: "Left", symbol: "◀" },
-  { action: "right", labelHi: "दायाँ", labelEn: "Right", symbol: "▶" },
-  { action: "jump", labelHi: "कूदो", labelEn: "Jump", symbol: "▲" },
+  { action: "left", labelHi: "बायाँ", labelEn: "Left", labelHinglish: "Baayaan", symbol: "◀" },
+  { action: "right", labelHi: "दायाँ", labelEn: "Right", labelHinglish: "Daayaan", symbol: "▶" },
+  { action: "jump", labelHi: "कूदो", labelEn: "Jump", labelHinglish: "Koodo", symbol: "▲" },
 ];
 
 /** Minimum touch target size in CSS pixels (accessibility floor). */
@@ -17,17 +19,27 @@ export const MIN_TARGET_PX = 48;
 const ACTIONS = new Set(TOUCH_BUTTONS.map((b) => b.action));
 
 /**
- * HTML for the on-screen controls. lang 'hi' (default) shows Hindi
- * labels, 'en' shows English; aria-labels always carry both so screen
- * readers work in either language.
+ * HTML for the on-screen controls. lang 'hi' (default, and fallback for
+ * unknown values) shows Devanagari Hindi labels, 'en' shows English,
+ * 'hinglish' shows Roman Hinglish. hi/en aria-labels carry Hindi +
+ * English so screen readers work in either language (unchanged);
+ * hinglish aria-labels are Roman-only, matching what exporter.js
+ * localizeChrome produces for the exported player.
  */
 export function touchControlsHTML(lang = "hi") {
-  const groupLabel = lang === "en" ? "Game controls / खेल के बटन" : "खेल के बटन / Game controls";
+  const groupLabel =
+    lang === "en"
+      ? "Game controls / खेल के बटन"
+      : lang === "hinglish"
+        ? "Khel ke button"
+        : "खेल के बटन / Game controls";
   const buttons = TOUCH_BUTTONS.map((b) => {
-    const visible = lang === "en" ? b.labelEn : b.labelHi;
+    const visible =
+      lang === "en" ? b.labelEn : lang === "hinglish" ? b.labelHinglish : b.labelHi;
+    const aria = lang === "hinglish" ? b.labelHinglish : `${b.labelHi} / ${b.labelEn}`;
     return (
       `<button type="button" class="touch-btn" data-touch="${b.action}" ` +
-      `aria-label="${b.labelHi} / ${b.labelEn}">` +
+      `aria-label="${aria}">` +
       `<span class="touch-symbol" aria-hidden="true">${b.symbol}</span>` +
       `<span class="touch-label">${visible}</span></button>`
     );

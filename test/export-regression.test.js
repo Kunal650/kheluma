@@ -56,7 +56,7 @@ function runtimeSources() {
 // Demo + the three starter templates, deep-copied so export can never
 // mutate the catalogue. Template ids/names come from templates.js.
 function exportCases() {
-  assert.equal(TEMPLATES.length, 3, 'expected exactly 3 starter templates');
+  assert.equal(TEMPLATES.length, 6, 'expected exactly 6 starter templates');
   return [
     { id: 'demo', game: createDemoGame() },
     ...TEMPLATES.map((tpl) => ({
@@ -118,13 +118,13 @@ test('size report helper formats bytes, headroom, verdicts, total', () => {
   assert.equal(formatKiB(0), '0.0 KiB');
 });
 
-test('demo + 3 templates each export within the 160 KiB budget', (t) => {
+test('demo + 6 templates each export within the 160 KiB budget', (t) => {
   const results = exportAll();
   const rows = results.map(({ id, out }) => ({ id, bytes: out.bytes }));
   const report = sizeReport(rows);
   t.diagnostic(`export sizes:\n${report}`);
 
-  assert.equal(results.length, 4);
+  assert.equal(results.length, 7);
   for (const { id, out } of results) {
     assert.equal(out.ok, true, `${id}: ${JSON.stringify(out.errors)}`);
     assert.deepEqual(out.errors, [], id);

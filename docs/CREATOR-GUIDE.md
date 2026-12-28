@@ -3,7 +3,7 @@
 > Kheluma: make 2D games in your browser
 > खेलुमा — ब्राउज़र में 2D गेम बनाओ
 
-Board: **Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 90/100,000 PASS**
+Board: **Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 100/100,000 PASS**
 
 Kheluma ek **maker tool** hai: tum apna 2D platformer game banate ho,
 link se doston ko khilate ho. Ye **play-and-earn nahi hai** — game
@@ -61,11 +61,11 @@ phone ke button page ke sabse neeche hain, scroll karna padega.
   Monsoon Lane (easy), Escape the Haveli (medium), Bazaar Coin Run
   (hard). The minutes on each card are a written estimate, not measured.
 - Har card par do button hain. Pehli baar **पहला button** dabao —
-  **ये तैयार गेम इस्तेमाल करो**. Dusra button
+  **📖 तैयार गेम गाइड के साथ शुरू करो**. Dusra button
   (**♻️ रीमिक्स करो — अपनी कॉपी बनाओ**) bhi apni copy banata hai, bas
   naam ke peeche "(mera version)" jud jaata hai. Dono mein asli template
   waisa ka waisa rehta hai.
-  Each card has two buttons; press the **first** (Use this template)
+  Each card has two buttons; press the **first** (📖 Use this template — start with the guide)
   for your first game. The remix button also makes your own copy, with
   "(mera version)" added to the name. The original template never
   changes.

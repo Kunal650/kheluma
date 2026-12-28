@@ -1,5 +1,6 @@
-// Kheluma starter templates (Tasks 25-27) — three complete, valid,
-// completable games a novice can play and remix. Vanilla JS, no DOM.
+// Kheluma starter templates (Tasks 25-27, Wave 8 Tasks 95-97) — six
+// complete, valid, completable games a novice can play and remix.
+// Vanilla JS, no DOM.
 //
 // Each entry: { id, name: {hi,en,hinglish}, description: {hi,en},
 //   difficulty: 'easy'|'medium'|'hard',
@@ -20,7 +21,17 @@
 //   without riding a platform. Riding one is faster/funner, never required.
 // - Jumps are kept gentle (rises <= 2 tiles, gaps/hazards <= 2 tiles)
 //   versus the physics limits (~3.34 up / ~4.74 across), so a first-time
-//   player on touch controls can finish all three.
+//   player on touch controls can finish all six. Pahadi Rasta (hard)
+//   uses the top of that fair range — 2-tile hazard runs and 2-tile
+//   step-ups — never a near-maximum jump.
+// - Pahadi Rasta's moving platforms are ACTIVE and tile-aligned, so the
+//   validator models them as ground (no MOVING_PLATFORM_NOT_MODELED
+//   warning): the bonus coins above the decks are validator-provable by
+//   riding. The ground route underneath is also fully walkable/jumpable,
+//   so the core path (start -> checkpoint -> goal) is provable without
+//   riding either — riding is a bonus, never a requirement. This is
+//   stricter than the Bazaar pattern above, where a switch-started
+//   platform cannot be modelled and the warning is carried by design.
 // - Use templateCopy(id) to start a remix: it deep-copies the game and
 //   stamps a fresh id, so editing a copy never mutates the template.
 
@@ -262,6 +273,200 @@ const bazaarRun = buildGame({
   ],
 });
 
+// --- Wave 8 Task 95: School ki Chhat (easy rooftop) -------------------------
+
+const schoolChhat = buildGame({
+  name: "स्कूल की छत",
+  width: 38,
+  height: 14,
+  settings: { lives: 6, timeLimitSec: 0 }, // most generous lives, no timer
+  paint({ set, rect, row, width }) {
+    // Rooftop floor; school building with windows behind; flags in front.
+    row("solid", 0, width - 1, 13, 8);
+    rect("background", 0, 5, width, 8, 4);
+    for (let x = 2; x < width - 2; x += 5) {
+      rect("background", x, 7, 2, 2, 9); // classroom windows
+      rect("background", x, 10, 2, 2, 9);
+    }
+    for (let x = 1; x < width; x += 4) set("foreground", x, 3, 7); // bunting
+    // One gentle step up (stand y=11), then a one-way water-tank shade
+    // (stand y=10, a 2-tile rise from the roof) with bonus coins. The
+    // roof route underneath stays open the whole way.
+    set("solid", 8, 12, 4);
+    row("solid", 20, 23, 11, TILE.ONE_WAY);
+  },
+  entities: [
+    { id: "start-1", type: "start", x: 1, y: 12 },
+    sign("sign-1", 3, 12,
+      "स्कूल की छत पर स्वागत है! सिक्के लो, पानी से कूदकर निकलो।",
+      "Welcome to the school rooftop! Grab coins and jump over the water."),
+    coin("coin-1", 5, 12),
+    coin("coin-2", 8, 11),
+    // Landing runway x=9..11 after the step jump; the puddle sits at
+    // x=12 so the first jump is never punished (Monsoon lesson).
+    { id: "hazard-1", type: "hazard", x: 12, y: 12 }, // leaked water
+    coin("coin-3", 17, 12),
+    { id: "checkpoint-1", type: "checkpoint", x: 18, y: 12 },
+    coin("coin-4", 21, 10),
+    coin("coin-5", 22, 10),
+    { id: "enemy-1", type: "enemy", x: 26, y: 12, props: { behaviour: "patrol", range: 1, speed: 35 } },
+    { id: "hazard-2", type: "hazard", x: 31, y: 12 }, // leaked water
+    sign("sign-2", 34, 12,
+      "मंज़िल पास है! बोर्ड का संदेश बदलकर छत को अपनी बनाओ।",
+      "Almost there! Edit this board's message to make the rooftop yours."),
+    coin("coin-6", 35, 12),
+    { id: "goal-1", type: "goal", x: 36, y: 12 },
+  ],
+  rules: [
+    // Jab/Agar/Toh: when coins collected, if 4 or more, then +50 score.
+    { id: "rule-1", when: { event: "coinCollected", count: 4 }, then: { action: "addScore", n: 50 } },
+  ],
+});
+
+// --- Wave 8 Task 96: Mela ki Raat (medium key-door fair) --------------------
+
+const melaRaat = buildGame({
+  name: "मेले की रात",
+  width: 42,
+  height: 14,
+  settings: { lives: 4, timeLimitSec: 150 },
+  paint({ set, rect, row, width }) {
+    // Fairground ground; ferris-wheel spokes and stall fronts behind;
+    // string lights in front.
+    row("solid", 0, width - 1, 13, 9);
+    for (let x = 0; x < width; x += 8) {
+      rect("background", x, 9, 6, 4, 3); // stall fronts
+      row("background", x, x + 5, 8, 7); // stall awnings
+    }
+    rect("background", 20, 1, 1, 7, 8); // ferris-wheel mast
+    row("background", 16, 24, 2, 8);
+    for (let x = 2; x < width; x += 4) set("foreground", x, 4, 7); // lights
+    // Stall awning (one-way, stand y=10) over the key: the key itself
+    // sits on the main route under it, well before the door, so the
+    // key-then-door path is validator-provable and a running player
+    // cannot jump clean over the key and soft-lock at the gate.
+    row("solid", 16, 18, 11, TILE.ONE_WAY);
+    // The mela gate wall: full height, only the door tile (x=30,y=12)
+    // opens, and only with the key — there is no way around or over.
+    rect("solid", 30, 0, 1, 12, 3);
+  },
+  entities: [
+    { id: "start-1", type: "start", x: 1, y: 12 },
+    sign("sign-1", 3, 12,
+      "मेले की रात है! दुकान के नीचे से चाबी लो, फिर गेट खोलो।",
+      "It is fair night! Take the key under the stall awning, then open the gate."),
+    coin("coin-1", 5, 12),
+    coin("coin-2", 6, 12),
+    { id: "hazard-1", type: "hazard", x: 9, y: 12 }, // spilled diya oil
+    coin("coin-3", 13, 12),
+    { id: "checkpoint-1", type: "checkpoint", x: 14, y: 12 },
+    coin("coin-7", 17, 10),
+    { id: "key-1", type: "key", x: 17, y: 12, props: { keyId: "mela" } },
+    // Fair guard patrolling between the key and the gate (leash x 21..25,
+    // clear of both checkpoints); slow enough to jump or outrun.
+    { id: "enemy-1", type: "enemy", x: 23, y: 12, props: { behaviour: "patrol", range: 2, speed: 45 } },
+    coin("coin-4", 28, 12),
+    { id: "door-1", type: "door", x: 30, y: 12, props: { keyId: "mela" } },
+    { id: "checkpoint-2", type: "checkpoint", x: 32, y: 12 },
+    coin("coin-5", 33, 12),
+    { id: "hazard-2", type: "hazard", x: 35, y: 12 }, // spilled diya oil
+    sign("sign-2", 38, 12,
+      "गेट खुल गया! मंज़िल आगे है।",
+      "The gate is open! The goal is just ahead."),
+    coin("coin-6", 39, 12),
+    { id: "goal-1", type: "goal", x: 40, y: 12 },
+  ],
+  rules: [
+    {
+      id: "rule-1",
+      when: { event: "keyCollected" },
+      then: {
+        action: "showText",
+        textHi: "चाबी मिल गई! अब गेट की ओर जाओ, पहरेदार से बचकर।",
+        textEn: "Got the key! Head for the gate, and mind the guard.",
+      },
+    },
+    { id: "rule-2", when: { event: "doorOpened", doorId: "door-1" }, then: { action: "addScore", n: 50 } },
+  ],
+});
+
+// --- Wave 8 Task 97: Pahadi Rasta (hard mountain path + platforms) ----------
+
+const pahadiRasta = buildGame({
+  name: "पहाड़ी रास्ता",
+  width: 46,
+  height: 14,
+  settings: { lives: 4, timeLimitSec: 120 },
+  paint({ set, rect, row, width }) {
+    // Mountain path; stepped peaks behind; pine tops in front.
+    row("solid", 0, width - 1, 13, 4);
+    for (let x = 0; x < width; x += 11) {
+      rect("background", x + 4, 3, 3, 10, 6);
+      rect("background", x + 2, 6, 7, 7, 6);
+      rect("background", x, 9, 11, 4, 6);
+    }
+    for (let x = 5; x < width; x += 9) set("foreground", x, 5, 3);
+    // Two 2-tile step-ups (stand y=10): the hard end of fair — well
+    // inside the ~3.34-tile jump height, with landing runway after each.
+    set("solid", 8, 12, 6);
+    rect("solid", 9, 11, 1, 2, 6);
+    set("solid", 32, 12, 6);
+    rect("solid", 33, 11, 1, 2, 6);
+  },
+  entities: [
+    { id: "start-1", type: "start", x: 1, y: 12 },
+    sign("sign-1", 3, 12,
+      "पहाड़ी रास्ता कठिन है! पत्थरों से कूदो, चलती प्लेटफ़ॉर्म से बोनस सिक्के लो।",
+      "The mountain path is hard! Jump the rocks, ride the moving platforms for bonus coins."),
+    coin("coin-1", 5, 12),
+    coin("coin-2", 6, 12),
+    coin("coin-3", 9, 10),
+    // 2-tile rockfall run: clearable with ~2.7 tiles of jump to spare.
+    { id: "hazard-1", type: "hazard", x: 13, y: 12 },
+    { id: "hazard-2", type: "hazard", x: 14, y: 12 },
+    coin("coin-4", 16, 12),
+    // Active, tile-aligned platform: the validator models the ride, so
+    // the deck coins are provable. The path below stays walkable.
+    {
+      id: "platform-1", type: "movingPlatform", x: 18, y: 10,
+      props: { axis: "x", distance: 3, speed: 50, wTiles: 3, active: true },
+    },
+    coin("coin-5", 19, 9),
+    coin("coin-6", 21, 9),
+    coin("coin-7", 23, 9),
+    { id: "checkpoint-1", type: "checkpoint", x: 24, y: 12 },
+    { id: "enemy-1", type: "enemy", x: 27, y: 12, props: { behaviour: "patrol", range: 1, speed: 55 } },
+    coin("coin-8", 30, 12),
+    coin("coin-9", 33, 10),
+    { id: "hazard-3", type: "hazard", x: 37, y: 12 },
+    { id: "hazard-4", type: "hazard", x: 38, y: 12 },
+    // Vertical lift to a bonus coin; the path passes underneath.
+    {
+      id: "platform-2", type: "movingPlatform", x: 40, y: 11,
+      props: { axis: "y", distance: 2, speed: 45, wTiles: 2, active: true },
+    },
+    coin("coin-10", 41, 10, 5),
+    sign("sign-2", 42, 12,
+      "चोटी पास है — आख़िरी दौड़!",
+      "The summit is close — final run!"),
+    coin("coin-11", 43, 12),
+    { id: "goal-1", type: "goal", x: 44, y: 12 },
+  ],
+  rules: [
+    // Jab/Agar/Toh: when 8+ coins, then +100 score.
+    { id: "rule-1", when: { event: "coinCollected", count: 8 }, then: { action: "addScore", n: 100 } },
+    {
+      id: "rule-2",
+      when: { event: "timerBelow", seconds: 30 },
+      then: {
+        action: "showText",
+        textHi: "जल्दी करो! सिर्फ़ 30 सेकंड बचे हैं।",
+        textEn: "Hurry! Only 30 seconds left.",
+      },
+    },
+  ],
+});
+
 // --- catalogue ---------------------------------------------------------------
 
 function entry(base) {
@@ -393,6 +598,120 @@ export const TEMPLATES = [
       },
     ],
     game: bazaarRun,
+  }),
+  entry({
+    id: "school-ki-chhat",
+    name: { hi: "स्कूल की छत", en: "School Rooftop", hinglish: "School Ki Chhat" },
+    description: {
+      hi: "आसान छत वाली दौड़: छोटे कदम, सिक्के और पानी के गड्ढे। पहला गेम बनाने के लिए बढ़िया।",
+      en: "An easy rooftop run: small steps, coins and water puddles. Great for a first game.",
+    },
+    difficulty: "easy",
+    tutorialSteps: [
+      {
+        hi: "पहले छत पर खेलकर देखो — सिक्के लो और मंज़िल तक पहुँचो।",
+        en: "Play on the rooftop first — collect coins and reach the goal.",
+        hinglish: "Pehle chhat par khel kar dekho — sikke lo aur manzil tak pahuncho.",
+        minutes: 1,
+      },
+      {
+        hi: "एक सिक्का चुनकर उसकी जगह बदलो, या टंकी की छाँव पर नया सिक्का लगाओ।",
+        en: "Pick a coin and move it, or place a new coin on the tank shade.",
+        hinglish: "Ek sikka chun kar uski jagah badlo, ya tanki ki chhaanv par naya sikka lagao.",
+        minutes: 2,
+      },
+      {
+        hi: "एक बोर्ड लगाओ और उस पर अपनी कक्षा का नाम लिखो।",
+        en: "Add a signboard and write your class name on it.",
+        hinglish: "Ek board lagao aur us par apni kaksha ka naam likho.",
+        minutes: 2,
+      },
+      {
+        hi: "पूरा गेम शुरू से खेलो — हर सिक्का और मंज़िल मिलनी चाहिए।",
+        en: "Play the whole game from the start — every coin and the goal should be reachable.",
+        hinglish: "Poora game shuru se khelo — har sikka aur manzil milni chahiye.",
+        minutes: 1.5,
+      },
+      {
+        hi: "गेम का लिंक बनाकर दोस्त को भेजो — तुम्हारी छत तैयार है!",
+        en: "Create the game link and send it to a friend — your rooftop is ready!",
+        hinglish: "Game ka link bana kar dost ko bhejo — tumhari chhat taiyaar hai!",
+        minutes: 1,
+      },
+    ],
+    game: schoolChhat,
+  }),
+  entry({
+    id: "mela-ki-raat",
+    name: { hi: "मेले की रात", en: "Mela Night", hinglish: "Mela Ki Raat" },
+    description: {
+      hi: "चाबी दुकान की छाँव के नीचे है, पहरेदार बीच में है, गेट आगे है। चाबी लो, गेट खोलो, मेला जीतो।",
+      en: "The key is under the stall awning, a guard patrols the middle, and the gate is ahead. Take the key, open the gate, win the fair.",
+    },
+    difficulty: "medium",
+    tutorialSteps: [
+      {
+        hi: "खेलो: पहले दुकान के नीचे से चाबी लो, फिर गेट खोलो।",
+        en: "Play it: take the key from under the stall, then open the gate.",
+        hinglish: "Khelo: pehle dukaan ke neeche se chaabi lo, phir gate kholo.",
+        minutes: 2,
+      },
+      {
+        hi: "पहरेदार की रफ़्तार या घूमने की दूरी बदलकर खेल आसान या कठिन बनाओ।",
+        en: "Change the guard's speed or patrol range to make it easier or harder.",
+        hinglish: "Pehredaar ki raftaar ya ghoomne ki doori badal kar khel aasaan ya kathin banao.",
+        minutes: 2,
+      },
+      {
+        hi: "चाबी को किसी और दुकान पर छिपाओ — पर गेट से पहले ही रखना।",
+        en: "Hide the key at a different stall — but keep it before the gate.",
+        hinglish: "Chaabi ko kisi aur dukaan par chhipao — par gate se pehle hi rakhna.",
+        minutes: 2,
+      },
+      {
+        hi: "जाँच चलाओ (validate) और फिर पूरा खेलकर लिंक भेजो।",
+        en: "Run the level check, play it through, then share the link.",
+        hinglish: "Jaanch chalao (validate) aur phir poora khel kar link bhejo.",
+        minutes: 2,
+      },
+    ],
+    game: melaRaat,
+  }),
+  entry({
+    id: "pahadi-rasta",
+    name: { hi: "पहाड़ी रास्ता", en: "Mountain Path", hinglish: "Pahadi Rasta" },
+    description: {
+      hi: "कठिन पहाड़ी चढ़ाई: ऊँचे कदम, पत्थरों की कतार और चलती प्लेटफ़ॉर्म पर बोनस सिक्के। नीचे का रास्ता हमेशा खुला है।",
+      en: "A hard mountain climb: high steps, rockfall runs and bonus coins on moving platforms. The path below always stays open.",
+    },
+    difficulty: "hard",
+    tutorialSteps: [
+      {
+        hi: "खेलो: पत्थरों से कूदो और चलती प्लेटफ़ॉर्म से बोनस सिक्के लो।",
+        en: "Play it: jump the rocks and ride the moving platforms for bonus coins.",
+        hinglish: "Khelo: pattharon se koodo aur chalti platform se bonus sikke lo.",
+        minutes: 2.5,
+      },
+      {
+        hi: "प्लेटफ़ॉर्म की दूरी या रफ़्तार बदलो — सिक्के फिर भी पहुँच में रहने चाहिए।",
+        en: "Change how far or fast a platform travels — the coins should stay reachable.",
+        hinglish: "Platform ki doori ya raftaar badlo — sikke phir bhi pahunch me rehne chahiye.",
+        minutes: 2,
+      },
+      {
+        hi: "समय बदलो — 120 की जगह 90 या 150 सेकंड करके देखो।",
+        en: "Change the timer — try 90 or 150 seconds instead of 120.",
+        hinglish: "Samay badlo — 120 ki jagah 90 ya 150 second karke dekho.",
+        minutes: 1,
+      },
+      {
+        hi: "जाँच चलाओ, पूरा खेलो, और लिंक भेजकर दोस्त को चुनौती दो।",
+        en: "Run the level check, play it through, and challenge a friend with the link.",
+        hinglish: "Jaanch chalao, poora khelo, aur link bhej kar dost ko chunauti do.",
+        minutes: 2,
+      },
+    ],
+    game: pahadiRasta,
   }),
 ];
 

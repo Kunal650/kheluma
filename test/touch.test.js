@@ -44,9 +44,9 @@ function fakeRoot(actions = ["left", "right", "jump"]) {
 
 test("TOUCH_BUTTONS are left/right/jump with Hindi-first labels", () => {
   assert.deepEqual(TOUCH_BUTTONS, [
-    { action: "left", labelHi: "बायाँ", labelEn: "Left", symbol: "◀" },
-    { action: "right", labelHi: "दायाँ", labelEn: "Right", symbol: "▶" },
-    { action: "jump", labelHi: "कूदो", labelEn: "Jump", symbol: "▲" },
+    { action: "left", labelHi: "बायाँ", labelEn: "Left", labelHinglish: "Baayaan", symbol: "◀" },
+    { action: "right", labelHi: "दायाँ", labelEn: "Right", labelHinglish: "Daayaan", symbol: "▶" },
+    { action: "jump", labelHi: "कूदो", labelEn: "Jump", labelHinglish: "Koodo", symbol: "▲" },
   ]);
 });
 

@@ -17,7 +17,7 @@ import { encodeShareLink, decodeShareHash, isShareHash, remixCopy, shareFlow } f
 import { buildExportHtml, EXPORT_REQUIRED_MODULES } from './exporter.js';
 import { registerServiceWorker, createInstallPrompt, createUpdatePrompt } from './pwa.js';
 import { createOnboarding, renderOnboardingHTML, prefersReducedMotion, highlightTourTarget, clearTourHighlight } from './onboarding.js';
-import { startRemix, REMIX_LABELS } from './remix.js';
+import { startRemix } from './remix.js';
 import { parseLandingHash, landingDecision, landingStrings, renderFirstVisit } from './landing.js';
 import { createZoom, zoomIn, zoomOut, resetZoom, zoomLabel, zoomCamera, zoomViewport, tileAtScreen, pinchDistance, pinchCenter, pinchRatio, applyPinch, panByScreen, playtestLabel } from './zoom.js';
 import { createAutosaveIndicator, applyHistoryButtons, applySaveIndicator } from './save-indicator.js';
@@ -535,6 +535,12 @@ export function boot(doc = document) {
     setText('landing-noaccount', S.landingNoAccount);
     setText('pilot-title', S.pilotTitle); setText('pilot-body', S.pilotBody); setText('pilot-note', S.pilotNote);
     setText('templates-title', S.templates);
+    // Wave 8 F15/F16/F17: board explainer + collapsed feedback/help
+    // summaries follow the language; board numbers themselves never do.
+    setText('board-explainer', S.boardExplainer);
+    setText('feedback-summary', S.feedbackOptionalSummary);
+    setText('feedback-optional-note', S.feedbackOptionalNote);
+    setText('help-summary', S.helpSummary);
     modeBtn.textContent = playtestLabel(session.mode, lang);
     syncHistoryButtons(); saveIndicator.setLang(lang); syncZoomLabels();
     renderFirstVisit(doc.getElementById('first-visit'), lang, doc); setText('validate', S.validate);
@@ -542,7 +548,7 @@ export function boot(doc = document) {
     setText('remix', S.remix); setText('export-html', S.exportHtml); setText('install', S.install);
     setText('rule-add', S.ruleAdd);
     const touchEl = doc.getElementById('touch');
-    touchEl.innerHTML = touchControlsHTML(lang === 'en' ? 'en' : 'hi');
+    touchEl.innerHTML = touchControlsHTML(lang); // Wave 8 Task 99: hinglish labels, not Hindi fallback
     bindTouchButtons(touchEl, input);
     applyLangTo(doc, lang);
     const ng = NEW_GAME_LABELS[lang] ?? NEW_GAME_LABELS.hi;
@@ -626,10 +632,16 @@ export function boot(doc = document) {
       card.className = 'template-card';
       const name = tpl.name[lang] || tpl.name.hi;
       const desc = tpl.description[lang] || tpl.description.hi;
+      // Wave 8 F7: difficulty apni bhasha mein (raw easy/medium/hard nahi).
+      const difficulty = { easy: S.difficultyEasy, medium: S.difficultyMedium, hard: S.difficultyHard }[tpl.difficulty] || tpl.difficulty;
       card.innerHTML = `<strong>${escapeHTML(name)}</strong><p>${escapeHTML(desc)}</p>` +
-        `<p class="template-meta">${escapeHTML(tpl.difficulty)} · ~${tpl.tutorialEstimateMinutes} min*</p>`;
+        `<p class="template-meta">${escapeHTML(S.difficultyLabel)}: ${escapeHTML(difficulty)} · ~${tpl.tutorialEstimateMinutes} min*</p>` +
+        `<p class="template-buttons-hint">${escapeHTML(S.templateButtonsHint)}</p>`;
       const btn = doc.createElement('button');
-      btn.type = 'button'; btn.textContent = S.templateUse;
+      btn.type = 'button'; btn.className = 'primary template-use-btn';
+      btn.dataset.action = 'template-use';
+      btn.textContent = S.templateUse;
+      btn.setAttribute('aria-label', `${name} — ${S.templateUse}`);
       btn.addEventListener('click', () => {
         const game = templateCopy(tpl.id);
         if (!game) return;
@@ -646,8 +658,10 @@ export function boot(doc = document) {
       });
       card.appendChild(btn);
       const remixStartBtn = doc.createElement('button');
-      remixStartBtn.type = 'button';
-      remixStartBtn.textContent = '♻️ ' + ((REMIX_LABELS[lang] || REMIX_LABELS.hi).remixThis || 'Remix');
+      remixStartBtn.type = 'button'; remixStartBtn.className = 'template-remix-btn';
+      remixStartBtn.dataset.action = 'template-remix';
+      remixStartBtn.textContent = S.templateRemix;
+      remixStartBtn.setAttribute('aria-label', `${name} — ${S.templateRemix}`);
       remixStartBtn.addEventListener('click', () => {
         try {
           editor.game = startRemix(tpl.id, { lang });

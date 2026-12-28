@@ -57,8 +57,8 @@ export const ONBOARDING_STEPS = Object.freeze([
       hinglish: "Taiyaar game se shuru karo",
     },
     body: {
-      hi: "पहली बार खाली पन्ने से शुरू करना कठिन होता है। एक तैयार गेम चुनो और उसे बदलकर अपना बनाओ — यही सबसे आसान शुरुआत है। हर कार्ड का पहला बटन (ये तैयार गेम इस्तेमाल करो) दबाओ; दूसरा बटन भी अपनी कॉपी बनाता है, पहली बार के लिए पहला ही काफ़ी है।",
-      en: "Starting from a blank page is hard the first time. Pick a ready-made game (template) and change it into yours — that is the easiest start. Press the first button on a card (Use this template); the second button also makes your own copy, but the first is enough for your first game.",
+      hi: "पहली बार खाली पन्ने से शुरू करना कठिन होता है। एक तैयार गेम चुनो और उसे बदलकर अपना बनाओ — यही सबसे आसान शुरुआत है। हर कार्ड का पहला बटन (📖 तैयार गेम गाइड के साथ शुरू करो) दबाओ; दूसरा बटन (♻️ रीमिक्स) बिना गाइड अपनी कॉपी बनाता है, पहली बार के लिए पहला ही काफ़ी है।",
+      en: "Starting from a blank page is hard the first time. Pick a ready-made game (template) and change it into yours — that is the easiest start. Press the first button on a card (📖 Use this template — start with the guide); the second button (♻️ Remix) makes your own copy without the guide, but the first is enough for your first game.",
       hinglish: "Pehli baar khaali panne se shuru karna kathin hota hai. Ek taiyaar game (template) chuno aur use badal kar apna banao — yahi sabse aasaan shuruaat hai. Har card ka pehla button (Ye taiyaar game istemal karo) dabao; dusra button bhi apni copy banata hai, pehli baar ke liye pehla hi kaafi hai.",
     },
   }),
