@@ -13,7 +13,7 @@ product, and no income is promised to anyone.
 | Users | 0 |
 | Revenue | ₹0 |
 | Cost | ₹0 |
-| Ledger | 40/100,000 PASS (Wave 1-2 tasks 1-40) |
+| Ledger | 50/100,000 PASS (Wave 1-3 tasks 1-50) |
 
 ## How this board updates
 

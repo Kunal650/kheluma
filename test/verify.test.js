@@ -7,8 +7,10 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   PASS, FAIL, UNTESTED, CHECKS, VERIFY_DB_NAME, EXPECTED_CACHE_URLS,
+  PILOT_FIRST_SESSION_IDS, MIN_TAP_TARGET_PX, FPS_THRESHOLDS,
   summarize, runIdbCheck, runServiceWorkerCheck, runCacheCheck,
-  checkManifestIcons, runAutoChecks,
+  checkManifestIcons, runAutoChecks, checkTapTargets,
+  measureFrameTimes, frameTimeResult,
 } from '../src/verify.js';
 
 const root = new URL('../', import.meta.url);
@@ -162,6 +164,112 @@ test('runAutoChecks in bare Node: nothing falsely PASSes', async () => {
   });
   assert.ok(results.every((r) => r.status !== PASS));
   assert.equal(summarize(results).overall, UNTESTED);
+});
+
+// ---- Wave 3 Task 42: pilot first-session phone-check -----------------------
+
+test('pilot first session: all steps present, manual, bilingual, unique ids', () => {
+  const expected = ['pilot-touch-48', 'pilot-share-link', 'pilot-qr-scan',
+    'pilot-export-download', 'pilot-hindi-readable', 'pilot-lowend-fps',
+    'offline-reload'];
+  assert.deepEqual([...PILOT_FIRST_SESSION_IDS].sort(), [...expected].sort());
+  assert.equal(new Set(CHECKS.map((c) => c.id)).size, CHECKS.length, 'ids unique');
+  for (const id of expected) {
+    const c = CHECKS.find((x) => x.id === id);
+    assert.equal(c.kind, 'manual', `${id} can never auto-pass`);
+    assert.match(c.hi, DEVANAGARI, `${id} Hindi`);
+    assert.ok(c.en.length > 20, `${id} English`);
+  }
+  const byId = Object.fromEntries(CHECKS.map((c) => [c.id, c]));
+  assert.match(byId['pilot-touch-48'].en, /48px/);
+  assert.match(byId['pilot-qr-scan'].en, /another phone/);
+  assert.match(byId['offline-reload'].en, /airplane mode on and reload/i);
+});
+
+test('tap targets: >=48px PASS, any smaller FAIL, unmeasured UNTESTED', () => {
+  assert.equal(MIN_TAP_TARGET_PX, 48);
+  assert.equal(checkTapTargets([]).status, UNTESTED);
+  assert.equal(checkTapTargets(undefined).status, UNTESTED);
+  assert.equal(checkTapTargets([{ id: 'jump', width: 'big', height: 64 }]).status, UNTESTED);
+  const ok = checkTapTargets([
+    { id: 'left', width: 48, height: 64 }, { id: 'jump', width: 120, height: 64 }, 48]);
+  assert.equal(ok.status, PASS, ok.detail);
+  const small = checkTapTargets([{ id: 'left', width: 47, height: 64 }, 48]);
+  assert.equal(small.status, FAIL);
+  assert.match(small.detail, /left 47x64/);
+});
+
+const stamps = (frameMs, frames) =>
+  Array.from({ length: frames + 1 }, (_, i) => i * frameMs);
+
+test('FPS helper: smooth/ok/janky verdicts from avg + p95 thresholds', () => {
+  const smooth = measureFrameTimes(stamps(1000 / 60, 120));
+  assert.equal(smooth.status, PASS);
+  assert.equal(smooth.verdict, 'smooth');
+  assert.ok(Math.abs(smooth.avgFps - 60) < 0.01, smooth.detail);
+  assert.ok(Math.abs(smooth.p95FrameMs - 1000 / 60) < 0.01);
+
+  const ok = measureFrameTimes(stamps(1000 / 30, 90)); // exactly at pass bar
+  assert.equal(ok.status, PASS, ok.detail);
+  assert.equal(ok.verdict, 'ok');
+
+  const janky = measureFrameTimes(stamps(50, 90)); // 20 FPS average
+  assert.equal(janky.status, FAIL);
+  assert.equal(janky.verdict, 'janky');
+  assert.equal(janky.jankFrames, 90);
+
+  // Good average, terrible tail: p95 alone must fail it (honest low-end).
+  const tail = [...stamps(10, 100)];
+  for (let i = 0; i < 10; i += 1) tail.push(tail[tail.length - 1] + 120);
+  const tailed = measureFrameTimes(tail);
+  assert.ok(tailed.avgFps >= FPS_THRESHOLDS.passAvgFps, tailed.detail);
+  assert.ok(tailed.p95FrameMs > FPS_THRESHOLDS.passP95Ms, tailed.detail);
+  assert.equal(tailed.status, FAIL);
+});
+
+test('FPS helper: too few / junk timestamps = UNTESTED, never PASS', () => {
+  for (const input of [[], [0], stamps(16, 5), null, undefined, 'fast',
+    [0, Number.NaN, 'x', 16]]) {
+    const m = measureFrameTimes(input);
+    assert.equal(m.status, UNTESTED, JSON.stringify(input));
+    assert.equal(m.verdict, 'untested');
+  }
+  // Duplicate/backwards stamps are dropped, not averaged into a fake FPS.
+  const messy = measureFrameTimes([0, 16, 16, 8, 32, 48]);
+  assert.equal(messy.frames, 3);
+  assert.equal(messy.dropped, 2);
+  assert.equal(messy.status, UNTESTED, 'below minFrames, however fast');
+  assert.equal(frameTimeResult(stamps(16, 60)).id, 'pilot-lowend-fps');
+  assert.equal(frameTimeResult([]).status, UNTESTED);
+});
+
+test('runAutoChecks: pilot items stay UNTESTED even when every auto PASSes', async () => {
+  const results = await runAutoChecks({
+    indexedDB: fakeIdb(),
+    navigator: { serviceWorker: {
+      controller: {}, register: async () => ({ active: { state: 'activated' } }) } },
+    caches: { keys: async () => ['kheluma-cache-v4'], match: async () => ({}) },
+    fetchFn: async () => ({ ok: true, json: async () => JSON.parse(read('manifest.webmanifest')) }),
+  });
+  for (const id of PILOT_FIRST_SESSION_IDS) {
+    assert.equal(results.find((r) => r.id === id).status, UNTESTED, id);
+  }
+  assert.equal(summarize(results).overall, UNTESTED,
+    'real phone not run = overall UNTESTED, honestly');
+});
+
+test('verify.html: pilot section + FPS button wired, still UNTESTED-honest', () => {
+  const html = read('verify.html');
+  assert.match(html, /Pilot first session/);
+  assert.match(html, /48px/);
+  assert.match(html, /id="verify-fps-run"/);
+  assert.match(html, /id="verify-fps-result"[^>]*aria-live="polite"/);
+  assert.match(html, /FPS: UNTESTED/);
+  assert.match(html, /another phone/);
+  const js = read('src/verify.js');
+  assert.match(js, /requestAnimationFrame/);
+  assert.match(js, /frameTimeResult\(stamps\)/, 'measured stamps judged by pure helper');
+  assert.match(js, /no manual tick/, 'FPS item has no tick-box shortcut');
 });
 
 test('verify.html: Hindi/English, UNTESTED honesty, wired, no external URLs', () => {

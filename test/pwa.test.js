@@ -4,7 +4,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
-import { registerServiceWorker, createInstallPrompt, isSecurePwaContext } from '../src/pwa.js';
+import {
+  registerServiceWorker, createInstallPrompt, isSecurePwaContext,
+  UPDATE_PROMPT_STRINGS, getUpdatePromptStrings, SKIP_WAITING_MESSAGE,
+  buildSkipWaitingMessage, isSkipWaitingMessage, detectWaitingWorker,
+  UPDATE_STATES, initialUpdateState, transitionUpdateState,
+  createReloadOnceGuard, requestSkipWaiting, createUpdatePrompt,
+} from '../src/pwa.js';
 
 const root = new URL('../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), 'utf8');
@@ -165,4 +171,205 @@ test('install prompt: safe with no/unsupported target (Node)', async () => {
     assert.deepEqual(await install.promptInstall(), { ok: false, reason: 'unavailable' });
     install.dispose();
   }
+});
+
+// ---- Wave 3 Task 48: offline PWA update prompt -----------------------------
+
+test('update strings: hi/en/hinglish identical keys, Hindi-first fallback', () => {
+  const keys = Object.keys(UPDATE_PROMPT_STRINGS.hi).sort();
+  assert.deepEqual(keys, ['later', 'message', 'title', 'updateNow']);
+  for (const lang of ['hi', 'en', 'hinglish']) {
+    assert.deepEqual(Object.keys(UPDATE_PROMPT_STRINGS[lang]).sort(), keys, lang);
+    for (const k of keys) assert.ok(UPDATE_PROMPT_STRINGS[lang][k].length > 2, `${lang}.${k}`);
+  }
+  assert.match(UPDATE_PROMPT_STRINGS.hi.title, DEVANAGARI);
+  assert.doesNotMatch(UPDATE_PROMPT_STRINGS.hinglish.title, DEVANAGARI);
+  assert.match(UPDATE_PROMPT_STRINGS.hinglish.message, /save kiye game/);
+  assert.equal(getUpdatePromptStrings('en-US'), UPDATE_PROMPT_STRINGS.en);
+  assert.equal(getUpdatePromptStrings('hi-IN'), UPDATE_PROMPT_STRINGS.hi);
+  assert.equal(getUpdatePromptStrings('hinglish'), UPDATE_PROMPT_STRINGS.hinglish);
+  assert.equal(getUpdatePromptStrings(undefined), UPDATE_PROMPT_STRINGS.hi);
+  assert.equal(getUpdatePromptStrings('fr'), UPDATE_PROMPT_STRINGS.hi);
+});
+
+test('skipWaiting message: builder fresh copy, checker exact, request safe', () => {
+  const a = buildSkipWaitingMessage();
+  assert.deepEqual(a, { type: 'SKIP_WAITING' });
+  a.type = 'MUTATED';
+  assert.deepEqual(buildSkipWaitingMessage(), { type: 'SKIP_WAITING' });
+  assert.equal(SKIP_WAITING_MESSAGE.type, 'SKIP_WAITING');
+  assert.equal(isSkipWaitingMessage({ type: 'SKIP_WAITING' }), true);
+  for (const bad of [null, undefined, 'SKIP_WAITING', {}, { type: 'skip_waiting' }]) {
+    assert.equal(isSkipWaitingMessage(bad), false);
+  }
+  const sent = [];
+  assert.equal(requestSkipWaiting({ postMessage: (m) => sent.push(m) }), true);
+  assert.deepEqual(sent, [{ type: 'SKIP_WAITING' }]);
+  assert.equal(requestSkipWaiting(null), false);
+  assert.equal(requestSkipWaiting({}), false);
+  assert.equal(requestSkipWaiting({ postMessage: () => { throw new Error('gone'); } }), false);
+});
+
+test('detectWaitingWorker: update vs first-install vs nothing', () => {
+  const waiting = { state: 'installed' };
+  assert.deepEqual(detectWaitingWorker({ waiting }, {}),
+    { hasUpdate: true, worker: waiting, reason: 'waiting-worker' });
+  assert.equal(detectWaitingWorker({ waiting }).hasUpdate, true,
+    'controller omitted = waiting counts as update');
+  const first = detectWaitingWorker({ waiting }, null);
+  assert.equal(first.hasUpdate, false);
+  assert.equal(first.reason, 'first-install', 'no controller = no prompt');
+  assert.equal(detectWaitingWorker({ waiting: null }, {}).reason, 'no-waiting-worker');
+  assert.equal(detectWaitingWorker(null, {}).reason, 'no-registration');
+  assert.equal(detectWaitingWorker(undefined).hasUpdate, false);
+});
+
+test('update state machine: idle->available->dismissed/accepted, no-op invalid', () => {
+  assert.deepEqual(UPDATE_STATES, ['idle', 'update-available', 'dismissed', 'accepted']);
+  const idle = initialUpdateState();
+  assert.deepEqual(idle, { status: 'idle' });
+  const avail = transitionUpdateState(idle, 'update-available');
+  assert.deepEqual(avail, { status: 'update-available' });
+  assert.deepEqual(transitionUpdateState(avail, 'dismiss'), { status: 'dismissed' });
+  assert.deepEqual(transitionUpdateState(avail, { type: 'accept' }), { status: 'accepted' });
+  // Dismissed can be re-offered by a NEW update; accepted cannot re-prompt.
+  assert.deepEqual(transitionUpdateState({ status: 'dismissed' }, 'update-available'),
+    { status: 'update-available' });
+  const accepted = { status: 'accepted' };
+  assert.equal(transitionUpdateState(accepted, 'dismiss'), accepted);
+  assert.equal(transitionUpdateState(accepted, 'update-available'), accepted);
+  assert.deepEqual(transitionUpdateState(accepted, 'reset'), { status: 'idle' });
+  // Invalid events / junk states never crash or jump.
+  assert.equal(transitionUpdateState(idle, 'accept'), idle);
+  assert.equal(transitionUpdateState(idle, 'nonsense'), idle);
+  assert.deepEqual(transitionUpdateState(null, 'update-available'),
+    { status: 'update-available' });
+});
+
+test('reload-once guard: first call only, even if reload throws', () => {
+  let calls = 0;
+  const guard = createReloadOnceGuard(() => { calls += 1; });
+  assert.equal(guard.hasReloaded(), false);
+  assert.equal(guard.tryReload(), true);
+  assert.equal(guard.tryReload(), false);
+  assert.equal(guard.tryReload(), false);
+  assert.equal(calls, 1);
+  assert.equal(guard.hasReloaded(), true);
+  guard.reset();
+  assert.equal(guard.tryReload(), true);
+  assert.equal(calls, 2);
+
+  const boom = createReloadOnceGuard(() => { throw new Error('nope'); });
+  assert.throws(() => boom.tryReload(), /nope/);
+  assert.equal(boom.tryReload(), false, 'throwing reload is never retried into a loop');
+  assert.equal(createReloadOnceGuard(undefined).tryReload(), true);
+});
+
+function fakeRegistration(waiting) {
+  const handlers = new Map();
+  return {
+    waiting, installing: null,
+    addEventListener: (t, fn) => handlers.set(t, fn),
+    removeEventListener: (t, fn) => { if (handlers.get(t) === fn) handlers.delete(t); },
+    fire: (t, e) => handlers.get(t)?.(e),
+    has: (t) => handlers.has(t),
+  };
+}
+
+test('update prompt flow: check -> dismiss -> re-offer -> accept -> reload once', () => {
+  const sent = [];
+  const worker = { state: 'installed', postMessage: (m) => sent.push(m) };
+  const registration = fakeRegistration(worker);
+  const container = fakeTarget();
+  container.controller = {};
+  let reloads = 0;
+  const seen = [];
+  const update = createUpdatePrompt({
+    registration, serviceWorker: container, lang: 'hinglish',
+    reload: () => { reloads += 1; },
+    onChange: (s, strings) => seen.push([s.status, strings.title]),
+  });
+  assert.equal(update.state().status, 'idle');
+  assert.equal(update.strings(), UPDATE_PROMPT_STRINGS.hinglish);
+  assert.deepEqual(update.accept(), { ok: false, reason: 'not-available' });
+  assert.equal(sent.length, 0, 'no skipWaiting before a prompt exists');
+
+  assert.equal(update.watch(), true);
+  assert.equal(update.state().status, 'update-available');
+  container.fire('controllerchange', {});
+  assert.equal(reloads, 0, 'controllerchange before accept never reloads');
+
+  assert.deepEqual(update.dismiss(), { ok: true, outcome: 'dismissed' });
+  assert.equal(sent.length, 0, 'dismiss posts nothing');
+  assert.equal(update.check(), true, 'still-waiting worker can be re-offered');
+  assert.deepEqual(update.accept(), { ok: true, outcome: 'accepted' });
+  assert.deepEqual(sent, [{ type: 'SKIP_WAITING' }]);
+  assert.deepEqual(update.accept(), { ok: false, reason: 'not-available' },
+    'double-tap cannot post twice');
+  assert.equal(sent.length, 1);
+
+  container.fire('controllerchange', {});
+  container.fire('controllerchange', {});
+  assert.equal(reloads, 1, 'reload exactly once');
+  assert.equal(update.hasReloaded(), true);
+  assert.deepEqual(seen.map(([s]) => s),
+    ['update-available', 'dismissed', 'update-available', 'accepted']);
+  update.dispose();
+  assert.equal(registration.has('updatefound'), false);
+  assert.equal(container.has('controllerchange'), false);
+});
+
+test('update prompt: first install and missing pieces never prompt/reload', () => {
+  const worker = { state: 'installed', postMessage: () => {} };
+  const firstInstall = createUpdatePrompt({
+    registration: fakeRegistration(worker),
+    serviceWorker: { controller: null, addEventListener: () => {} },
+    reload: () => { throw new Error('must not reload'); },
+  });
+  assert.equal(firstInstall.check(), false);
+  assert.equal(firstInstall.state().status, 'idle');
+  firstInstall.handleControllerChange(); // first-install claim: no yank
+
+  for (const opts of [{}, { registration: null, serviceWorker: null },
+    { registration: fakeRegistration(null), serviceWorker: { controller: {} } }]) {
+    const u = createUpdatePrompt({ ...opts, reload: () => {} });
+    assert.equal(u.watch(), false);
+    assert.equal(u.state().status, 'idle');
+    assert.deepEqual(u.dismiss(), { ok: false, reason: 'not-available' });
+    u.dispose();
+  }
+});
+
+test('update prompt: updatefound installing worker offers when installed', () => {
+  const registration = fakeRegistration(null);
+  const container = fakeTarget();
+  container.controller = {};
+  const update = createUpdatePrompt({
+    registration, serviceWorker: container, reload: () => {},
+  });
+  assert.equal(update.watch(), false, 'nothing waiting yet');
+  const installing = fakeTarget();
+  installing.state = 'installing';
+  installing.postMessage = () => {};
+  registration.installing = installing;
+  registration.fire('updatefound', {});
+  installing.fire('statechange', {});
+  assert.equal(update.state().status, 'idle', 'not installed yet = no prompt');
+  installing.state = 'installed';
+  installing.fire('statechange', {});
+  assert.equal(update.state().status, 'update-available');
+  update.dispose();
+});
+
+test('sw.js: SKIP_WAITING message handler, no install skipWaiting, v4+', () => {
+  const sw = read('sw.js');
+  assert.match(sw, /addEventListener\('message'/);
+  assert.match(sw, /event\.data\.type === 'SKIP_WAITING'/);
+  assert.match(sw, /self\.skipWaiting\(\)/);
+  const installBlock = sw.slice(sw.indexOf("addEventListener('install'"),
+    sw.indexOf("addEventListener('message'"));
+  assert.doesNotMatch(installBlock, /skipWaiting\(\)/,
+    'updates must wait for the prompt answer');
+  const version = Number(sw.match(/CACHE_VERSION\s*=\s*'v(\d+)'/)[1]);
+  assert.ok(version >= 4, `cache version v${version} (bumped for Task 48)`);
 });

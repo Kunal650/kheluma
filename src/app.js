@@ -15,7 +15,12 @@ import { exportGameJSON, importGameJSON } from './transfer.js';
 import { STRINGS, LANGS, normalizeLang, CB_SAFE_CLASS, CB_SAFE_STORAGE_KEY } from './strings.js';
 import { encodeShareLink, decodeShareHash, isShareHash, remixCopy } from './share.js';
 import { buildExportHtml, EXPORT_REQUIRED_MODULES } from './exporter.js';
-import { registerServiceWorker, createInstallPrompt } from './pwa.js';
+import { registerServiceWorker, createInstallPrompt, createUpdatePrompt } from './pwa.js';
+import { createOnboarding, renderOnboardingHTML, prefersReducedMotion } from './onboarding.js';
+import { startRemix, REMIX_LABELS } from './remix.js';
+import { parseLandingHash, landingDecision, landingStrings } from './landing.js';
+import { buildFeedbackSummary, validateFeedback } from './feedback.js';
+import { createEditorKeysState, handleEditorKey, helpText as editorKeysHelp } from './editor-keys.js';
 import { TEMPLATES, templateCopy } from './templates.js';
 import { createSfx, soundForEvent } from './sfx.js';
 
@@ -216,8 +221,8 @@ export function boot(doc = document) {
     const r = validateLevel(editor.game);
     const lines = [
       r.ok ? `✅ ${S.levelOk}` : `❌ ${S.levelBad}`,
-      ...r.errors.map((e) => `❌ ${lang === 'hi' ? e.messageHi : e.messageEn}`),
-      ...r.warnings.map((e) => `⚠️ ${lang === 'hi' ? e.messageHi : e.messageEn}`),
+      ...r.errors.map((e) => `❌ ${lang === 'hi' ? e.messageHi : lang === 'hinglish' ? (e.messageHinglish || e.messageHi) : e.messageEn}`),
+      ...r.warnings.map((e) => `⚠️ ${lang === 'hi' ? e.messageHi : lang === 'hinglish' ? (e.messageHinglish || e.messageHi) : e.messageEn}`),
     ];
     showCard(`<div class="text-card" role="dialog" aria-label="${escapeHTML(S.validate)}">` +
       lines.map((l) => `<p>${escapeHTML(l)}</p>`).join('') +
@@ -400,7 +405,29 @@ export function boot(doc = document) {
   });
 
   // --- PWA (Task 23) ---
-  registerServiceWorker();
+  registerServiceWorker().then((reg) => {
+    if (!reg.ok || !doc.defaultView) return;
+    const banner = doc.getElementById('update-banner');
+    const update = createUpdatePrompt({
+      registration: reg.registration,
+      serviceWorker: doc.defaultView.navigator?.serviceWorker,
+      lang,
+      reload: () => doc.defaultView.location.reload(),
+      onChange: (state, strings) => {
+        if (!banner) return;
+        if (state.status !== 'update-available') { banner.hidden = true; return; }
+        banner.hidden = false;
+        banner.innerHTML = '';
+        const msg = doc.createElement('span'); msg.textContent = strings.message || strings.title || '';
+        const now = doc.createElement('button'); now.type = 'button'; now.textContent = strings.updateNow || 'Update';
+        const later = doc.createElement('button'); later.type = 'button'; later.textContent = strings.later || 'Later';
+        now.addEventListener('click', () => update.accept());
+        later.addEventListener('click', () => update.dismiss());
+        banner.append(msg, now, later);
+      },
+    });
+    update.watch();
+  }).catch(() => {});
   const installBtn = doc.getElementById('install');
   if (installBtn && doc.defaultView) {
     const install = createInstallPrompt(doc.defaultView, {
@@ -438,6 +465,17 @@ export function boot(doc = document) {
         }
       });
       card.appendChild(btn);
+      const remixStartBtn = doc.createElement('button');
+      remixStartBtn.type = 'button';
+      remixStartBtn.textContent = '♻️ ' + ((REMIX_LABELS[lang] || REMIX_LABELS.hi).remixThis || 'Remix');
+      remixStartBtn.addEventListener('click', () => {
+        try {
+          editor.game = startRemix(tpl.id, { lang });
+        } catch { return; }
+        if (session.mode === 'play') { exitToEdit(session); modeBtn.textContent = S.play; hideCard(); }
+        renderRules(); queueAutosave(); draw();
+      });
+      card.appendChild(remixStartBtn);
       list.appendChild(card);
     }
   }
@@ -519,18 +557,81 @@ export function boot(doc = document) {
 
   // Open a shared game straight into play + remix invitation (Task 21).
   const hash = doc.defaultView?.location?.hash || '';
-  if (isShareHash(hash)) {
-    const opened = decodeShareHash(hash);
-    if (opened.ok) {
-      sharedGame = opened.game;
-      editor.game = JSON.parse(JSON.stringify(opened.game));
-      renderRules();
-      if (remixBtn) remixBtn.hidden = false;
-      enterPlayMode();
-    } else {
-      status.textContent = '⚠️ ' + opened.errors.map((e) => e.code).join(', ');
-    }
+  const landing = parseLandingHash(hash, { lang });
+  const decision = landingDecision(landing);
+  if (decision.mode === 'play' && landing.game) {
+    sharedGame = landing.game;
+    editor.game = JSON.parse(JSON.stringify(landing.game));
+    renderRules();
+    if (remixBtn) { remixBtn.hidden = false; remixBtn.textContent = landingStrings(lang).remix || S.remix; }
+    enterPlayMode();
+  } else if (decision.mode === 'invalid') {
+    status.textContent = '⚠️ ' + (landingStrings(lang).invalidBody || 'Link kharab hai');
+  } else {
+    // First-run Hindi tour (Task 43), only when not arriving via share link.
+    try {
+      const tour = createOnboarding({
+        storage: doc.defaultView?.localStorage,
+        lang,
+        reducedMotion: prefersReducedMotion(doc.defaultView?.matchMedia?.bind(doc.defaultView)),
+      });
+      if (tour.shouldShow()) {
+        tour.start();
+        const renderTour = () => {
+          showCard(tour.renderHTML());
+          cardEl?.querySelectorAll('[data-action]').forEach((b) => b.addEventListener('click', () => {
+            const a = b.dataset.action;
+            if (a === 'next') tour.next(); else if (a === 'back') tour.back();
+            else if (a === 'skip') tour.skip(); else if (a === 'finish') tour.finish();
+            if (tour.isActive) renderTour(); else hideCard();
+          }));
+        };
+        renderTour();
+      }
+    } catch { /* tour is optional */ }
   }
+
+  // --- Wave 3: keyboard-only editor path (Task 49) ---
+  let keysState = createEditorKeysState({ width: editor.game.width, height: editor.game.height, lang });
+  canvas.addEventListener('keydown', (ev) => {
+    if (session.mode !== 'edit') return;
+    const r = handleEditorKey(keysState, ev);
+    if (r.intent.type === 'none') return;
+    if (r.preventDefault) ev.preventDefault();
+    keysState = r.state;
+    const it = r.intent;
+    if (it.type === 'paint') paintTile(editor, it.layer, it.x, it.y, it.tile);
+    else if (it.type === 'erase') eraseTile(editor, it.layer, it.x, it.y);
+    else if (it.type === 'fill') fillTiles(editor, it.layer, it.x, it.y, it.tile);
+    else if (it.type === 'placeEntity') placeEntity(editor, it.entityType, it.x, it.y);
+    else if (it.type === 'removeEntity') {
+      editor.game.entities = editor.game.entities.filter((e) => !(e.x === it.x && e.y === it.y));
+    }
+    else if (it.type === 'undo') undo(editor);
+    else if (it.type === 'redo') redo(editor);
+    else if (it.type === 'help') { showCard(`<div class="text-card" role="dialog"><pre>${escapeHTML(editorKeysHelp(lang))}</pre><button type="button" data-dismiss>${escapeHTML(S.ok)}</button></div>`); return; }
+    if (['paint','erase','fill','placeEntity','removeEntity','undo','redo'].includes(it.type)) queueAutosave();
+    draw();
+    if (r.announcement) status.textContent = r.announcement;
+  });
+
+  // --- Wave 3: local pilot feedback, copy summary only (Task 50) ---
+  doc.getElementById('feedback-copy')?.addEventListener('click', async () => {
+    const rating = Number(doc.querySelector('input[name="fb-rating"]:checked')?.value || 0);
+    const input = {
+      rating,
+      easy: doc.getElementById('fb-easy')?.value || '',
+      hard: doc.getElementById('fb-hard')?.value || '',
+      phoneModel: doc.getElementById('fb-phone')?.value || '',
+      returnAgain: doc.getElementById('fb-return')?.value || '',
+    };
+    const check = validateFeedback(input, lang);
+    const out = doc.getElementById('feedback-status');
+    if (!check.ok) { if (out) out.textContent = '⚠️ ' + check.errors.map((e) => e.message || e.code).join(' '); return; }
+    const summary = buildFeedbackSummary(input, lang);
+    try { await doc.defaultView.navigator.clipboard.writeText(summary); if (out) out.textContent = S.copied; }
+    catch { if (out) out.textContent = summary; }
+  });
 
   // Fixed-timestep play loop; signboard/rule card pauses the sim.
   let last = performance.now(); let acc = 0;

@@ -1,10 +1,13 @@
-// Kheluma service worker — Task 23 (PWA offline).
+// Kheluma service worker — Task 23 (PWA offline) + Wave 3 Task 48.
 // Versioned cache: bump CACHE_VERSION on every app-shell change so old
 // caches are cleaned up on activate. Cache-first for the app shell,
 // network fallback + runtime cache for other same-origin GETs.
 // No external URLs: everything precached is same-origin and relative.
+// Update flow: install does NOT skipWaiting — a new worker waits until
+// the page's update prompt is accepted and posts SKIP_WAITING (below),
+// or all tabs close. First install still activates on its own.
 
-const CACHE_VERSION = 'v3'; // v3: Wave 2 icons + verify harness
+const CACHE_VERSION = 'v4'; // v4: Wave 3 pilot verify + update prompt
 const CACHE_NAME = `kheluma-cache-${CACHE_VERSION}`;
 
 // App shell. MUST cover index, styles, manifest, icon and every src/*.js
@@ -19,12 +22,17 @@ const PRECACHE_URLS = [
   './icon-512.png',
   './verify.html',
   './src/app.js',
+  './src/editor-keys.js',
   './src/editor.js',
   './src/exporter.js',
+  './src/feedback.js',
   './src/input.js',
+  './src/landing.js',
+  './src/onboarding.js',
   './src/perf.js',
   './src/pwa.js',
   './src/qr.js',
+  './src/remix.js',
   './src/renderer.js',
   './src/rules.js',
   './src/schema.js',
@@ -43,11 +51,19 @@ const PRECACHE_URLS = [
 ];
 
 self.addEventListener('install', (event) => {
+  // No skipWaiting here (Task 48): updates wait for the user's prompt
+  // answer instead of swapping the app mid-session.
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(PRECACHE_URLS))
-      .then(() => self.skipWaiting()),
+      .then((cache) => cache.addAll(PRECACHE_URLS)),
   );
+});
+
+// Page accepted the update prompt (src/pwa.js buildSkipWaitingMessage).
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', (event) => {

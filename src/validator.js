@@ -83,8 +83,95 @@ export const VALIDATOR_MODEL = Object.freeze({
     "Approximation, not a guarantee: jumps start from tile centres; edge/coyote jumps and jump-cuts are not modelled. Active moving platforms are modelled at half-tile poses; switch-started ones are not.",
 });
 
+// Beginner-friendly messages for every code validateLevel can emit
+// (Task 47): its own codes plus the schema/rules codes passed through
+// when the game structure is invalid. One line each: what is wrong +
+// how to fix it, in Hindi (default), English and Hinglish (the three
+// languages src/strings.js carries). Call sites may pass a more
+// specific hi/en variant; the hinglish line always comes from here,
+// so no code can ever surface without all three messages.
+const msg = (hi, en, hinglish) => Object.freeze({ hi, en, hinglish });
+
+export const VALIDATOR_MESSAGES = Object.freeze({
+  // Validator's own codes.
+  NO_GOAL: msg("लेवल में मंज़िल (गोल) नहीं है — एक मंज़िल लगाओ, तभी लेवल पूरा होगा।", "The level has no goal — add a goal so the level can be finished.", "Level me manzil (goal) nahi hai — ek manzil lagao, tabhi level pura hoga."),
+  SPAWN_IN_SOLID: msg("शुरुआत दीवार के अंदर है — शुरुआत को खाली जगह पर रखो।", "The start is inside a wall — move the start to an empty spot.", "Shuruaat deewaar ke andar hai — shuruaat ko khaali jagah par rakho."),
+  SPAWN_UNSAFE: msg("दुश्मन या ख़तरा शुरुआत के बिल्कुल पास है — उसे शुरुआत से दूर रखो।", "An enemy or hazard is right next to the start — move it away from the start.", "Dushman ya khatra shuruaat ke bilkul paas hai — use shuruaat se door rakho."),
+  SPAWN_NO_GROUND: msg("शुरुआत के नीचे ज़मीन नहीं है — नीचे ज़मीन बनाओ या शुरुआत ज़मीन के ऊपर रखो।", "There is no ground under the start — add ground below it or move the start above ground.", "Shuruaat ke neeche zameen nahi hai — neeche zameen banao ya shuruaat zameen ke upar rakho."),
+  SPAWN_FALL: msg("शुरुआत से खिलाड़ी बहुत नीचे गिरता है — शुरुआत को ज़मीन के पास रखो।", "The player falls a long way from the start — move the start closer to the ground.", "Shuruaat se khiladi bahut neeche girta hai — shuruaat ko zameen ke paas rakho."),
+  GOAL_UNREACHABLE: msg("मंज़िल तक पहुँचने का रास्ता नहीं है — दीवार हटाओ, सीढ़ी बनाओ या मंज़िल पास रखो।", "There is no way to reach the goal — remove the wall, add steps, or move the goal closer.", "Manzil tak pahunchne ka raasta nahi hai — deewaar hatao, seedhi banao ya manzil paas rakho."),
+  KEY_BEHIND_DOOR: msg("चाबी उसी दरवाज़े के पीछे है जिसे वह खोलती है — चाबी को दरवाज़े से पहले रखो।", "The key is behind the door it opens — move the key before that door.", "Chaabi usi darwaze ke peeche hai jise woh kholti hai — chaabi ko darwaze se pehle rakho."),
+  KEY_UNREACHABLE: msg("चाबी तक पहुँच नहीं बन रही — चाबी ऐसी जगह रखो जहाँ खिलाड़ी जा सके।", "The key cannot be reached — place the key where the player can get to it.", "Chaabi tak pahunch nahi ban rahi — chaabi aisi jagah rakho jahan khiladi ja sake."),
+  DOOR_NO_KEY: msg("एक दरवाज़े की कोई चाबी नहीं है — उसकी चाबी लगाओ या दरवाज़ा हटाओ।", "A door has no key — add its key or remove the door.", "Ek darwaze ki koi chaabi nahi hai — uski chaabi lagao ya darwaza hatao."),
+  COIN_UNREACHABLE: msg("एक सिक्का ऐसी जगह है जहाँ खिलाड़ी नहीं पहुँच सकता — सिक्का नीचे या पास रखो।", "A coin is somewhere the player cannot reach — move the coin lower or closer.", "Ek sikka aisi jagah hai jahan khiladi nahi pahunch sakta — sikka neeche ya paas rakho."),
+  CHECKPOINT_UNREACHABLE: msg("एक चेकपॉइंट तक पहुँच नहीं बन रही — उसे रास्ते पर रखो जहाँ खिलाड़ी जा सके।", "A checkpoint cannot be reached — place it on the path where the player can get to it.", "Ek checkpoint tak pahunch nahi ban rahi — use raaste par rakho jahan khiladi ja sake."),
+  ENTITY_IN_SOLID: msg("एक चीज़ दीवार के अंदर दबी है — उसे खाली जगह पर रखो।", "Something is buried inside a wall — move it to an empty spot.", "Ek cheez deewaar ke andar dabi hai — use khaali jagah par rakho."),
+  MOVING_PLATFORM_NOT_MODELED: msg("यह चलता प्लेटफ़ॉर्म जाँच में नहीं गिना गया — खेलकर खुद देखो कि रास्ता बनता है या नहीं, या प्लेटफ़ॉर्म को टाइलों से मिलाकर रखो।", "This moving platform was not counted in the check — play the level to check the path works, or line the platform up with the tiles.", "Ye chalta platform jaanch me nahi gina gaya — khelkar khud dekho ki raasta banta hai ya nahi, ya platform ko tile-on se milakar rakho."),
+  SOFT_LOCK: msg("यहाँ गिरने पर खिलाड़ी फँस जाएगा — बाहर निकलने की सीढ़ी बनाओ या गड्ढा हटाओ।", "The player would get stuck here — add steps out or remove the pit.", "Yahan girne par khiladi phans jayega — bahar nikalne ki seedhi banao ya gaddha hatao."),
+  LEVEL_TOO_SHORT: msg("लेवल बहुत छोटा है — मंज़िल को शुरुआत से दूर रखो ताकि खेलने में मज़ा आए।", "The level is very short — move the goal farther from the start.", "Level bahut chhota hai — manzil ko shuruaat se door rakho taaki khelne me maza aaye."),
+  // Schema codes passed through for a structurally invalid game.
+  BAD_GAME: msg("गेम की जानकारी पढ़ी नहीं जा रही — सही गेम फ़ाइल चुनो या नया गेम बनाओ।", "The game could not be read — choose a valid game file or make a new game.", "Game ki jaankari padhi nahi ja rahi — sahi game file chuno ya naya game banao."),
+  BAD_VERSION: msg("यह गेम किसी और ढंग से बना है — खेलुमा में बना गेम चुनो।", "This game was made in a different format — choose a game made in Kheluma.", "Ye game kisi aur dhang se bana hai — Kheluma me bana game chuno."),
+  BAD_NAME: msg("गेम का नाम खाली या बहुत लंबा है — छोटा-सा नाम रखो।", "The game name is empty or too long — add a short name.", "Game ka naam khaali ya bahut lamba hai — chhota-sa naam rakho."),
+  BAD_TILE_SIZE: msg("टाइल का आकार सही नहीं है — गेम को खेलुमा में फिर बनाओ या सही फ़ाइल चुनो।", "The tile size is wrong — make the game again in Kheluma or choose a valid file.", "Tile ka aakaar sahi nahi hai — game ko Kheluma me phir banao ya sahi file chuno."),
+  BAD_SIZE: msg("लेवल का आकार सही नहीं है — चौड़ाई और ऊँचाई 4 से 256 के बीच रखो।", "The level size is wrong — keep the width and height between 4 and 256.", "Level ka aakaar sahi nahi hai — chaudaai aur unchaai 4 se 256 ke beech rakho."),
+  BAD_LAYERS: msg("लेवल की परतें ग़ायब हैं — गेम को खेलुमा में फिर बनाओ।", "The level layers are missing — make the game again in Kheluma.", "Level ki partein gaayab hain — game ko Kheluma me phir banao."),
+  LAYER_LENGTH: msg("एक परत का आकार लेवल से मेल नहीं खाता — गेम को खेलुमा में फिर बनाओ।", "One layer does not match the level size — make the game again in Kheluma.", "Ek parat ka aakaar level se mel nahi khata — game ko Kheluma me phir banao."),
+  BAD_TILE: msg("एक टाइल गलत है — उस टाइल को मिटाकर फिर बनाओ।", "One tile is wrong — erase that tile and paint it again.", "Ek tile galat hai — us tile ko mitaakar phir banao."),
+  BAD_ENTITIES: msg("रखी हुई चीज़ों की जानकारी गलत है — गेम को खेलुमा में फिर बनाओ।", "The placed things could not be read — make the game again in Kheluma.", "Rakhi hui cheezon ki jaankari galat hai — game ko Kheluma me phir banao."),
+  TOO_MANY_ENTITIES: msg("बहुत ज़्यादा चीज़ें रखी हैं — कुछ चीज़ें हटाओ।", "Too many things are placed — remove some of them.", "Bahut zyada cheezein rakhi hain — kuch cheezein hatao."),
+  BAD_ENTITY: msg("एक रखी हुई चीज़ गलत है — उसे हटाकर फिर रखो।", "One placed thing is wrong — remove it and place it again.", "Ek rakhi hui cheez galat hai — use hataakar phir rakho."),
+  BAD_ENTITY_ID: msg("एक चीज़ का नाम-टैग गलत है — उसे हटाकर फिर रखो।", "One thing has a wrong name tag — remove it and place it again.", "Ek cheez ka naam-tag galat hai — use hataakar phir rakho."),
+  DUPLICATE_ID: msg("दो चीज़ों का नाम-टैग एक ही है — एक को हटाकर फिर रखो ताकि नाम अलग हो।", "Two things share the same name tag — remove one and place it again so the names differ.", "Do cheezon ka naam-tag ek hi hai — ek ko hataakar phir rakho taaki naam alag ho."),
+  BAD_ENTITY_TYPE: msg("एक चीज़ पहचानी नहीं जा रही — उसे हटाकर सूची से चीज़ चुनो।", "One thing is not recognised — remove it and choose a thing from the list.", "Ek cheez pehchaani nahi ja rahi — use hataakar list se cheez chuno."),
+  BAD_ENTITY_POS: msg("एक चीज़ की जगह गलत है — उसे लेवल के अंदर रखो।", "One thing is in a wrong spot — place it inside the level.", "Ek cheez ki jagah galat hai — use level ke andar rakho."),
+  ENTITY_OUT_OF_BOUNDS: msg("एक चीज़ लेवल के बाहर है — उसे लेवल के अंदर रखो।", "One thing is outside the level — move it inside the level.", "Ek cheez level ke bahar hai — use level ke andar rakho."),
+  BAD_ENTITY_PROPS: msg("एक चीज़ की सेटिंग गलत है — उसे हटाकर फिर रखो।", "One thing has a wrong setting — remove it and place it again.", "Ek cheez ki setting galat hai — use hataakar phir rakho."),
+  START_COUNT: msg("शुरुआत ठीक एक होनी चाहिए — न हो तो एक लगाओ, ज़्यादा हों तो बाकी हटाओ।", "There must be exactly one start — add one if missing, remove the extras.", "Shuruaat theek ek honi chahiye — na ho to ek lagao, zyada hon to baaki hatao."),
+  BAD_SETTINGS: msg("गेम की सेटिंग गलत है — जान और समय की सेटिंग ठीक रखो।", "A game setting is wrong — check the lives and time settings.", "Game ki setting galat hai — jaan aur samay ki setting theek rakho."),
+  TOO_LARGE: msg("गेम बहुत बड़ा हो गया है — कुछ चीज़ें हटाकर उसे छोटा करो।", "The game is too big — remove some things to make it smaller.", "Game bahut bada ho gaya hai — kuch cheezein hataakar use chhota karo."),
+  BAD_JSON: msg("फ़ाइल पढ़ी नहीं जा रही — सही गेम फ़ाइल चुनो।", "The file could not be read — choose a valid game file.", "File padhi nahi ja rahi — sahi game file chuno."),
+  // Rules (Jab/Agar/Toh) codes passed through via the schema check.
+  NOT_ARRAY: msg("नियमों की जानकारी गलत है — नियम हटाकर फिर बनाओ।", "The rules could not be read — remove the rules and make them again.", "Niyamon ki jaankari galat hai — niyam hataakar phir banao."),
+  TOO_MANY_RULES: msg("बहुत ज़्यादा नियम हैं — कुछ नियम हटाओ।", "There are too many rules — remove some rules.", "Bahut zyada niyam hain — kuch niyam hatao."),
+  BAD_RULE: msg("एक नियम गलत है — उसे हटाकर फिर बनाओ।", "One rule is wrong — remove it and make it again.", "Ek niyam galat hai — use hataakar phir banao."),
+  UNKNOWN_KEY: msg("नियम में एक अंजान हिस्सा है — वह हिस्सा हटाओ।", "A rule has an unknown part — remove that part.", "Niyam me ek anjaan hissa hai — woh hissa hatao."),
+  BAD_ID: msg("नियम का नाम गलत है — नाम में सिर्फ़ अक्षर, अंक, - या _ रखो।", "A rule name is wrong — use only letters, numbers, - or _ in the name.", "Niyam ka naam galat hai — naam me sirf akshar, ank, - ya _ rakho."),
+  MISSING_WHEN: msg("नियम में 'जब' वाला हिस्सा नहीं है — पहले 'जब' चुनो।", "A rule is missing its 'when' part — choose a 'when' first.", "Niyam me 'jab' wala hissa nahi hai — pehle 'jab' chuno."),
+  MISSING_THEN: msg("नियम में 'तो' वाला हिस्सा नहीं है — फिर 'तो' चुनो।", "A rule is missing its 'then' part — choose a 'then' part.", "Niyam me 'toh' wala hissa nahi hai — phir 'toh' chuno."),
+  BAD_WHEN: msg("'जब' वाला हिस्सा गलत है — 'जब' फिर से चुनो।", "The 'when' part is wrong — choose the 'when' again.", "'Jab' wala hissa galat hai — 'jab' phir se chuno."),
+  UNKNOWN_EVENT: msg("'जब' में अंजान घटना है — सूची से घटना चुनो।", "The 'when' has an unknown event — choose an event from the list.", "'Jab' me anjaan ghatna hai — list se ghatna chuno."),
+  BAD_THEN: msg("'तो' वाला हिस्सा गलत है — 'तो' फिर से चुनो।", "The 'then' part is wrong — choose the 'then' again.", "'Toh' wala hissa galat hai — 'toh' phir se chuno."),
+  UNKNOWN_ACTION: msg("'तो' में अंजान काम है — सूची से काम चुनो।", "The 'then' has an unknown action — choose an action from the list.", "'Toh' me anjaan kaam hai — list se kaam chuno."),
+  UNKNOWN_PARAM: msg("नियम में एक अंजान सेटिंग है — वह सेटिंग हटाओ।", "A rule has an unknown setting — remove that setting.", "Niyam me ek anjaan setting hai — woh setting hatao."),
+  MISSING_PARAM: msg("नियम में एक ज़रूरी बात खाली है — वह बात भरो।", "A rule is missing something it needs — fill that part in.", "Niyam me ek zaroori baat khaali hai — woh baat bharo."),
+  BAD_PARAM: msg("नियम की एक सेटिंग गलत है — उसे सही संख्या या सही शब्द से बदलो।", "A rule setting is wrong — change it to a correct number or word.", "Niyam ki ek setting galat hai — use sahi sankhya ya sahi shabd se badlo."),
+  TEXT_TOO_LONG: msg("नियम का लिखा बहुत लंबा है — उसे छोटा करो।", "The rule text is too long — make it shorter.", "Niyam ka likha bahut lamba hai — use chhota karo."),
+  DANGEROUS_STRING: msg("नियम के लिखे में मना किया गया निशान है — लिखा बदलकर सादा शब्द रखो।", "The rule text has a banned symbol — change the text to plain words.", "Niyam ke likhe me mana kiya gaya nishaan hai — likha badalkar saada shabd rakho."),
+  TOO_DEEP: msg("नियम बहुत उलझा हुआ है — उसे हटाकर सादा नियम बनाओ।", "A rule is tangled up too much — remove it and make a simple rule.", "Niyam bahut uljha hua hai — use hataakar saada niyam banao."),
+  CYCLE: msg("नियम खुद में ही घूम रहा है — उसे हटाकर फिर बनाओ।", "A rule loops back into itself — remove it and make it again.", "Niyam khud me hi ghoom raha hai — use hataakar phir banao."),
+  FORBIDDEN_KEY: msg("नियम में मना किया गया हिस्सा है — वह हिस्सा हटाओ।", "A rule has a banned part — remove that part.", "Niyam me mana kiya gaya hissa hai — woh hissa hatao."),
+  BAD_PARAMS: msg("नियम की सेटिंग गलत है — सेटिंग हटाकर फिर भरो।", "The rule settings are wrong — remove them and fill them in again.", "Niyam ki setting galat hai — setting hataakar phir bharo."),
+  UNKNOWN_TARGET: msg("नियम जिस चीज़ की ओर इशारा करता है वह नहीं मिली — सूची से सही चीज़ चुनो।", "The rule points at something that is not in the game — choose the right thing from the list.", "Niyam jis cheez ki ore ishaara karta hai woh nahi mili — list se sahi cheez chuno."),
+});
+
+// Last-resort line for a future code with no entry above: still
+// beginner Hindi with a fix hint, never a bare code.
+const FALLBACK_MESSAGE = msg(
+  "लेवल में एक दिक्कत है — जाँच में बताई जगह को ठीक करो।",
+  "There is a problem in the level — fix the spot the check pointed at.",
+  "Level me ek dikkat hai — jaanch me bataai jagah ko theek karo."
+);
+
 function issue(code, messageHi, messageEn, extra = {}) {
-  return { code, messageHi, messageEn, ...extra };
+  const known = VALIDATOR_MESSAGES[code] ?? FALLBACK_MESSAGE;
+  return {
+    code,
+    messageHi: messageHi || known.hi,
+    messageEn: messageEn || known.en,
+    messageHinglish: known.hinglish,
+    ...extra,
+  };
 }
 
 const keyOf = (x, y) => `${x},${y}`;
@@ -740,14 +827,14 @@ export function validateLevel(game, opts = {}) {
   if (!schema.ok) {
     return {
       ok: false,
-      errors: schema.errors.map((e) =>
-        issue(
-          e.code,
-          `गेम का ढांचा गलत है${e.path ? ` (${e.path})` : ""} — पहले यह ठीक करो।`,
-          e.message,
-          e.path ? { path: e.path } : {}
-        )
-      ),
+      // Beginner line per code from VALIDATOR_MESSAGES; the schema
+      // path stays in `path` for tooling, never inside the message
+      // a creator reads (no "entities[0].id" jargon).
+      errors: schema.errors.map((e) => {
+        const known = VALIDATOR_MESSAGES[e.code] ?? FALLBACK_MESSAGE;
+        return issue(e.code, known.hi, known.en,
+          e.path ? { path: e.path } : {});
+      }),
       warnings: [],
       unreachable: [],
       solutionLength: null,
@@ -772,8 +859,8 @@ export function validateLevel(game, opts = {}) {
 
   if (goals.length === 0) {
     errors.push(
-      issue("NO_GOAL", "लेवल में कोई गोल (मंज़िल) नहीं है — एक गोल लगाओ।",
-        "Level has no goal entity.")
+      issue("NO_GOAL", "लेवल में मंज़िल (गोल) नहीं है — एक मंज़िल लगाओ, तभी लेवल पूरा होगा।",
+        "The level has no goal — add a goal so the level can be finished.")
     );
   }
 
@@ -791,7 +878,7 @@ export function validateLevel(game, opts = {}) {
     errors.push(
       issue("SPAWN_IN_SOLID",
         "शुरुआत वाली जगह दीवार के अंदर है — स्टार्ट को खाली जगह पर रखो।",
-        "Start tile is inside a solid tile or closed door.",
+        "The start is inside a wall — move the start to an empty spot.",
         { entityId: start.id, x: spawnX, y: spawnY })
     );
   }
@@ -802,9 +889,9 @@ export function validateLevel(game, opts = {}) {
       errors.push(
         issue("SPAWN_UNSAFE",
           threat.type === "enemy"
-            ? "दुश्मन शुरुआत के बिल्कुल पास है — खिलाड़ी शुरू होते ही मरेगा।"
-            : "खतरा शुरुआत के बिल्कुल पास है — खिलाड़ी शुरू होते ही मरेगा।",
-          `${threat.type === "enemy" ? "Enemy" : "Hazard"} is on or adjacent to the spawn tile.`,
+            ? "दुश्मन शुरुआत के बिल्कुल पास है — उसे शुरुआत से दूर रखो, नहीं तो खिलाड़ी शुरू होते ही मरेगा।"
+            : "ख़तरा शुरुआत के बिल्कुल पास है — उसे शुरुआत से दूर रखो, नहीं तो खिलाड़ी शुरू होते ही मरेगा।",
+          `${threat.type === "enemy" ? "An enemy" : "A hazard"} is right next to the start — move it away from the start.`,
           { entityId: threat.id, x: Math.floor(threat.x), y: Math.floor(threat.y) })
       );
     }
@@ -828,15 +915,15 @@ export function validateLevel(game, opts = {}) {
   if (!spawnInSolid && !explored.startCell) {
     errors.push(
       issue("SPAWN_NO_GROUND",
-        "शुरुआत के नीचे कोई ज़मीन नहीं है — खिलाड़ी गिरकर मर जाएगा।",
-        "No ground below spawn; the player falls out of the level.",
+        "शुरुआत के नीचे ज़मीन नहीं है — नीचे ज़मीन बनाओ या शुरुआत ज़मीन के ऊपर रखो, नहीं तो खिलाड़ी गिर जाएगा।",
+        "There is no ground under the start — add ground below it or move the start above ground.",
         { entityId: start.id, x: spawnX, y: spawnY })
     );
   } else if (explored.spawnFallTiles >= 4) {
     warnings.push(
       issue("SPAWN_FALL",
         "शुरुआत से खिलाड़ी बहुत नीचे गिरता है — स्टार्ट ज़मीन के पास रखो।",
-        "Player falls a long way from spawn before landing.",
+        "The player falls a long way from the start — move the start closer to the ground.",
         { entityId: start.id, x: spawnX, y: spawnY })
     );
   }
@@ -847,8 +934,8 @@ export function validateLevel(game, opts = {}) {
   if (goals.length > 0 && !goalReachable && !spawnInSolid) {
     errors.push(
       issue("GOAL_UNREACHABLE",
-        "गोल तक पहुँचने का कोई रास्ता नहीं है — दीवार या ऊँचाई रोक रही है।",
-        "Goal cannot be reached from spawn with the modelled jump/walk moves.",
+        "मंज़िल तक पहुँचने का रास्ता नहीं है — दीवार हटाओ, सीढ़ी बनाओ या मंज़िल पास रखो।",
+        "There is no way to reach the goal — remove the wall, add steps, or move the goal closer.",
         { entityId: goals[0].id, x: Math.floor(goals[0].x), y: Math.floor(goals[0].y) })
     );
   } else if (goals.length > 1 && goalReachable) {
@@ -856,8 +943,8 @@ export function validateLevel(game, opts = {}) {
       if (!explored.touchedEntityIds.has(g.id)) {
         warnings.push(
           issue("GOAL_UNREACHABLE",
-            "एक गोल तक रास्ता नहीं है (दूसरा गोल मिल गया है)।",
-            "One goal is unreachable (another goal is reachable).",
+            "एक मंज़िल तक रास्ता नहीं है, दूसरी मिल गई है — उस मंज़िल तक रास्ता बनाओ या उसे हटाओ।",
+            "One goal cannot be reached (another can) — make a path to it or remove it.",
             { entityId: g.id, x: Math.floor(g.x), y: Math.floor(g.y) })
         );
       }
@@ -879,14 +966,14 @@ export function validateLevel(game, opts = {}) {
       if (doorBlocksGoal) {
         errors.push(
           issue("KEY_UNREACHABLE",
-            "दरवाज़ा गोल का रास्ता रोक रहा है और उसकी कोई चाबी ही नहीं है।",
-            "A door blocks the goal and no key exists for it.", at)
+            "दरवाज़ा मंज़िल का रास्ता रोक रहा है और उसकी चाबी ही नहीं है — दरवाज़े से पहले चाबी लगाओ या दरवाज़ा हटाओ।",
+            "A door blocks the way to the goal and it has no key — add its key before the door or remove the door.", at)
         );
       } else {
         warnings.push(
           issue("DOOR_NO_KEY",
-            "एक दरवाज़े की कोई चाबी नहीं है — वह कभी नहीं खुलेगा।",
-            "A door has no matching key and can never open.", at)
+            "एक दरवाज़े की कोई चाबी नहीं है, वह कभी नहीं खुलेगा — उसकी चाबी लगाओ या दरवाज़ा हटाओ।",
+            "A door has no key and can never open — add its key or remove the door.", at)
         );
       }
     } else if (doorBlocksGoal) {
@@ -894,21 +981,21 @@ export function validateLevel(game, opts = {}) {
       if (keyBehindDoor) {
         errors.push(
           issue("KEY_BEHIND_DOOR",
-            "चाबी उसी दरवाज़े के पीछे है जिसे वह खोलती है — खिलाड़ी फँस जाएगा।",
-            "The key is behind the door it opens; the level cannot be finished.", at)
+            "चाबी उसी दरवाज़े के पीछे है जिसे वह खोलती है — चाबी को दरवाज़े से पहले रखो।",
+            "The key is behind the door it opens — move the key before that door.", at)
         );
       } else {
         errors.push(
           issue("KEY_UNREACHABLE",
-            "दरवाज़ा गोल का रास्ता रोक रहा है और चाबी तक पहुँच नहीं बन रही।",
-            "A door blocks the goal and its key is unreachable.", at)
+            "दरवाज़ा मंज़िल का रास्ता रोक रहा है और चाबी तक पहुँच नहीं बन रही — चाबी ऐसी जगह रखो जहाँ खिलाड़ी जा सके।",
+            "A door blocks the way to the goal and its key cannot be reached — place the key where the player can get to it.", at)
         );
       }
     } else {
       warnings.push(
         issue("KEY_UNREACHABLE",
-          "एक दरवाज़ा बंद ही रहेगा — उसकी चाबी तक पहुँच नहीं बन रही।",
-          "A door stays locked because its key is unreachable.", at)
+          "एक दरवाज़ा बंद ही रहेगा क्योंकि चाबी तक पहुँच नहीं बन रही — चाबी ऐसी जगह रखो जहाँ खिलाड़ी जा सके।",
+          "A door stays locked because its key cannot be reached — place the key where the player can get to it.", at)
       );
     }
   }
@@ -927,15 +1014,15 @@ export function validateLevel(game, opts = {}) {
   for (const coin of coins) {
     if (!explored.touchedEntityIds.has(coin.id)) {
       reportUnreachable(coin, "COIN_UNREACHABLE",
-        "एक सिक्का ऐसी जगह है जहाँ खिलाड़ी पहुँच ही नहीं सकता।",
-        "A coin cannot be reached.", "warning");
+        "एक सिक्का ऐसी जगह है जहाँ खिलाड़ी नहीं पहुँच सकता — सिक्का नीचे या पास रखो।",
+        "A coin is somewhere the player cannot reach — move the coin lower or closer.", "warning");
     }
   }
   for (const cp of checkpoints) {
     if (!explored.touchedEntityIds.has(cp.id)) {
       reportUnreachable(cp, "CHECKPOINT_UNREACHABLE",
-        "एक चेकपॉइंट तक पहुँच नहीं बन रही।",
-        "A checkpoint cannot be reached.", "warning");
+        "एक चेकपॉइंट तक पहुँच नहीं बन रही — उसे रास्ते पर रखो जहाँ खिलाड़ी जा सके।",
+        "A checkpoint cannot be reached — place it on the path where the player can get to it.", "warning");
     }
   }
   for (const k of keys) {
@@ -946,8 +1033,8 @@ export function validateLevel(game, opts = {}) {
       if (!explained) {
         warnings.push(
           issue("KEY_UNREACHABLE",
-            "एक चाबी तक पहुँच नहीं बन रही।",
-            "A key cannot be reached.",
+            "एक चाबी तक पहुँच नहीं बन रही — चाबी ऐसी जगह रखो जहाँ खिलाड़ी जा सके।",
+            "A key cannot be reached — place the key where the player can get to it.",
             { entityId: k.id, x: Math.floor(k.x), y: Math.floor(k.y) })
         );
       }
@@ -967,7 +1054,7 @@ export function validateLevel(game, opts = {}) {
       warnings.push(
         issue("ENTITY_IN_SOLID",
           "एक चीज़ दीवार के अंदर दबी है — उसे खाली जगह पर रखो।",
-          "An entity is buried inside a solid tile.",
+          "Something is buried inside a wall — move it to an empty spot.",
           { entityId: e.id, x: tx, y: ty })
       );
     }
@@ -980,8 +1067,8 @@ export function validateLevel(game, opts = {}) {
     if (!spawnCtx.unmodelledPlatformIds.has(plat.id)) continue;
     warnings.push(
       issue("MOVING_PLATFORM_NOT_MODELED",
-        "यह चलती प्लेटफ़ॉर्म इस जाँच में नहीं गिनी गई (स्विच से शुरू होती है या टाइल से मेल नहीं खाती) — रास्ता उससे बनता हो तो नतीजा गलत हो सकता है।",
-        "This moving platform is not modelled (switch-started or non-tile-aligned); reachability may be under-reported.",
+        "यह चलता प्लेटफ़ॉर्म जाँच में नहीं गिना गया — खेलकर खुद देखो कि रास्ता बनता है या नहीं, या प्लेटफ़ॉर्म को टाइलों से मिलाकर रखो।",
+        "This moving platform was not counted in the check — play the level to check the path works, or line the platform up with the tiles.",
         { entityId: plat.id, x: Math.floor(plat.x), y: Math.floor(plat.y) })
     );
   }
@@ -1070,8 +1157,8 @@ export function validateLevel(game, opts = {}) {
         .sort((a, b) => a.y - b.y || a.x - b.x)[0];
       errors.push(
         issue("SOFT_LOCK",
-          `यहाँ गिरने पर खिलाड़ी फँस जाएगा — बाहर निकलने का कोई रास्ता नहीं (जगह ${rep.x},${rep.y})।`,
-          `Reachable area at ${rep.x},${rep.y} has no exit and cannot reach the goal; the player would be stuck.`,
+          `यहाँ गिरने पर खिलाड़ी फँस जाएगा (जगह ${rep.x},${rep.y}) — बाहर निकलने की सीढ़ी बनाओ या गड्ढा हटाओ।`,
+          `The player would get stuck at ${rep.x},${rep.y} — add steps out or remove the pit.`,
           { x: rep.x, y: rep.y })
       );
       reported++;
@@ -1083,8 +1170,8 @@ export function validateLevel(game, opts = {}) {
   if (solutionLength !== null && solutionLength < 3) {
     warnings.push(
       issue("LEVEL_TOO_SHORT",
-        "लेवल बहुत छोटा है — गोल शुरुआत के बिल्कुल पास है।",
-        "Level is very short; the goal is right next to spawn.")
+        "लेवल बहुत छोटा है — मंज़िल को शुरुआत से दूर रखो ताकि खेलने में मज़ा आए।",
+        "The level is very short — move the goal farther from the start.")
     );
   }
 

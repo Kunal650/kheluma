@@ -1,0 +1,417 @@
+// Kheluma first-run onboarding tour — Wave 3 Task 43 (pilot support).
+// Pure, DOM-free core: steps + state machine + seen-flag persistence via
+// an injected storage adapter + an HTML-string renderer (escaped), so
+// app.js only has to mount the string and forward button clicks
+// (data-action="next|back|skip|finish"). Testable in Node as-is.
+//
+// Honesty: the tour explains the real UI (targets are ids that exist in
+// index.html — a test checks this). It promises nothing about users or
+// revenue; the honest board (Users 0, ₹0) stays where it is.
+//
+// Storage adapter contract (injected, all optional):
+//   { getItem(k), setItem(k, v), removeItem(k) }  (localStorage-shaped), or
+//   { get(k), set(k, v), delete(k)/remove(k) }    (Map-shaped).
+// With no adapter the seen flag lives in memory only (per tour instance)
+// and will NOT survive reload — pass localStorage in the browser.
+// Adapter errors (privacy mode, quota) are swallowed: a broken store
+// must never block a first-time maker from the editor.
+//
+// Reduced motion: pass reducedMotion:true (or detect it with
+// prefersReducedMotion(matchMedia)) and the rendered overlay carries
+// data-reduced-motion="true" + class "onboarding--reduced-motion" so CSS
+// can kill transitions; the core itself never animates anything.
+
+export const ONBOARDING_SEEN_KEY = "kheluma-onboarding-seen-v1";
+export const ONBOARDING_LANGS = ["hi", "en", "hinglish"];
+
+// Targets are element ids in index.html (verified by test). Order follows
+// the pilot flow: welcome -> pick a template -> play/edit -> canvas ->
+// check the level -> share the link.
+export const ONBOARDING_STEPS = Object.freeze([
+  Object.freeze({
+    id: "welcome",
+    target: "#landing-title",
+    title: {
+      hi: "खेलुमा में स्वागत है!",
+      en: "Welcome to Kheluma!",
+      hinglish: "Kheluma me swagat hai!",
+    },
+    body: {
+      hi: "यहाँ तुम बिना कोडिंग के अपना 2D गेम बना सकते हो — फ़ोन पर ही, मुफ़्त, बिना खाता बनाए।",
+      en: "Here you can make your own 2D game without coding — right on your phone, free, no account needed.",
+      hinglish: "Yahan tum bina coding ke apna 2D game bana sakte ho — phone par hi, muft, bina khata banaye.",
+    },
+  }),
+  Object.freeze({
+    id: "templates",
+    target: "#template-list",
+    title: {
+      hi: "तैयार गेम से शुरू करो",
+      en: "Start from a ready-made game",
+      hinglish: "Taiyaar game se shuru karo",
+    },
+    body: {
+      hi: "पहली बार खाली पन्ने से शुरू करना कठिन होता है। एक तैयार गेम (टेम्पलेट) चुनो और उसे बदलकर अपना बनाओ — यही सबसे आसान शुरुआत है।",
+      en: "Starting from a blank page is hard the first time. Pick a ready-made game (template) and change it into yours — that is the easiest start.",
+      hinglish: "Pehli baar khaali panne se shuru karna kathin hota hai. Ek taiyaar game (template) chuno aur use badal kar apna banao — yahi sabse aasaan shuruaat hai.",
+    },
+  }),
+  Object.freeze({
+    id: "play-edit",
+    target: "#mode",
+    title: {
+      hi: "खेलो या बनाओ",
+      en: "Play or Edit",
+      hinglish: "Khelo ya Banao",
+    },
+    body: {
+      hi: "यह बटन खेलने और बनाने के बीच बदलता है। बनाओ मोड में टाइल रखो, फिर खेलो दबाकर खुद परखो।",
+      en: "This button switches between playing and editing. Place tiles in Edit mode, then press Play to try it yourself.",
+      hinglish: "Ye button khelne aur banane ke beech badalta hai. Banao mode me tile rakho, phir Khelo dabakar khud parkho.",
+    },
+  }),
+  Object.freeze({
+    id: "canvas",
+    target: "#game",
+    title: {
+      hi: "यहीं गेम बनता है",
+      en: "Your game is built here",
+      hinglish: "Yahin game banta hai",
+    },
+    body: {
+      hi: "बनाओ मोड में इस जगह पर टैप करके ईंट, पटरी और सिक्के जैसी चीज़ें रखो। खेलो मोड में तीर वाले बटन या फ़ोन के बटन से चलो और कूदो।",
+      en: "In Edit mode, tap here to place bricks, platforms and things like coins. In Play mode, move and jump with the arrow keys or the phone buttons.",
+      hinglish: "Banao mode me is jagah par tap karke eent, patri aur sikke jaisi cheezein rakho. Khelo mode me teer wale button ya phone ke button se chalo aur koodo.",
+    },
+  }),
+  Object.freeze({
+    id: "validate",
+    target: "#validate",
+    title: {
+      hi: "जाँचो — गेम पूरा हो सकता है?",
+      en: "Check — can the level be finished?",
+      hinglish: "Jaancho — game pura ho sakta hai?",
+    },
+    body: {
+      hi: "गेम भेजने से पहले जाँचो दबाओ। यह बताएगा कि मंज़िल तक रास्ता है या कोई सिक्का ऐसी जगह है जहाँ पहुँच ही नहीं सकते।",
+      en: "Before sending your game, press Check. It tells you whether the goal can be reached, or a coin sits somewhere unreachable.",
+      hinglish: "Game bhejne se pehle Jaancho dabao. Ye batayega ki manzil tak rasta hai ya koi sikka aisi jagah hai jahan pahunch hi nahi sakte.",
+    },
+  }),
+  Object.freeze({
+    id: "share",
+    target: "#share",
+    title: {
+      hi: "लिंक भेजो, सबको खिलाओ",
+      en: "Send the link, let everyone play",
+      hinglish: "Link bhejo, sabko khilao",
+    },
+    body: {
+      hi: "साझा करो दबाने से तुम्हारे गेम का लिंक बनता है। दोस्त लिंक खोलकर सीधे खेल सकता है और रीमिक्स करके अपनी कॉपी भी बना सकता है।",
+      en: "Press Share to create a link to your game. A friend can open the link and play right away, and remix it into their own copy.",
+      hinglish: "Share karo dabane se tumhare game ka link banta hai. Dost link khol kar seedha khel sakta hai aur remix karke apni copy bhi bana sakta hai.",
+    },
+  }),
+]);
+
+export const ONBOARDING_LABELS = Object.freeze({
+  hi: Object.freeze({
+    dialog: "पहली बार की जानकारी — खेलुमा टूर",
+    next: "आगे",
+    back: "पीछे",
+    skip: "छोड़ो, सीधे बनाओ",
+    finish: "हो गया, अब बनाओ!",
+    stepOf: (n, total) => `कदम ${n} / ${total}`,
+  }),
+  en: Object.freeze({
+    dialog: "First-run guide — Kheluma tour",
+    next: "Next",
+    back: "Back",
+    skip: "Skip, start building",
+    finish: "Done, now build!",
+    stepOf: (n, total) => `Step ${n} of ${total}`,
+  }),
+  hinglish: Object.freeze({
+    dialog: "Pehli baar ki jaankari — Kheluma tour",
+    next: "Aage",
+    back: "Peeche",
+    skip: "Chhodo, seedha banao",
+    finish: "Ho gaya, ab banao!",
+    stepOf: (n, total) => `Kadam ${n} / ${total}`,
+  }),
+});
+
+/** Unknown/missing language falls back to Hindi (Hindi-first). */
+export function normalizeOnboardingLang(lang) {
+  return ONBOARDING_LANGS.includes(lang) ? lang : "hi";
+}
+
+/** Escape text for safe interpolation into HTML (text or attribute). */
+export function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/**
+ * Detect prefers-reduced-motion through an injected matchMedia-shaped
+ * function (window.matchMedia in the browser). No function / errors /
+ * non-matching query all mean false — never throws.
+ */
+export function prefersReducedMotion(matchMediaFn) {
+  try {
+    if (typeof matchMediaFn !== "function") return false;
+    const result = matchMediaFn("(prefers-reduced-motion: reduce)");
+    return Boolean(result && result.matches);
+  } catch {
+    return false;
+  }
+}
+
+// --- storage adapter normalisation -----------------------------------------
+
+function adaptStorage(storage) {
+  if (!storage || typeof storage !== "object") return null;
+  const get =
+    typeof storage.getItem === "function"
+      ? (k) => storage.getItem(k)
+      : typeof storage.get === "function"
+        ? (k) => storage.get(k)
+        : null;
+  const set =
+    typeof storage.setItem === "function"
+      ? (k, v) => storage.setItem(k, v)
+      : typeof storage.set === "function"
+        ? (k, v) => storage.set(k, v)
+        : null;
+  const remove =
+    typeof storage.removeItem === "function"
+      ? (k) => storage.removeItem(k)
+      : typeof storage.delete === "function"
+        ? (k) => storage.delete(k)
+        : typeof storage.remove === "function"
+          ? (k) => storage.remove(k)
+          : null;
+  if (!get && !set) return null;
+  return { get, set, remove };
+}
+
+/**
+ * Create a first-run tour.
+ *
+ * Options: { storage, lang = 'hi', reducedMotion = false,
+ *            steps = ONBOARDING_STEPS, seenKey = ONBOARDING_SEEN_KEY }
+ *
+ * State machine: status 'idle' -> start() -> 'active' -> finish() ->
+ * 'done' | skip() -> 'skipped'. next() on the last step finishes;
+ * back() on the first step stays. finish()/skip() persist the seen
+ * flag ('finished' / 'skipped') so shouldShow() is false next visit;
+ * start({ force: true }) replays anyway (e.g. a "tour again" button).
+ */
+export function createOnboarding({
+  storage,
+  lang = "hi",
+  reducedMotion = false,
+  steps = ONBOARDING_STEPS,
+  seenKey = ONBOARDING_SEEN_KEY,
+} = {}) {
+  if (!Array.isArray(steps) || steps.length === 0) {
+    throw new TypeError("createOnboarding: steps must be a non-empty array");
+  }
+  const language = normalizeOnboardingLang(lang);
+  const labels = ONBOARDING_LABELS[language];
+  const store = adaptStorage(storage);
+  let memorySeen = null; // fallback when no adapter / adapter fails
+  let status = "idle"; // idle | active | done | skipped
+  let index = 0;
+
+  const readSeen = () => {
+    try {
+      const value = store?.get ? store.get(seenKey) : null;
+      if (value !== null && value !== undefined && value !== "") return String(value);
+    } catch {
+      /* fall through to memory */
+    }
+    return memorySeen;
+  };
+  const writeSeen = (outcome) => {
+    memorySeen = outcome;
+    try {
+      store?.set?.(seenKey, outcome);
+    } catch {
+      /* memory fallback already recorded */
+    }
+  };
+
+  const localized = (field) =>
+    field?.[language] ?? field?.hi ?? field?.en ?? "";
+
+  const tour = {
+    get status() {
+      return status;
+    },
+    get index() {
+      return index;
+    },
+    get total() {
+      return steps.length;
+    },
+    get lang() {
+      return language;
+    },
+    get reducedMotion() {
+      return Boolean(reducedMotion);
+    },
+    get isActive() {
+      return status === "active";
+    },
+
+    /** Seen-flag value ('finished' | 'skipped' | other truthy) or null. */
+    seenOutcome() {
+      const value = readSeen();
+      return value && value !== "0" && value !== "false" ? value : null;
+    },
+    hasSeen() {
+      return tour.seenOutcome() !== null;
+    },
+    /** True when the tour should auto-show: never seen, not running. */
+    shouldShow() {
+      return status === "idle" && !tour.hasSeen();
+    },
+
+    /**
+     * Begin (or restart) the tour. Returns false without changing state
+     * when already seen and not forced. Returns true when active.
+     */
+    start({ force = false } = {}) {
+      if (!force && tour.hasSeen()) return false;
+      status = "active";
+      index = 0;
+      return true;
+    },
+
+    /** Localised view model for the current step, or null when inactive. */
+    current() {
+      if (status !== "active") return null;
+      const step = steps[index];
+      const isFirst = index === 0;
+      const isLast = index === steps.length - 1;
+      return {
+        stepId: step.id,
+        target: step.target,
+        index,
+        total: steps.length,
+        isFirst,
+        isLast,
+        title: localized(step.title),
+        body: localized(step.body),
+        progressText: labels.stepOf(index + 1, steps.length),
+        progress: (index + 1) / steps.length,
+        reducedMotion: Boolean(reducedMotion),
+        aria: {
+          dialog: labels.dialog,
+          next: labels.next,
+          back: labels.back,
+          skip: labels.skip,
+          finish: labels.finish,
+        },
+        labels: { ...labels },
+      };
+    },
+
+    /** Advance; on the last step this finishes. No-op when inactive. */
+    next() {
+      if (status !== "active") return tour.current();
+      if (index >= steps.length - 1) {
+        tour.finish();
+        return null; // tour over; check tour.status === 'done'
+      }
+      index += 1;
+      return tour.current();
+    },
+
+    /** Go back one step; clamps at the first. No-op when inactive. */
+    back() {
+      if (status !== "active") return tour.current();
+      index = Math.max(0, index - 1);
+      return tour.current();
+    },
+
+    /** End early and remember it was seen. Returns the final status. */
+    skip() {
+      if (status === "active" || status === "idle") {
+        status = "skipped";
+        writeSeen("skipped");
+      }
+      return status;
+    },
+
+    /** Complete the tour and remember it was seen. Returns final status. */
+    finish() {
+      if (status === "active" || status === "idle") {
+        status = "done";
+        writeSeen("finished");
+      }
+      return status;
+    },
+
+    /** Clear the seen flag and return to idle (tour shows next time). */
+    reset() {
+      memorySeen = null;
+      try {
+        store?.remove?.(seenKey);
+      } catch {
+        /* ignore */
+      }
+      status = "idle";
+      index = 0;
+      return tour;
+    },
+
+    /** Overlay HTML for the current step, or '' when inactive. */
+    renderHTML() {
+      const view = tour.current();
+      return view ? renderOnboardingHTML(view, language) : "";
+    },
+  };
+  return tour;
+}
+
+/**
+ * Render one step view model (from tour.current()) to an overlay HTML
+ * string. All interpolated text is escaped. Buttons carry data-action
+ * attributes for the host page to wire; aria-labels come from the
+ * view's localised labels. Reduced motion is exposed as a data
+ * attribute + class so CSS can disable transitions.
+ */
+export function renderOnboardingHTML(view, lang = "hi") {
+  if (!view || typeof view !== "object") return "";
+  const language = normalizeOnboardingLang(lang);
+  const labels = view.labels ?? ONBOARDING_LABELS[language];
+  const aria = view.aria ?? labels;
+  const reduced = view.reducedMotion ? "true" : "false";
+  const backDisabled = view.isFirst ? " disabled" : "";
+  const primaryAction = view.isLast ? "finish" : "next";
+  const primaryLabel = view.isLast ? labels.finish : labels.next;
+  const primaryAria = view.isLast ? aria.finish : aria.next;
+  return [
+    `<div class="onboarding${view.reducedMotion ? " onboarding--reduced-motion" : ""}"`,
+    ` role="dialog" aria-modal="false"`,
+    ` aria-label="${escapeHtml(aria.dialog)}"`,
+    ` aria-describedby="onboarding-body"`,
+    ` data-step="${escapeHtml(view.stepId)}"`,
+    ` data-target="${escapeHtml(view.target)}"`,
+    ` data-reduced-motion="${reduced}" lang="${language}">`,
+    `<p class="onboarding-progress" aria-live="polite">${escapeHtml(view.progressText)}</p>`,
+    `<h2 class="onboarding-title">${escapeHtml(view.title)}</h2>`,
+    `<p class="onboarding-body" id="onboarding-body">${escapeHtml(view.body)}</p>`,
+    `<div class="onboarding-actions">`,
+    `<button type="button" data-action="skip" aria-label="${escapeHtml(aria.skip)}">${escapeHtml(labels.skip)}</button>`,
+    `<button type="button" data-action="back" aria-label="${escapeHtml(aria.back)}"${backDisabled}>${escapeHtml(labels.back)}</button>`,
+    `<button type="button" data-action="${primaryAction}" aria-label="${escapeHtml(primaryAria)}">${escapeHtml(primaryLabel)}</button>`,
+    `</div></div>`,
+  ].join("");
+}

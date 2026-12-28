@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>खेलुमा जाँच — ऑफ़लाइन / IndexedDB verify | Kheluma</title>
-<meta name="description" content="Kheluma real-device verification: IndexedDB save/load/delete, service worker, offline cache, manifest icons. Honest PASS / FAIL / UNTESTED.">
+<meta name="description" content="Kheluma real-device verification: IndexedDB save/load/delete, service worker, offline cache, manifest icons, pilot first-session phone check (touch 48px, share link, QR, export, Hindi readability, FPS, airplane mode). Honest PASS / FAIL / UNTESTED.">
 <link rel="stylesheet" href="styles.css">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2e9e5b">
@@ -33,6 +33,28 @@
   </p>
   <p id="verify-summary" role="status" aria-live="polite">कुल / Overall: UNTESTED</p>
   <ol id="verify-list" aria-label="जाँच सूची Verification checklist"></ol>
+  <section class="landing" aria-label="Pilot first session phone check">
+    <h2>पायलट पहली बैठक — फ़ोन-जाँच / Pilot first session — phone check</h2>
+    <p>ऊपर की सूची में पायलट वाले कदम इसी क्रम में करो: टच बटन (कम-से-कम
+    48px) अँगूठे से दबाकर देखो, शेयर-लिंक दूसरे टैब/फ़ोन में खोलो, QR दूसरे
+    फ़ोन के कैमरे से स्कैन करो (एक ही फ़ोन खुद को स्कैन नहीं कर सकता — यह
+    नोट लिखो), एक्सपोर्ट डाउनलोड करके फ़ाइल खोलो, हिंदी बिना ज़ूम पढ़ो,
+    नीचे FPS नापो, और आख़िर में हवाई-जहाज़ मोड में रीलोड करो। जो कदम न हो
+    पाए, वह <strong>UNTESTED</strong> ही रहने दो — टिक मत करो। असली फ़ोन पर
+    हुए बिना यह जाँच UNTESTED है; कोई नंबर पहले से पास नहीं है।</p>
+    <p>Work the pilot items above in order: thumb-tap the touch buttons
+    (at least 48px), open the share link in another tab/phone, scan the QR
+    with another phone's camera (one phone cannot scan itself — note that),
+    download the export and open the file, read the Hindi without zoom,
+    measure FPS below, and finish with the airplane-mode reload. Leave
+    anything you could not do as <strong>UNTESTED</strong> — do not tick it.
+    Until this runs on a real phone it is UNTESTED; nothing is pre-passed.</p>
+    <p>
+      <button id="verify-fps-run" type="button"
+        aria-label="FPS नापो — Measure FPS on this phone for about 3 seconds">📈 FPS नापो / Measure FPS (~3s)</button>
+    </p>
+    <p id="verify-fps-result" role="status" aria-live="polite">FPS: UNTESTED — अभी इस फ़ोन पर नापा नहीं / not measured on this phone yet</p>
+  </section>
   <p class="help">क्रम / Order: पहले ऑनलाइन खेलुमा एक बार खोलो (ताकि ऑफ़लाइन कैश बने),
   फिर यहाँ जाँच चलाओ, फिर हवाई-जहाज़ मोड वाले हाथ के कदम करो और टिक करो।<br>
   Open Kheluma once online first (so the offline cache is built), run the checks

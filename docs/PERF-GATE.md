@@ -2,7 +2,7 @@
 
 Measured 2026-12-28 by the coordinator from the files on disk
 (`src/perf.js` helpers + Node measurement script). Board:
-**Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 40/100,000 PASS.**
+**Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 50/100,000 PASS.**
 
 ## Budgets vs measured
 

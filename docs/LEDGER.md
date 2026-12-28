@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 40 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 50 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -68,9 +68,28 @@ Kunal "keep working" 2026-12-28. No new genres/accounts/hosting (co-boss: scale 
 
 Integration: coordinator wired cb-toggle, exporter lang, rule param form+preview, QR share UI. Full suite re-ran **348/348 pass**. Honest limits: real-phone verify/QR scan/install prompt UNTESTED, QR dense for long links (2331B cap), cb palette UI chrome only not canvas, validator platform approximation (wait-for-pose), Wave B not sent.
 
+## Wave 3 — Pilot-support hardening (Tasks 41-50 PASS)
+Kunal "keep Working" 2026-12-28. Pilot gate unchanged: no new genres/accounts/hosting/subscription, scale waits pilot proof. 5 specialists + coordinator wiring (onboarding/remix/landing/editor-keys/update-prompt/feedback in app.js+index.html). Coordinator re-ran full suite **452/452 pass** (baseline 348).
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 41 | Pilot session runbook 30-min | PASS | docs/PILOT-RUNBOOK.md consent/safeguarding/minute script/scorecard guide/abort; runbook tests 12 fake-claim guards |
+| 42 | First-session phone-check verify | PASS | 6 pilot checklist items, FPS measure avg/p95 thresholds, tap-target 48px check; UNTESTED-honest, no auto-PASS |
+| 43 | First-run Hindi tour overlay | PASS | onboarding.js 6 steps hi/en/hinglish, seen-flag, reduced-motion, escaped dialog HTML, wired first visit |
+| 44 | Template remix one-tap | PASS | remix.js deep copy new id/author cleared/validator gate, button per template card |
+| 45 | Share-link play-first landing | PASS | landing.js parse/decision play+remix only, hostile caps, invalid-link Hindi message wired |
+| 46 | Export size/perf regression | PASS | demo 157.0 KiB, templates ≤158.9 KiB vs 160 KiB gate, zero external, deterministic; headroom thin (1.1 KiB bazaar) |
+| 47 | Validator Hindi messages polish | PASS | 57 codes hi/en/hinglish fix-hints, no jargon/code leak, hinglish wired in app |
+| 48 | Offline PWA update prompt | PASS | pwa.js state machine + sw v4 skipWaiting-on-accept, banner wired; first install never prompts |
+| 49 | Keyboard-only editor path | PASS | editor-keys.js cursor/paint/erase/fill/layers/brush/entity/undo/help intents wired on canvas, aria announcements |
+| 50 | Pilot feedback local form | PASS | feedback.js validation + copy summary, no network/server, form wired in index |
+
+Honest limits: real low-end phone still UNTESTED (FPS/QR/install/airplane), export headroom thin, pilot replies awaited, users 0, revenue ₹0, cost ₹0.
+
 | Wave | Planned | PASS | REWORK | REJECT | Notes |
 |---|---:|---:|---:|---:|---|
 | 0 hunt | — | 0 counted | — | — | research only |
 | 1 MVP slice | 30 | 30 | 0 | 0 | Wave 1 complete, 273/273 tests coordinator re-ran |
 | 2 Hardening | 10 | 10 | 0 | 0 | Wave 2 complete, 348/348 tests coordinator re-ran |
-| **Total** | | **40 / 100,000** | | | users 0, ₹0/₹0 |
+| 3 Pilot-support | 10 | 10 | 0 | 0 | Wave 3 complete, 452/452 tests coordinator re-ran |
+| **Total** | | **50 / 100,000** | | | users 0, ₹0/₹0 |
