@@ -210,8 +210,12 @@ test("QR ke saath deterministic: ek hi link, ek jaise draw calls", () => {
   assert.deepEqual(a.calls, b.calls);
 });
 
-test("app wiring: thumbnail button share link ka QR card ko deta hai", () => {
+test("app wiring: share par auto card, share link ka QR card ko milta hai", () => {
   const app = readFileSync(new URL("../src/app.js", import.meta.url), "utf8");
-  assert.match(app, /thumbnailCard\(editor\.game/);
+  // Task 153: drawing thumbnail.js mein hi hai, app share-card.js ke
+  // buildShareCard se editor game + share link deta hai, aur share
+  // click par card apne aap banta hai (showShareCard).
+  assert.match(app, /buildShareCard\(editor\.game/);
   assert.match(app, /shareUrl: link\.ok \? link\.url : undefined/);
+  assert.match(app, /await showShareCard\(link\)/);
 });

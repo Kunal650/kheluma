@@ -11,7 +11,7 @@ Re-measured 2026-12-28 (Task 131 shell shrink) from the files on disk
 | Editor app shell total (index + styles + manifest + icons + sw + all `src/*.js`, raw) | ≤ 1.50 MiB | ~854 KiB (Task 131) | PASS |
 | Initial shell regression cap, raw (`SHELL_REGRESSION_BUDGETS.raw`; total minus lazy modules) | ≤ 760 KiB | ~690 KiB (Task 146 validator lazy; pehle 759.6/760) (Task 131 lazy split; pehle saara shell ~816 KiB tha, cap 880 KiB tak gaya tha) | PASS |
 | Initial shell, gzip sum | ≤ 275 KiB regression cap | ~244 KiB (Task 131) | PASS |
-| Total shell incl. lazy (`SHELL_TOTAL_RAW_BUDGET`) | ≤ 880 KiB | ~854 KiB (lazy hissa ~122 KiB raw / ~41 KiB gzip) | PASS |
+| Total shell incl. lazy (`SHELL_TOTAL_RAW_BUDGET`) | ≤ 920 KiB (Wave 18 boss decision, initial 696/760 cap ke andar) | ~899 KiB | PASS |
 | Single-file HTML export, demo game | ≤ 160 KiB regression gate (≤ 2.00 MiB product cap) | 104.4 KiB, gzip 30.0 KiB | PASS |
 | Single-file HTML export, largest template (Bazaar) | ≤ 160 KiB regression gate | 106.4 KiB, gzip 30.2 KiB | PASS |
 | Export external requests | 0 | 0 (no `http(s)://` in output, tested) | PASS |
@@ -26,7 +26,7 @@ isliye initial shell (page khulte hi load/parse) ~690 KiB (Task 146 validator la
 ~244 KiB gzip-sum hai, 760 KiB cap ke neeche. Lazy modules service
 worker precache mein rehte hain taaki offline bhi milein; load fail ho
 to handler Hindi status dikhata hai. Total (initial + lazy) ~854 KiB
-par 880 KiB cap hai, taaki growth lazy mein chhup na sake. Largest
+par 920 KiB cap hai (Wave 18), taaki growth lazy mein chhup na sake. Largest
 initial-shell files: `src/validator.js` 64.3 KiB, `src/app.js`
 ~57 KiB, `src/rules.js` 44.8 KiB, `src/templates.js` 35.4 KiB,
 `src/sim.js` 34.3 KiB. The regression caps in `tools/perf.js`
@@ -86,6 +86,6 @@ exists yet, and none is claimed.
 - Shell size grew since Task 29 (288.9 KiB then, ~816 KiB Wave 13) as
   waves added modules; Task 131 lazy split se initial shell ~690 KiB (Task 146 validator lazy; pehle 759.6/760)
   (760 KiB cap ke neeche) hai, lekin total ~854 KiB ab bhi bada hai —
-  880 KiB total cap aur 760 KiB initial cap dono growth ko notice
+  920 KiB total cap aur 760 KiB initial cap dono growth ko notice
   karne ke liye hain. Lazy load ka asal phone par fayda (parse time)
   UNTESTED hai; sirf byte size measured hai.

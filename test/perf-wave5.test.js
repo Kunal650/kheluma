@@ -53,8 +53,8 @@ test('shell regression caps are tighter than the 1.5 MiB ceiling, not useless', 
   assert.ok(SHELL_REGRESSION_BUDGETS.raw <= 760 * 1024,
     'initial shell raw cap must stay at or below 760 KiB (Task 131)');
   assert.ok(SHELL_TOTAL_RAW_BUDGET > SHELL_REGRESSION_BUDGETS.raw);
-  assert.ok(SHELL_TOTAL_RAW_BUDGET <= 880 * 1024,
-    'total shell cap must stay at or below 880 KiB (Task 131)');
+  assert.ok(SHELL_TOTAL_RAW_BUDGET <= 920 * 1024,
+    'total shell cap must stay at or below 920 KiB (Wave 18 boss decision)');
 });
 
 test('editor shell on disk fits raw + gzip regression caps', (t) => {
@@ -101,8 +101,15 @@ test('Task 131: lazy modules dynamic import se aate hain, static nahi, precache 
   for (const name of LAZY_SHELL_MODULES) {
     assert.ok(!new RegExp(`^import[^\\n]*from '\\./${name}\\.js'`, 'm').test(app),
       `${name}.js static import mein wapas aa gaya — initial shell phir badhega`);
-    assert.ok(app.includes(`import('./${name}.js')`),
-      `${name}.js ka dynamic import() app.js mein hona chahiye (feature toota nahi)`);
+    // Seedha dynamic import, ya kisi doosre lazy module ke through
+    // (Task 153: thumbnail sirf share-card.js se aata hai, jo khud
+    // app.js se dynamic import hota hai — initial shell phir bhi saaf).
+    const direct = app.includes(`import('./${name}.js')`);
+    const viaLazy = LAZY_SHELL_MODULES.some((other) =>
+      other !== name && app.includes(`import('./${other}.js')`) &&
+      read(`src/${other}.js`).toString('utf8').includes(`from './${name}.js'`));
+    assert.ok(direct || viaLazy,
+      `${name}.js ka dynamic import() app.js mein (ya lazy module ke through) hona chahiye (feature toota nahi)`);
     assert.ok(sw.includes(`'./src/${name}.js'`),
       `${name}.js service worker precache mein hona chahiye (offline lazy load)`);
     assert.ok(read(`src/${name}.js`).length > 0, `${name}.js disk par hai`);
@@ -175,7 +182,7 @@ test('PERF-GATE doc carries current caps + honest UNTESTED labels', () => {
   const doc = read('docs/PERF-GATE.md').toString('utf8');
   assert.match(doc, /760 KiB/);
   assert.match(doc, /275 KiB/);
-  assert.match(doc, /880 KiB/, 'total incl. lazy cap bhi doc mein');
+  assert.match(doc, /920 KiB/, 'total incl. lazy cap bhi doc mein');
   assert.match(doc, /16\.7 ms/);
   assert.match(doc, /UNTESTED/);
   assert.match(doc, /132\/100,000/);

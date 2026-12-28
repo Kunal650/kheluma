@@ -21,7 +21,7 @@ players or creators.
 | Users | 0 |
 | Revenue | ₹0 |
 | Cost | ₹0 |
-| Ledger | 147/100,000 PASS (Wave 1-17; 104/106/107 deferred, not counted) |
+| Ledger | 152/100,000 PASS (Wave 1-18; 104/106/107 deferred, not counted) |
 
 Zeros are shown on purpose. The code is public on GitHub, but the product
 is not launched for the public yet, no one has paid for anything, and no
@@ -182,6 +182,9 @@ Tests use Node's built-in test runner (`node:test`). No dependencies.
 - [`docs/CREATOR-GUIDE.md`](docs/CREATOR-GUIDE.md) — Hindi/English/Hinglish creator guide
 - [`docs/PILOT-SCORECARD.md`](docs/PILOT-SCORECARD.md) — founding-pilot scorecard
 - [`docs/PERF-GATE.md`](docs/PERF-GATE.md) — measured performance/accessibility gate
+- [`docs/OFFLINE-INSTALL-HINDI.md`](docs/OFFLINE-INSTALL-HINDI.md) — Hindi offline install guide (Android Chrome + iOS Safari, airplane-mode test; real phone UNTESTED)
+- [`docs/DEMO-VIDEO.md`](docs/DEMO-VIDEO.md) — demo video note (animated render, motion gate; file repo ke bahar)
+- [`poster.html`](poster.html) — pilot 1-page Hindi poster, A4 printable
 
 ## Licence
 
@@ -240,6 +243,9 @@ Tests use Node's built-in test runner (`node:test`). No dependencies.
 - [`docs/CREATOR-GUIDE.md`](docs/CREATOR-GUIDE.md) — Hindi/English/Hinglish creator guide
 - [`docs/PILOT-SCORECARD.md`](docs/PILOT-SCORECARD.md) — founding-pilot scorecard
 - [`docs/PERF-GATE.md`](docs/PERF-GATE.md) — measured performance/accessibility gate
+- [`docs/OFFLINE-INSTALL-HINDI.md`](docs/OFFLINE-INSTALL-HINDI.md) — Hindi offline install guide (Android Chrome + iOS Safari, airplane-mode test; real phone UNTESTED)
+- [`docs/DEMO-VIDEO.md`](docs/DEMO-VIDEO.md) — demo video note (animated render, motion gate; file repo ke bahar)
+- [`poster.html`](poster.html) — pilot 1-page Hindi poster, A4 printable
 
 ## Licence
 

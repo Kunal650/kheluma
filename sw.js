@@ -7,7 +7,7 @@
 // the page's update prompt is accepted and posts SKIP_WAITING (below),
 // or all tabs close. First install still activates on its own.
 
-const CACHE_VERSION = 'v18'; // v18: Task 146 validator lazy-load (shell headroom)
+const CACHE_VERSION = 'v19'; // v19: Task 154 offline-install Hindi guide precached + help link
 const CACHE_NAME = `kheluma-cache-${CACHE_VERSION}`;
 
 // App shell. MUST cover index, styles, manifest, icon and every src/*.js
@@ -24,6 +24,7 @@ const PRECACHE_URLS = [
   './pilot-pack.html',
   './scorecard-tally.html',
   './sample-pack.html',
+  './docs/OFFLINE-INSTALL-HINDI.md',
   './src/app.js',
   './src/apply-lang.js',
   './src/editor-keys.js',
@@ -68,6 +69,7 @@ const PRECACHE_URLS = [
   './src/share-notice.js',
   './src/tab-conflict.js',
   './src/backup-reminder.js',
+  './src/share-card.js',
 ];
 
 self.addEventListener('install', (event) => {

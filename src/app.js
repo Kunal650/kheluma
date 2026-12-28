@@ -655,7 +655,7 @@ export function boot(doc = document) {
     const naam = doc.defaultView?.prompt(L.renamePrompt, editor.game.name);
     if (naam === null || naam === undefined) return;
     const r = renameGame(editor.game, naam);
-    if (r.ok) { queueAutosave(); refreshProjects(); pendingStatus = L.renamed; draw(); }
+    if (r.ok) { queueAutosave(); refreshProjects(); pendingStatus = L.renamed; hideShareCard(); draw(); }
     else status.textContent = naam.trim() ? L.renameFailed : L.emptyName;
   });
 
@@ -749,7 +749,7 @@ export function boot(doc = document) {
     setLbl('hud-customize', S.hudCustomize); setLbl('endtext-customize', S.endTextCustomize);
   }
   doc.getElementById('theme-select')?.addEventListener('change', (ev) => {
-    if (setGameSetting(editor, 'theme', ev.target.value)) { queueAutosave(); draw(); }
+    if (setGameSetting(editor, 'theme', ev.target.value)) { queueAutosave(); hideShareCard(); draw(); }
   });
   doc.getElementById('music-select')?.addEventListener('change', (ev) => {
     if (setGameSetting(editor, 'music', ev.target.value)) {
@@ -978,9 +978,46 @@ export function boot(doc = document) {
     }
   }
 
-  // --- Share link + remix (Task 21) ---
+  // --- Share link + remix (Task 21) + auto share card (Task 153) ---
   let sharedGame = null;
   const remixBtn = doc.getElementById('remix');
+  // Preview mein dikh raha card + lazy module, taaki 'card bhejo'
+  // button bina der kiye native share sheet khol sake (gesture).
+  let lastShareCard = null;
+  let shareCardModule = null;
+  function hideShareCard() {
+    lastShareCard = null;
+    const panel = doc.getElementById('share-card');
+    if (panel) panel.hidden = true;
+  }
+  // Game naam/theme/QR/link-text wala card canvas se banakar preview
+  // dikhao (drawing thumbnail.js, flow share-card.js — dono lazy).
+  // Card na bane to null, share link wala flow kabhi nahi rukta.
+  async function showShareCard(link) {
+    try {
+      shareCardModule = await import('./share-card.js'); // Task 131: lazy
+      const card = shareCardModule.buildShareCard(editor.game, {
+        shareUrl: link.ok ? link.url : undefined,
+      });
+      if (!card.ok) return null;
+      lastShareCard = { card, url: link.ok ? link.url : '' };
+      const panel = doc.getElementById('share-card');
+      const img = doc.getElementById('share-card-img');
+      const caption = doc.getElementById('share-card-caption');
+      if (img) { img.src = card.dataUrl; img.alt = S.shareCardAlt; }
+      if (caption) {
+        caption.textContent = `${card.name} • ${lang === 'en' ? card.theme.labelEn : card.theme.labelHi}` +
+          (card.linkText ? ` • ${card.linkText}` : '');
+      }
+      if (panel) panel.hidden = false;
+      return card;
+    } catch { return null; }
+  }
+  async function freshShareCard() {
+    const base = (doc.defaultView?.location?.href || '').split('#')[0];
+    const link = encodeShareLink(editor.game, base);
+    return { link, card: await showShareCard(link) };
+  }
   doc.getElementById('share')?.addEventListener('click', async () => {
     const base = (doc.defaultView?.location?.href || '').split('#')[0];
     const link = encodeShareLink(editor.game, base);
@@ -999,28 +1036,43 @@ export function boot(doc = document) {
         else { qrEl.hidden = true; status.textContent += ' ' + formatError(qr.error?.code, lang); }
       } catch { qrEl.hidden = true; /* QR optional hai, share link upar mil gaya */ }
     }
+    // Task 153: share karte hi naam wala card apne aap banao + preview.
+    const card = await showShareCard(link);
+    if (card) status.textContent += ' ' + (card.qr.drawn ? S.shareCardReady : S.shareCardReadyNoQr);
     sfx.play('tap');
     if (res.method !== 'cancelled') maybeBackupReminder('share'); // Task 148
   });
-  // Wave 13 Task 129 + Task 133: share thumbnail PNG download, card
-  // par share link ka QR bhi (link QR mein fit ho to).
+  // Share card button: card banao, preview dikhao aur tasveer utaaro
+  // (purana thumbnail download wala vyavhaar bana raha).
   doc.getElementById('thumbnail')?.addEventListener('click', async () => {
-    try {
-      const { thumbnailCard, thumbnailFilename } = await import('./thumbnail.js'); // Task 131: lazy
-      const base = (doc.defaultView?.location?.href || '').split('#')[0];
-      const link = encodeShareLink(editor.game, base);
-      const card = thumbnailCard(editor.game, {
-        size: 'share',
-        shareUrl: link.ok ? link.url : undefined,
-      });
-      if (!card.dataUrl) { status.textContent = S.thumbnailFailed; return; }
-      const a = doc.createElement('a');
-      a.href = card.dataUrl; a.download = thumbnailFilename(editor.game, 'share');
-      doc.body.appendChild(a); a.click(); a.remove();
-      status.textContent = card.qr.drawn
-        ? S.thumbnailDone
-        : S.thumbnailDoneNoQr;
-    } catch { status.textContent = S.thumbnailFailed; }
+    const { card } = await freshShareCard();
+    if (!card) { status.textContent = S.thumbnailFailed; return; }
+    shareCardModule?.downloadShareCard(doc, card);
+    status.textContent = card.qr.drawn ? S.thumbnailDone : S.thumbnailDoneNoQr;
+  });
+  // Preview ke button: download hamesha taaza card (naam/theme/link
+  // abhi ke), share preview wala hi card bhejta hai jo dikh raha hai.
+  doc.getElementById('share-card-download')?.addEventListener('click', async () => {
+    const { card } = await freshShareCard();
+    if (!card) { status.textContent = S.thumbnailFailed; return; }
+    shareCardModule?.downloadShareCard(doc, card);
+    status.textContent = card.qr.drawn ? S.thumbnailDone : S.thumbnailDoneNoQr;
+  });
+  doc.getElementById('share-card-share')?.addEventListener('click', async () => {
+    if (!lastShareCard || !shareCardModule) {
+      const { card } = await freshShareCard();
+      if (!card) { status.textContent = S.thumbnailFailed; return; }
+    }
+    const res = await shareCardModule.shareCardFlow({
+      navigator: doc.defaultView?.navigator,
+      card: lastShareCard.card,
+      url: lastShareCard.url,
+      title: editor.game.name,
+      text: 'Mera game khelo!',
+      lang,
+      download: (c) => shareCardModule.downloadShareCard(doc, c),
+    });
+    status.textContent = res.message;
   });
   remixBtn?.addEventListener('click', () => {
     if (!sharedGame) return;

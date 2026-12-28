@@ -145,6 +145,15 @@ export const LANG_BINDINGS = Object.freeze([
   aria(byId('export-html'), 'exportHtml'),
   aria(byId('share-link'), 'shareLinkAria'),
   aria(byId('share-qr'), 'shareQrAria'),
+  // Task 153: share card button + auto preview panel labels.
+  { ...byId('thumbnail'), key: 'shareCardButton' },
+  aria(byId('thumbnail'), 'shareCardButton'),
+  { ...byId('share-card-heading'), key: 'shareCardHeading' },
+  { ...byId('share-card-img'), key: 'shareCardAlt', attr: 'alt' },
+  { ...byId('share-card-download'), key: 'shareCardDownload' },
+  aria(byId('share-card-download'), 'shareCardDownload'),
+  { ...byId('share-card-share'), key: 'shareCardShare' },
+  aria(byId('share-card-share'), 'shareCardShare'),
   aria(byId('projects'), 'myProjects'),
 
   // --- Rules section ---

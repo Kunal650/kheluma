@@ -105,6 +105,13 @@ p, li, h1, h2, .descriptor, .board, #status, .help { overflow-wrap: break-word; 
 .toolbar, .palette, .template-list, .touch-controls { max-width: 100%; }
 .touch-btn { min-width: 48px; }
 #share-qr { max-width: 100%; }
+/* Task 153: auto share card preview, poori chaudaai par, 48px button. */
+#share-card { flex: 1 1 100%; max-width: 100%; border: 3px solid #6b4423; border-radius: 12px; background: #fff3d6; padding: 10px 12px; }
+#share-card[hidden] { display: none; }
+#share-card-heading { margin: 2px 0 8px; font-weight: 700; font-size: 17px; }
+#share-card-img { display: block; width: 100%; max-width: 560px; height: auto; border: 2px solid #2b2118; border-radius: 10px; }
+#share-card-caption { margin: 8px 0; overflow-wrap: break-word; }
+#share-card button { margin: 0 6px 6px 0; }
 #share-qr svg { display: block; max-width: 100%; height: auto; }
 #update-banner { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; max-width: 100%; }
 #update-banner[hidden] { display: none; }

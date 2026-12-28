@@ -1,5 +1,7 @@
-// Kheluma game thumbnail generator (Wave 13, Task 129; QR Task 133) —
-// share ke liye canvas PNG card: level ka chhota preview
+// Kheluma game thumbnail / share-card generator (Wave 13, Task 129;
+// QR Task 133; Wave 18 Task 153 theme + link text) — share ke liye
+// canvas PNG card: game ka naam, theme ke rang + naam, level preview,
+// QR aur chhota link text. Editor wiring src/share-card.js + app.js.
 import { TILE_COLORS, themeFor } from "./renderer.js";
 import { encodeQR } from "./qr.js";
 /** Share card (WhatsApp/OG ratio) aur square (profile/post) sizes. */
@@ -13,6 +15,12 @@ export const FALLBACK_THUMBNAIL_NAME = "मेरा गेम";
 export const THUMBNAIL_CREDIT = "खेलुमा से बनाया • Kheluma: make 2D games in your browser";
 /** QR ke neeche Hindi label. */
 export const THUMBNAIL_QR_LABEL = "QR स्कैन करके खेलो";
+/** Card par theme line ka Hindi label (theme naam renderer THEMES se). */
+export const THUMBNAIL_THEME_LABEL = "नज़ारा";
+/** Card par link text ki cap (code points, ellipsis samet). Poora share
+ * link (hash payload) card par kabhi nahi chhapta — sirf host + path,
+ * taaki card dekh kar bhi jagah samajh aaye aur QR asal link le jaaye. */
+export const MAX_SHARE_CARD_LINK_CHARS = 48;
 /**
  * QR module ka sabse chhota size (px). Share link lambe hote hain
  * (template games par QR version 34-39, 153-173 modules), isliye QR
@@ -89,6 +97,7 @@ export function thumbnailFilename(game, sizeOption) {
 }
 // Hostile theme/tile id ('__proto__') par rang string jaancho, warna fallback.
 const FALLBACK_THEME = Object.freeze({
+  id: "gali", labelHi: "गली", labelEn: "Lane",
   sky: "#aee7ff", far: "#9fc7e8", near: "#7fb2dd", sun: "#fff3b0", ground: "#8a5a33",
 });
 function safeTheme(game) {
@@ -100,11 +109,48 @@ function safeTheme(game) {
   }
   const theme = { ...FALLBACK_THEME };
   if (raw && typeof raw === "object") {
-    for (const key of Object.keys(FALLBACK_THEME)) {
+    for (const key of ["sky", "far", "near", "sun", "ground"]) {
       if (typeof raw[key] === "string" && raw[key]) theme[key] = raw[key];
+    }
+    // Theme naam tabhi lo jab asal label ho — hostile id
+    // ('__proto__'/'constructor') par themeFor label nahi deta,
+    // isliye card par fallback 'गली' hi chhapta hai, id kabhi nahi.
+    if (typeof raw.labelHi === "string" && raw.labelHi.trim() &&
+        typeof raw.labelEn === "string" && raw.labelEn.trim() &&
+        typeof raw.id === "string" && /^[a-z]+$/.test(raw.id)) {
+      theme.id = raw.id;
+      theme.labelHi = sanitizeThumbnailName(raw.labelHi, FALLBACK_THEME.labelHi);
+      theme.labelEn = sanitizeThumbnailName(raw.labelEn, FALLBACK_THEME.labelEn);
     }
   }
   return theme;
+}
+/**
+ * Card par chhapne wala chhota link text: sirf host + path
+ * (jaise 'kunal650.github.io/kheluma/'). Hash payload, query,
+ * userinfo aur protocol kabhi nahi; http/https ke alawa (file://
+ * ka local path waghera) khaali string — card par private path
+ * leak nahi hota. Vishaal URL par pehle hash se pehle ka hissa
+ * cap karke parse hota hai, isliye bounded hai.
+ */
+export function shareCardLinkText(shareUrl) {
+  if (typeof shareUrl !== "string") return "";
+  const hashAt = shareUrl.indexOf("#");
+  const head = (hashAt >= 0 ? shareUrl.slice(0, hashAt) : shareUrl).slice(0, 512).trim();
+  let parsed;
+  try {
+    parsed = new URL(head);
+  } catch {
+    return "";
+  }
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return "";
+  const text = (parsed.host + parsed.pathname)
+    .replace(HOSTILE_CHARS, "")
+    .replace(/\s+/g, "");
+  const chars = Array.from(text);
+  return chars.length > MAX_SHARE_CARD_LINK_CHARS
+    ? chars.slice(0, MAX_SHARE_CARD_LINK_CHARS - 1).join("") + "…"
+    : text;
 }
 function tileColor(id) {
   const color = TILE_COLORS[id];
@@ -309,7 +355,11 @@ function drawThumbnailQr(ctx, plan, width, height) {
  * Thumbnail ctx par draw karo. opts: { size: "share"|"square"|{width,height},
  * title?: naam override, shareUrl?: share link — diya ho aur QR card
  * par scan-layak size mein fit ho to QR + Hindi label bhi banta hai }.
- * Returns { width, height, name, tilesDrawn, entitiesDrawn, qr } jahan
+ * Card ki neeche wali patti par game ka naam, 'नज़ारा: <theme>' +
+ * chhota link text (host/path, shareCardLinkText) aur credit chhapta
+ * hai — theme ke rang preview mein pehle se aate the, naam Task 153
+ * mein judaa. Returns { width, height, name, theme: {id,labelHi,
+ * labelEn}, linkText, tilesDrawn, entitiesDrawn, qr } jahan
  * qr = { drawn:true, version, size, modulePx, x, y, qrPx, label } ya
  * { drawn:false, reason: "no-url"|"invalid-url"|"too-large"|"too-dense" }.
  * ctx galat ho to TypeError; game khaali/kharab ho to bhi card banta
@@ -420,29 +470,68 @@ export function drawThumbnail(ctx, game, opts = {}) {
       )
     );
   }
+  // Task 153: theme naam + chhota link text ek line mein. Link na ho
+  // (ya file:// jaisa private path ho) to sirf theme line banti hai.
+  const linkText = shareCardLinkText(opts?.shareUrl);
+  const metaLine = `${THUMBNAIL_THEME_LABEL}: ${theme.labelHi}` +
+    (linkText ? ` • ${linkText}` : "");
+  const metaFontPx = Math.max(
+    12,
+    Math.min(
+      square ? 20 : 22,
+      Math.floor((contentW - 24) / (Array.from(metaLine).length * 0.52))
+    )
+  );
   ctx.fillStyle = "#fff8ec";
   ctx.font = `700 ${fontPx}px ${FONT_STACK}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(name, contentW / 2, previewH + bandH * 0.38);
+  ctx.fillText(name, contentW / 2, previewH + bandH * 0.3);
+  ctx.fillStyle = "#f2c230";
+  ctx.font = `600 ${metaFontPx}px ${FONT_STACK}`;
+  ctx.fillText(metaLine, contentW / 2, previewH + bandH * 0.58);
   ctx.fillStyle = "#d9c7a7";
   ctx.font = `400 ${creditFontPx}px ${FONT_STACK}`;
-  ctx.fillText(THUMBNAIL_CREDIT, contentW / 2, previewH + bandH * 0.76);
+  ctx.fillText(THUMBNAIL_CREDIT, contentW / 2, previewH + bandH * 0.83);
   const qr = qrPlan.drawn
     ? drawThumbnailQr(ctx, qrPlan, width, height)
     : qrPlan;
-  return { width, height, name, tilesDrawn, entitiesDrawn, qr };
+  return {
+    width, height, name,
+    theme: { id: theme.id, labelHi: theme.labelHi, labelEn: theme.labelEn },
+    linkText, tilesDrawn, entitiesDrawn, qr,
+  };
 }
 /**
  * Browser helper: thumbnail card PNG dataURL + QR status, taaki caller
  * user ko bata sake ki QR card par aaya ya nahi (aur nahi to kyun).
- * Canvas na mile (Node, purana browser) ya kuch bhi fail ho to
- * { dataUrl: null, qr: { drawn: false, reason: "no-canvas" } } —
- * kabhi throw nahi. opts: drawThumbnail wale +
- * { createCanvas?: () => canvas } (test / OffscreenCanvas injectable).
+ * Saath mein { name, theme, linkText, filename } bhi milta hai
+ * (Task 153) taaki editor preview caption + download naam bina
+ * dobara hisaab kiye dikha sake. Canvas na mile (Node, purana
+ * browser) ya kuch bhi fail ho to dataUrl null aur
+ * qr { drawn: false, reason: "no-canvas" } — kabhi throw nahi.
+ * opts: drawThumbnail wale + { createCanvas?: () => canvas }
+ * (test / OffscreenCanvas injectable).
  */
 export function thumbnailCard(game, opts = {}) {
-  const noCanvas = { dataUrl: null, qr: { drawn: false, reason: "no-canvas" } };
+  let meta;
+  try {
+    const theme = safeTheme(game);
+    meta = {
+      name: sanitizeThumbnailName(opts?.title ?? game?.name),
+      theme: { id: theme.id, labelHi: theme.labelHi, labelEn: theme.labelEn },
+      linkText: shareCardLinkText(opts?.shareUrl),
+      filename: thumbnailFilename(game, opts?.size),
+    };
+  } catch {
+    meta = {
+      name: FALLBACK_THUMBNAIL_NAME,
+      theme: { id: FALLBACK_THEME.id, labelHi: FALLBACK_THEME.labelHi, labelEn: FALLBACK_THEME.labelEn },
+      linkText: "",
+      filename: "kheluma-game-share.png",
+    };
+  }
+  const noCanvas = { ...meta, dataUrl: null, qr: { drawn: false, reason: "no-canvas" } };
   try {
     const create =
       typeof opts?.createCanvas === "function"
@@ -455,13 +544,17 @@ export function thumbnailCard(game, opts = {}) {
     canvas.height = height;
     const ctx = canvas.getContext("2d");
     if (!ctx) return noCanvas;
-    const { qr } = drawThumbnail(ctx, game, opts);
+    const drawn = drawThumbnail(ctx, game, opts);
     return {
+      ...meta,
+      name: drawn.name,
+      theme: drawn.theme,
+      linkText: drawn.linkText,
       dataUrl:
         typeof canvas.toDataURL === "function"
           ? canvas.toDataURL("image/png")
           : null,
-      qr,
+      qr: drawn.qr,
     };
   } catch {
     return noCanvas;

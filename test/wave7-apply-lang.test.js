@@ -75,7 +75,9 @@ function buildPage() {
   const ids = ['mode', 'lang', 'mute', 'cb-toggle', 'install', 'undo', 'redo',
     'zoom-in', 'zoom-out', 'zoom-reset', 'game', 'touch', 'validate', 'export',
     'import', 'import-file', 'share', 'remix', 'export-html', 'share-link',
-    'share-qr', 'projects', 'rule-when', 'rule-then', 'rule-add', 'rules-list',
+    'share-qr', 'thumbnail', 'share-card-heading', 'share-card-img',
+    'share-card-download', 'share-card-share',
+    'projects', 'rule-when', 'rule-then', 'rule-add', 'rules-list',
     'fb-easy', 'fb-hard', 'fb-phone', 'feedback-copy', 'help-text'];
   const byId = Object.fromEntries(ids.map((id) => [id, el('button', { id })]));
   const tools = ['paint', 'erase', 'fill', 'entity']

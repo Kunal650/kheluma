@@ -269,7 +269,7 @@ export function fpsEstimate(frameTimes) {
 // worker precache mein rehte hain (offline kaam kare), aur total
 // (initial + lazy) par alag cap hai taaki growth lazy mein chhup na sake.
 export const LAZY_SHELL_MODULES = Object.freeze([
-  'exporter', 'feedback', 'help-overlay', 'qr', 'thumbnail', 'validator', 'backup-reminder',
+  'exporter', 'feedback', 'help-overlay', 'qr', 'thumbnail', 'validator', 'backup-reminder', 'share-card',
 ]);
 export const SHELL_REGRESSION_BUDGETS = Object.freeze({
   raw: 760 * 1024, // Task 131: initial shell cap wapas 760 KiB ke neeche
@@ -277,7 +277,7 @@ export const SHELL_REGRESSION_BUDGETS = Object.freeze({
 });
 // Initial + lazy milakar total shell cap (purana 880 KiB cap): lazy
 // split size chhupa nahi sakta, total growth bhi gate mein hai.
-export const SHELL_TOTAL_RAW_BUDGET = 880 * 1024;
+export const SHELL_TOTAL_RAW_BUDGET = 920 * 1024; // Wave 18 boss decision: total 899 KiB, initial 696/760 cap ke andar; lazy growth conscious review se
 
 // 60 fps frame budget. The split is a planning estimate, NOT a
 // measurement: sim is measured in Node only (~0.01 ms/tick on the dev

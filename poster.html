@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>खेलुमा पोस्टर — अपना 2D गेम खुद बनाओ | Kheluma: make 2D games in your browser</title>
+<meta name="description" content="Kheluma: make 2D games in your browser. Pilot ke liye 1-page Hindi poster — QR scan karo, browser me hi 2D game banao, koi account nahi.">
+<!--
+  Wave 18 Task 152: pilot ke liye 1-page Hindi poster (printable).
+
+  Approach choice — QR yahan STATIC SVG hai, JS se nahi banta:
+  poster ka link fixed hai (https://kunal650.github.io/kheluma/),
+  isliye SVG src/qr.js encoder se pehle se generate karke embed
+  hai. Fayda: poster bina JavaScript, bina internet, file:// par
+  bhi khulta aur print hota hai — tutor ko sirf ek file chahiye.
+  Apna share link print karna ho to print-qr.html hai (paste karke
+  bada QR banata hai); ye poster usi ka fixed-link saathi hai.
+  Drift ka ilaaj: test/poster.test.js embedded SVG ko src/qr.js ke
+  qrToSVG() output se exact compare karta hai; encoder ya link
+  badle to test fail hoga aur SVG dobara generate karna padega.
+  Zero external refs: koi src/href http nahi, koi font/image/link
+  nahi — neeche wala URL sirf print hone wala text hai, link nahi.
+  (SVG ka xmlns w3.org string namespace naam hai, fetch nahi hota.)
+-->
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px;
+    font-family: system-ui, "Noto Sans Devanagari", "Segoe UI", sans-serif;
+    background: #eef3ee; color: #14201a; line-height: 1.45;
+  }
+  .toolbar {
+    max-width: 190mm; margin: 0 auto 14px; text-align: center;
+  }
+  .toolbar p { margin: 0 0 10px; }
+  .toolbar button {
+    padding: 12px 26px; font: inherit; font-weight: 700; font-size: 1.05rem;
+    background: #2e9e5b; color: #fff; border: 0; border-radius: 10px;
+    cursor: pointer;
+  }
+  .poster {
+    max-width: 190mm; margin: 0 auto; background: #fff;
+    border: 3px solid #2e9e5b; border-radius: 14px;
+    padding: 10mm 10mm 7mm; text-align: center;
+  }
+  .kicker {
+    margin: 0; font-weight: 700; letter-spacing: 0.04em;
+    color: #1c6b3c; text-transform: uppercase; font-size: 0.95rem;
+  }
+  h1 {
+    margin: 2px 0 0; font-size: 3.1rem; line-height: 1.15;
+  }
+  .headline {
+    margin: 4px 0 0; font-size: 1.85rem; font-weight: 800; line-height: 1.25;
+  }
+  .descriptor { margin: 6px 0 0; font-size: 1.05rem; font-weight: 700; }
+  .what {
+    max-width: 160mm; margin: 12px auto 0; font-size: 1.12rem;
+  }
+  .what strong { color: #1c6b3c; }
+  #qr-box { width: 95mm; max-width: 82vw; margin: 14px auto 0; }
+  #qr-box svg { display: block; width: 100%; height: auto; }
+  .scan-line { margin: 6px 0 0; font-size: 1.2rem; font-weight: 800; }
+  .printed-link {
+    margin: 2px auto 0; max-width: 160mm;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 1rem; word-break: break-all;
+  }
+  .steps {
+    display: flex; gap: 10px; max-width: 170mm;
+    margin: 16px auto 0; padding: 0; list-style: none; text-align: left;
+  }
+  .steps li {
+    flex: 1; border: 2px solid #cfd8cf; border-radius: 10px;
+    padding: 10px 12px; font-size: 1.02rem;
+  }
+  .steps .num {
+    display: inline-block; min-width: 1.7em; text-align: center;
+    background: #2e9e5b; color: #fff; font-weight: 800;
+    border-radius: 999px; padding: 1px 6px; margin-bottom: 4px;
+  }
+  .steps b { display: block; font-size: 1.12rem; }
+  .honest {
+    max-width: 170mm; margin: 16px auto 0; text-align: left;
+    border: 2px dashed #8aa892; border-radius: 10px;
+    padding: 10px 14px; font-size: 0.98rem; background: #f4f8f4;
+  }
+  .honest p { margin: 4px 0; }
+  .footer {
+    margin: 12px auto 0; font-size: 0.88rem; color: #3c4a41;
+  }
+  @media (max-width: 640px) {
+    h1 { font-size: 2.3rem; }
+    .headline { font-size: 1.45rem; }
+    .steps { flex-direction: column; }
+    .poster { padding: 7mm 5mm 5mm; }
+  }
+  @media print {
+    @page { size: A4; margin: 10mm; }
+    body { background: #fff; padding: 0; }
+    .no-print { display: none !important; }
+    .poster {
+      max-width: none; border-width: 2.5pt; border-radius: 0;
+      padding: 6mm 6mm 4mm;
+      break-inside: avoid; page-break-inside: avoid;
+    }
+    h1 { font-size: 40pt; }
+    .headline { font-size: 24pt; }
+    .descriptor { font-size: 13pt; }
+    .what { font-size: 13.5pt; }
+    #qr-box { width: 92mm; max-width: none; }
+    .scan-line { font-size: 15pt; }
+    .printed-link { font-size: 12pt; }
+    .steps li { font-size: 12pt; }
+    .honest { font-size: 11pt; background: #fff; }
+    .footer { font-size: 10pt; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar no-print">
+  <p>ये pilot poster है — <strong>Print karo</strong> dabao (ya Ctrl/Cmd+P),
+  A4 par ek hi page me print hoga. Print karke class / dukaan / notice
+  board par lagao. Bina internet ke bhi ye file khulti aur print hoti hai.</p>
+  <button id="print-btn" type="button">🖨️ Print karo (A4)</button>
+</div>
+
+<main class="poster" aria-label="खेलुमा pilot poster">
+  <p class="kicker">🎮 Pilot test — pehle khiladiyon ko bulawa</p>
+  <h1>खेलुमा</h1>
+  <p class="headline">अपना 2D गेम खुद बनाओ — फ़ोन के browser में ही!</p>
+  <p class="descriptor">Kheluma: make 2D games in your browser</p>
+
+  <p class="what"><strong>खेलुमा क्या है?</strong> एक free, Hindi-first
+  2D game maker जो सीधे browser में चलता है —
+  <strong>कोई app download नहीं, कोई account नहीं</strong>। तैयार template चुनो, रंगो, चीज़ें रखो,
+  खुद खेलो, फिर share link बनाकर दोस्त को भेजो — दोस्त खेल भी सकता है
+  और remix करके अपना version भी बना सकता है। पहली बार खोलने के लिए
+  internet चाहिए।</p>
+
+  <div id="qr-box"><svg xmlns="http://www.w3.org/2000/svg" width="370" height="370" viewBox="0 0 370 370" role="img" aria-label="QR कोड — फ़ोन कैमरे से स्कैन करके खेलुमा खोलो"><rect width="100%" height="100%" fill="#ffffff"/><path d="M40 40h10v10h-10zM50 40h10v10h-10zM60 40h10v10h-10zM70 40h10v10h-10zM80 40h10v10h-10zM90 40h10v10h-10zM100 40h10v10h-10zM140 40h10v10h-10zM150 40h10v10h-10zM160 40h10v10h-10zM190 40h10v10h-10zM200 40h10v10h-10zM220 40h10v10h-10zM230 40h10v10h-10zM240 40h10v10h-10zM260 40h10v10h-10zM270 40h10v10h-10zM280 40h10v10h-10zM290 40h10v10h-10zM300 40h10v10h-10zM310 40h10v10h-10zM320 40h10v10h-10zM40 50h10v10h-10zM100 50h10v10h-10zM140 50h10v10h-10zM160 50h10v10h-10zM210 50h10v10h-10zM220 50h10v10h-10zM240 50h10v10h-10zM260 50h10v10h-10zM320 50h10v10h-10zM40 60h10v10h-10zM60 60h10v10h-10zM70 60h10v10h-10zM80 60h10v10h-10zM100 60h10v10h-10zM120 60h10v10h-10zM130 60h10v10h-10zM140 60h10v10h-10zM160 60h10v10h-10zM180 60h10v10h-10zM200 60h10v10h-10zM220 60h10v10h-10zM240 60h10v10h-10zM260 60h10v10h-10zM280 60h10v10h-10zM290 60h10v10h-10zM300 60h10v10h-10zM320 60h10v10h-10zM40 70h10v10h-10zM60 70h10v10h-10zM70 70h10v10h-10zM80 70h10v10h-10zM100 70h10v10h-10zM120 70h10v10h-10zM130 70h10v10h-10zM160 70h10v10h-10zM210 70h10v10h-10zM220 70h10v10h-10zM240 70h10v10h-10zM260 70h10v10h-10zM280 70h10v10h-10zM290 70h10v10h-10zM300 70h10v10h-10zM320 70h10v10h-10zM40 80h10v10h-10zM60 80h10v10h-10zM70 80h10v10h-10zM80 80h10v10h-10zM100 80h10v10h-10zM120 80h10v10h-10zM140 80h10v10h-10zM150 80h10v10h-10zM160 80h10v10h-10zM170 80h10v10h-10zM180 80h10v10h-10zM190 80h10v10h-10zM210 80h10v10h-10zM220 80h10v10h-10zM230 80h10v10h-10zM240 80h10v10h-10zM260 80h10v10h-10zM280 80h10v10h-10zM290 80h10v10h-10zM300 80h10v10h-10zM320 80h10v10h-10zM40 90h10v10h-10zM100 90h10v10h-10zM120 90h10v10h-10zM130 90h10v10h-10zM150 90h10v10h-10zM170 90h10v10h-10zM180 90h10v10h-10zM190 90h10v10h-10zM200 90h10v10h-10zM210 90h10v10h-10zM260 90h10v10h-10zM320 90h10v10h-10zM40 100h10v10h-10zM50 100h10v10h-10zM60 100h10v10h-10zM70 100h10v10h-10zM80 100h10v10h-10zM90 100h10v10h-10zM100 100h10v10h-10zM120 100h10v10h-10zM140 100h10v10h-10zM160 100h10v10h-10zM180 100h10v10h-10zM200 100h10v10h-10zM220 100h10v10h-10zM240 100h10v10h-10zM260 100h10v10h-10zM270 100h10v10h-10zM280 100h10v10h-10zM290 100h10v10h-10zM300 100h10v10h-10zM310 100h10v10h-10zM320 100h10v10h-10zM120 110h10v10h-10zM140 110h10v10h-10zM150 110h10v10h-10zM160 110h10v10h-10zM170 110h10v10h-10zM200 110h10v10h-10zM220 110h10v10h-10zM40 120h10v10h-10zM60 120h10v10h-10zM70 120h10v10h-10zM80 120h10v10h-10zM90 120h10v10h-10zM100 120h10v10h-10zM130 120h10v10h-10zM160 120h10v10h-10zM180 120h10v10h-10zM210 120h10v10h-10zM230 120h10v10h-10zM260 120h10v10h-10zM270 120h10v10h-10zM280 120h10v10h-10zM290 120h10v10h-10zM300 120h10v10h-10zM70 130h10v10h-10zM90 130h10v10h-10zM110 130h10v10h-10zM140 130h10v10h-10zM210 130h10v10h-10zM220 130h10v10h-10zM230 130h10v10h-10zM240 130h10v10h-10zM250 130h10v10h-10zM260 130h10v10h-10zM270 130h10v10h-10zM280 130h10v10h-10zM320 130h10v10h-10zM50 140h10v10h-10zM80 140h10v10h-10zM100 140h10v10h-10zM110 140h10v10h-10zM120 140h10v10h-10zM130 140h10v10h-10zM150 140h10v10h-10zM190 140h10v10h-10zM200 140h10v10h-10zM220 140h10v10h-10zM260 140h10v10h-10zM270 140h10v10h-10zM280 140h10v10h-10zM40 150h10v10h-10zM80 150h10v10h-10zM90 150h10v10h-10zM110 150h10v10h-10zM120 150h10v10h-10zM140 150h10v10h-10zM160 150h10v10h-10zM180 150h10v10h-10zM190 150h10v10h-10zM240 150h10v10h-10zM250 150h10v10h-10zM280 150h10v10h-10zM290 150h10v10h-10zM310 150h10v10h-10zM60 160h10v10h-10zM70 160h10v10h-10zM80 160h10v10h-10zM90 160h10v10h-10zM100 160h10v10h-10zM110 160h10v10h-10zM120 160h10v10h-10zM140 160h10v10h-10zM150 160h10v10h-10zM190 160h10v10h-10zM210 160h10v10h-10zM240 160h10v10h-10zM250 160h10v10h-10zM290 160h10v10h-10zM300 160h10v10h-10zM70 170h10v10h-10zM80 170h10v10h-10zM90 170h10v10h-10zM130 170h10v10h-10zM150 170h10v10h-10zM170 170h10v10h-10zM180 170h10v10h-10zM200 170h10v10h-10zM210 170h10v10h-10zM220 170h10v10h-10zM230 170h10v10h-10zM240 170h10v10h-10zM260 170h10v10h-10zM270 170h10v10h-10zM280 170h10v10h-10zM320 170h10v10h-10zM40 180h10v10h-10zM70 180h10v10h-10zM80 180h10v10h-10zM90 180h10v10h-10zM100 180h10v10h-10zM110 180h10v10h-10zM120 180h10v10h-10zM160 180h10v10h-10zM170 180h10v10h-10zM180 180h10v10h-10zM190 180h10v10h-10zM200 180h10v10h-10zM210 180h10v10h-10zM240 180h10v10h-10zM290 180h10v10h-10zM300 180h10v10h-10zM40 190h10v10h-10zM50 190h10v10h-10zM60 190h10v10h-10zM80 190h10v10h-10zM120 190h10v10h-10zM150 190h10v10h-10zM160 190h10v10h-10zM170 190h10v10h-10zM190 190h10v10h-10zM200 190h10v10h-10zM250 190h10v10h-10zM260 190h10v10h-10zM270 190h10v10h-10zM310 190h10v10h-10zM40 200h10v10h-10zM60 200h10v10h-10zM70 200h10v10h-10zM90 200h10v10h-10zM100 200h10v10h-10zM110 200h10v10h-10zM130 200h10v10h-10zM140 200h10v10h-10zM150 200h10v10h-10zM160 200h10v10h-10zM180 200h10v10h-10zM210 200h10v10h-10zM220 200h10v10h-10zM230 200h10v10h-10zM250 200h10v10h-10zM290 200h10v10h-10zM300 200h10v10h-10zM40 210h10v10h-10zM50 210h10v10h-10zM60 210h10v10h-10zM80 210h10v10h-10zM90 210h10v10h-10zM120 210h10v10h-10zM130 210h10v10h-10zM150 210h10v10h-10zM160 210h10v10h-10zM200 210h10v10h-10zM210 210h10v10h-10zM220 210h10v10h-10zM230 210h10v10h-10zM240 210h10v10h-10zM260 210h10v10h-10zM270 210h10v10h-10zM280 210h10v10h-10zM300 210h10v10h-10zM320 210h10v10h-10zM40 220h10v10h-10zM80 220h10v10h-10zM90 220h10v10h-10zM100 220h10v10h-10zM110 220h10v10h-10zM150 220h10v10h-10zM190 220h10v10h-10zM200 220h10v10h-10zM210 220h10v10h-10zM240 220h10v10h-10zM270 220h10v10h-10zM280 220h10v10h-10zM300 220h10v10h-10zM40 230h10v10h-10zM60 230h10v10h-10zM90 230h10v10h-10zM110 230h10v10h-10zM130 230h10v10h-10zM150 230h10v10h-10zM180 230h10v10h-10zM190 230h10v10h-10zM200 230h10v10h-10zM230 230h10v10h-10zM240 230h10v10h-10zM270 230h10v10h-10zM280 230h10v10h-10zM310 230h10v10h-10zM40 240h10v10h-10zM60 240h10v10h-10zM70 240h10v10h-10zM100 240h10v10h-10zM130 240h10v10h-10zM140 240h10v10h-10zM190 240h10v10h-10zM200 240h10v10h-10zM210 240h10v10h-10zM240 240h10v10h-10zM250 240h10v10h-10zM260 240h10v10h-10zM270 240h10v10h-10zM280 240h10v10h-10zM300 240h10v10h-10zM310 240h10v10h-10zM320 240h10v10h-10zM120 250h10v10h-10zM130 250h10v10h-10zM150 250h10v10h-10zM160 250h10v10h-10zM170 250h10v10h-10zM180 250h10v10h-10zM200 250h10v10h-10zM210 250h10v10h-10zM220 250h10v10h-10zM240 250h10v10h-10zM280 250h10v10h-10zM290 250h10v10h-10zM300 250h10v10h-10zM310 250h10v10h-10zM320 250h10v10h-10zM40 260h10v10h-10zM50 260h10v10h-10zM60 260h10v10h-10zM70 260h10v10h-10zM80 260h10v10h-10zM90 260h10v10h-10zM100 260h10v10h-10zM150 260h10v10h-10zM160 260h10v10h-10zM170 260h10v10h-10zM180 260h10v10h-10zM190 260h10v10h-10zM210 260h10v10h-10zM220 260h10v10h-10zM230 260h10v10h-10zM240 260h10v10h-10zM260 260h10v10h-10zM280 260h10v10h-10zM290 260h10v10h-10zM300 260h10v10h-10zM40 270h10v10h-10zM100 270h10v10h-10zM120 270h10v10h-10zM160 270h10v10h-10zM170 270h10v10h-10zM190 270h10v10h-10zM200 270h10v10h-10zM230 270h10v10h-10zM240 270h10v10h-10zM280 270h10v10h-10zM320 270h10v10h-10zM40 280h10v10h-10zM60 280h10v10h-10zM70 280h10v10h-10zM80 280h10v10h-10zM100 280h10v10h-10zM120 280h10v10h-10zM130 280h10v10h-10zM140 280h10v10h-10zM160 280h10v10h-10zM180 280h10v10h-10zM210 280h10v10h-10zM240 280h10v10h-10zM250 280h10v10h-10zM260 280h10v10h-10zM270 280h10v10h-10zM280 280h10v10h-10zM300 280h10v10h-10zM310 280h10v10h-10zM40 290h10v10h-10zM60 290h10v10h-10zM70 290h10v10h-10zM80 290h10v10h-10zM100 290h10v10h-10zM120 290h10v10h-10zM130 290h10v10h-10zM170 290h10v10h-10zM200 290h10v10h-10zM210 290h10v10h-10zM220 290h10v10h-10zM240 290h10v10h-10zM250 290h10v10h-10zM270 290h10v10h-10zM290 290h10v10h-10zM300 290h10v10h-10zM310 290h10v10h-10zM320 290h10v10h-10zM40 300h10v10h-10zM60 300h10v10h-10zM70 300h10v10h-10zM80 300h10v10h-10zM100 300h10v10h-10zM120 300h10v10h-10zM130 300h10v10h-10zM150 300h10v10h-10zM160 300h10v10h-10zM170 300h10v10h-10zM190 300h10v10h-10zM200 300h10v10h-10zM220 300h10v10h-10zM230 300h10v10h-10zM240 300h10v10h-10zM260 300h10v10h-10zM270 300h10v10h-10zM280 300h10v10h-10zM290 300h10v10h-10zM300 300h10v10h-10zM310 300h10v10h-10zM40 310h10v10h-10zM100 310h10v10h-10zM140 310h10v10h-10zM160 310h10v10h-10zM170 310h10v10h-10zM180 310h10v10h-10zM190 310h10v10h-10zM200 310h10v10h-10zM220 310h10v10h-10zM240 310h10v10h-10zM250 310h10v10h-10zM270 310h10v10h-10zM290 310h10v10h-10zM310 310h10v10h-10zM40 320h10v10h-10zM50 320h10v10h-10zM60 320h10v10h-10zM70 320h10v10h-10zM80 320h10v10h-10zM90 320h10v10h-10zM100 320h10v10h-10zM120 320h10v10h-10zM130 320h10v10h-10zM140 320h10v10h-10zM180 320h10v10h-10zM190 320h10v10h-10zM210 320h10v10h-10zM250 320h10v10h-10zM300 320h10v10h-10z" fill="#000000"/></svg></div>
+  <p class="scan-line">📷 फ़ोन का कैमरा खोलो और QR कोड स्कैन करो</p>
+  <p class="printed-link">https://kunal650.github.io/kheluma/</p>
+
+  <ol class="steps">
+    <li><span class="num">1</span><b>स्कैन करो</b>
+      QR पर कैमरा रखो — link अपने-आप खुल जाएगा।</li>
+    <li><span class="num">2</span><b>खेलो</b>
+      ▶ खेलो दबाकर पहले demo level खुद खेलो (चलना ← →, कूदना ↑)।</li>
+    <li><span class="num">3</span><b>बनाओ और भेजो</b>
+      बनाओ / Edit दबाकर अपना level बनाओ, share link दोस्त को भेजो।</li>
+  </ol>
+
+  <div class="honest">
+    <p>🙏 <strong>ईमानदारी से:</strong> ये शुरुआती <strong>pilot test</strong>
+    है — अभी <strong>users 0</strong> · revenue ₹0 · open source। तुम्हारी
+    राय से ही ये बेहतर बनेगा, इसलिए खेलकर बताओ क्या अच्छा लगा, क्या नहीं।</p>
+    <p>🚫 ये <strong>play-and-earn बिल्कुल नहीं</strong> है — खेलने या गेम
+    बनाने से पैसे या कमाई का कोई वादा नहीं, और pilot में कोई payment नहीं
+    माँगा जाएगा। कोई पैसे माँगे तो समझो वो खेलुमा नहीं है।</p>
+    <p>👨‍👩‍👧 <strong>guardian/tutor के लिए:</strong> 18 साल से कम साथी
+    guardian/tutor की मौजूदगी में हिस्सा लें। Game या share link में अपना
+    नाम, photo, school या phone number कभी मत डालो।</p>
+  </div>
+
+  <p class="footer">खेलुमा · open source · Hindi-first · touch-friendly ·
+  बनाया गया pilot के पहले ख़िलाड़ियों के लिए — धन्यवाद! 🙏</p>
+</main>
+
+<script>
+// Sirf print button ki wiring hai; poster ka QR upar static SVG hai,
+// isliye JavaScript band ho tab bhi poster poora print hota hai.
+document.getElementById('print-btn').addEventListener('click', function () {
+  window.print();
+});
+</script>
+</body>
+</html>

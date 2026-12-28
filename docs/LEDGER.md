@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 147 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 152 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -330,3 +330,16 @@ users 0, revenue ₹0, cost ₹0. Ledger **142/100,000 PASS**.
 | 150 | Security re-audit naye modules | PASS | 12 Low findings fix+tests, docs/SECURITY-AUDIT-WAVE17.md |
 
 Honest limits: real phone UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **147/100,000 PASS**.
+
+## Wave 18 — demo video/poster/share card/offline guide/board snapshot (Tasks 151-155 PASS)
+5 specialists, boss-check full suite re-run. Demo video animated render repo ke bahar media/ mein (upload nahi, binary commit nahi), motion gate PASS, VO Kokoro hm_omega, kaan-jaanch baaki. Total shell cap conscious 880->920 KiB (initial 696/760 andar).
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 151 | Demo video asal animated render | PASS | media/kheluma-demo-hindi.mp4 68.6s, motion gate PASS 0/274 near-static, docs/DEMO-VIDEO.md |
+| 152 | Pilot 1-page Hindi poster | PASS | poster.html A4 printable, static QR, honest users 0 |
+| 153 | Game naam se share card auto | PASS | src/share-card.js 1200x630 PNG, download/native share, parity pin |
+| 154 | Offline install guide Hindi | PASS | docs/OFFLINE-INSTALL-HINDI.md screenshots bina, UNTESTED honest |
+| 155 | Daily board snapshot tool | PASS | tools/board-snapshot.mjs + docs/board-history.csv |
+
+Honest limits: real phone UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **152/100,000 PASS**.
