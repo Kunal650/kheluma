@@ -93,7 +93,8 @@
   <p>Apna <strong>share link</strong> neeche paste karo — bada QR apne-aap
   ban jayega. Phir <strong>Print karo</strong> dabao, ya Ctrl/Cmd+P.
   Ye page bina internet ke bhi chalta hai: QR tumhare hi device par
-  banta hai, link kahin bheja nahi jata.</p>
+  banta hai, link kahin bheja nahi jata. Sirf <strong>https://</strong>
+  ya <strong>http://</strong> se shuru hone wala link chalega.</p>
   <label for="link-input">Share link yahan paste karo</label>
   <textarea id="link-input" rows="2" spellcheck="false"
     placeholder="Share link paste karo…">https://kunal650.github.io/kheluma/</textarea>
@@ -787,7 +788,56 @@ function wireShareQrZoom({ qrEl, zoomButton, overlay, closeButton, doc } = {}) {
 // ==== END INLINE COPY: src/qr.js ====
 </script>
 <script>
-// Print-sheet wiring: paste -> QR render (inline qrToSVG) -> print.
+// ==== BEGIN print-qr link scheme check (Task 197) ====
+// Wave 26 security audit (Low): ?link= koi bhi URL ka QR bana deta
+// tha — javascript:/data:/file: wala QR scan par script chalane ya
+// local file kholne ki koshish kar sakta hai, aur Kheluma-branded
+// sheet par chhapta tha. Isliye QR banne se pehle scheme check:
+// sirf https:// ya http:// (http isliye, taaki tutor ke LAN /
+// localhost demo ka link bhi print ho sake — scan par woh aam
+// browser page hi kholta hai). Baaki har scheme, bina scheme wala
+// ya protocol-relative link reject — Hindi error, QR nahi banta.
+// Ye function jaan-boojh kar inline hai (page file:// par akeli
+// file ki tarah khulta hai, module import wahan block hota hai);
+// test/print-qr-scheme.test.mjs ise yahin se nikaal kar test karta
+// hai, isliye BEGIN/END markers mat hatao.
+var PRINT_QR_LINK_ERROR =
+  'ये link QR के लिए सुरक्षित नहीं है — सिर्फ़ https:// या http:// ' +
+  'से शुरू होने वाला share link paste करो। QR नहीं बनाया गया।';
+
+function printQrLinkCheck(rawLink) {
+  var fail = function () {
+    return { ok: false, error: PRINT_QR_LINK_ERROR };
+  };
+  if (typeof rawLink !== 'string') return fail();
+  var link = rawLink.trim();
+  // Space/control/backslash: URL parser inhe chup-chaap badal deta
+  // hai (jaise "java<TAB>script:"), to QR mein chhapa text aur
+  // browser ki samajh alag ho sakti hai — seedha reject.
+  if (!link || /[\s\u0000-\u001F\u007F\\]/.test(link)) return fail();
+  // "https:evil.example" ya "https:/\evil.example" jaisi shaklein
+  // bhi nahi: scheme ke baad seedha "//" chahiye.
+  if (!/^https?:\/\//i.test(link)) return fail();
+  var parsed;
+  try {
+    parsed = new URL(link);
+  } catch (e) {
+    return fail();
+  }
+  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
+    return fail();
+  }
+  if (!parsed.hostname) return fail();
+  // Userinfo (https://naam:password@host) print sheet par secret
+  // leak karta hai aur asli host chhupata hai — share link mein
+  // iski kabhi zaroorat nahi.
+  if (parsed.username || parsed.password) return fail();
+  return { ok: true, link: link };
+}
+// ==== END print-qr link scheme check ====
+</script>
+<script>
+// Print-sheet wiring: paste -> scheme check -> QR render -> print.
 (function () {
   var input = document.getElementById('link-input');
   var box = document.getElementById('qr-box');
@@ -804,6 +854,18 @@ function wireShareQrZoom({ qrEl, zoomButton, overlay, closeButton, doc } = {}) {
       status.className = 'error';
       return;
     }
+    // Scheme check QR banne se pehle, har raaste par (paste ho ya
+    // ?link= se aaya ho): reject par purana QR/link bhi saaf, taaki
+    // print sheet par galat QR na reh jaye.
+    var check = printQrLinkCheck(link);
+    if (!check.ok) {
+      box.innerHTML = '';
+      printed.textContent = '';
+      status.textContent = check.error;
+      status.className = 'error';
+      return;
+    }
+    link = check.link;
     var result = qrToSVG(link, { scale: 10, border: 4 });
     if (!result.ok) {
       box.innerHTML = '';

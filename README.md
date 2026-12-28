@@ -21,7 +21,7 @@ players or creators.
 | Users | 0 |
 | Revenue | ₹0 |
 | Cost | ₹0 |
-| Ledger | 192/100,000 PASS (Wave 1-26; 104/106/107 deferred, not counted) |
+| Ledger | 197/100,000 PASS (Wave 1-27; 104/106/107 deferred, not counted) |
 
 Zeros are shown on purpose. The code is public on GitHub, but the product
 is not launched for the public yet, no one has paid for anything, and no
@@ -228,12 +228,12 @@ Kheluma contributors.
 
 ## Honest limits / ईमानदार सीमाएँ
 
-Prototype (Wave 1-26, 192 tasks; multi-level/power-ups/magnet deferred by pilot gate), not a finished product:
+Prototype (Wave 1-27, 197 tasks; multi-level/power-ups/magnet deferred by pilot gate), not a finished product:
 
 - **No real low-end phone test yet**: FPS, airplane-mode PWA reload,
   real-browser IndexedDB, QR scan/print and install prompt are unverified on
   hardware (verify.html harness exists to measure). Evidence is unit
-  tests (1419) and local checks.
+  tests (1454) and local checks.
 - **Pilot in progress**: Wave A tutor + Wave B community outreach sent,
   replies awaited, users 0, revenue ₹0. No checkout, no pack for sale;
   paid-pack spec and itch.io page are drafts only, pricing is a plan.

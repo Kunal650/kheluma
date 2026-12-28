@@ -7,7 +7,7 @@
 // the page's update prompt is accepted and posts SKIP_WAITING (below),
 // or all tabs close. First install still activates on its own.
 
-const CACHE_VERSION = 'v28'; // v28: Wave 26 security audit (Task 195) + pilot tracker shell
+const CACHE_VERSION = 'v29'; // v29: Wave 27 (Tasks 196-200) board 197
 const CACHE_NAME = `kheluma-cache-${CACHE_VERSION}`;
 
 // App shell. MUST cover index, styles, manifest, icon and every src/*.js

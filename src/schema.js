@@ -50,6 +50,19 @@ export const MAX_NAME_CHARS = 80;
 // eslint-disable-next-line no-control-regex
 const NAME_HIDDEN_CHARS = /[\u0000-\u001F\u007F-\u009F\u00AD\u034F\u061C\u180E\u200B\u200E\u200F\u202A-\u202E\u2060-\u2064\u2066-\u206F\uFEFF\uFFF9-\uFFFC\uFDD0-\uFDEF\uFFFE\uFFFF]|\u{E0001}|[\u{E0020}-\u{E007F}]/gu;
 
+// Task 199 apvaad: England/Scotland/Wales ke subdivision jhande
+// tag-sequence se bante hain (🏴 + tag akshar + cancel tag) — ye
+// teen poori, sahi sequence dikhne wale jhande hain, chhupa spoof
+// nahi. Sirf ye teen exact sequence bachein; akela/kata tag nishan
+// ab bhi mana hai (upar wala regex).
+const SUBDIVISION_FLAGS = [
+  "\u{1F3F4}\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}", // England
+  "\u{1F3F4}\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}", // Scotland
+  "\u{1F3F4}\u{E0067}\u{E0062}\u{E0077}\u{E006C}\u{E0073}\u{E007F}", // Wales
+];
+const SUBDIVISION_FLAG_RE =
+  /(\u{1F3F4}(?:\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}|\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}|\u{E0067}\u{E0062}\u{E0077}\u{E006C}\u{E0073})\u{E007F})/gu;
+
 let graphemeSegmenter = null;
 function segmentGraphemes(text) {
   try {
@@ -79,12 +92,19 @@ export function truncateGameName(name, maxChars = MAX_NAME_CHARS) {
     if (out) return out;
     // Pehli hi grapheme cap se badi hai: neeche wala fallback chalega.
   }
-  return points
+  let sliced = points
     .slice(0, max)
     .join("")
     // Latka hua joiner / combining nishan / emoji modifier hatao,
     // taaki aadha akshar ya aadha emoji na bache.
-    .replace(/[\u200C\u200D\p{Mn}\p{Me}\u{1F3FB}-\u{1F3FF}]+$/u, "");
+    .replace(/[\u200C\u200D\p{Mn}\p{Me}\u{1F3FB}-\u{1F3FF}]+$/u, "")
+    // Aadha tag-jhanda (subdivision sequence kata ho) bhi hatao.
+    .replace(/[\u{E0020}-\u{E007F}]+$/u, "");
+  // Aadha desh-jhanda: aakhir mein akela regional indicator bache
+  // to woh kata hua jhanda hai (dabbe wala akshar dikhta hai).
+  const riRun = sliced.match(/[\u{1F1E6}-\u{1F1FF}]+$/u);
+  if (riRun && [...riRun[0]].length % 2 === 1) sliced = sliced.slice(0, -2);
+  return sliced;
 }
 
 /** Naam saaf karo: NFC, chhupe nishan hatein, space sameto, cap. */
@@ -92,12 +112,22 @@ export function cleanGameName(name, maxChars = MAX_NAME_CHARS) {
   if (typeof name !== "string") return "";
   const max = Number.isInteger(maxChars) && maxChars > 0 ? maxChars : MAX_NAME_CHARS;
   const head = name.length > 4096 ? name.slice(0, 4096) : name;
-  const cleaned = [...head.normalize("NFC").replace(NAME_HIDDEN_CHARS, " ")]
-    .filter((ch) => {
-      const cp = ch.codePointAt(0);
-      // Akela surrogate + plane noncharacter (…FFFE/…FFFF) hatao.
-      return (cp < 0xd800 || cp > 0xdfff) && (cp & 0xfffe) !== 0xfffe;
-    })
+  // Subdivision jhande pehle alag rakho, warna tag nishan saaf hokar
+  // jhanda kaala jhanda ban jaata tha (Task 199).
+  const cleaned = head
+    .normalize("NFC")
+    .split(SUBDIVISION_FLAG_RE)
+    .map((part) =>
+      SUBDIVISION_FLAGS.includes(part)
+        ? part
+        : [...part.replace(NAME_HIDDEN_CHARS, " ")]
+            .filter((ch) => {
+              const cp = ch.codePointAt(0);
+              // Akela surrogate + plane noncharacter (…FFFE/…FFFF) hatao.
+              return (cp < 0xd800 || cp > 0xdfff) && (cp & 0xfffe) !== 0xfffe;
+            })
+            .join("")
+    )
     .join("")
     .replace(/\s+/g, " ")
     .trim()
@@ -114,7 +144,11 @@ export function gameNameProblem(name) {
   if (name.length > MAX_NAME_CHARS * 2) return "too-long"; // bina gine
   if ([...name].length > MAX_NAME_CHARS) return "too-long";
   NAME_HIDDEN_CHARS.lastIndex = 0;
-  if (NAME_HIDDEN_CHARS.test(name)) return "hidden-chars";
+  // Sahi subdivision jhande chhupe nishan nahi hain (Task 199);
+  // unhe hata kar baaki naam jaancho, kata tag ab bhi pakda jaayega.
+  if (NAME_HIDDEN_CHARS.test(name.replace(SUBDIVISION_FLAG_RE, ""))) {
+    return "hidden-chars";
+  }
   for (const ch of name) {
     const cp = ch.codePointAt(0);
     if ((cp >= 0xd800 && cp <= 0xdfff) || (cp & 0xfffe) === 0xfffe) {

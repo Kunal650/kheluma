@@ -18,6 +18,11 @@
   Pause button jaan-bujhkar nahi hai taaki 30-minute wala gate
   samay sach rahe. Logic src/pilot-time-tracker.js ki inline
   copy hai; tests dono ko pin karte hain.
+  Wave 27 Task 198: summary ke neeche score-sheet/scorecard wali
+  ek CSV row (header + row) copy hoti hai; jo tracker nahi jaanta
+  (device, share/remix, wapas, paid, notes) wo khaali "haath se
+  bharo" rehta hai. Score sheet page static/paper hi hai taaki
+  purane creator ka data nayi sheet par chupke se na bhar jaaye.
 -->
 <style>
   :root { color-scheme: light; }
@@ -100,6 +105,9 @@
     font: inherit; width: 100%; min-height: 190px; resize: vertical;
     border: 2px solid #cfd8cf; border-radius: 10px; padding: 10px 12px;
     background: #fbfdfb;
+  }
+  #scoresheet-row {
+    min-height: 88px; font-size: 0.9rem; overflow-wrap: anywhere;
   }
   .footer { margin: 10px 0 0; font-size: 0.88rem; color: #3c4a41; text-align: center; }
   @media (max-width: 640px) {
@@ -204,6 +212,19 @@
       <button id="print-btn" type="button">🖨️ Print करो (A4)</button>
       <button id="reset-btn" type="button" class="danger">🗑 नया session (सब साफ़)</button>
     </div>
+    <label class="small" for="scoresheet-row">Score sheet / scorecard
+    वाली row (CSV — पहली line header, दूसरी line इस creator की row;
+    spreadsheet में paste करो, header सिर्फ़ पहली बार रखो):</label>
+    <textarea id="scoresheet-row" readonly></textarea>
+    <div class="row no-print">
+      <button id="copy-row-btn" type="button">📋 Score sheet row copy करो (CSV)</button>
+    </div>
+    <p class="small">जो tracker नहीं जानता — device, share/remix,
+    वापस आया, paid commitment, दिक्कत के notes — वो row में
+    <strong>खाली</strong> रहेगा और header में “हाथ से भरो” लिखा है;
+    tracker अंदाज़ा नहीं लगाता, और “नहीं पता” को “ना” नहीं बनाता।
+    Session चल रहा हो तो row अभी अंतिम नहीं है — ख़त्म करके फिर
+    copy करो।</p>
     <p class="small" id="save-note">Data सिर्फ़ इसी browser के
     localStorage में save होता है, कहीं भेजा नहीं जाता। Page बंद करके
     फिर खोलो तो चलता session वहीं से मिलेगा — पर summary score sheet पर
@@ -250,6 +271,16 @@
 //     zaroor hai — kuch chhupta nahi.
 //   - Bad/corrupt saved data sanitise hokar khaali/safe banta hai,
 //     kabhi aadha-bharosa karke samay nahi banata.
+//
+// Wave 27 Task 198: scoreSheetRow/scoreSheetCsv tracker summary ko
+// score sheet / scorecard wali ek row (CSV) mein badalte hain taaki
+// haath se utaarne ki galti na ho. Jo tracker nahi jaanta (device,
+// share/remix, wapas aaya, paid, dikkat notes) wo khaali rehta hai
+// aur header mein "haath se bharo" likha hai — andaza kabhi nahi,
+// aur "nahi pata" ko "na" bhi nahi banaya jaata. Score sheet page
+// jaan-bujhkar static/paper hi hai: purane creator ka localStorage
+// data nayi sheet par chupke se bhar jaana galat row bana sakta hai,
+// isliye jod sirf is copy-hone wali row se hai.
 //
 // Pure functions only; storage caller ka adapter hai (page mein
 // localStorage, tests mein Map/fake). Vanilla JS, no dependencies.
@@ -566,6 +597,144 @@ function summaryText(session, now = Date.now()) {
   return lines.join('\n');
 }
 
+// --- Score sheet row (CSV) ----------------------------------------------------
+// Pehle gyarah column docs/PILOT-SCORECARD.md ki scorecard table ke
+// usi kram mein hain (Creator, Device, Started, Published, Minutes,
+// Unaided, Assists, Shared/remixed, Returned, Paid, Notes), taaki
+// row seedha us table/spreadsheet mein paste ho sake. Uske baad ke
+// column tracker ke extra sach hain (ghadi ke samay, milestone,
+// gate-2) jo pilot-score-sheet.html ke tick-box se milte hain.
+// Frozen: column kram badla to purani paste ki hui rows se mel
+// tootega, isliye kram runtime par nahi badalta.
+const SCORE_SHEET_COLUMNS = Object.freeze([
+  'Creator code',
+  'Device (फ़ोन/PC) — हाथ से भरो',
+  'शुरू तारीख़',
+  'Publish हुआ?',
+  'Publish तक मिनट',
+  'बिना मदद publish?',
+  'मदद (कितनी बार, क्या)',
+  'Share/remix हुआ? — हाथ से भरो',
+  'वापस आया (दूसरा session)? — हाथ से भरो',
+  'Paid commitment (approved path)? — हाथ से भरो',
+  'Notes (दिक्कत कहाँ आई) — हाथ से भरो',
+  'Session शुरू (घड़ी)',
+  'Publish समय (घड़ी)',
+  'शुरू से publish तक (mm:ss)',
+  '30 मिनट से कम में publish?',
+  'Publish से पहले मदद (बार)',
+  'कुल मदद (बार)',
+  'पहला tile (mm:ss)',
+  'पहला playtest (mm:ss)',
+  'Gate-2 पास?',
+  'Tracker हालत',
+]);
+
+function dateText(epoch) {
+  const d = new Date(epoch);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
+// Minute do decimal tak, hamesha neeche ki taraf kaat kar: 29:59.9
+// "30.00" kabhi nahi dikhega jabki gate-2 pass hai. Asli hadd
+// "30 मिनट से कम" wala column alag se sach bolta hai.
+function minutesText(ms) {
+  return (Math.floor(ms / 600) / 100).toFixed(2);
+}
+
+/**
+ * Ek creator ki score-sheet row, SCORE_SHEET_COLUMNS ke kram mein.
+ * Teen haalat alag-alag sach bolti hain: session shuru nahi to
+ * sab khaali (koi fake haan/na nahi); chal raha hai aur publish
+ * baaki hai to "अभी तय नहीं"; khatm ho gaya aur publish nahi hua
+ * to "ना". Jo tracker nahi jaanta wo hamesha khaali hai.
+ */
+function scoreSheetRow(session, now = Date.now()) {
+  const s = normalizeSession(session);
+  const v = verdict(s);
+  const started = s.startedAt !== null;
+  const stopped = s.stoppedAt !== null;
+  const decided = v.published || stopped;
+  const yesNo = (cond) =>
+    !started ? '' : decided ? (cond ? 'हाँ' : 'ना') : 'अभी तय नहीं';
+  const milestoneCell = (key) => {
+    if (!started) return '';
+    const m = s.milestones[key];
+    return m ? formatDuration(m.atMs) : 'नहीं हुआ';
+  };
+  const assists = !started
+    ? ''
+    : s.help.length === 0
+      ? '0 बार'
+      : `${s.help.length} बार — ` +
+        s.help
+          .map((h) => `${formatDuration(h.atMs)} पर ${h.note || '(note नहीं)'}`)
+          .join('; ');
+  return [
+    s.creatorCode,
+    '', // Device: tracker nahi jaanta, haath se bharo
+    started ? dateText(s.startedAt) : '',
+    yesNo(v.published),
+    v.published ? minutesText(v.publishMs) : '',
+    !started
+      ? ''
+      : v.published
+        ? v.unaided
+          ? 'हाँ'
+          : 'ना'
+        : stopped
+          ? 'publish नहीं हुआ'
+          : 'अभी तय नहीं',
+    assists,
+    '', // Share/remix: haath se bharo
+    '', // Wapas aaya: haath se bharo
+    '', // Paid commitment: haath se bharo
+    '', // Notes/dikkat: haath se bharo
+    started ? clockText(s.startedAt) : '',
+    v.published ? clockText(s.startedAt + v.publishMs) : '',
+    v.published ? formatDuration(v.publishMs) : '',
+    !started
+      ? ''
+      : v.published
+        ? v.under30
+          ? 'हाँ'
+          : 'ना'
+        : stopped
+          ? 'ना (publish नहीं हुआ)'
+          : 'अभी तय नहीं',
+    started ? String(v.helpBeforePublish) : '',
+    started ? String(v.helpTotal) : '',
+    milestoneCell('firstTile'),
+    milestoneCell('firstPlaytest'),
+    yesNo(v.gate2Pass),
+    !started
+      ? 'शुरू नहीं हुआ'
+      : stopped
+        ? 'ख़त्म'
+        : 'चल रहा है — row अभी अंतिम नहीं',
+  ];
+}
+
+function csvCell(value) {
+  const text = String(value);
+  // RFC 4180: comma, quote ya newline ho to cell quote mein, andar
+  // ka quote dugna. Madad note mein comma/quote aa sakta hai.
+  return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+/**
+ * Clipboard ke liye taiyaar CSV: pehli line header, dusri line is
+ * creator ki row. Spreadsheet/scorecard mein paste karo; header
+ * sirf pehli baar rakho, baaki creators ke liye dusri line hi kaafi
+ * hai. Data yahin banta hai, kahin bheja nahi jaata.
+ */
+function scoreSheetCsv(session, now = Date.now()) {
+  const header = SCORE_SHEET_COLUMNS.map(csvCell).join(',');
+  const row = scoreSheetRow(session, now).map(csvCell).join(',');
+  return `${header}\n${row}`;
+}
+
 // --- Optional storage adapter -------------------------------------------------
 // Wahi adapter shape jo src/scorecard-tally.js ka hai:
 // getItem/setItem/removeItem (localStorage) ya get/set/delete (Map).
@@ -681,6 +850,7 @@ function clearSession(storage = null) {
   ['codes', 'timer', 'gate-line', 'bar-fill', 'start-btn', 'stop-btn',
    'status', 'milestones', 'help-note', 'help-btn', 'undo-btn',
    'help-list', 'help-empty', 'verdict', 'summary', 'copy-btn',
+   'scoresheet-row', 'copy-row-btn',
    'print-btn', 'reset-btn', 'save-note'].forEach(function (id) {
     els[id] = document.getElementById(id);
   });
@@ -753,13 +923,11 @@ function clearSession(storage = null) {
   els['undo-btn'].addEventListener('click', function () {
     apply(undoLast(session));
   });
-  els['copy-btn'].addEventListener('click', function () {
-    els.summary.select();
-    var done = function () {
-      els.status.textContent = 'Summary copy हो गई — score sheet पर उतार लो।';
-    };
+  function copyText(text, textarea, doneMsg) {
+    textarea.select();
+    var done = function () { els.status.textContent = doneMsg; };
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(els.summary.value).then(done, function () {
+      navigator.clipboard.writeText(text).then(done, function () {
         document.execCommand('copy');
         done();
       });
@@ -767,6 +935,26 @@ function clearSession(storage = null) {
       document.execCommand('copy');
       done();
     }
+  }
+  els['copy-btn'].addEventListener('click', function () {
+    copyText(
+      els.summary.value, els.summary,
+      'Summary copy हो गई — score sheet पर उतार लो।'
+    );
+  });
+  els['copy-row-btn'].addEventListener('click', function () {
+    if (session.startedAt === null) {
+      els.status.textContent =
+        'पहले session शुरू करो — खाली row copy नहीं होगी।';
+      return;
+    }
+    // Click ke samay ki taaza row copy hoti hai, textarea ki purani nahi.
+    copyText(
+      scoreSheetCsv(session, Date.now()), els['scoresheet-row'],
+      session.stoppedAt === null
+        ? 'Score sheet row copy हो गई — पर session अभी चल रहा है, row अंतिम नहीं है; ख़त्म करके फिर copy करो।'
+        : 'Score sheet row copy हो गई — spreadsheet/scorecard में paste करके हाथ से भरने वाले ख़ाने भरो।'
+    );
   });
   els['print-btn'].addEventListener('click', function () {
     window.print();
@@ -780,6 +968,8 @@ function clearSession(storage = null) {
       render();
     }
   });
+
+  var lastRowCsv = '';
 
   function render() {
     var now = Date.now();
@@ -880,6 +1070,13 @@ function clearSession(storage = null) {
     }
 
     els.summary.value = summaryText(session, now);
+    // Row sirf badalne par likho, taaki chuna hua text har render
+    // par na ude; row samay ke saath apne aap nahi badalti.
+    var rowCsv = scoreSheetCsv(session, now);
+    if (rowCsv !== lastRowCsv) {
+      lastRowCsv = rowCsv;
+      els['scoresheet-row'].value = rowCsv;
+    }
   }
 
   render();

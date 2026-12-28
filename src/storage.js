@@ -23,7 +23,7 @@
 // autosaver keeps the edit pending — failed save never faked.
 // Readwrite transactions awaited to completion where supported,
 // so quota abort after request success is reported, not lost.
-import { validateGame } from './schema.js';
+import { validateGame, gameNameProblem, MAX_NAME_CHARS } from './schema.js';
 import { tri } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
 /**
@@ -59,7 +59,6 @@ export const MAX_PROJECT_ID_CHARS = 256;
 /** List name shown for a corrupt record the user can delete. */
 export const CORRUPT_PROJECT_NAME = '⚠️ खराब गेम — खुल नहीं पाया';
 const STORE_NAME = 'projects';
-const MAX_NAME_CHARS = 80;
 
 /** User-facing storage messages per error code (Hindi first). */
 export const STORAGE_ERROR_MESSAGES = Object.freeze({
@@ -152,12 +151,12 @@ function classifyRecord(record, key) {
     if (!validateGame(record.game).ok) {
       return { ok: false, id: fallbackId, updatedAt };
     }
+    // Record naam schema jaanch se hi bache (Task 199): pehle UTF-16
+    // lambai ginne se 41+ emoji wala sahi naam list se gayab hokar
+    // game naam aa jaata tha, aur chhupe nishan wala record naam
+    // list mein dikh jaata tha.
     const name =
-      typeof record.name === 'string' &&
-      record.name.length > 0 &&
-      record.name.length <= MAX_NAME_CHARS
-        ? record.name
-        : record.game.name;
+      gameNameProblem(record.name) === null ? record.name : record.game.name;
     return {
       ok: true,
       id: fallbackId ?? usableProjectId(record.id),
@@ -492,15 +491,17 @@ export function createProjectStore({
     /**
      * Rename a project (also updates the stored game's name and updatedAt,
      * so it moves to the top of the list). Returns { id, name, updatedAt },
-     * or null if there is no such project. Throws BAD_NAME for an empty or
-     * over-long name, CORRUPT_PROJECT (Hindi message on .hi) when the
-     * record is damaged beyond a rename.
+     * or null if there is no such project. Throws BAD_NAME for an empty,
+     * over-long, or hidden-character name (Task 199: pehle bidi/akela
+     * surrogate/ZWJ-only naam save hokar poora project corrupt dikhta
+     * tha — load null, list mein ⚠️), CORRUPT_PROJECT (Hindi message
+     * on .hi) when the record is damaged beyond a rename.
      */
     async renameProject(id, name) {
-      if (typeof name !== 'string' || name.trim().length === 0 || [...name].length > MAX_NAME_CHARS) {
+      if (gameNameProblem(name) !== null) {
         throw namedError(
           'BAD_NAME',
-          `renameProject: name must be a non-empty string of at most ${MAX_NAME_CHARS} chars`
+          `renameProject: name must be a non-empty string of at most ${MAX_NAME_CHARS} chars without hidden characters`
         );
       }
       if (!usableProjectId(id)) return null;

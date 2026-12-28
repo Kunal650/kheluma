@@ -3,6 +3,7 @@
 // Wahi project do tab mein khula ho to dono ka autosave (storage.js) ek
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 import { storageOps } from './storage.js'; // Task 171: shared adapter picker
+import { cleanGameName, truncateGameName } from './schema.js'; // Task 199 naam safai
 
 export const TAB_CONFLICT_CHANNEL = "kheluma-tab-conflict-v1";
 export const TAB_PRESENCE_KEY = "kheluma-tab-presence-v1";
@@ -15,7 +16,6 @@ export const MAX_TAB_MESSAGE_CHARS = 2048;
 export const MAX_TAB_PEERS = 32;
 const MAX_TAB_NAME_CHARS = 80; // schema.js game-name cap jaisa
 const HERE_WINDOW_MS = 1000; // hello-flood par jawab/presence-write throttle
-const HOSTILE_NAME_CHARS = /[\u0000-\u001f\u007f-\u009f\u200b\u202a-\u202e\u2066-\u2069\ufeff]/g;
 const HOSTILE_ID_CHARS = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/;
 export const TAB_CONFLICT_LABELS = triTable({
   warning: [(name) =>
@@ -38,18 +38,18 @@ export function tabConflictLabels(lang = "hi") {
 }
 export function tabConflictWarning(lang = "hi", gameName = null) {
   // textContent hai (XSS nahi), par bidi/control + cap ki safai.
+  // Task 199: schema wali safai + grapheme-safe kaat — pehle code
+  // point gin kar kaatne se family/flag emoji aadha dikh jaata tha.
   let name = null;
   if (typeof gameName === "string") {
-    const clean = gameName
-      .slice(0, 1024)
-      .replace(HOSTILE_NAME_CHARS, " ")
-      .replace(/\s+/g, " ")
-      .trim();
+    // Cap bada rakho taaki "kata hai" pata chale aur … lage; asal
+    // kaat neeche grapheme-safe hoti hai (cleanGameName khud 4096
+    // units se aage nahi padhta, vishaal naam par bhi bounded hai).
+    const clean = cleanGameName(gameName, 4096);
     if (clean) {
-      const chars = Array.from(clean);
       name =
-        chars.length > MAX_TAB_NAME_CHARS
-          ? chars.slice(0, MAX_TAB_NAME_CHARS - 1).join("").trimEnd() + "…"
+        [...clean].length > MAX_TAB_NAME_CHARS
+          ? truncateGameName(clean, MAX_TAB_NAME_CHARS - 1).trimEnd() + "…"
           : clean;
     }
   }

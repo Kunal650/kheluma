@@ -5,7 +5,7 @@
 > Kheluma: make 2D games in your browser
 > खेलुमा — ब्राउज़र में 2D गेम बनाओ
 
-Board: **Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 192/100,000 PASS**
+Board: **Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 197/100,000 PASS**
 
 **Status: DOCS ONLY. Kuch bheja nahi gaya, koi outreach/account/post
 nahi hua.** Ye pack sirf reserve targets ke ready drafts hai, taaki
@@ -13,8 +13,9 @@ Wave A (5 tutors) aur Wave B (4 communities) ke replies kamzor nikle
 to dobara draft likhne mein waqt na lage. Source list:
 `PILOT-OUTREACH.md` (24 targets) — is pack mein koi naya target
 invent nahi kiya gaya; sirf wahi reserve targets hain jo wahan
-likhe hain. Contact details bhi wahi hain jo wahan public likhe
-the; koi naya personal data nahi joda gaya.
+likhe hain. Teesre paksh (third-party) ke phone number aur email
+address is public repo mein nahi rakhe gaye hain — sirf sanstha
+ka naam aur website hai; sampark hamesha unki website se karein.
 
 ## Kab bhejna hai — trigger aur two-key niyam (har target par laagu)
 
@@ -51,9 +52,11 @@ the; koi naya personal data nahi joda gaya.
 
 ## 1. SkillNest
 
-- **Channel:** public page par diya number +91 74705 54811
-  (https://skillnest.co.in/cities/index.html) — pehle call/WhatsApp
-  par permission, phir hi detail; bina permission ke link-blast nahi.
+- **Channel:** website se sampark karein
+  (https://skillnest.co.in/cities/index.html) — pehle website par
+  diye sampark madhyam se permission, phir hi detail; bina
+  permission ke link-blast nahi. (Phone number public repo mein
+  nahi rakha gaya hai.)
 - **Kab bhejna hai:** Wave A tutor replies kamzor hon tabhi, Kunal
   approval + Captain650 two-key ke baad. Wave A ke 5 tutors se
   pehle nahi.
@@ -100,8 +103,9 @@ mein pehla paragraph isse badal dein, baaki same:
 
 ## 2. Science with Shobha (1-on-1 Scratch)
 
-- **Channel:** email shobha@sciencewithshobha.com (public page:
-  https://sciencewithshobha.com/subjects/scratch-coding/)
+- **Channel:** website se sampark karein (public page:
+  https://sciencewithshobha.com/subjects/scratch-coding/).
+  (Email address public repo mein nahi rakha gaya hai.)
 - **Kab bhejna hai:** Wave A/B replies kamzor hon tabhi, Kunal
   approval + Captain650 two-key ke baad. Ye tutor expert-review
   route hai — pehle qualitative raay, batch session baad mein agar
@@ -152,10 +156,11 @@ isse badal dein, baaki same:
 
 ## 3. Code Club India (Raspberry Pi Foundation)
 
-- **Channel:** email india@raspberrypi.org
-  (https://codeclub.org/2023/07/11/digital-literacy-and-computing-in-india
+- **Channel:** website se sampark karein — Code Club / Raspberry Pi
+  Foundation ki website (https://codeclub.org/2023/07/11/digital-literacy-and-computing-in-india
   — 1,100+ clubs organizer-reported 2023; Udaipur/Rajasthan Hindi-belt
-  lead). Slow, high-quality route hai.
+  lead). Slow, high-quality route hai. (Email address public repo
+  mein nahi rakha gaya hai.)
 - **Kab bhejna hai:** Wave A/B replies kamzor hon tabhi, Kunal
   approval + Captain650 two-key ke baad. Ek-page pilot proposal ke
   roop mein; Hindi-belt club se intro ki request, seedha bachcho tak

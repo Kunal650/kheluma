@@ -1,9 +1,14 @@
 // Wave 24, Task 185: docs purane numbers sweep guard.
+// Wave 27, Task 200: dobara sweep — RELEASE-CHECKLIST mein ledger 192 ke
+// saath "(Waves 1–25)" stale mila (guard wave-range pakadta hi nahi tha),
+// 1–26 fix + neeche wave-range aur 4-digit full-suite-count guard joda.
 //
-// Current sach (coordinator board update par yahan bhi badlo):
-//   ledger 192/100,000 PASS, tests 1419/1419, users 0, revenue ₹0, cost ₹0.
+// Current sach (coordinator board update par yahan bhi badlo — ledger,
+// tests aur CURRENT_WAVE teeno; saath mein docs ke 197/Waves 1–27 daave):
+//   ledger 197/100,000 PASS (Waves 1–27), tests 1454/1454,
+//   users 0, revenue ₹0, cost ₹0.
 // BOARD.md/README.md mein ledger+users+revenue chhapa hai; tests count
-// wahan chhapa NAHI hai (sweep mein verify hua), isliye 1419 ka pin
+// wahan chhapa NAHI hai (sweep mein verify hua), isliye 1454 ka pin
 // yahan CURRENT_TESTS constant mein hai aur neeche guard hai ki koi
 // current doc usse alag test-count daava na kare.
 //
@@ -24,8 +29,9 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => readFileSync(join(root, rel), "utf8");
 
-const CURRENT_LEDGER = 192;
-const CURRENT_TESTS = 1419;
+const CURRENT_LEDGER = 197;
+const CURRENT_TESTS = 1454;
+const CURRENT_WAVE = 27;
 
 // Task 185 mein fix ki gayi files: purana stale number -> ab 192.
 const FIXED_FILES = [
@@ -38,7 +44,7 @@ const FIXED_FILES = [
   "docs/PERF-GATE.md", // 132 -> 192
   "docs/PILOT-REPLY-PLAYBOOK.md", // 132 -> 192
   "docs/RESERVE-OUTREACH-PACK.md", // 132 -> 192
-  "docs/RELEASE-CHECKLIST.md", // 100 (Waves 1-3) -> 192 (Waves 1-24)
+  "docs/RELEASE-CHECKLIST.md", // 100 -> 192; Wave 27 Task 200: Waves 1–25 -> 1–26
 ];
 const STALE_LEDGER = [90, 100, 117, 132];
 
@@ -68,6 +74,26 @@ const HISTORICAL_TEST_COUNTS = new Set([
   "docs/RETROSPECTIVE-WAVE22-24.md",
 ]);
 
+// Historical "Waves 1–N" range daave: file -> us samay ke sahi N.
+// Current daava sirf Waves 1–27 ho sakta hai (Task 200 mein yahi fisla tha).
+const HISTORICAL_WAVE_RANGES = {
+  "docs/LEDGER.md": null, // wave progression, coordinator-owned
+  "CHANGELOG.md": new Set([3, 8]), // 0.1.0 draft Waves 1–3, Wave 1–8 retrospective entry
+  "README.md": new Set([4]), // "What works today (Wave 1-4 tasks 1-60)" section scope
+  "docs/RETROSPECTIVE-WAVE1-8.md": new Set([8]),
+  "docs/RETROSPECTIVE-WAVE9-14.md": new Set([14]),
+  "docs/RETROSPECTIVE-WAVE16-18.md": new Set([18]),
+  "docs/RETROSPECTIVE-WAVE19-21.md": new Set([21]),
+  "docs/RETROSPECTIVE-WAVE22-24.md": new Set([24]),
+};
+// 4-digit "N tests/pass" = full-suite scale daava; 3-digit subset counts
+// (107/227 tests pass) isse bahar hain. Historical snapshot allowlist:
+const HISTORICAL_FULL_SUITE_COUNTS = {
+  // Wave 26 audit ke beech ka snapshot: "usi samay chalaya jab doosre
+  // kaam aadhe the: 1281 pass / 16 fail" — current daava nahi.
+  "docs/SECURITY-AUDIT-WAVE26.md": new Set([1281]),
+};
+
 const docFiles = [
   ...readdirSync(join(root, "docs"))
     .filter((f) => f.endsWith(".md"))
@@ -76,7 +102,7 @@ const docFiles = [
   "CHANGELOG.md",
 ];
 
-test("BOARD/README current numbers pin: 192/100,000, users 0, ₹0", () => {
+test("BOARD/README current numbers pin: 197/100,000, users 0, ₹0", () => {
   for (const rel of ["docs/BOARD.md", "README.md"]) {
     const text = read(rel);
     assert.ok(
@@ -89,9 +115,9 @@ test("BOARD/README current numbers pin: 192/100,000, users 0, ₹0", () => {
   }
 });
 
-test("current tests pin 1419 hai (docs mein chhapa nahi, daava bhi alag nahi)", () => {
-  assert.equal(CURRENT_TESTS, 1419);
-  // "N/N tests|pass" ya "tests N/N" form ka current daava sirf 1419 ho sakta hai.
+test("current tests pin 1454 hai (docs mein chhapa nahi, daava bhi alag nahi)", () => {
+  assert.equal(CURRENT_TESTS, 1454);
+  // "N/N tests|pass" ya "tests N/N" form ka current daava sirf 1454 ho sakta hai.
   const claim = /\b(\d{3,4})\/(\d{3,4})\s+(?:tests?\s+)?pass\b|\btests?\s+(\d{3,4})\/(\d{3,4})\b/gi;
   for (const rel of docFiles) {
     if (HISTORICAL_TEST_COUNTS.has(rel)) continue;
@@ -104,9 +130,23 @@ test("current tests pin 1419 hai (docs mein chhapa nahi, daava bhi alag nahi)", 
       );
     }
   }
+  // 4-digit "N tests" / "N pass" form bhi full-suite daava hai (Task 200).
+  const fullSuite = /\b(\d{4})\s+(?:tests?\s+)?(?:pass|tests?)\b/gi;
+  for (const rel of docFiles) {
+    if (HISTORICAL_TEST_COUNTS.has(rel)) continue;
+    for (const m of read(rel).matchAll(fullSuite)) {
+      const n = Number(m[1]);
+      if (n === CURRENT_TESTS) continue;
+      assert.ok(
+        HISTORICAL_FULL_SUITE_COUNTS[rel]?.has(n),
+        `${rel} mein stale full-suite daava: ${m[0]} (current ${CURRENT_TESTS}; ` +
+          `historical snapshot hai to allowlist mein wajah ke saath daalo)`,
+      );
+    }
+  }
 });
 
-test("fix ki gayi files mein 192 hai, purana stale number nahi", () => {
+test("fix ki gayi files mein current ledger hai, purana stale number nahi", () => {
   for (const rel of FIXED_FILES) {
     const text = read(rel);
     assert.ok(
@@ -122,7 +162,7 @@ test("fix ki gayi files mein 192 hai, purana stale number nahi", () => {
   }
 });
 
-test("saare docs sweep: N/100,000 ya current 192 hai ya historical allowlist", () => {
+test("saare docs sweep: N/100,000 aur Waves 1–N ya current hai ya historical allowlist", () => {
   for (const rel of docFiles) {
     const allowed = HISTORICAL_LEDGER[rel];
     for (const m of read(rel).matchAll(/\b(\d+)\s*\/\s*100,000\b/g)) {
@@ -132,6 +172,17 @@ test("saare docs sweep: N/100,000 ya current 192 hai ya historical allowlist", (
         allowed === null || allowed?.has(n),
         `${rel} mein stale current number ${n}/100,000 ` +
           `(current ${CURRENT_LEDGER}; historical hai to allowlist mein wajah ke saath daalo)`,
+      );
+    }
+    // "Waves 1–N" current range daava (Task 200: RELEASE-CHECKLIST 1–25 fisla tha).
+    const allowedWaves = HISTORICAL_WAVE_RANGES[rel];
+    for (const m of read(rel).matchAll(/\bWaves?\s+1\s*[-–—]\s*(\d+)\b/g)) {
+      const n = Number(m[1]);
+      if (n === CURRENT_WAVE) continue;
+      assert.ok(
+        allowedWaves === null || allowedWaves?.has(n),
+        `${rel} mein stale wave-range daava: ${m[0]} ` +
+          `(current Waves 1–${CURRENT_WAVE}; historical hai to allowlist mein wajah ke saath daalo)`,
       );
     }
   }

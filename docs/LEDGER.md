@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 192 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 197 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -472,3 +472,15 @@ Honest limits: real phone/screen-reader/speaker UNTESTED, asal print/scan UNTEST
 | 195 | Security dobara audit + fix | PASS | koi High/Critical nahi; 8 findings fix (2 Medium: JSON import size cap, export external scan+CSP; index CSP, SW cache hadd), 11 tests, docs/SECURITY-AUDIT-WAVE26.md |
 
 Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **192 / 100,000 PASS**.
+
+## Wave 27 — reserve contact saaf/print-qr scheme/tracker-score-sheet/naam emoji/docs sweep (Tasks 196-200 PASS)
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 196 | Reserve pack third-party contact hatao | PASS | docs/RESERVE-OUTREACH-PACK.md se 3 contact (1 phone, 2 email) hataye, naam+website bache, "website se sampark" line; poora repo scan saaf; test/no-third-party-contact.test.mjs guard 4 tests |
+| 197 | Print-QR link scheme check | PASS | print-qr.html sirf https/http allow, javascript/data/file/userinfo aadi reject Hindi error ke saath, purana QR saaf; 8 tests; asal scan/print UNTESTED, host verify nahi (Low bacha) |
+| 198 | Pilot tracker score sheet jodo | PASS | tracker se scorecard-kram CSV row copy + preview, anjaan khaane khaali "haath se bharo", minute neeche kaat, 13 tests; asal tap/clipboard/print UNTESTED |
+| 199 | Editor naam emoji test + fix | PASS | test/editor-name-emoji.test.mjs 10 tests; bug fix: renameProject BAD_NAME jaanch (bidi/surrogate naam project corrupt karta tha), subdivision flag tag-sequence bache, tab-warning grapheme-safe kaat |
+| 200 | Docs stale sweep | PASS | RELEASE-CHECKLIST Waves 1-25→1-26 stale fix; docs-numbers guard mein CURRENT_WAVE + full-suite test-count pin badha, negative check verify |
+
+Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/clipboard UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **197 / 100,000 PASS**.

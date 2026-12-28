@@ -24,7 +24,7 @@ test('pack has the not-sent header and honest board', () => {
   assert.ok(pack.includes('Kheluma: make 2D games in your browser'));
   assert.ok(pack.includes('Users 0'));
   assert.ok(pack.includes('Revenue ₹0'));
-  assert.ok(pack.includes('Ledger 192/100,000'));
+  assert.ok(pack.includes('Ledger 197/100,000'));
 });
 
 test('every reserve target from PILOT-OUTREACH.md is present', () => {
@@ -32,7 +32,8 @@ test('every reserve target from PILOT-OUTREACH.md is present', () => {
     'SkillNest',
     'Science with Shobha',
     'Code Club India',
-    'india@raspberrypi.org',
+    'codeclub.org',
+    'website se sampark',
     'BYOG',
     '8–14 Jan 2027',
     'Global Game Jam 2027',
