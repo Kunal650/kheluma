@@ -261,14 +261,15 @@ export function fpsEstimate(frameTimes) {
 // Task 131 shell shrink: Wave 13 tak shell (index + styles + manifest +
 // icons + sw + saare src/*.js) 815.6 KiB raw / 272.0 KiB gzip-sum ho gaya
 // tha aur cap 880 KiB tak badhana pada tha. Kam-use modules
-// (qr/feedback/thumbnail/exporter/help-overlay — sirf apne button ya
-// band help-details par chahiye)
+// (qr/feedback/thumbnail/exporter/help-overlay, Task 146 mein
+// validator bhi — sirf apne button ya band help-details par chahiye;
+// shell 759.6/760 KiB par tha, headroom 40+ KiB wapas, cap wahi)
 // app.js mein dynamic import() se lazy load hote hain, isliye initial
 // shell = upar wali files minus LAZY_SHELL_MODULES. Lazy modules service
 // worker precache mein rehte hain (offline kaam kare), aur total
 // (initial + lazy) par alag cap hai taaki growth lazy mein chhup na sake.
 export const LAZY_SHELL_MODULES = Object.freeze([
-  'exporter', 'feedback', 'help-overlay', 'qr', 'thumbnail',
+  'exporter', 'feedback', 'help-overlay', 'qr', 'thumbnail', 'validator', 'backup-reminder',
 ]);
 export const SHELL_REGRESSION_BUDGETS = Object.freeze({
   raw: 760 * 1024, // Task 131: initial shell cap wapas 760 KiB ke neeche

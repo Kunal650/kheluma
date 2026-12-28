@@ -2,18 +2,15 @@
 // share ke liye canvas PNG card: level ka chhota preview
 import { TILE_COLORS, themeFor } from "./renderer.js";
 import { encodeQR } from "./qr.js";
-
 /** Share card (WhatsApp/OG ratio) aur square (profile/post) sizes. */
 export const THUMBNAIL_SIZES = Object.freeze({
   share: Object.freeze({ width: 1200, height: 630 }),
   square: Object.freeze({ width: 600, height: 600 }),
 });
-
 /** Card par dikhne wale naam ki cap (code points, ellipsis samet). */
 export const MAX_THUMBNAIL_NAME_CHARS = 48;
 export const FALLBACK_THUMBNAIL_NAME = "मेरा गेम";
 export const THUMBNAIL_CREDIT = "खेलुमा से बनाया • Kheluma: make 2D games in your browser";
-
 /** QR ke neeche Hindi label. */
 export const THUMBNAIL_QR_LABEL = "QR स्कैन करके खेलो";
 /**
@@ -32,24 +29,22 @@ export const MIN_THUMBNAIL_QR_MODULE_PX = 3;
  */
 export const MAX_THUMBNAIL_QR_PX = 448;
 const QR_QUIET_MODULES = 4; // QR spec ka safed kinara, har taraf
-
 const MAX_SCAN_COLS = 140; // isse zyada chauda level sample hota hai
 const MAX_SCAN_ROWS = 90;
 const MAX_ENTITIES_SCANNED = 2000;
 const MAX_ENTITIES_DRAWN = 500;
 const FONT_STACK = '"Noto Sans Devanagari", system-ui, sans-serif';
-
 const HOSTILE_CHARS = /[\u0000-\u001f\u007f-\u009f\u200b\u202a-\u202e\u2066-\u2069\ufeff]/g;
-
 /**
  * Card ke liye surakshit naam: non-string/khaali -> fallback, hostile
  * chars saaf, whitespace ek space, aur MAX_THUMBNAIL_NAME_CHARS par cap
  * (kata to aakhir mein "…" — cap ke andar hi).
  */
 export function sanitizeThumbnailName(name, fallback = FALLBACK_THUMBNAIL_NAME) {
+  // Pre-slice: vishaal naam par regex poori string na ghume.
   const clean = (value) =>
     typeof value === "string"
-      ? value.replace(HOSTILE_CHARS, " ").replace(/\s+/g, " ").trim()
+      ? value.slice(0, 1024).replace(HOSTILE_CHARS, " ").replace(/\s+/g, " ").trim()
       : "";
   let text = clean(name) || clean(fallback) || FALLBACK_THUMBNAIL_NAME;
   const chars = Array.from(text);
@@ -58,7 +53,6 @@ export function sanitizeThumbnailName(name, fallback = FALLBACK_THUMBNAIL_NAME) 
   }
   return text;
 }
-
 /**
  * Size chunna: "share" (default) | "square" | { width, height } custom
  * (16..2048 clamp). Unknown/kharab input -> share size. Copy milti hai,
@@ -76,10 +70,15 @@ export function thumbnailSize(option) {
   }
   return { ...THUMBNAIL_SIZES.share };
 }
-
 /** Download ke liye surakshit PNG filename (path traversal impossible). */
 export function thumbnailFilename(game, sizeOption) {
-  const slug = sanitizeThumbnailName(game?.name, "")
+  let rawName;
+  try {
+    rawName = game?.name;
+  } catch {
+    rawName = null; // hostile getter wala game object
+  }
+  const slug = sanitizeThumbnailName(rawName, "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
@@ -88,19 +87,39 @@ export function thumbnailFilename(game, sizeOption) {
   const kind = sizeOption === "square" ? "square" : "share";
   return `${slug || "kheluma-game"}-${kind}.png`;
 }
-
+// Hostile theme/tile id ('__proto__') par rang string jaancho, warna fallback.
+const FALLBACK_THEME = Object.freeze({
+  sky: "#aee7ff", far: "#9fc7e8", near: "#7fb2dd", sun: "#fff3b0", ground: "#8a5a33",
+});
+function safeTheme(game) {
+  let raw;
+  try {
+    raw = themeFor(game);
+  } catch {
+    raw = null;
+  }
+  const theme = { ...FALLBACK_THEME };
+  if (raw && typeof raw === "object") {
+    for (const key of Object.keys(FALLBACK_THEME)) {
+      if (typeof raw[key] === "string" && raw[key]) theme[key] = raw[key];
+    }
+  }
+  return theme;
+}
+function tileColor(id) {
+  const color = TILE_COLORS[id];
+  return typeof color === "string" ? color : "#999999";
+}
 function rect(ctx, color, x, y, w, h) {
   ctx.fillStyle = color;
   ctx.fillRect(x, y, w, h);
 }
-
 function circle(ctx, color, cx, cy, r) {
   ctx.fillStyle = color;
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
   ctx.fill();
 }
-
 function triangle(ctx, color, x1, y1, x2, y2, x3, y3) {
   ctx.fillStyle = color;
   ctx.beginPath();
@@ -110,7 +129,6 @@ function triangle(ctx, color, x1, y1, x2, y2, x3, y3) {
   ctx.closePath();
   ctx.fill();
 }
-
 function drawEntityMark(ctx, entity, x, y, ts) {
   const cx = x + ts / 2;
   const cy = y + ts / 2;
@@ -165,7 +183,6 @@ function drawEntityMark(ctx, entity, x, y, ts) {
       circle(ctx, "#e0483e", cx, cy, r * 0.6);
   }
 }
-
 /**
  * Share URL se QR ka plan: encode + card par jagah. QR tabhi banta
  * hai jab har module kam se kam MIN_THUMBNAIL_QR_MODULE_PX ka ho
@@ -181,6 +198,10 @@ function planThumbnailQr(shareUrl, width, height) {
   }
   if (typeof shareUrl !== "string") {
     return { drawn: false, reason: "invalid-url" };
+  }
+  // Cap pehle: isse bada URL QR mein fit nahi, encode mat ghumao.
+  if (shareUrl.length > 8192) {
+    return { drawn: false, reason: "too-large", payloadBytes: shareUrl.length };
   }
   const encoded = encodeQR(shareUrl.trim());
   if (!encoded.ok) {
@@ -231,7 +252,6 @@ function planThumbnailQr(shareUrl, width, height) {
     labelFontPx,
   };
 }
-
 /** QR panel draw karo (safed quiet zone, pure kaale modules, label). */
 function drawThumbnailQr(ctx, plan, width, height) {
   const { encoded, modulePx, qrPx, labelFontPx } = plan;
@@ -285,7 +305,6 @@ function drawThumbnailQr(ctx, plan, width, height) {
     label: THUMBNAIL_QR_LABEL,
   };
 }
-
 /**
  * Thumbnail ctx par draw karo. opts: { size: "share"|"square"|{width,height},
  * title?: naam override, shareUrl?: share link — diya ho aur QR card
@@ -302,14 +321,13 @@ export function drawThumbnail(ctx, game, opts = {}) {
   }
   const { width, height } = thumbnailSize(opts?.size);
   const name = sanitizeThumbnailName(opts?.title ?? game?.name);
-  const theme = themeFor(game);
+  const theme = safeTheme(game);
   const square = height >= width;
   const qrPlan = planThumbnailQr(opts?.shareUrl, width, height);
   const contentW = qrPlan.drawn && qrPlan.landscape ? width - qrPlan.panelW : width;
   const contentH = qrPlan.drawn && !qrPlan.landscape ? height - qrPlan.panelH : height;
   const bandH = Math.round(contentH * (square ? 0.27 : 0.24));
   const previewH = contentH - bandH;
-
   rect(ctx, theme.sky, 0, 0, width, height);
   circle(ctx, theme.sun, contentW - contentW * 0.09, previewH * 0.16, Math.min(contentW, height) * 0.045);
   const base = previewH * 0.94;
@@ -318,7 +336,6 @@ export function drawThumbnail(ctx, game, opts = {}) {
     const bh = previewH * (0.18 + ((i * 37) % 3) * 0.07);
     rect(ctx, i % 2 ? theme.near : theme.far, i * bw - bw * 0.2, base - bh, bw * 0.85, bh);
   }
-
   const rawW = Number.isFinite(game?.width) && game.width > 0 ? Math.floor(game.width) : 20;
   const rawH = Number.isFinite(game?.height) && game.height > 0 ? Math.floor(game.height) : 12;
   const stride = Math.max(
@@ -336,7 +353,6 @@ export function drawThumbnail(ctx, game, opts = {}) {
   const originX = (contentW - cols * ts) / 2;
   const originY = previewH - rows * ts; // zameen neeche chipki rahe
   const layers = game?.layers && typeof game.layers === "object" ? game.layers : {};
-
   let tilesDrawn = 0;
   const drawLayer = (layer, colorFor, inset) => {
     if (!Array.isArray(layer)) return;
@@ -360,13 +376,11 @@ export function drawThumbnail(ctx, game, opts = {}) {
     }
   };
   drawLayer(layers.background, () => theme.far, 0);
-  drawLayer(layers.solid, (id) => TILE_COLORS[id] || "#999999", 0);
-  drawLayer(layers.foreground, (id) => TILE_COLORS[id] || "#999999", ts * 0.22);
-
+  drawLayer(layers.solid, tileColor, 0);
+  drawLayer(layers.foreground, tileColor, ts * 0.22);
   if (tilesDrawn === 0) {
     rect(ctx, theme.ground, 0, previewH - Math.max(10, ts), contentW, Math.max(10, ts));
   }
-
   let entitiesDrawn = 0;
   const entities = Array.isArray(game?.entities) ? game.entities : [];
   const scanned = Math.min(entities.length, MAX_ENTITIES_SCANNED);
@@ -384,10 +398,8 @@ export function drawThumbnail(ctx, game, opts = {}) {
     );
     entitiesDrawn++;
   }
-
   rect(ctx, "#241a12", 0, previewH, contentW, bandH);
   rect(ctx, "#f2c230", 0, previewH, contentW, Math.max(4, height * 0.008));
-
   const nameChars = Array.from(name).length;
   const baseFont = square ? 46 : 58;
   let fontPx = Math.max(
@@ -413,18 +425,14 @@ export function drawThumbnail(ctx, game, opts = {}) {
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillText(name, contentW / 2, previewH + bandH * 0.38);
-
   ctx.fillStyle = "#d9c7a7";
   ctx.font = `400 ${creditFontPx}px ${FONT_STACK}`;
   ctx.fillText(THUMBNAIL_CREDIT, contentW / 2, previewH + bandH * 0.76);
-
   const qr = qrPlan.drawn
     ? drawThumbnailQr(ctx, qrPlan, width, height)
     : qrPlan;
-
   return { width, height, name, tilesDrawn, entitiesDrawn, qr };
 }
-
 /**
  * Browser helper: thumbnail card PNG dataURL + QR status, taaki caller
  * user ko bata sake ki QR card par aaya ya nahi (aur nahi to kyun).
@@ -459,7 +467,6 @@ export function thumbnailCard(game, opts = {}) {
     return noCanvas;
   }
 }
-
 /** Sirf PNG dataURL chahiye to ye (thumbnailCard ka chhota roop). */
 export function thumbnailDataUrl(game, opts = {}) {
   return thumbnailCard(game, opts).dataUrl;

@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 142 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 147 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -317,3 +317,16 @@ users 0, revenue ₹0, cost ₹0. Ledger **137/100,000 PASS**.
 
 Honest limits: real phone + real browser do-tab UNTESTED, pilot gate 0/10,
 users 0, revenue ₹0, cost ₹0. Ledger **142/100,000 PASS**.
+
+## Wave 17 — shell headroom/session plan/backup/VO/security (Tasks 146-150 PASS)
+5 specialists, boss-check full suite re-run 1002/1002. Initial shell 759.6 -> 689.9 KiB (validator lazy + test-only perf.js tools/ mein), headroom 70.1 KiB, caps unchanged.
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 146 | Shell headroom lazy modules | PASS | validator dynamic import, initial 689.9/760 KiB, total cap ke andar |
+| 147 | Pilot session din minute plan Hindi | PASS | docs/PILOT-SESSION-DAY-HINDI.md ek page, runbook-consistent |
+| 148 | Backup/export reminder flow | PASS | src/backup-reminder.js share/session-end, dismiss yaad, lazy |
+| 149 | Demo video Hindi VO script | PASS | docs/DEMO-VIDEO-VO-HINDI.md 7 scene ~80s estimate, record nahi |
+| 150 | Security re-audit naye modules | PASS | 12 Low findings fix+tests, docs/SECURITY-AUDIT-WAVE17.md |
+
+Honest limits: real phone UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **147/100,000 PASS**.

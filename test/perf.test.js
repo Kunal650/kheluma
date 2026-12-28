@@ -16,7 +16,7 @@ import {
   checkContrast,
   UI_PALETTE_PAIRS,
   fpsEstimate,
-} from '../src/perf.js';
+} from '../tools/perf.js';
 
 const near = (actual, expected, tol = 0.01) =>
   assert.ok(Math.abs(actual - expected) <= tol, `${actual} !~= ${expected}`);

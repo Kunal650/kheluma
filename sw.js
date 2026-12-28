@@ -7,7 +7,7 @@
 // the page's update prompt is accepted and posts SKIP_WAITING (below),
 // or all tabs close. First install still activates on its own.
 
-const CACHE_VERSION = 'v17'; // v17: Wave 16 share notice + tab conflict + jam demo
+const CACHE_VERSION = 'v18'; // v18: Task 146 validator lazy-load (shell headroom)
 const CACHE_NAME = `kheluma-cache-${CACHE_VERSION}`;
 
 // App shell. MUST cover index, styles, manifest, icon and every src/*.js
@@ -33,7 +33,6 @@ const PRECACHE_URLS = [
   './src/input.js',
   './src/landing.js',
   './src/onboarding.js',
-  './src/perf.js',
   './src/pwa.js',
   './src/qr.js',
   './src/remix.js',
@@ -68,6 +67,7 @@ const PRECACHE_URLS = [
   './src/draft-recovery.js',
   './src/share-notice.js',
   './src/tab-conflict.js',
+  './src/backup-reminder.js',
 ];
 
 self.addEventListener('install', (event) => {

@@ -27,13 +27,19 @@ export const TALLY_STORAGE_KEY = 'kheluma-scorecard-tally-v1';
 
 // The five gate criteria, in scorecard order. Targets are the locked
 // pilot gate; changing them here would move the goalposts.
-export const GATE_CRITERIA = [
-  { key: 'tried', target: 10, labelHi: 'गेम बनाने वाले जिन्होंने खेलुमा आज़माया' },
-  { key: 'published', target: 7, labelHi: 'बिना मदद 30 मिनट से कम में गेम शेयर किया' },
-  { key: 'shared', target: 3, labelHi: 'गेम का लिंक शेयर किया या रीमिक्स किया' },
-  { key: 'returned', target: 2, labelHi: 'दोबारा आए' },
-  { key: 'paid', target: 1, labelHi: 'पैसे देने का वादा (सिर्फ़ मंज़ूर भुगतान रास्ते से)' },
-];
+// Frozen: goalposts runtime par badal kar gate PASS nahi ban sakta.
+export const GATE_CRITERIA = Object.freeze([
+  Object.freeze({ key: 'tried', target: 10, labelHi: 'गेम बनाने वाले जिन्होंने खेलुमा आज़माया' }),
+  Object.freeze({ key: 'published', target: 7, labelHi: 'बिना मदद 30 मिनट से कम में गेम शेयर किया' }),
+  Object.freeze({ key: 'shared', target: 3, labelHi: 'गेम का लिंक शेयर किया या रीमिक्स किया' }),
+  Object.freeze({ key: 'returned', target: 2, labelHi: 'दोबारा आए' }),
+  Object.freeze({ key: 'paid', target: 1, labelHi: 'पैसे देने का वादा (सिर्फ़ मंज़ूर भुगतान रास्ते से)' }),
+]);
+
+// Count cap: sabse bada target 10 hai; 1e308 jaisi value roko.
+export const MAX_TALLY_COUNT = 1_000_000;
+// Stored record ki hadd: asli record ~150 chars ka hai.
+const MAX_TALLY_RECORD_CHARS = 4096;
 
 /** The honest starting point: every count 0, real-phone not passed. */
 export function emptyTally() {
@@ -51,7 +57,7 @@ export function emptyTally() {
 // Anything else (text, NaN, null, objects) is 0 — never a guess upward.
 function cleanCount(value) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return 0;
-  return Math.max(0, Math.floor(value));
+  return Math.min(MAX_TALLY_COUNT, Math.max(0, Math.floor(value)));
 }
 
 /**
@@ -64,8 +70,18 @@ export function normalizeTally(input) {
   if (input === null || typeof input !== 'object' || Array.isArray(input)) {
     return tally;
   }
-  for (const { key } of GATE_CRITERIA) tally[key] = cleanCount(input[key]);
-  tally.realPhonePass = input.realPhonePass === true;
+  for (const { key } of GATE_CRITERIA) {
+    try {
+      tally[key] = cleanCount(input[key]);
+    } catch {
+      tally[key] = 0; // hostile getter: wo count 0, baaki bachein
+    }
+  }
+  try {
+    tally.realPhonePass = input.realPhonePass === true;
+  } catch {
+    tally.realPhonePass = false;
+  }
   return tally;
 }
 
@@ -114,6 +130,14 @@ export function evaluateGate(input) {
 
 function adapterOps(storage) {
   if (!storage || typeof storage !== 'object') return null;
+  try {
+    return adapterOpsInner(storage);
+  } catch {
+    return null; // getter/proxy wala storage object
+  }
+}
+
+function adapterOpsInner(storage) {
   if (
     typeof storage.getItem === 'function' &&
     typeof storage.setItem === 'function' &&
@@ -144,7 +168,12 @@ export function saveTally(input, storage = null) {
   const ops = adapterOps(storage);
   if (!ops) return { saved: false, reason: 'no-storage' };
   const record = { version: TALLY_VERSION, tally: normalizeTally(input) };
-  ops.set(TALLY_STORAGE_KEY, JSON.stringify(record));
+  try {
+    ops.set(TALLY_STORAGE_KEY, JSON.stringify(record));
+  } catch {
+    // Quota / privacy mode: page ka render na tute, sach batao.
+    return { saved: false, reason: 'storage-error' };
+  }
   return { saved: true, key: TALLY_STORAGE_KEY };
 }
 
@@ -162,7 +191,9 @@ export function loadTally(storage = null) {
   } catch {
     return emptyTally();
   }
-  if (typeof raw !== 'string' || raw === '') return emptyTally();
+  if (typeof raw !== 'string' || raw === '' || raw.length > MAX_TALLY_RECORD_CHARS) {
+    return emptyTally(); // vishaal/corrupt record parse hi nahi hota
+  }
   let record;
   try {
     record = JSON.parse(raw);
@@ -179,6 +210,10 @@ export function loadTally(storage = null) {
 export function clearTally(storage = null) {
   const ops = adapterOps(storage);
   if (!ops) return { cleared: false, reason: 'no-storage' };
-  ops.remove(TALLY_STORAGE_KEY);
+  try {
+    ops.remove(TALLY_STORAGE_KEY);
+  } catch {
+    return { cleared: false, reason: 'storage-error' };
+  }
   return { cleared: true, key: TALLY_STORAGE_KEY };
 }

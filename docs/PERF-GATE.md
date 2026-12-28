@@ -9,7 +9,7 @@ Re-measured 2026-12-28 (Task 131 shell shrink) from the files on disk
 | Gate | Budget | Measured | Verdict |
 | --- | ---: | ---: | --- |
 | Editor app shell total (index + styles + manifest + icons + sw + all `src/*.js`, raw) | ≤ 1.50 MiB | ~854 KiB (Task 131) | PASS |
-| Initial shell regression cap, raw (`SHELL_REGRESSION_BUDGETS.raw`; total minus lazy modules) | ≤ 760 KiB | ~731 KiB (Task 131 lazy split; pehle saara shell ~816 KiB tha, cap 880 KiB tak gaya tha) | PASS |
+| Initial shell regression cap, raw (`SHELL_REGRESSION_BUDGETS.raw`; total minus lazy modules) | ≤ 760 KiB | ~690 KiB (Task 146 validator lazy; pehle 759.6/760) (Task 131 lazy split; pehle saara shell ~816 KiB tha, cap 880 KiB tak gaya tha) | PASS |
 | Initial shell, gzip sum | ≤ 275 KiB regression cap | ~244 KiB (Task 131) | PASS |
 | Total shell incl. lazy (`SHELL_TOTAL_RAW_BUDGET`) | ≤ 880 KiB | ~854 KiB (lazy hissa ~122 KiB raw / ~41 KiB gzip) | PASS |
 | Single-file HTML export, demo game | ≤ 160 KiB regression gate (≤ 2.00 MiB product cap) | 104.4 KiB, gzip 30.0 KiB | PASS |
@@ -20,16 +20,16 @@ Re-measured 2026-12-28 (Task 131 shell shrink) from the files on disk
 
 Shell detail (Task 131): kam-use modules `exporter`, `feedback`,
 `help-overlay`, `qr`, `thumbnail` (`LAZY_SHELL_MODULES` in
-`src/perf.js`) `src/app.js` mein static import nahi hote — apne button
+`tools/perf.js`) `src/app.js` mein static import nahi hote — apne button
 ya band help-details par dynamic `import()` se lazy load hote hain,
-isliye initial shell (page khulte hi load/parse) ~731 KiB raw /
+isliye initial shell (page khulte hi load/parse) ~690 KiB (Task 146 validator lazy; pehle 759.6/760) raw /
 ~244 KiB gzip-sum hai, 760 KiB cap ke neeche. Lazy modules service
 worker precache mein rehte hain taaki offline bhi milein; load fail ho
 to handler Hindi status dikhata hai. Total (initial + lazy) ~854 KiB
 par 880 KiB cap hai, taaki growth lazy mein chhup na sake. Largest
 initial-shell files: `src/validator.js` 64.3 KiB, `src/app.js`
 ~57 KiB, `src/rules.js` 44.8 KiB, `src/templates.js` 35.4 KiB,
-`src/sim.js` 34.3 KiB. The regression caps in `src/perf.js`
+`src/sim.js` 34.3 KiB. The regression caps in `tools/perf.js`
 (`SHELL_REGRESSION_BUDGETS` + `SHELL_TOTAL_RAW_BUDGET`) are enforced
 by `test/perf-wave5.test.js` against the files on disk on every test
 run (lazy wiring test samet: static import wapas aaya to fail),
@@ -40,7 +40,7 @@ alongside the 1.5 MiB product ceiling in `BUDGETS`;
 ## Frame budget (60 fps = 16.7 ms)
 
 Planning estimate (`FRAME_BUDGET_MS` / `FRAME_BUDGET_SPLIT_MS` in
-`src/perf.js`, slices sum to 16.6 ms ≤ 16.7 ms, tested) — **not** a
+`tools/perf.js`, slices sum to 16.6 ms ≤ 16.7 ms, tested) — **not** a
 device measurement:
 
 | Slice | Budget | Basis |
@@ -84,7 +84,7 @@ exists yet, and none is claimed.
 - Gzip figures are per-file sums, not a served bundle measurement;
   GitHub Pages compression of the real responses is unmeasured.
 - Shell size grew since Task 29 (288.9 KiB then, ~816 KiB Wave 13) as
-  waves added modules; Task 131 lazy split se initial shell ~731 KiB
+  waves added modules; Task 131 lazy split se initial shell ~690 KiB (Task 146 validator lazy; pehle 759.6/760)
   (760 KiB cap ke neeche) hai, lekin total ~854 KiB ab bhi bada hai —
   880 KiB total cap aur 760 KiB initial cap dono growth ko notice
   karne ke liye hain. Lazy load ka asal phone par fayda (parse time)

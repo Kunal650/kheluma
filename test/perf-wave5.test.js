@@ -20,7 +20,7 @@ import {
   FRAME_BUDGET_SPLIT_MS,
   measureBundle,
   fpsEstimate,
-} from '../src/perf.js';
+} from '../tools/perf.js';
 import { buildExportHtml, EXPORT_REQUIRED_MODULES, EXPORT_MAX_BYTES } from '../src/exporter.js';
 import { createDemoGame } from '../src/app.js';
 import { TEMPLATES, templateCopy } from '../src/templates.js';
@@ -107,6 +107,32 @@ test('Task 131: lazy modules dynamic import se aate hain, static nahi, precache 
       `${name}.js service worker precache mein hona chahiye (offline lazy load)`);
     assert.ok(read(`src/${name}.js`).length > 0, `${name}.js disk par hai`);
   }
+});
+
+test('Task 146: validator lazy, initial shell headroom kam se kam 40 KiB', async (t) => {
+  // Shell 759.6/760 KiB par aa gaya tha; validator (64.3 KiB, sirf
+  // validate button par chahiye) dynamic import se lazy hua, cap wahi.
+  assert.ok(LAZY_SHELL_MODULES.includes('validator'),
+    'validator LAZY_SHELL_MODULES mein hona chahiye');
+  const raw = shellFiles().reduce((sum, name) => sum + read(name).length, 0);
+  const headroom = SHELL_REGRESSION_BUDGETS.raw - raw;
+  t.diagnostic(`initial shell ${(raw / 1024).toFixed(1)} KiB, headroom ` +
+    `${(headroom / 1024).toFixed(1)} KiB (target >= 40 KiB)`);
+  assert.ok(headroom >= 40 * 1024,
+    `initial shell headroom ${headroom} B < 40 KiB — aur lazy-load/shrink karo, cap mat badhao`);
+  // Feature toota nahi: module load hota hai aur demo game validate
+  // karta hai; load fail par handler ke liye teeno bhasha mein string.
+  const { validateLevel } = await import('../src/validator.js');
+  const r = validateLevel(createDemoGame());
+  assert.equal(typeof r.ok, 'boolean');
+  assert.ok(Array.isArray(r.errors) && Array.isArray(r.warnings));
+  const { STRINGS } = await import('../src/strings.js');
+  for (const lang of ['hi', 'en', 'hinglish']) {
+    assert.ok(STRINGS[lang].validateFailed?.length > 0,
+      `${lang} validateFailed string missing`);
+  }
+  const app = read('src/app.js').toString('utf8');
+  assert.match(app, /validateFailed/, 'handler load-fail par status dikhata hai');
 });
 
 test('export size consistent with existing gates (160 KiB + 2 MiB cap)', () => {

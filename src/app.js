@@ -8,7 +8,6 @@ import { createInputState, attachKeyboard } from './input.js';
 import { touchControlsHTML, bindTouchButtons } from './touch.js';
 import { createTextCard, signboardCardHTML, escapeHTML, setSignboardText, SIGNBOARD_LABELS, findSignboardAt, editSignboardText, getSignboardText, SIGNBOARD_EDIT_LABELS } from './signboard.js';
 import { RULE_EVENTS, RULE_ACTIONS, createRuleDraft, setWhen, setThen, draftToRule, ruleSentence, createRuleEngine, ruleParamFormHTML, collectRuleParams, updateRuleDraftParams, defaultRuleParams } from './rules.js';
-import { validateLevel } from './validator.js';
 import { createProjectStore, createAutosaver } from './storage.js';
 import { exportGameJSON, importGameJSON } from './transfer.js';
 import { STRINGS, LANGS, normalizeLang, CB_SAFE_CLASS, CB_SAFE_STORAGE_KEY } from './strings.js';
@@ -35,14 +34,8 @@ import { createPanMode, togglePanMode, setPanMode, isPanMode, panBy as panZoomBy
 import { createDraftRecovery, draftRecoveryLabels } from './draft-recovery.js';
 import { renderShareNotice } from './share-notice.js';
 import { createTabConflict, applyTabConflictWarning } from './tab-conflict.js';
-// Task 131 shell shrink: qr/feedback/thumbnail/exporter/help-overlay
-// kam-use modules hain (sirf apne button/details par chahiye) — static
-// import ki jagah handler ke andar dynamic import() se lazy load hote
-// hain, taaki
-// initial shell 760 KiB raw cap ke neeche rahe (src/perf.js
-// LAZY_SHELL_MODULES). Service worker inhe precache karta hai, isliye
-// offline bhi milte hain; load fail ho to handler Hindi status dikhata
-// hai, app crash nahi hota.
+// Task 131+146: kam-use modules dynamic import() se lazy (tools/perf.js
+// LAZY_SHELL_MODULES); SW precache se offline milte hain, fail par Hindi status.
 
 /** Demo level: monsoon gali — platforms, coins, key+door, enemy, goal. */
 export function createDemoGame() {
@@ -152,6 +145,27 @@ export function boot(doc = document) {
   let localStore = null;
   try { localStore = doc.defaultView?.localStorage ?? null; } catch { /* file:// */ }
   const recovery = createDraftRecovery({ storage: localStore });
+  // Task 148: backup reminder (lazy module) — share / play-session-end par.
+  const backupBanner = doc.getElementById('backup-banner');
+  let backupEdited = false, backupSnoozed = false, backupDismissed = false, backupTrigger = 'share';
+  function hideBackup() { if (backupBanner) { backupBanner.hidden = true; backupBanner.innerHTML = ''; } }
+  async function maybeBackupReminder(trigger) {
+    backupTrigger = trigger;
+    if (!backupBanner || backupSnoozed || backupDismissed) return;
+    try {
+      const m = await import('./backup-reminder.js');
+      if (!m.shouldShowBackupReminder({ storage: localStore, game: editor.game, trigger, edited: backupEdited, dismissed: backupDismissed }).show) return;
+      m.renderBackupReminder(backupBanner, { lang, gameName: editor.game.name,
+        onJson: () => doc.getElementById('export')?.click(),
+        onHtml: () => doc.getElementById('export-html')?.click(),
+        onLater: () => { backupSnoozed = true; hideBackup(); },
+        onDismiss: () => { backupDismissed = true; m.dismissBackupReminder(localStore); hideBackup(); } }, doc);
+    } catch { /* reminder optional hai, app nahi rukta */ }
+  }
+  function noteBackupDone() {
+    hideBackup();
+    import('./backup-reminder.js').then((m) => m.noteBackupDone(localStore, editor.game)).catch(() => {});
+  }
   let draftCandidate = recovery.begin();
   // Task 144: do tab mein wahi game khula ho to warning (autosave rukta nahi).
   const tabBanner = doc.getElementById('tab-conflict-banner');
@@ -163,6 +177,7 @@ export function boot(doc = document) {
   const draftBanner = doc.getElementById('draft-banner');
   let autosaveInFlight = 0;
   function queueAutosave(projectId) {
+    backupEdited = true; // Task 148
     // Draft ki local copy pehle (synchronous): IndexedDB save ke beech
     // crash ho to bhi aakhri edit banner se wapas milta hai.
     recovery.noteDraft(editor.game, { projectId: projectId ?? autosaver.id });
@@ -348,14 +363,18 @@ export function boot(doc = document) {
     return true;
   }
   modeBtn.addEventListener('click', () => {
-    if (session.mode === 'play') { exitToEdit(session); sfx.stopMusic(); modeBtn.textContent = S.play; hideCard(); draw(); }
+    if (session.mode === 'play') { exitToEdit(session); sfx.stopMusic(); modeBtn.textContent = S.play; hideCard(); draw(); maybeBackupReminder('session-end'); }
     else enterPlayMode();
   });
   undoBtn?.addEventListener('click', () => { if (undo(editor)) queueAutosave(); syncHistoryButtons(); draw(); });
   redoBtn?.addEventListener('click', () => { if (redo(editor)) queueAutosave(); syncHistoryButtons(); draw(); });
 
-  // --- Validator (Tasks 17-18) ---
-  doc.getElementById('validate')?.addEventListener('click', () => {
+  // --- Validator (Tasks 17-18; Task 146: 64 KiB module sirf is
+  // button par chahiye, isliye dynamic import se lazy load) ---
+  doc.getElementById('validate')?.addEventListener('click', async () => {
+    let validateLevel;
+    try { ({ validateLevel } = await import('./validator.js')); }
+    catch { status.textContent = S.validateFailed; return; }
     const r = validateLevel(editor.game);
     const lines = [
       r.ok ? `✅ ${S.levelOk}` : `❌ ${S.levelBad}`,
@@ -377,6 +396,7 @@ export function boot(doc = document) {
     a.download = out.filename;
     a.click();
     URL.revokeObjectURL(a.href);
+    noteBackupDone(); // Task 148
   });
   const importInput = doc.getElementById('import-file');
   doc.getElementById('import')?.addEventListener('click', () => importInput?.click());
@@ -669,6 +689,7 @@ export function boot(doc = document) {
     const ng = NEW_GAME_LABELS[lang] ?? NEW_GAME_LABELS.hi;
     setText('new-game', ng.newGameButton); setText('rename-game', ng.renameButton);
     applyPalette(); syncPan(); syncCb(); renderDraftBanner();
+    if (backupBanner && !backupBanner.hidden) maybeBackupReminder(backupTrigger);
     renderShareNotice(doc.getElementById('share-notice'), lang, 'creator', doc);
     const pn = doc.getElementById('landing-share-notice');
     if (pn && !pn.hidden) renderShareNotice(pn, lang, 'player', doc);
@@ -979,6 +1000,7 @@ export function boot(doc = document) {
       } catch { qrEl.hidden = true; /* QR optional hai, share link upar mil gaya */ }
     }
     sfx.play('tap');
+    if (res.method !== 'cancelled') maybeBackupReminder('share'); // Task 148
   });
   // Wave 13 Task 129 + Task 133: share thumbnail PNG download, card
   // par share link ka QR bhi (link QR mein fit ho to).
@@ -1036,6 +1058,7 @@ export function boot(doc = document) {
       a.click();
       URL.revokeObjectURL(a.href);
       status.textContent = '⬇ ' + (out.sizeReport[lang] || out.sizeReport.hi);
+      noteBackupDone(); // Task 148
     } catch {
       status.textContent = formatError('EXPORT_MISSING_RUNTIME', lang);
     }

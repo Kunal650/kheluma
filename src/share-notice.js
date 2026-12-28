@@ -65,8 +65,11 @@ function clearChildren(el) {
     }
   } catch { /* fall through */ }
   try {
-    while (el.firstChild && typeof el.removeChild === 'function') {
+    // Cap: removeChild kuch na hataye to loop na ghume.
+    let guard = 0;
+    while (el.firstChild && typeof el.removeChild === 'function' && guard < 10000) {
       el.removeChild(el.firstChild);
+      guard += 1;
     }
     if (!el.firstChild) return;
   } catch { /* fall through */ }
@@ -87,22 +90,27 @@ function clearChildren(el) {
  * is no usable element/document — never throws.
  */
 export function renderShareNotice(el, lang, context = 'creator', doc) {
-  if (!el || typeof el !== 'object' || typeof el.appendChild !== 'function') {
-    return false;
+  let owner;
+  try {
+    if (!el || typeof el !== 'object' || typeof el.appendChild !== 'function') {
+      return false;
+    }
+    if (context && typeof context === 'object' && doc === undefined) {
+      doc = context;
+      context = 'creator';
+    }
+    owner =
+      doc && typeof doc === 'object'
+        ? doc
+        : el.ownerDocument && typeof el.ownerDocument === 'object'
+          ? el.ownerDocument
+          : typeof document !== 'undefined'
+            ? document
+            : null;
+    if (!owner || typeof owner.createElement !== 'function') return false;
+  } catch {
+    return false; // hostile getter/proxy wala element/document
   }
-  if (context && typeof context === 'object' && doc === undefined) {
-    doc = context;
-    context = 'creator';
-  }
-  const owner =
-    doc && typeof doc === 'object'
-      ? doc
-      : el.ownerDocument && typeof el.ownerDocument === 'object'
-        ? el.ownerDocument
-        : typeof document !== 'undefined'
-          ? document
-          : null;
-  if (!owner || typeof owner.createElement !== 'function') return false;
   const notice = shareNotice(lang, context);
   let p;
   try {
