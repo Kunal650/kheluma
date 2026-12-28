@@ -3,7 +3,7 @@
 > Kheluma: make 2D games in your browser
 > खेलुमा — ब्राउज़र में 2D गेम बनाओ
 
-Board: **Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 70/100,000 PASS**
+Board: **Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 80/100,000 PASS**
 
 Kheluma ek **maker tool** hai: tum apna 2D platformer game banate ho,
 link se doston ko khilate ho. Ye **play-and-earn nahi hai** — game
@@ -153,15 +153,20 @@ or edited yet, so check the preview before adding.
 Hinglish: Jab chuno, Agar wali shart bharo, Toh chuno, preview line
 padho, phir Niyam Jodo dabao. Bana rule abhi hataya nahi ja sakta.
 
-Signboard (बोर्ड) par sandesh: template/demo ke board mein pehle se
-sandesh likha hai aur khelte samay card mein dikhta hai. **Naye board
-par apna sandesh likhne ka UI abhi nahi hai** — apna sandesh abhi rule
-card ke **संदेश दिखाओ** se do.
-Signboards in templates/the demo already carry a message that pops up
-while playing. There is **no UI yet to write text on a new signboard**;
-use a rule card's "show message" action for your own words.
-Hinglish: Naye board par sandesh likhne ka button abhi nahi hai; apna
-sandesh rule card ke "Sandesh dikhao" se do.
+Signboard (बोर्ड) par sandesh: **board rakhte hi text likh sakte ho** —
+palette se बोर्ड chuno, canvas par tap karo, "बोर्ड पर क्या लिखना है?"
+poochha jaayega. Sandesh likho (120 akshar tak) aur OK dabao; khelte
+samay wahi sandesh card mein dikhega. Khaali chhod do ya cancel kar do
+to board bina sandesh ke rahega. Template/demo ke board mein pehle se
+sandesh likha hai. Bade sandesh ke liye rule card ka **संदेश दिखाओ**
+bhi hai.
+Placing a signboard asks **"What should the board say?"** right away —
+type your message (up to 120 characters) and press OK; it pops up as a
+card while playing. Leave it blank or cancel for a board with no
+message. Template/demo signboards already carry a message.
+Hinglish: Board rakhte hi "Board par kya likhna hai?" poochha
+jaayega — sandesh likho, OK dabao, khelte samay card mein dikhega.
+Khaali chhoda to board bina sandesh ke rahega.
 
 ## 5. Play test karo / Test it yourself
 
@@ -189,15 +194,19 @@ level khelo. Awaaz band karni ho to upar mute button hai.
 
 ## 6. Share link bhejo / Share the link
 
-- Jab game tayyar ho, **🔗 साझा करो (Share)** dabao. Tumhare game ka
-  **link bankar copy ho jaata hai**, link ek dabbe mein dikhta bhi hai,
-  aur usi ke paas **QR code** bhi ban jaata hai. Link ko WhatsApp jahan
-  chaaho **paste** karke bhejo, ya dost se QR scan karwao. Link kholte
-  hi game browser mein chalega — kuch install nahi karna, account nahi
-  banana, aur dost seedha **khelne** ke mode mein pahunchega.
-  Press **🔗 साझा करो** and a link to your game is created **and
-  copied**, shown in a box, with a **QR code** beside it. Paste the
-  link wherever you like, or let a friend scan the QR. It plays in the
+- Jab game tayyar ho, **🔗 साझा करो (Share)** dabao. Phone par share
+  wali sheet khulegi — WhatsApp jahan chaaho wahan se seedha bhej do.
+  Jahan share sheet nahi hai, wahan tumhare game ka **link copy ho
+  jaata hai** ("✅ लिंक कॉपी हो गया — दोस्त को भेजो!") aur use paste
+  karke bhejo. Dono haal mein link ek dabbe mein dikhta hai aur usi ke
+  paas **QR code** bhi ban jaata hai, dost se scan karwa sakte ho.
+  Link kholte hi game browser mein chalega — kuch install nahi karna,
+  account nahi banana, aur dost seedha **khelne** ke mode mein
+  pahunchega.
+  Press **🔗 साझा करो**: on a phone the share sheet opens so you can
+  send it straight to WhatsApp or wherever you like; where there is no
+  share sheet, the link is **copied** for pasting. Either way the link
+  is shown in a box with a **QR code** beside it. It plays in the
   browser — nothing to install, no account — and opens straight in
   play mode.
 - Copy na ho paaye to message aayega; tab dabbe mein dikh raha link
@@ -212,9 +221,10 @@ level khelo. Awaaz band karni ho to upar mute button hai.
   Anyone with the link can play. Don't put private details (name,
   phone number, address) in your game or signboards.
 
-Hinglish: Share karo dabao — link copy ho jaayega, QR bhi dikhega.
-Link paste karke bhejo ya QR scan karwao. Link jiske paas, game uske
-paas, isliye niji jaankari game me mat likho.
+Hinglish: Share karo dabao — phone par share sheet khulegi, WhatsApp
+se seedha bhej do; warna link copy ho jaayega, paste karke bhejo. QR
+bhi dikhega. Link jiske paas, game uske paas, isliye niji jaankari
+game me mat likho.
 
 ## 7. Remix karo / Remix someone's game
 
@@ -361,11 +371,11 @@ phone par rehti hai, kahin bheji nahi jaati.
   mein. 3D game, online multiplayer, ya bada RPG isse nahi banega.
   This makes single-player 2D platformers, one level at a time. No 3D,
   no online multiplayer, no big RPGs.
-- Kuch cheezein abhi nahi hain: naya khaali game/naam badalna, naye
-  signboard par sandesh likhna, touch se चीज़ hatana, bana rule hatana.
+- Kuch cheezein abhi nahi hain: naya khaali game/naam badalna, touch
+  se चीज़ hatana, bana rule hatana.
   Upar har jagah sach likha hai jahan ye seema aati hai.
-  Some things do not exist yet: blank new game/rename, writing on a new
-  signboard, removing an entity by touch, deleting a rule. Each is
+  Some things do not exist yet: blank new game/rename, removing an
+  entity by touch, deleting a rule. Each is
   stated honestly where it comes up above.
 - Kaam tumhare browser mein save hota hai. Browser ka data saaf karne
   se game ja sakta hai — isliye tayyar game ka JSON/HTML export apne

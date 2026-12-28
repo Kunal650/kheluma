@@ -3,7 +3,7 @@
 > Kheluma: make 2D games in your browser
 > खेलुमा — ब्राउज़र में 2D गेम बनाओ
 
-Board: **Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 70/100,000 PASS**
+Board: **Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 80/100,000 PASS**
 
 Wave 5, Task 61. Ye ek **code-reading audit** hai: `index.html`,
 `src/app.js`, `src/onboarding.js`, `src/landing.js`,
@@ -146,7 +146,7 @@ atak sakta hai · **MEDIUM** = dheera/confusing, par raasta mil jaata hai ·
   (indexeddb)") — novice ke liye bekaar shabd. *Recommend copy fix
   (app.js — is task ke scope se bahar).*
 - **F15. Board/ledger line pehle screen par hai** ("Users 0 · Revenue
-  ₹0 · Ledger 70/100,000") — imaandaari ke liye sahi, par pehli baar
+  ₹0 · Ledger 80/100,000") — imaandaari ke liye sahi, par pehli baar
   wale ke liye bina matlab ki line hai. *Chhodo — honest board jaanboojh
   kar hai; number is task mein nahi chhue gaye.*
 - **F16. Feedback form publish se pehle raaste mein padta hai** (rules ke
@@ -182,3 +182,76 @@ Ye audit kagaz par hai. Asal novice kahan atkega, ye pilot session hi
 batayega (`docs/PILOT-RUNBOOK.md`, 30-minute script). Upar ke samay
 ESTIMATE hain — pilot ke naape samay se inhe badalna chahiye, in par
 publish ka daava nahi karna chahiye.
+
+## Wave 6 re-check (Task 80) — HIGH F1–F5 ka haal
+
+Ye re-check bhi **code-reading** hai: `index.html`, `src/app.js`,
+`styles.css` aur jude module (`src/zoom.js`, `src/onboarding.js`,
+`src/landing.js`, `src/share.js`, `src/signboard.js`,
+`src/save-indicator.js`) grep karke parakha gaya. **Real phone abhi
+bhi UNTESTED hai, users 0 hain** — "FIXED-in-code" ka matlab hai fix
+code mein wired dikha, ye nahi ki asal novice ke phone par naapa gaya.
+Koi fake user data nahi; neeche ka tile-size hisaab (calculation) hai,
+samay ka koi naya daava nahi.
+
+Board: **Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 80/100,000 PASS**
+
+| Friction | Status | Code mein saboot |
+| --- | --- | --- |
+| F1 Touch buttons sabse neeche | **FIXED-in-code** (Task 71) | `#touch` ab `index.html` mein canvas ke seedha baad hai (rules/feedback se pehle); `src/app.js` play par `body.playing` toggle karta hai aur `styles.css` mein `body.playing #touch` sticky-bottom hai, canvas height-cap ke saath (landscape mein aur sakht cap). Canvas + buttons ek screen par rakhne ka layout ab code mein hai — asal phone par fit/scroll pilot mein parakhna baaki hai. |
+| F2 Tour card neeche, highlight nahi | **FIXED-in-code** (Task 73), ek caveat ke saath | `src/app.js` har tour step par `highlightTourTarget(doc, tour.current())` chalata hai; `src/onboarding.js` target par `.tour-highlight` class (styles.css mein outline) lagakar `scrollIntoView` karta hai, skip/finish par highlight saaf hota hai. Caveat: tour card (`#card`) ab bhi canvas ke neeche hi hai, to target tak scroll hone ke baad "आगे" button tak wapas scroll karna pad sakta hai — ye asal phone par UNTESTED hai, pilot mein dekhna hai. |
+| F3 Tile bahut chhoti, zoom/pan nahi | **FIXED-in-code** (Task 72) | Toolbar mein बड़ा करो / छोटा करो / पूरा दिखाओ button (`index.html`), `src/app.js` mein pinch + pan wiring, `src/zoom.js` mein scale 1–3x clamp. Hisaab: 360px phone, 32 tile chauda level — 1x par tile 11.25px, 3x par 33.75px. Caveat: pan do-ungli (pinch) gesture se hai; ek ungli drag ab bhi paint karta hai. Asal ungli-tap ki safalta UNTESTED hai. |
+| F4 Guide purani ("aa raha hai") | **FIXED — docs** (Task 68, Wave 5) | `docs/CREATOR-GUIDE.md` ab templates/share/remix/HTML export ko maujood feature ki tarah batata hai, jo `index.html` + `src/app.js` mein wired hain. Wave 6 mein guide share/signboard par bhi update hua (neeche F5/F13). |
+| F5 Signboard par apna sandesh nahi likh sakte the | **FIXED-in-code — ab feature hai** (Task 76) | बोर्ड rakhte hi `src/app.js` `prompt()` se "बोर्ड पर क्या लिखना है?" poochhta hai aur `setSignboardText` se text board par likh jaata hai; guide bhi yahi kehta hai. Caveat: prompt sirf rakhte waqt aata hai — rakhe hue board ka text baad mein badalne ka UI abhi nahi hai, aur cancel karne par board bina sandesh ke rehta hai. |
+
+**HIGH summary: F1–F5 paanchon FIXED-in-code/docs, koi HIGH khula
+nahi bacha — par real-phone aur asal-novice parakh abhi baaki hai
+(users 0), isliye ye "publish aasan ho gaya" ka naapa hua daava nahi
+hai.**
+
+### Wave 6 ke baaki fix (HIGH se jude / aas-paas ke)
+
+- **Task 74 (F7 ko halka karta hai):** landing par first-visit 3-tap
+  kadam — तैयार गेम चुनो → ▶ खेलो → ♻️ रीमिक्स करके अपना बनाओ
+  (`#first-visit`, `src/landing.js` `renderFirstVisit`, `src/app.js`
+  click wiring: template tak scroll / play mode / remix copy).
+- **Task 75 (F13 MEDIUM, ab FIXED-in-code):** `shareFlow`
+  (`src/share.js`) pehle native share sheet (`navigator.share`), phir
+  clipboard copy, phir haath se copy ka message — har haal mein Hindi
+  confirm status mein dikhta hai ("✅ लिंक कॉपी हो गया — दोस्त को
+  भेजो!" jaisa). Native sheet asal phone par UNTESTED hai.
+- **Task 77 (F14 LOW, ab FIXED-in-code):** undo/redo button khaali
+  history par `disabled` rehte hain (`src/save-indicator.js`
+  `applyHistoryButtons`), aur autosave indicator "सेव हो गया ✓" jaisa
+  saaf text dikhata hai — backend ka naam (indexeddb) ab nahi dikhta.
+- **Task 78:** mode button ka label saaf hai — edit mein
+  "▶ खेलकर देखो", play mein "✏️ वापस बनाओ" (`playtestLabel`).
+- **Task 79:** page khulte waqt Hindi loading skeleton
+  ("लोड हो रहा है…", `#loading-skeleton`) dikhta hai, app taiyaar hote
+  hi `src/app.js` use chhupa deta hai.
+
+### Baaki MEDIUM/LOW — Wave 6 scope mein nahi the, abhi bhi khule
+
+- **F6** नया गेम / naam badalne ka button abhi nahi (shuruaat demo ya
+  template se hi).
+- **F7** Template card ke do milte-julte button aur angrezi
+  `easy/medium/hard` label abhi bhi hain — 3-tap kadam (Task 74) raasta
+  dikhata hai, par card ka confusion poora khatm nahi hua.
+- **F8** Toolbar lamba hai, entity palette hamesha khuli hai.
+- **F9** Bhasha badalne par aadhi UI Hindi hi rehti hai
+  (`applyLang` coverage adhoori).
+- **F10** चीज़ hatane ka touch raasta nahi — मिटाओ sirf tile mitata
+  hai, entity hatana keyboard (Shift+E) se hi hai.
+- **F11** Rule delete/edit ka button nahi.
+- **F12** Kuch error abhi bhi raw code mein aate hain (jaise share
+  fail par `⚠️ CODE`, QR na bane to `QR: QR_TOO_LARGE`).
+- **F15** Board/ledger line pehle screen par hai — jaanboojh kar
+  imaandaari ke liye; number ab Ledger 80/100,000 hai.
+- **F16** Feedback form ab bhi page mein hai (rules ke baad) — haan,
+  ab wo touch buttons ke raaste mein nahi padta kyunki touch controls
+  canvas ke paas aa gaye hain; guide use optional kehta hai.
+- **F17** Help text ab bhi sabse neeche hai.
+
+Ye khule MEDIUM/LOW agle wave ke ummeedvaar hain; in par koi kaam is
+re-check mein nahi kiya gaya. Asal parakh pilot session hi karega
+(`docs/PILOT-RUNBOOK.md`) — tab tak saare samay ESTIMATE hi rahenge.

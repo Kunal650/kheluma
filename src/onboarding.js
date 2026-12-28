@@ -20,6 +20,12 @@
 // prefersReducedMotion(matchMedia)) and the rendered overlay carries
 // data-reduced-motion="true" + class "onboarding--reduced-motion" so CSS
 // can kill transitions; the core itself never animates anything.
+//
+// Wave 6 Task 73 (audit F2): highlightTourTarget()/clearTourHighlight()
+// below are the one DOM-touching part — they take an injected document,
+// mark the current step's target with .tour-highlight (CSS owned by the
+// coordinator) and scroll it into view, so "ye button" is actually
+// visible instead of described from a card below the canvas.
 
 export const ONBOARDING_SEEN_KEY = "kheluma-onboarding-seen-v1";
 export const ONBOARDING_LANGS = ["hi", "en", "hinglish"];
@@ -414,4 +420,172 @@ export function renderOnboardingHTML(view, lang = "hi") {
     `<button type="button" data-action="${primaryAction}" aria-label="${escapeHtml(primaryAria)}">${escapeHtml(primaryLabel)}</button>`,
     `</div></div>`,
   ].join("");
+}
+
+// --- Wave 6 Task 73: tour target highlight (audit F2) -----------------------
+//
+// Coordinator wiring: after rendering each tour step, call
+//   highlightTourTarget(document, tour.current())
+// and on skip/finish/hide call clearTourHighlight(document).
+// The visual style is the coordinator's `.tour-highlight` CSS class;
+// this code only adds/removes that class and scrolls.
+//
+// Fake-DOM friendly: only querySelectorAll/querySelector/getElementById,
+// classList (or className) and scrollIntoView are touched, each guarded,
+// so a missing document/target/method never throws.
+
+export const TOUR_HIGHLIGHT_CLASS = "tour-highlight";
+
+function addClass(el, name) {
+  try {
+    if (el.classList && typeof el.classList.add === "function") {
+      el.classList.add(name);
+      return;
+    }
+  } catch { /* fall through to className */ }
+  try {
+    const parts = String(el.className ?? "").split(/\s+/).filter(Boolean);
+    if (!parts.includes(name)) parts.push(name);
+    el.className = parts.join(" ");
+  } catch { /* element is not classable; highlight is best-effort */ }
+}
+
+function removeClass(el, name) {
+  try {
+    if (el.classList && typeof el.classList.remove === "function") {
+      el.classList.remove(name);
+      return;
+    }
+  } catch { /* fall through to className */ }
+  try {
+    el.className = String(el.className ?? "")
+      .split(/\s+/)
+      .filter((part) => part && part !== name)
+      .join(" ");
+  } catch { /* ignore */ }
+}
+
+/**
+ * Remove `.tour-highlight` from every element that carries it.
+ * Returns how many elements were cleared (0 when there is no usable
+ * document). Never throws.
+ */
+export function clearTourHighlight(doc) {
+  if (!doc || typeof doc !== "object") return 0;
+  let found = [];
+  try {
+    if (typeof doc.querySelectorAll === "function") {
+      found = doc.querySelectorAll(`.${TOUR_HIGHLIGHT_CLASS}`) ?? [];
+    } else if (typeof doc.querySelector === "function") {
+      const one = doc.querySelector(`.${TOUR_HIGHLIGHT_CLASS}`);
+      found = one ? [one] : [];
+    }
+  } catch {
+    return 0;
+  }
+  let cleared = 0;
+  // Array.from copes with NodeList / array-like / plain array fakes.
+  for (const el of Array.from(found)) {
+    if (el && typeof el === "object") {
+      removeClass(el, TOUR_HIGHLIGHT_CLASS);
+      cleared += 1;
+    }
+  }
+  return cleared;
+}
+
+/**
+ * Resolve a step to its target selector string. Accepts the shapes the
+ * tour already produces — a step from ONBOARDING_STEPS or the view model
+ * from tour.current(), both `{ target: "#template-list" }` (the same
+ * value renderOnboardingHTML emits as data-target) — plus a bare
+ * selector/id string, or an object carrying selector/targetId/elementId.
+ * Note step.id ("templates") is the step's own name, NOT an element id,
+ * so it is deliberately never used as a target.
+ */
+function tourTargetSelector(step) {
+  if (typeof step === "string") return step.trim() || null;
+  if (!step || typeof step !== "object") return null;
+  for (const key of ["target", "dataTarget", "data-target", "selector", "targetId", "elementId"]) {
+    const value = step[key];
+    if (typeof value === "string" && value.trim()) return value.trim();
+  }
+  return null;
+}
+
+function findTourTarget(doc, step) {
+  // An element passed directly (has classList/className) is its own target.
+  if (
+    step && typeof step === "object" &&
+    (step.classList || typeof step.className === "string") &&
+    !tourTargetSelector(step)
+  ) {
+    return step;
+  }
+  const selector = tourTargetSelector(step);
+  if (!selector) return null;
+  const byId = (id) => {
+    try {
+      return typeof doc.getElementById === "function" ? doc.getElementById(id) : null;
+    } catch {
+      return null;
+    }
+  };
+  const bySelector = (sel) => {
+    try {
+      return typeof doc.querySelector === "function" ? doc.querySelector(sel) : null;
+    } catch {
+      return null; // invalid selector in a real DOM: not a crash
+    }
+  };
+  if (selector.startsWith("#")) {
+    return byId(selector.slice(1)) ?? bySelector(selector);
+  }
+  // Bare word = element id first ("template-list"), then as a selector.
+  if (/^[A-Za-z][\w-]*$/.test(selector)) {
+    return byId(selector) ?? bySelector(selector) ?? bySelector(`#${selector}`);
+  }
+  return bySelector(selector);
+}
+
+/**
+ * Highlight the current tour step's target: clear any previous
+ * `.tour-highlight`, add it to the step's target element, and scroll
+ * that element to the centre of the screen. Scroll behaviour is
+ * reduced-motion aware: 'auto' (instant) when the user prefers reduced
+ * motion, 'smooth' otherwise. Detection order: options.reducedMotion
+ * (boolean), options.matchMedia, then doc.defaultView.matchMedia.
+ * Pass options.scroll === false to highlight without scrolling.
+ *
+ * Returns true when the target element was found (and highlighted),
+ * false when the document/step/target is missing — never throws, and
+ * the previous highlight is cleared either way so a stale ring never
+ * points at the wrong control.
+ */
+export function highlightTourTarget(doc, step, options = {}) {
+  if (!doc || typeof doc !== "object") return false;
+  const opts = options && typeof options === "object" ? options : {};
+  clearTourHighlight(doc);
+  const el = findTourTarget(doc, step);
+  if (!el || typeof el !== "object") return false;
+  addClass(el, TOUR_HIGHLIGHT_CLASS);
+  if (opts.scroll !== false && typeof el.scrollIntoView === "function") {
+    const reduced =
+      typeof opts.reducedMotion === "boolean"
+        ? opts.reducedMotion
+        : prefersReducedMotion(
+            typeof opts.matchMedia === "function"
+              ? opts.matchMedia
+              : doc.defaultView?.matchMedia?.bind(doc.defaultView),
+          );
+    const scrollOptions = { block: "center", behavior: reduced ? "auto" : "smooth" };
+    try {
+      el.scrollIntoView(scrollOptions);
+    } catch {
+      try {
+        el.scrollIntoView(); // very old engines reject the options object
+      } catch { /* highlighted is enough; scrolling is best-effort */ }
+    }
+  }
+  return true;
 }

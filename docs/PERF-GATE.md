@@ -2,15 +2,15 @@
 
 Re-measured 2026-12-28 (Wave 5, Task 64) from the files on disk
 (Node `gzipSync` level 9, per-file sums). Board:
-**Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 70/100,000 PASS.**
+**Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 80/100,000 PASS.**
 
 ## Budgets vs measured
 
 | Gate | Budget | Measured | Verdict |
 | --- | ---: | ---: | --- |
-| Editor app shell (index + styles + manifest + icons + sw + all `src/*.js`, raw) | ≤ 1.50 MiB | 519.2 KiB (33.8%) | PASS |
-| Editor shell regression cap, raw (`SHELL_REGRESSION_BUDGETS.raw`) | ≤ 600 KiB | 519.2 KiB (86.5%, headroom 80.8 KiB) | PASS |
-| Editor app shell, gzip sum | ≤ 210 KiB regression cap | 177.9 KiB (84.7%, headroom 32.1 KiB) | PASS |
+| Editor app shell (index + styles + manifest + icons + sw + all `src/*.js`, raw) | ≤ 1.50 MiB | 604.3 KiB (39.3%, Wave 6) | PASS |
+| Editor shell regression cap, raw (`SHELL_REGRESSION_BUDGETS.raw`) | ≤ 680 KiB | 604.3 KiB (88.9%, headroom 75.7 KiB, Wave 6 zoom/save modules) | PASS |
+| Editor app shell, gzip sum | ≤ 240 KiB regression cap | 205.1 KiB (85.5%, headroom 34.9 KiB, Wave 6) | PASS |
 | Single-file HTML export, demo game | ≤ 160 KiB regression gate (≤ 2.00 MiB product cap) | 104.4 KiB, gzip 30.0 KiB | PASS |
 | Single-file HTML export, largest template (Bazaar) | ≤ 160 KiB regression gate | 106.4 KiB, gzip 30.2 KiB | PASS |
 | Export external requests | 0 | 0 (no `http(s)://` in output, tested) | PASS |
@@ -74,6 +74,6 @@ exists yet, and none is claimed.
   "works offline on your phone" claim is treated as proven.
 - Gzip figures are per-file sums, not a served bundle measurement;
   GitHub Pages compression of the real responses is unmeasured.
-- Shell size grew since Task 29 (288.9 KiB then, 519.2 KiB now) as
-  Waves 2–4 added modules; still 33.8% of the 1.5 MiB ceiling, and
-  the new 600 KiB regression cap exists so further growth is noticed.
+- Shell size grew since Task 29 (288.9 KiB then, 604.3 KiB Wave 6) as
+  waves added modules; still 39.3% of the 1.5 MiB ceiling, and
+  the 680 KiB regression cap exists so further growth is noticed.

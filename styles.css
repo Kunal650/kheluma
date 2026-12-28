@@ -126,3 +126,91 @@ p, li, h1, h2, .descriptor, .board, #status, .help { overflow-wrap: break-word; 
 }
 .rule-params, .rule-param { max-width: 100%; }
 .rule-param { margin: 6px 0; }
+
+/* --- Wave 6 Task 71: play layout (audit F1) ---------------------------- */
+/* #touch now sits directly under the canvas in index.html. While playing
+   (coordinator toggles body.playing) the controls stick to the bottom of
+   the screen so canvas + buttons stay visible together on a phone,
+   instead of the buttons living below rules/feedback. Real-phone
+   rendering is still UNTESTED. */
+#touch { margin: 8px 0; max-width: 100%; }
+body.playing #touch {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  margin: 0;
+  padding: 8px 0 calc(8px + env(safe-area-inset-bottom, 0px));
+  background: #fff8ec;
+  border-top: 2px solid #e5d5b8;
+}
+body.cb-safe.playing #touch { background: #ffffff; border-top-color: #56b4e9; }
+body.playing .touch-controls { margin: 0; }
+/* Keep the generous play targets: >=48px floor, 64px tall as before. */
+.touch-btn { min-width: 48px; min-height: 64px; }
+/* In play, cap the canvas to the screen height left over after the
+   sticky touch bar (~112px: 64px buttons + padding/gaps), keeping the
+   1024x448 aspect ratio via the width cap so nothing is stretched.
+   vh first as fallback, dvh where supported (mobile browser chrome). */
+body.playing canvas#game {
+  width: min(100%, calc((100vh - 112px) * 1024 / 448));
+  width: min(100%, calc((100dvh - 112px) * 1024 / 448));
+  max-height: calc(100vh - 112px);
+  max-height: calc(100dvh - 112px);
+  margin-inline: auto;
+}
+@media (orientation: portrait) {
+  /* Portrait phones: canvas is width-bound already; sticky bar keeps
+     the buttons under the thumb while the page scrolls. */
+  body.playing #touch { padding-top: 10px; }
+  body.playing .touch-btn { min-height: 64px; }
+}
+@media (orientation: landscape) {
+  /* Landscape phones are height-bound: shrink the canvas harder so
+     canvas + 64px controls fit one screen without scrolling. */
+  body.playing canvas#game {
+    width: min(100%, calc((100vh - 104px) * 1024 / 448));
+    width: min(100%, calc((100dvh - 104px) * 1024 / 448));
+    max-height: calc(100vh - 104px);
+    max-height: calc(100dvh - 104px);
+  }
+  body.playing #touch { padding-top: 6px; }
+  body.playing .touch-btn { min-height: 64px; }
+}
+
+/* --- Wave 6 Task 79: loading skeleton ---------------------------------- */
+/* Inline in index.html, shown before src/app.js loads; coordinator JS
+   hides #loading-skeleton once the app is ready. [hidden] must win
+   over the block layout below. No external resources. */
+#loading-skeleton { max-width: 1060px; margin: 0 auto; padding: 10px 12px; }
+#loading-skeleton[hidden] { display: none; }
+.skeleton-text { margin: 6px 0 10px; font-weight: 700; font-size: 17px; }
+.skeleton-block {
+  border-radius: 12px;
+  margin: 8px 0;
+  background: linear-gradient(100deg, #f3e3c2 40%, #fff3d6 50%, #f3e3c2 60%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+.skeleton-title { width: 80%; max-width: 420px; height: 32px; }
+.skeleton-canvas { width: 100%; aspect-ratio: 1024 / 448; max-height: 320px; }
+.skeleton-controls { width: 100%; height: 64px; }
+body.cb-safe .skeleton-block {
+  background: linear-gradient(100deg, #dceefb 40%, #ffffff 50%, #dceefb 60%);
+  background-size: 200% 100%;
+}
+@keyframes skeleton-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-block { animation: none; }
+}
+
+/* --- Wave 6 coordinator wiring ---------------------------------------- */
+.tour-highlight { outline: 4px solid #207a44; outline-offset: 3px; border-radius: 12px; }
+body.cb-safe .tour-highlight { outline-color: #d55e00; }
+.first-visit-steps { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 8px 0; }
+.first-visit-step { flex: 1 1 160px; }
+.first-visit-action { width: 100%; font-weight: 700; background: #fff3d6; }
+button:disabled { opacity: .45; cursor: default; }
+#save-status[data-status="error"] { color: #b3261e; font-weight: 700; }

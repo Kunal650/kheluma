@@ -511,3 +511,119 @@ export function remixCopy(game, { lang = 'hi', idGen } = {}) {
   copy.id = typeof idGen === 'function' ? idGen() : defaultRemixId();
   return copy;
 }
+
+// ------------------------------------------------- share flow (Wave 6, Task 75)
+// One-tap share for novices (NOVICE-AUDIT F13): phone par native share
+// sheet (WhatsApp waghera chun sakte ho), warna link clipboard par copy,
+// warna haath se copy karne ka saaf message. Kabhi throw nahi karta —
+// har haal mein { method, message } milta hai, message chuni bhasha mein.
+
+/** Confirm messages per language, keyed by shareFlow() method. */
+export const SHARE_MESSAGES = Object.freeze({
+  hi: Object.freeze({
+    native: '✅ शेयर हो गया — दोस्त को भेज दिया!',
+    copy: '✅ लिंक कॉपी हो गया — दोस्त को भेजो!',
+    manual: '📋 लिंक कॉपी नहीं हो पाया — नीचे वाले डिब्बे से कॉपी करके दोस्त को भेजो।',
+    cancelled: 'शेयर रद्द कर दिया — कोई बात नहीं, लिंक नीचे वाले डिब्बे में है।',
+  }),
+  en: Object.freeze({
+    native: '✅ Shared — sent to your friend!',
+    copy: '✅ Link copied — send it to a friend!',
+    manual: '📋 Could not copy the link — copy it from the box below and send it to a friend.',
+    cancelled: 'Share cancelled — no problem, the link is in the box below.',
+  }),
+  hinglish: Object.freeze({
+    native: '✅ Share ho gaya — dost ko bhej diya!',
+    copy: '✅ Link copy ho gaya — dost ko bhejo!',
+    manual: '📋 Link copy nahi ho paya — neeche wale dabbe se copy karke dost ko bhejo.',
+    cancelled: 'Share cancel kar diya — koi baat nahi, link neeche wale dabbe mein hai.',
+  }),
+});
+
+function shareLang(lang) {
+  return lang === 'en' || lang === 'hinglish' ? lang : 'hi';
+}
+
+/**
+ * Share `url` (with optional `title`/`text`) the easiest way available.
+ *
+ *   const { method, message } = await shareFlow({
+ *     navigator: window.navigator,   // optional; defaults to global
+ *     clipboard: navigator.clipboard, // optional; defaults to navigator.clipboard
+ *     url, title, text, lang,         // lang: 'hi' (default) | 'en' | 'hinglish'
+ *   });
+ *
+ * Order: navigator.share (native sheet) -> clipboard copy -> manual.
+ * Returns { method, message } where method is one of:
+ *   'native'    native share sheet completed
+ *   'copy'      link copied to the clipboard
+ *   'manual'    nothing worked; show the link box for hand-copying
+ *   'cancelled' user dismissed the native sheet (AbortError) — this is
+ *               NOT an error and does not silently fall back to copying
+ * Never throws: missing APIs, clipboard denial, bad input, even a
+ * throwing getter all resolve to 'manual' (or 'cancelled' above).
+ * Call it directly from the click/tap handler so the browser still
+ * counts it as a user gesture for navigator.share.
+ */
+export async function shareFlow(input = {}) {
+  const opts = input && typeof input === 'object' ? input : {};
+  const messages = SHARE_MESSAGES[shareLang(opts.lang)];
+  const done = (method) => ({ method, message: messages[method] });
+  try {
+    const url = typeof opts.url === 'string' ? opts.url.trim() : '';
+    const title = typeof opts.title === 'string' ? opts.title : '';
+    const text = typeof opts.text === 'string' ? opts.text : '';
+    if (!url && !text) return done('manual');
+
+    const nav =
+      opts.navigator !== undefined ? opts.navigator : globalThis.navigator;
+    const clipboard =
+      opts.clipboard !== undefined ? opts.clipboard : nav?.clipboard;
+
+    // 1) Native share sheet, where the browser offers one.
+    if (nav && typeof nav.share === 'function') {
+      const payload = {};
+      if (title) payload.title = title;
+      if (text) payload.text = text;
+      if (url) payload.url = url;
+      let canShare = true;
+      if (typeof nav.canShare === 'function') {
+        try {
+          canShare = nav.canShare(payload) !== false;
+        } catch {
+          canShare = false;
+        }
+      }
+      if (canShare) {
+        try {
+          await nav.share(payload);
+          return done('native');
+        } catch (error) {
+          // User band karke gaya — error nahi hai, chupchaap copy bhi nahi.
+          if (error && error.name === 'AbortError') return done('cancelled');
+          // Baaki fail (permission, gesture, ...) -> clipboard try karo.
+        }
+      }
+    }
+
+    // 2) Clipboard copy of the link (or the text, if there is no link).
+    const target = url || text;
+    try {
+      if (typeof clipboard === 'function') {
+        await clipboard(target);
+        return done('copy');
+      }
+      if (clipboard && typeof clipboard.writeText === 'function') {
+        await clipboard.writeText(target);
+        return done('copy');
+      }
+    } catch {
+      // Copy fail = manual, kabhi throw nahi.
+    }
+
+    // 3) Haath se copy — caller link wala dabba dikhaye rakhe.
+    return done('manual');
+  } catch {
+    return done('manual');
+  }
+}

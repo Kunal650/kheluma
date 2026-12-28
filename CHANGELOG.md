@@ -9,7 +9,7 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 70/100,000 PASS
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 80/100,000 PASS
 (Waves 1–5, tasks 1–70). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 

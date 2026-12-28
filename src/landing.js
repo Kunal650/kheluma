@@ -1,9 +1,11 @@
 // Kheluma share-link landing — Wave 3 Task 45 (pilot-support hardening).
 //
 // Pure helpers for the moment a player opens a shared link. This module
-// decides WHAT the app should show; it touches no DOM, storage, or
-// network, and never treats hash content as code — a hash is data,
-// decoded only by share.js.
+// decides WHAT the app should show; it touches no storage or network,
+// and never treats hash content as code — a hash is data, decoded only
+// by share.js. The one DOM-touching part is renderFirstVisit() (Wave 6
+// Task 74), which builds nodes only inside a caller-passed element via
+// createElement/textContent — no markup strings are ever parsed.
 //
 // Landing rule (play first, edit only via remix):
 //   - A valid share hash lands in PLAY mode: the game starts first and
@@ -439,4 +441,132 @@ export function landingRemix(hashOrParsed, options = {}) {
     error: null,
     errors: [],
   };
+}
+
+// --- Wave 6 Task 74: first-visit 3-tap path (audit F7) ---------------------
+//
+// A first-time visitor should not have to choose between two similar
+// template buttons or read the whole tour to start. The whole path is
+// three taps, Hindi-first:
+//   1 तैयार गेम चुनो   2 ▶ खेलो   3 ♻️ रीमिक्स करके अपना बनाओ
+// firstVisitSteps() is the pure copy; renderFirstVisit() builds it as
+// <ol class="first-visit-steps"><li data-step="1"><button
+// data-action="template">…</button></li>…</ol> inside a caller element.
+// Coordinator wiring: one delegated click listener on the container,
+// reading button[data-action] ∈ template|play|remix — e.g. template →
+// scroll to / focus #template-list (first button on a card), play →
+// enter play mode, remix → remix the current/template game into an
+// editable copy. Re-call renderFirstVisit on language change; it
+// replaces its previous list instead of appending a second one.
+
+export const FIRST_VISIT_ACTIONS = Object.freeze(['template', 'play', 'remix']);
+
+const FIRST_VISIT_LABELS = Object.freeze({
+  hi: Object.freeze([
+    'तैयार गेम चुनो',
+    '▶ खेलो',
+    '♻️ रीमिक्स करके अपना बनाओ',
+  ]),
+  en: Object.freeze([
+    'Pick a ready-made game',
+    '▶ Play',
+    '♻️ Remix it and make it yours',
+  ]),
+  hinglish: Object.freeze([
+    'Taiyaar game chuno',
+    '▶ Khelo',
+    '♻️ Remix karke apna banao',
+  ]),
+});
+
+/**
+ * The 3 first-visit steps for `lang` (unknown lang -> Hindi).
+ * Returns a fresh array of fresh objects on every call:
+ *   [{ step: 1, action: 'template', label, text },
+ *    { step: 2, action: 'play',     label, text },
+ *    { step: 3, action: 'remix',    label, text }]
+ * `text` mirrors `label` for callers that render plain text.
+ */
+export function firstVisitSteps(lang) {
+  const language = normalizeLandingLang(lang);
+  return FIRST_VISIT_LABELS[language].map((label, i) => ({
+    step: i + 1,
+    action: FIRST_VISIT_ACTIONS[i],
+    label,
+    text: label,
+  }));
+}
+
+function clearChildren(el) {
+  try {
+    if (typeof el.replaceChildren === 'function') {
+      el.replaceChildren();
+      return;
+    }
+  } catch { /* fall through */ }
+  try {
+    while (el.firstChild && typeof el.removeChild === 'function') {
+      el.removeChild(el.firstChild);
+    }
+    if (!el.firstChild) return;
+  } catch { /* fall through */ }
+  try {
+    el.textContent = '';
+  } catch { /* best-effort; appending still works */ }
+}
+
+/**
+ * Render the 3-tap first-visit path into `el`, replacing whatever was
+ * there. `doc` is optional: el.ownerDocument, then the global document,
+ * are used when it is omitted (pass a fake document in tests).
+ * Buttons carry data-action="template|play|remix" for coordinator
+ * wiring; labels are set via textContent only.
+ * Returns the created <ol>, or false when there is no usable element /
+ * document — never throws.
+ */
+export function renderFirstVisit(el, lang, doc) {
+  if (!el || typeof el !== 'object' || typeof el.appendChild !== 'function') {
+    return false;
+  }
+  const owner =
+    doc && typeof doc === 'object'
+      ? doc
+      : el.ownerDocument && typeof el.ownerDocument === 'object'
+        ? el.ownerDocument
+        : typeof document !== 'undefined'
+          ? document
+          : null;
+  if (!owner || typeof owner.createElement !== 'function') return false;
+  const language = normalizeLandingLang(lang);
+  let ol;
+  try {
+    ol = owner.createElement('ol');
+    ol.className = 'first-visit-steps';
+    ol.setAttribute?.('lang', language === 'hinglish' ? 'hi-Latn' : language);
+    ol.setAttribute?.('data-lang', language);
+    for (const step of firstVisitSteps(language)) {
+      const li = owner.createElement('li');
+      li.className = 'first-visit-step';
+      li.setAttribute?.('data-step', String(step.step));
+      const button = owner.createElement('button');
+      button.type = 'button';
+      button.className = 'first-visit-action';
+      button.setAttribute?.('data-action', step.action);
+      if (button.dataset && typeof button.dataset === 'object') {
+        try { button.dataset.action = step.action; } catch { /* attribute already set */ }
+      }
+      button.textContent = step.label;
+      li.appendChild(button);
+      ol.appendChild(li);
+    }
+  } catch {
+    return false;
+  }
+  clearChildren(el);
+  try {
+    el.appendChild(ol);
+  } catch {
+    return false;
+  }
+  return ol;
 }

@@ -6,19 +6,21 @@ import { createSession, enterPlay, exitToEdit, stepSession } from './session.js'
 import { drawGame, capDpr } from './renderer.js';
 import { createInputState, attachKeyboard } from './input.js';
 import { touchControlsHTML, bindTouchButtons } from './touch.js';
-import { createTextCard, signboardCardHTML, escapeHTML } from './signboard.js';
+import { createTextCard, signboardCardHTML, escapeHTML, setSignboardText, SIGNBOARD_LABELS } from './signboard.js';
 import { RULE_EVENTS, RULE_ACTIONS, createRuleDraft, setWhen, setThen, draftToRule, ruleSentence, createRuleEngine, ruleParamFormHTML, collectRuleParams, updateRuleDraftParams, defaultRuleParams } from './rules.js';
 import { qrToSVG } from './qr.js';
 import { validateLevel } from './validator.js';
 import { createProjectStore, createAutosaver } from './storage.js';
 import { exportGameJSON, importGameJSON } from './transfer.js';
 import { STRINGS, LANGS, normalizeLang, CB_SAFE_CLASS, CB_SAFE_STORAGE_KEY } from './strings.js';
-import { encodeShareLink, decodeShareHash, isShareHash, remixCopy } from './share.js';
+import { encodeShareLink, decodeShareHash, isShareHash, remixCopy, shareFlow } from './share.js';
 import { buildExportHtml, EXPORT_REQUIRED_MODULES } from './exporter.js';
 import { registerServiceWorker, createInstallPrompt, createUpdatePrompt } from './pwa.js';
-import { createOnboarding, renderOnboardingHTML, prefersReducedMotion } from './onboarding.js';
+import { createOnboarding, renderOnboardingHTML, prefersReducedMotion, highlightTourTarget, clearTourHighlight } from './onboarding.js';
 import { startRemix, REMIX_LABELS } from './remix.js';
-import { parseLandingHash, landingDecision, landingStrings } from './landing.js';
+import { parseLandingHash, landingDecision, landingStrings, renderFirstVisit } from './landing.js';
+import { createZoom, zoomIn, zoomOut, resetZoom, zoomLabel, zoomCamera, zoomViewport, tileAtScreen, pinchDistance, pinchCenter, pinchRatio, applyPinch, panByScreen, playtestLabel } from './zoom.js';
+import { createAutosaveIndicator, applyHistoryButtons, applySaveIndicator } from './save-indicator.js';
 import { buildFeedbackSummary, validateFeedback } from './feedback.js';
 import { createEditorKeysState, handleEditorKey, helpText as editorKeysHelp } from './editor-keys.js';
 import { TEMPLATES, templateCopy } from './templates.js';
@@ -84,6 +86,7 @@ export function boot(doc = document) {
   let ruleEngine = null;
   let stomps = 0;
   let cardOpen = false;
+  let zoom = createZoom(); // Wave 6 Task 72 editor zoom 1x-3x
 
   doc.getElementById('touch').innerHTML = touchControlsHTML(lang);
   bindTouchButtons(doc.getElementById('touch'), input);
@@ -98,9 +101,12 @@ export function boot(doc = document) {
   const store = createProjectStore();
   const saveStatus = doc.getElementById('save-status');
   const projectSelect = doc.getElementById('projects');
-  const autosaver = createAutosaver(store, {
-    onError: (err) => { if (saveStatus) saveStatus.textContent = (err && err[lang]) || S.saveFailed; },
-  });
+  const autosaver = createAutosaver(store, {});
+  const saveIndicator = createAutosaveIndicator(
+    (ind) => applySaveIndicator(saveStatus, ind), 300, { lang, useErrorDetail: true });
+  const undoBtn = doc.getElementById('undo');
+  const redoBtn = doc.getElementById('redo');
+  function syncHistoryButtons() { applyHistoryButtons({ undo: undoBtn, redo: redoBtn }, editor, lang); }
   async function refreshProjects() {
     if (!projectSelect) return;
     try {
@@ -110,12 +116,13 @@ export function boot(doc = document) {
     } catch { /* storage unavailable: editor still works */ }
   }
   function queueAutosave() {
-    if (saveStatus) saveStatus.textContent = S.saving;
+    saveIndicator.saving();
+    syncHistoryButtons();
     autosaver.schedule(editor.game);
-    autosaver.flush().then(() => {
-      if (saveStatus) saveStatus.textContent = `${S.saved} (${store.backend})`;
+    autosaver.flush().then((r) => {
+      saveIndicator.saved(r?.updatedAt);
       refreshProjects();
-    }).catch(() => { if (saveStatus) saveStatus.textContent = S.saveFailed; });
+    }).catch((err) => saveIndicator.error(err));
   }
   projectSelect?.addEventListener('change', async () => {
     const id = projectSelect.value;
@@ -140,10 +147,29 @@ export function boot(doc = document) {
   }
   function draw() {
     const inPlay = session.mode === 'play';
-    drawGame(ctx, inPlay ? session.sim.game : editor.game, inPlay ? session.sim : null,
-      viewport, { edit: !inPlay, camera: inPlay ? undefined : { x: 0, y: 0 }, freshStats: true });
+    if (doc.body?.classList.contains('playing') !== inPlay) doc.body?.classList.toggle('playing', inPlay);
+    const label = playtestLabel(session.mode, lang);
+    if (modeBtn.textContent !== label) modeBtn.textContent = label;
+    if (inPlay) {
+      drawGame(ctx, session.sim.game, session.sim, viewport, { edit: false, freshStats: true });
+    } else {
+      ctx.setTransform(zoom.scale, 0, 0, zoom.scale, 0, 0);
+      drawGame(ctx, editor.game, null, zoomViewport(zoom, canvas.width, canvas.height),
+        { edit: true, camera: zoomCamera(zoom), freshStats: true });
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+    }
     status.textContent = inPlay ? hud() : `${S.edit} · ${editor.game.name}`;
   }
+  function zoomBounds() {
+    return { levelW: editor.game.width * editor.game.tileSize, levelH: editor.game.height * editor.game.tileSize, viewW: canvas.width, viewH: canvas.height };
+  }
+  function syncZoomLabels() {
+    const set = (id, key) => { const el = doc.getElementById(id); if (el) el.textContent = zoomLabel(lang, key); };
+    set('zoom-in', 'zoomIn'); set('zoom-out', 'zoomOut'); set('zoom-reset', 'reset');
+  }
+  doc.getElementById('zoom-in')?.addEventListener('click', () => { zoom = zoomIn(zoom, null, zoomBounds()); draw(); });
+  doc.getElementById('zoom-out')?.addEventListener('click', () => { zoom = zoomOut(zoom, null, zoomBounds()); draw(); });
+  doc.getElementById('zoom-reset')?.addEventListener('click', () => { zoom = resetZoom(); draw(); });
 
   function showCard(html) {
     if (!cardEl) return;
@@ -213,8 +239,8 @@ export function boot(doc = document) {
     if (session.mode === 'play') { exitToEdit(session); modeBtn.textContent = S.play; hideCard(); draw(); }
     else enterPlayMode();
   });
-  doc.getElementById('undo').addEventListener('click', () => { undo(editor); queueAutosave(); draw(); });
-  doc.getElementById('redo').addEventListener('click', () => { redo(editor); queueAutosave(); draw(); });
+  undoBtn?.addEventListener('click', () => { if (undo(editor)) queueAutosave(); syncHistoryButtons(); draw(); });
+  redoBtn?.addEventListener('click', () => { if (redo(editor)) queueAutosave(); syncHistoryButtons(); draw(); });
 
   // --- Validator (Tasks 17-18) ---
   doc.getElementById('validate')?.addEventListener('click', () => {
@@ -332,29 +358,72 @@ export function boot(doc = document) {
     palette.appendChild(b);
   }
   function canvasTile(ev) {
-    const r = canvas.getBoundingClientRect();
-    const x = Math.floor(((ev.clientX - r.left) / r.width) * canvas.width / editor.game.tileSize);
-    const y = Math.floor(((ev.clientY - r.top) / r.height) * canvas.height / editor.game.tileSize);
-    return { x, y };
+    return tileAtScreen(zoom, ev, canvas.getBoundingClientRect(),
+      { width: editor.game.width, height: editor.game.height, tileSize: editor.game.tileSize },
+      editor.game.tileSize) || { x: -1, y: -1 };
   }
   let painting = false;
+  const pointers = new Map();
+  let pinch = null;
   canvas.addEventListener('pointerdown', (ev) => {
     if (session.mode !== 'edit') return;
-    ev.preventDefault(); painting = true;
+    ev.preventDefault();
+    pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (pointers.size === 2) {
+      painting = false;
+      const [a, b] = [...pointers.values()];
+      pinch = { startDist: pinchDistance(a, b), startScale: zoom.scale, lastCenter: pinchCenter(a, b) };
+      return;
+    }
+    painting = true;
     const { x, y } = canvasTile(ev);
     if (tool === 'paint') paintTile(editor, layer, x, y, tile);
     else if (tool === 'erase') eraseTile(editor, layer, x, y);
     else if (tool === 'fill') fillTiles(editor, layer, x, y, tile);
-    else if (tool === 'entity') placeEntity(editor, entityType, x, y);
+    else if (tool === 'entity') {
+      const placed = placeEntity(editor, entityType, x, y);
+      if (placed?.type === 'signboard') {
+        const answer = doc.defaultView?.prompt(SIGNBOARD_LABELS[lang] ?? SIGNBOARD_LABELS.hi, '');
+        if (answer !== null && answer !== undefined) {
+          const live = editor.game.entities.find((e) => e.id === placed.id);
+          if (live) setSignboardText(live, answer);
+        }
+      }
+    }
     queueAutosave();
     draw();
   });
   canvas.addEventListener('pointermove', (ev) => {
-    if (!painting || session.mode !== 'edit' || (tool !== 'paint' && tool !== 'erase')) return;
+    if (session.mode !== 'edit') return;
+    if (pointers.has(ev.pointerId)) pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (pinch && pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      const r = canvas.getBoundingClientRect();
+      const c = pinchCenter(a, b);
+      const center = c ? { x: ((c.x - r.left) / r.width) * canvas.width, y: ((c.y - r.top) / r.height) * canvas.height } : null;
+      zoom = applyPinch(zoom, pinch.startScale, pinchRatio(pinch.startDist, pinchDistance(a, b)), center, zoomBounds());
+      if (c && pinch.lastCenter) {
+        zoom = panByScreen(zoom,
+          ((c.x - pinch.lastCenter.x) / r.width) * canvas.width,
+          ((c.y - pinch.lastCenter.y) / r.height) * canvas.height, zoomBounds());
+      }
+      pinch.lastCenter = c;
+      draw();
+      return;
+    }
+    if (!painting || (tool !== 'paint' && tool !== 'erase')) return;
     const { x, y } = canvasTile(ev);
     if (tool === 'paint') paintTile(editor, layer, x, y, tile); else eraseTile(editor, layer, x, y);
     draw();
   });
+  const endPointer = (ev) => {
+    pointers.delete(ev.pointerId);
+    if (pointers.size < 2) pinch = null;
+    if (painting) queueAutosave();
+    painting = false;
+  };
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
   doc.defaultView?.addEventListener('pointerup', () => {
     if (painting) queueAutosave();
     painting = false;
@@ -371,8 +440,9 @@ export function boot(doc = document) {
     setText('landing-noaccount', S.landingNoAccount);
     setText('pilot-title', S.pilotTitle); setText('pilot-body', S.pilotBody); setText('pilot-note', S.pilotNote);
     setText('templates-title', S.templates);
-    modeBtn.textContent = session.mode === 'play' ? S.edit : S.play;
-    setText('undo', S.undo); setText('redo', S.redo); setText('validate', S.validate);
+    modeBtn.textContent = playtestLabel(session.mode, lang);
+    syncHistoryButtons(); saveIndicator.setLang(lang); syncZoomLabels();
+    renderFirstVisit(doc.getElementById('first-visit'), lang, doc); setText('validate', S.validate);
     setText('export', S.export); setText('import', S.import); setText('share', S.share);
     setText('remix', S.remix); setText('export-html', S.exportHtml); setText('install', S.install);
     setText('rule-add', S.ruleAdd);
@@ -489,9 +559,8 @@ export function boot(doc = document) {
     if (!link.ok) { status.textContent = '⚠️ ' + link.errors.map((e) => e.code).join(', '); return; }
     const inputEl = doc.getElementById('share-link');
     if (inputEl) { inputEl.hidden = false; inputEl.value = link.url; inputEl.select?.(); }
-    let copied = false;
-    try { await doc.defaultView.navigator.clipboard.writeText(link.url); copied = true; } catch { /* visible input fallback */ }
-    status.textContent = (copied ? S.copied : S.copyFailed) +
+    const res = await shareFlow({ navigator: doc.defaultView?.navigator, url: link.url, title: editor.game.name, text: 'Mera game khelo!', lang });
+    status.textContent = res.message +
       (link.overCap ? ' ⚠️ ' + (link.warning[lang] || link.warning.hi) : '');
     const qrEl = doc.getElementById('share-qr');
     if (qrEl) {
@@ -553,7 +622,18 @@ export function boot(doc = document) {
     syncCb();
   });
 
-  applyLang(); syncCb();
+  doc.getElementById('first-visit')?.addEventListener('click', (ev) => {
+    const action = ev.target?.closest?.('button[data-action]')?.dataset.action;
+    if (action === 'template') doc.getElementById('template-list')?.scrollIntoView({ block: 'center' });
+    else if (action === 'play') { if (session.mode !== 'play') enterPlayMode(); }
+    else if (action === 'remix') {
+      editor.game = remixCopy(editor.game, { lang });
+      if (session.mode === 'play') { exitToEdit(session); hideCard(); }
+      renderRules(); queueAutosave(); draw();
+      canvas.scrollIntoView({ block: 'center' });
+    }
+  });
+  applyLang(); syncCb(); syncHistoryButtons();
 
   // Open a shared game straight into play + remix invitation (Task 21).
   const hash = doc.defaultView?.location?.hash || '';
@@ -579,11 +659,12 @@ export function boot(doc = document) {
         tour.start();
         const renderTour = () => {
           showCard(tour.renderHTML());
+          highlightTourTarget(doc, tour.current());
           cardEl?.querySelectorAll('[data-action]').forEach((b) => b.addEventListener('click', () => {
             const a = b.dataset.action;
             if (a === 'next') tour.next(); else if (a === 'back') tour.back();
             else if (a === 'skip') tour.skip(); else if (a === 'finish') tour.finish();
-            if (tour.isActive) renderTour(); else hideCard();
+            if (tour.isActive) renderTour(); else { clearTourHighlight(doc); hideCard(); }
           }));
         };
         renderTour();
@@ -655,6 +736,8 @@ export function boot(doc = document) {
   const dpr = capDpr(doc.defaultView?.devicePixelRatio || 1);
   canvas.dataset.dpr = String(dpr);
   draw();
+  const skeleton = doc.getElementById('loading-skeleton');
+  if (skeleton) skeleton.hidden = true;
   requestAnimationFrame(frame);
   return { editor, session, input, store };
 }

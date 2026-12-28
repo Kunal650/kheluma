@@ -2,7 +2,7 @@
 <html lang="hi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>खेलुमा — ब्राउज़र में 2D गेम बनाओ | Kheluma: make 2D games in your browser</title>
 <meta name="description" content="Kheluma: make 2D games in your browser. No-code Hindi-first 2D platformer maker, offline, free and open source.">
 <link rel="stylesheet" href="styles.css">
@@ -13,10 +13,20 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 </head>
 <body>
+<!-- Wave 6 Task 79: loading skeleton, shown until src/app.js starts.
+     Coordinator JS hides it (hidden = true / remove) once the app is
+     ready; no external resources, Hindi first. -->
+<div id="loading-skeleton" role="status" aria-live="polite">
+  <p class="skeleton-text">लोड हो रहा है… <span lang="en">Loading Kheluma…</span></p>
+  <div class="skeleton-block skeleton-title" aria-hidden="true"></div>
+  <div class="skeleton-block skeleton-canvas" aria-hidden="true"></div>
+  <div class="skeleton-block skeleton-controls" aria-hidden="true"></div>
+</div>
+<noscript><style>#loading-skeleton { display: none; }</style></noscript>
 <header>
   <h1>खेलुमा <span>— ब्राउज़र में 2D गेम बनाओ</span></h1>
   <p class="descriptor">Kheluma: make 2D games in your browser · Apna khel banao, link se sabko khilao.</p>
-  <p class="board">Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 70/100,000 PASS · Wave 1-5</p>
+  <p class="board">Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 80/100,000 PASS · Wave 1-6</p>
 </header>
 <main>
   <section class="landing" aria-label="Kheluma">
@@ -27,6 +37,7 @@
       <li id="landing-offline">इंटरनेट के बिना भी चलता है</li>
       <li id="landing-noaccount">खाता बनाने की ज़रूरत नहीं</li>
     </ul>
+    <div id="first-visit" aria-label="3 kadam — 3 steps"></div>
     <p class="pilot"><strong id="pilot-title">पायलट</strong> <span id="pilot-body"></span> <span id="pilot-note"></span>
     <a href="docs/CREATOR-GUIDE.md" id="guide-link">बनाने की गाइड</a> · <a href="docs/PILOT-SCORECARD.md">Pilot scorecard</a></p>
   </section>
@@ -41,8 +52,13 @@
     <button id="mute" type="button" aria-pressed="false" aria-label="आवाज़ चालू या बंद करो — Sound on or off">🔊 आवाज़</button>
     <button id="cb-toggle" type="button" aria-pressed="false" aria-label="आसान रंग-पहचान — Colour-blind safe colours">🎨 आसान रंग-पहचान</button>
     <button id="install" type="button" hidden aria-label="ऐप लगाओ — Install app">📲 ऐप लगाओ</button>
-    <button id="undo" type="button" aria-label="वापस — Undo">↩ वापस</button>
-    <button id="redo" type="button" aria-label="फिर से — Redo">↪ फिर से</button>
+    <button id="undo" type="button" disabled aria-label="वापस — Undo">↩ वापस</button>
+    <button id="redo" type="button" disabled aria-label="फिर से — Redo">↪ फिर से</button>
+    <span class="group" role="group" aria-label="ज़ूम Zoom">
+      <button id="zoom-in" type="button" aria-label="बड़ा करो — Zoom in">🔍 बड़ा करो</button>
+      <button id="zoom-out" type="button" aria-label="छोटा करो — Zoom out">🔎 छोटा करो</button>
+      <button id="zoom-reset" type="button" aria-label="पूरा दिखाओ — Show all">पूरा दिखाओ</button>
+    </span>
     <span class="group" role="group" aria-label="औज़ार Tool">
       <button type="button" data-tool="paint" aria-pressed="true" aria-label="रंगो Paint" class="on">रंगो</button>
       <button type="button" data-tool="erase" aria-pressed="false" aria-label="मिटाओ Erase">मिटाओ</button>
@@ -62,6 +78,10 @@
   </div>
   <div id="palette" class="palette" role="group" aria-label="चीज़ें Entities"></div>
   <canvas id="game" width="1024" height="448" role="img" tabindex="0" aria-describedby="help-text" aria-label="गेम कैनवस — बनाओ मोड में टैप करके टाइल रखो, खेलो मोड में ← → चलो और ↑ कूदो · Game canvas — tap to place tiles in Edit mode; in Play mode use arrow keys to move and jump"></canvas>
+  <!-- Wave 6 Task 71 (audit F1): touch controls directly under the
+       canvas so both fit one phone screen in play mode; sticky-bottom
+       styling applies while body.playing (coordinator toggles it). -->
+  <div id="touch" role="group" aria-label="फ़ोन बटन Touch controls"></div>
   <div id="card" hidden aria-live="polite"></div>
   <div id="update-banner" hidden role="status" aria-live="polite"></div>
   <p id="status" role="status" aria-live="polite"></p>
@@ -103,7 +123,6 @@
     <button id="feedback-copy" type="button" aria-label="राय summary copy करो Copy feedback summary">राय summary copy करो</button>
     <p id="feedback-status" role="status" aria-live="polite"></p>
   </section>
-  <div id="touch" role="group" aria-label="फ़ोन बटन Touch controls"></div>
   <p class="help" id="help-text">कीबोर्ड: ← → चलो, ↑ / Space कूदो। फ़ोन पर नीचे वाले बटन दबाओ। बनाओ मोड में गेम पर टैप करके टाइल/चीज़ रखो।<br>
   Keyboard: ← → move, ↑ / Space jump. Edit mode: tap canvas to paint tiles / place entities, then press खेलो.</p>
 </main>

@@ -7,7 +7,7 @@
 // the page's update prompt is accepted and posts SKIP_WAITING (below),
 // or all tabs close. First install still activates on its own.
 
-const CACHE_VERSION = 'v5'; // v5: Wave 5 quality audits (shell changed)
+const CACHE_VERSION = 'v6'; // v6: Wave 6 novice-friction fixes (shell changed)
 const CACHE_NAME = `kheluma-cache-${CACHE_VERSION}`;
 
 // App shell. MUST cover index, styles, manifest, icon and every src/*.js
@@ -35,6 +35,7 @@ const PRECACHE_URLS = [
   './src/remix.js',
   './src/renderer.js',
   './src/rules.js',
+  './src/save-indicator.js',
   './src/schema.js',
   './src/share.js',
   './src/session.js',
@@ -48,6 +49,7 @@ const PRECACHE_URLS = [
   './src/transfer.js',
   './src/validator.js',
   './src/verify.js',
+  './src/zoom.js',
 ];
 
 self.addEventListener('install', (event) => {

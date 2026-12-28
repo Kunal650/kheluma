@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 70 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 80 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -122,6 +122,25 @@ Kunal "keep Working" 2026-12-28. Pilot replies awaited; scale waits pilot proof.
 
 Honest limits: real low-end phone still UNTESTED (FPS/320px render/QR/install/airplane/IDB), novice minutes are estimates, SFX paper-normalized not ear-checked, pilot replies awaited, users 0, revenue ₹0, cost ₹0.
 
+
+## Wave 6 — Novice HIGH-friction fixes (Tasks 71-80 PASS)
+Pilot replies awaited; Wave 6 fixes docs/NOVICE-AUDIT.md HIGH frictions so pilot session does not fail on layout. No new genre/account/hosting/subscription/outreach/sale, claims/pricing unchanged. 6 specialists + coordinator wiring (app.js/index/styles/sw) + boss-check full suite re-run **610/610 pass** (baseline 533).
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 71 | Play layout one screen | PASS | #touch right after canvas, body.playing sticky bottom + safe-area, landscape canvas height cap, 64px touch buttons; real phone UNTESTED |
+| 72 | Editor zoom 1-3x | PASS | src/zoom.js pure maths + buttons/pinch/two-finger pan wired, tile 11.25px->33.75px at 360px/32 tiles (calculation), zoom-aware tap mapping |
+| 73 | Tour highlight | PASS | highlightTourTarget + scrollIntoView per step, .tour-highlight outline, cleared on skip/finish; card-below-canvas caveat recorded |
+| 74 | First-visit 3-tap path | PASS | landing 3 steps template/play/remix hi/en/hinglish wired to scroll/play/remix-copy |
+| 75 | Share simplify | PASS | shareFlow native share -> copy -> manual, Hindi confirm, AbortError cancelled no fallback, link box/QR kept |
+| 76 | Signboard text feature | PASS | place board -> prompt 'बोर्ड पर क्या लिखना है?', sanitised 120 chars, guide claim now true; no edit-later UI |
+| 77 | Undo visible + autosave indicator | PASS | undo/redo disabled state, 'सेव हो गया ✓' backend name gone (F14), debounced indicator |
+| 78 | Playtest one tap | PASS | mode label ▶ खेलकर देखो / ✏️ वापस बनाओ, touch controls with canvas |
+| 79 | Loading skeleton | PASS | inline Hindi skeleton before app.js, aria-live, reduced-motion safe, hidden after first draw |
+| 80 | Novice audit re-check | PASS | docs/NOVICE-AUDIT.md Wave 6 section: HIGH F1-F5 all FIXED-in-code/docs, MEDIUM/LOW F6-F17 listed open, real phone UNTESTED |
+
+Honest limits: real low-end phone still UNTESTED (sticky layout/pinch/tour scroll/skeleton on device), shell 604.3 KiB raw/205.1 gzip caps raised consciously 680/240 KiB, pilot replies awaited, users 0, revenue ₹0, cost ₹0.
+
 | Wave | Planned | PASS | REWORK | REJECT | Notes |
 |---|---:|---:|---:|---:|---|
 | 0 hunt | — | 0 counted | — | — | research only |
@@ -130,4 +149,5 @@ Honest limits: real low-end phone still UNTESTED (FPS/320px render/QR/install/ai
 | 3 Pilot-support | 10 | 10 | 0 | 0 | Wave 3 complete, 452/452 tests coordinator re-ran |
 | 4 Earning-prep | 10 | 10 | 0 | 0 | Wave 4 complete, 467/467 tests coordinator re-ran |
 | 5 Quality audits | 10 | 10 | 0 | 0 | Wave 5 complete, 533/533 tests coordinator re-ran |
-| **Total** | | **70 / 100,000** | | | users 0, ₹0/₹0 |
+| 6 Novice HIGH fixes | 10 | 10 | 0 | 0 | Wave 6 complete, 610/610 tests coordinator re-ran |
+| **Total** | | **80 / 100,000** | | | users 0, ₹0/₹0 |
