@@ -21,7 +21,7 @@ players or creators.
 | Users | 0 |
 | Revenue | ₹0 |
 | Cost | ₹0 |
-| Ledger | 222/100,000 PASS (Wave 1-32; 104/106/107 deferred, not counted) |
+| Ledger | 227/100,000 PASS (Wave 1-33; 104/106/107 deferred, not counted) |
 
 Zeros are shown on purpose. The code is public on GitHub, but the product
 is not launched for the public yet, no one has paid for anything, and no
@@ -134,7 +134,7 @@ before commercial launch.
 ट्रेडमार्क, डोमेन और हैंडल की अंतिम जाँच बाकी है। वेब/GitHub पर कुछ न मिलना
 कानूनी मंज़ूरी नहीं है।
 
-## What works today / आज क्या चलता है (Wave 1-4 tasks 1-60)
+## What works today / आज क्या चलता है
 
 - Tile/entity editor (paint/erase/fill, 3 layers, 11 entity types incl.
   switch, undo/redo), edit⇄play, keyboard + touch controls.
@@ -148,10 +148,11 @@ before commercial launch.
 - Autosave + project list (IndexedDB in browser; real-browser persistence
   still needs a manual check), sanitised JSON export/import round-trip.
 - Share links (game compressed into the URL hash; opening one plays the
-  game and offers a remix copy), single-file HTML export (89.2 KiB for the
-  demo after Wave 30 runtime shrink, zero external requests, plays offline; regression gate ≤160 KiB), PWA manifest + service
-  worker, Hindi/English/Hinglish UI, 3 validator-passed templates with
-  tutorials (Monsoon Gali, Haveli escape, Bazaar coin-run), WebAudio synth
+  game and offers a remix copy), single-file HTML export (91.8 KiB for the
+  demo, Wave 30 runtime shrink ke baad; Wave 33 re-measure, zero external requests, plays offline; regression gate ≤160 KiB), PWA manifest + service
+  worker, Hindi/English/Hinglish UI, 6 validator-passed templates with
+  tutorials (Monsoon Gali, Haveli escape, Bazaar coin-run, School ki
+  Chhat, Mela ki Raat, Pahadi Rasta), WebAudio synth
   SFX with mute, landing + pilot pack (creator guide + scorecard).
 - Wave 3 pilot-support: 30-min pilot runbook, first-session phone-check
   (FPS/tap-target measurement, still UNTESTED on a real phone), first-run
@@ -170,8 +171,8 @@ before commercial launch.
   sirf entity tool par, poori UI bhasha badalti hai, erase se entity,
   rule delete, Hindi error messages; pilot reserve drafts + reply
   playbook taiyaar (bheje nahi).
-- Performance/accessibility gate measured: initial editor shell 608.8 KiB raw /
-  207.2 KiB gzip-sum, total incl. lazy 858.8 KiB (920 KiB cap), all contrast pairs AA — see
+- Performance/accessibility gate measured: initial editor shell 611.6 KiB raw /
+  208.2 KiB gzip-sum, total incl. lazy 866.7 KiB (920 KiB cap), all contrast pairs AA — see
   `docs/PERF-GATE.md`.
 - Not yet proven: real low-end phone test (FPS, airplane-mode reload,
   IndexedDB persistence in a real browser), install prompt on Chrome

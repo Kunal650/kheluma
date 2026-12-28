@@ -52,7 +52,10 @@ export const VALIDATOR_MESSAGES = Object.freeze({
   LAYER_LENGTH: msg("एक परत का आकार लेवल से मेल नहीं खाता — गेम को खेलुमा में फिर बनाओ।", "One layer does not match the level size — make the game again in Kheluma.", "Ek parat ka aakaar level se mel nahi khata — game ko Kheluma me phir banao."),
   BAD_TILE: msg("एक टाइल गलत है — उस टाइल को मिटाकर फिर बनाओ।", "One tile is wrong — erase that tile and paint it again.", "Ek tile galat hai — us tile ko mitaakar phir banao."),
   BAD_ENTITIES: msg("रखी हुई चीज़ों की जानकारी गलत है — गेम को खेलुमा में फिर बनाओ।", "The placed things could not be read — make the game again in Kheluma.", "Rakhi hui cheezon ki jaankari galat hai — game ko Kheluma me phir banao."),
-  TOO_MANY_ENTITIES: msg("बहुत ज़्यादा चीज़ें रखी हैं — कुछ चीज़ें हटाओ।", "Too many things are placed — remove some of them.", "Bahut zyada cheezein rakhi hain — kuch cheezein hatao."),
+  // Wave 33 Task 226: error-messages wali hi line, seema number
+  // (2000 = schema MAX_ENTITIES) ke saath; dono table ek jaise
+  // rehna test/entities-cap-copy.test.mjs pin karta hai.
+  TOO_MANY_ENTITIES: msg("एक लेवल में ज़्यादा से ज़्यादा 2000 चीज़ें रह सकती हैं — कुछ चीज़ें हटाओ।", "A level can hold at most 2000 things — remove some of them.", "Ek level me zyada se zyada 2000 cheezein reh sakti hain — kuch cheezein hatao."),
   BAD_ENTITY: msg("एक रखी हुई चीज़ गलत है — उसे हटाकर फिर रखो।", "One placed thing is wrong — remove it and place it again.", "Ek rakhi hui cheez galat hai — use hataakar phir rakho."),
   BAD_ENTITY_ID: msg("एक चीज़ का नाम-पहचान गलत है — उसे हटाकर फिर रखो।", "One thing has a wrong name ID — remove it and place it again.", "Ek cheez ka naam-pehchan galat hai — use hataakar phir rakho."),
   DUPLICATE_ID: msg("दो चीज़ों का नाम-पहचान एक ही है — एक को हटाकर फिर रखो ताकि नाम अलग हो।", "Two things share the same name ID — remove one and place it again so the names differ.", "Do cheezon ka naam-pehchan ek hi hai — ek ko hataakar phir rakho taaki naam alag ho."),

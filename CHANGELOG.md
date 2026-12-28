@@ -9,11 +9,14 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 222/100,000 PASS
-(Waves 1–32; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 227/100,000 PASS
+(Waves 1–33; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 33 — entities cap copy/export darwaza/checklist print docs/rules cap/docs sweep (tasks 226–230 PASS, 2026-12-28)
+- Entities cap copy jaanch mein 2 bug fix (keyboard par cap wajah announcement se overwrite hokar jhootha "रखा" screen-reader ko jaata tha; copy mein 2000 seema number teeno bhasha); export band darwaza gehri jaanch mein 2 bug fix (HUD aria-live har frame likha jaata tha, switch/rule darwaze par galat "चाबी लो" salah); pilot checklist print-test docs Hindi + page print bug fix (tick-box 16pt, clip guard, B&W rang, asal print UNTESTED); editor rules cap jaanch mein 3 bug fix (delete+re-add duplicate id se game invalid, import kaatne ka kram, rule chhootne ka tri-bhasha notice); docs stale sweep ~14 daave fix + guard sakht (nonzero users/revenue mana, size disk-naap). Shell headroom bachane comment condense, cap nahi badhaya. Real phone UNTESTED. Users 0, revenue ₹0.
 
 ### Wave 32 — pinch kinare/export haar-jeet copy/phone checklist print/memory leak/retrospective (tasks 221–225 PASS, 2026-12-28)
 - Pinch/pan kinare jaanch mein 3 asal bug fix (mili ungliyan snap-back, rect badalne par jump, pan toggle beech-drag paint); export haar/jeet copy jaanch — haar copy editor ki thi, ab kaaran + asal restart naam teeno bhasha, band darwaze ka Hindi sandesh, jeet par share line, koi prize daava nahi; pilot phone checklist ek-page A4 Hindi printable (asal print UNTESTED); editor memory leak jaanch naapkar — entities/rules cap bug fix, baaki bounded prove; Wave 30–31 retrospective gate 0/10 sach. Real phone UNTESTED. Users 0, revenue ₹0.

@@ -7,7 +7,7 @@ import { drawGame, capDpr, THEMES } from './renderer.js';
 import { createInputState, attachKeyboard } from './input.js';
 import { touchControlsHTML, bindTouchButtons } from './touch.js';
 import { createTextCard, signboardCardHTML, escapeHTML, setSignboardText, SIGNBOARD_LABELS, findSignboardAt, editSignboardText, getSignboardText, SIGNBOARD_EDIT_LABELS } from './signboard.js';
-import { RULE_EVENTS, RULE_ACTIONS, MAX_RULES, createRuleDraft, setWhen, setThen, draftToRule, ruleSentence, createRuleEngine, ruleParamFormHTML, collectRuleParams, updateRuleDraftParams, defaultRuleParams } from './rules.js';
+import { RULE_EVENTS, RULE_ACTIONS, MAX_RULES, createRuleDraft, setWhen, setThen, draftToRule, nextRuleId, ruleSentence, createRuleEngine, ruleParamFormHTML, collectRuleParams, updateRuleDraftParams, defaultRuleParams } from './rules.js';
 import { createProjectStore, createAutosaver } from './storage.js';
 import { exportGameJSON, importGameJSON } from './transfer.js';
 import { STRINGS, LANGS, normalizeLang, CB_SAFE_CLASS, CB_SAFE_STORAGE_KEY } from './strings.js';
@@ -310,10 +310,7 @@ export function boot(doc = document) {
   function zoomBounds() {
     return { levelW: editor.game.width * editor.game.tileSize, levelH: editor.game.height * editor.game.tileSize, viewW: canvas.width, viewH: canvas.height };
   }
-  // Wave 30 Task 212: rect border (3px) samet aata hai, drawing
-  // content box mein hai — poora rect dene se kinare ke tile galat
-  // rangte the. Pointer mapping ko content-box rect do; ajeeb DOM
-  // par purana rect fallback.
+  // Task 212: pointer mapping ko content-box rect do (border alag).
   function canvasRect() {
     const r = canvas.getBoundingClientRect();
     const bl = canvas.clientLeft, bt = canvas.clientTop;
@@ -326,8 +323,7 @@ export function boot(doc = document) {
     }
     return r;
   }
-  // Wave 30 Task 212: level chhota ho to pan naye level ke andar
-  // kheench lo, warna view khaali aasmaan par atka rehta tha.
+  // Task 212: chhota level ho to pan andar kheench lo.
   function clampZoomToGame() {
     const b = zoomBounds();
     zoom = clampPan(zoom, b.levelW, b.levelH, b.viewW, b.viewH);
@@ -336,11 +332,7 @@ export function boot(doc = document) {
     const set = (id, key) => { const node = el(id); if (node) node.textContent = zoomLabel(lang, key); };
     set('zoom-in', 'zoomIn'); set('zoom-out', 'zoomOut'); set('zoom-reset', 'reset');
   }
-  // Task 217: pinch pakde hue teesri ungli zoom button dabaye to
-  // snapshot purana reh jaata tha aur agla pinch-move button ka
-  // zoom snap-back kar deta tha. Button ke baad pinch wahi se
-  // dobara baseline karo (startPinch neeche hai; click boot ke
-  // baad hi aata hai, isliye closure surakshit hai).
+  // Task 217: zoom button ke baad pinch dobara baseline karo.
   const zoomButton = (next) => { zoom = next; if (pinch) startPinch(); draw(); };
   el('zoom-in')?.addEventListener('click', () => zoomButton(zoomIn(zoom, null, zoomBounds())));
   el('zoom-out')?.addEventListener('click', () => zoomButton(zoomOut(zoom, null, zoomBounds())));
@@ -497,6 +489,15 @@ export function boot(doc = document) {
     adoptGame(result.game);
     renderRules();
     queueAutosave();
+    // Task 229: rule chhoote to status mein batao.
+    if (!pendingStatus && result.warnings?.some((w) =>
+      (w.code === 'TRUNCATED' && w.path === 'rules') || w.code === 'INVALID_RULE_DROPPED')) {
+      pendingStatus = lang === 'en'
+        ? '⚠️ Some rules did not come in — rules over 100 or broken rules were left out; the rest of the game is fine.'
+        : lang === 'hinglish'
+          ? '⚠️ Kuch niyam nahi aaye — 100 se zyada ya kharab niyam chhoot gaye, baaki game theek hai.'
+          : '⚠️ कुछ नियम नहीं आए — 100 से ज़्यादा या खराब नियम छूट गए, बाकी गेम ठीक है।';
+    }
     draw();
   });
 
@@ -548,13 +549,12 @@ export function boot(doc = document) {
     const { draft, errors: paramErrors } = currentDraft();
     if (paramErrors.length) { status.textContent = formatErrors(paramErrors, lang); return; }
     const existing = editor.game.rules ?? [];
-    // Wave 32 Task 224: MAX_RULES cap yahan bhi — pehle sirf schema
-    // validate karta tha, rule-add dabate rehne se rules bina ruke
-    // badhte aur game invalid hokar autosave/draft fail hota.
+    // Task 224: MAX_RULES cap yahan bhi.
     if (existing.length >= MAX_RULES) {
       status.textContent = formatErrors([{ code: 'TOO_MANY_RULES' }], lang); return;
     }
-    const { ok, rule, errors } = draftToRule(draft, `rule-${existing.length + 1}`);
+    // Task 229: nextRuleId khaali id deta hai.
+    const { ok, rule, errors } = draftToRule(draft, nextRuleId(existing));
     if (!ok) { status.textContent = formatErrors(errors, lang); return; }
     editor.game.rules = [...existing, rule];
     renderRules();
@@ -597,13 +597,7 @@ export function boot(doc = document) {
   }
   panBtn?.addEventListener('click', () => {
     panMode = togglePanMode(panMode);
-    // Task 221: teesri ungli beech-drag mein pan toggle dabaye to
-    // chalti ungli wahi mode le — pehle pan ON karne ke baad bhi
-    // paint/erase jaari rehta tha ("rang nahi lagega" hint ke
-    // khilaf), aur pan OFF par bhi panning flag atka rehta tha.
-    // Ek ungli ho tabhi; pinch (2+) mein endPointer faisla karega,
-    // bina ungli ke kuch nahi. painting/pointers neeche declare
-    // hote hain par handler boot ke baad hi chalta hai.
+    // Task 221: ek ungli ho to pan toggle chalti ungli par laagu.
     if (pointers.size === 1) {
       panning = isPanMode(panMode);
       if (panning) painting = false;
@@ -653,23 +647,13 @@ export function boot(doc = document) {
     palette.appendChild(b);
   }
   function canvasTile(ev) {
-    // Wave 29 Task 208: size CANVAS ka hai, level ka nahi. Renderer
-    // canvas (1024x448) par draw karta hai; level size (bada 48x16 /
-    // chhota 20x12) dene se drag dikhai dene wale tile se alag tile
-    // rangta tha. Galat coord (NaN) par null — pehle {-1,-1} fallback
-    // kone tak stray line kheench deta tha; caller null ko ignore kare.
+    // Task 208: size canvas ka hai; galat coord par null.
     return tileAtScreen(zoom, ev, canvasRect(),
       { w: canvas.width, h: canvas.height }, editor.game.tileSize);
   }
   let painting = false;
   let lastTile = null; // Wave 28 Task 203: tez drag ke gap bharne ko
-  // Task 221: pointer jagah CANVAS-internal px mein rakho, client
-  // px mein nahi. Pehle startDist/prevPointer client px mein the;
-  // pinch/pan ke beech rect badle (orientation, split-screen,
-  // browser chrome) to ungliyan wahi relative jagah par hote hue
-  // bhi ratio/delta badal jaata tha aur zoom/pan kud jaata tha
-  // (rect aadha = pinch 2x se 1x, pan bada jump). Canvas px mein
-  // relative jagah wahi = hisaab wahi, rect jo bhi ho.
+  // Task 221: pointer jagah canvas-internal px mein rakho.
   const canvasPoint = (ev) => {
     const r = canvasRect();
     return {
@@ -681,22 +665,16 @@ export function boot(doc = document) {
   let pinch = null;
   const startPinch = () => {
     const [a, b] = [...pointers.values()];
-    // Wave 30 Task 212: gesture-start snapshot; incremental pan
-    // se center drift hota tha (ungliyan ek-ek karke move hoti hain).
+    // Task 212: gesture-start snapshot, drift nahi.
     const c = pinchCenter(a, b);
-    // Task 217: ek point NaN/Infinity ho to pinch snapshot kharab
-    // banta tha aur agla move zoom reset kar deta tha. Aise mein
-    // pinch mat banao; dono point sahi hote hi move wahi se
-    // baseline le lega (neeche).
+    // Task 217: NaN point par pinch mat banao.
     if (!c) { pinch = null; return; }
     const r = canvasRect();
     pinch = {
       startDist: pinchDistance(a, b), startScale: zoom.scale,
       startZoom: { ...zoom },
       startCenter: c,
-      // Task 217 ka 24 CSS px floor, canvas px mein badla hua
-      // (gesture shuru ke rect se; beech mein rect badle to floor
-      // wahi rahe, ratio ka denominator na kude).
+      // Task 217 ka 24 CSS px floor, canvas px mein.
       startFloor: Number.isFinite(r.width) && r.width > 0
         ? 24 * canvas.width / r.width : 24,
     };
@@ -705,16 +683,11 @@ export function boot(doc = document) {
     keysCursorVisible = false; // Wave 23: pointer aate hi keyboard cursor chhupe
     if (session.mode !== 'edit') return;
     ev.preventDefault();
-    // Capture: mouse drag canvas ke bahar jaaye to bhi move/up yahin
-    // milein (touch par browser khud capture karta hai). Warna bahar
-    // release par pointer map mein atka reh jaata tha aur agli tap
-    // galat pinch ban jaati thi (Task 203 probe C).
+    // Capture: bahar release par pointer atka na rahe (Task 203).
     try { canvas.setPointerCapture?.(ev.pointerId); } catch { /* best-effort */ }
     pointers.set(ev.pointerId, canvasPoint(ev)); // Task 221: canvas px
     if (pointers.size >= 2) {
-      // Do ungli = pinch; teesri ungli paint NA kare (pehle size 3
-      // paint par gir jaata tha — probe A). Teesri par pinch rok do,
-      // do par wapas aate hi endPointer nayi pinch shuru karega.
+      // Do ungli = pinch; teesri ungli paint na kare.
       painting = false; panning = false;
       if (pointers.size === 2) startPinch(); else pinch = null;
       return;
@@ -744,8 +717,7 @@ export function boot(doc = document) {
     }
     else if (tool === 'entity') {
       const placed = placeEntity(editor, entityType, x, y, entityProps);
-      // Wave 32 Task 224: cap par chup-chaap kuch na hona confusing
-      // tha — wajah status mein dikhao (message error-messages se).
+      // Task 224: cap wajah status mein dikhao.
       if (!placed && editor.game.entities.length >= MAX_ENTITIES) {
         pendingStatus = formatErrors([{ code: 'TOO_MANY_ENTITIES' }], lang);
       }
@@ -771,14 +743,7 @@ export function boot(doc = document) {
     if (pinch && pointers.size === 2) {
       const [a, b] = [...pointers.values()];
       const center = pinchCenter(a, b); // pehle se canvas px mein
-      // Snapshot se hisaab: shuru-center ke neeche wala world point
-      // naye center ke neeche rahe. applyPinch startZoom par center
-      // anchor karta hai, phir center khiskne ka world-hissa ghatao;
-      // bounds clamp sirf aakhir mein (beech ka clamp drift laata).
-      // Task 217: ungliyan ek hi jagah / bahut paas se shuru hon to
-      // startDist 0 par gesture poora dead tha, aur 4px se 40px par
-      // ratio 10x karke zoom seedha max par kud jaata tha. Denominator
-      // par 24 CSS px ka floor: dead bhi nahi, hypersensitive bhi nahi.
+    // Snapshot hisaab; Task 217: startDist par 24 CSS px floor.
       zoom = applyPinch(pinch.startZoom, pinch.startScale,
         pinchRatio(Math.max(pinch.startDist, pinch.startFloor ?? 24),
           pinchDistance(a, b)), center, null);
@@ -801,10 +766,7 @@ export function boot(doc = document) {
     const moveTile = canvasTile(ev);
     if (!moveTile) return; // galat coord: lastTile wahi, drag wahi se aage
     const { x, y } = moveTile;
-    // Tez drag: pichhle tile se naye tak poori line, gap nahi
-    // (probe B: 10000001). Kinare se bahut bahar jaaye to bhi clip
-    // karke kinare tak line (Task 208). Erase-drag tap jaisa hi hai —
-    // entity bhi hate (start/aakhri goal eraseAt khud bachata hai).
+    // Tez drag: tile line gap bina, kinare par clip (Task 208).
     for (const t of tileLineInBounds(lastTile?.x ?? x, lastTile?.y ?? y, x, y,
       editor.game.width, editor.game.height)) {
       if (tool === 'paint') paintTile(editor, layer, t.x, t.y, tile);
@@ -821,11 +783,7 @@ export function boot(doc = document) {
     if (!pointers.delete(ev.pointerId)) return; // canvas ke bahar ki tap: haath mat lagao
     if (pointers.size === 2) startPinch(); // 3 -> 2: pinch wahi se, jhatka nahi
     else if (pointers.size < 2) pinch = null;
-    // Task 217: pinch se ek ungli bachi aur pan mode ON hai to wahi
-    // ungli pan jaari rakhe (prevPointer uski aakhri jagah hai, isliye
-    // jhatka nahi). Paint mode mein bachi ungli dead hi rahegi —
-    // warna jhatka-paint hoga (Wave 28 pin). Pehle pan mode mein bhi
-    // bachi ungli dead thi; uthakar dobara chhuna padta tha.
+    // Task 217: pan mode mein bachi ungli pan jaari rakhe.
     if (pointers.size === 1) panning = isPanMode(panMode);
     if (pointers.size === 0) {
       if (painting) queueAutosave();
@@ -834,8 +792,7 @@ export function boot(doc = document) {
   };
   canvas.addEventListener('pointerup', endPointer);
   canvas.addEventListener('pointercancel', endPointer);
-  // Bahar release/cancel (capture na mile tab bhi) wahi saaf-safai:
-  // pehle view-up sirf painting band karta tha, pointer atka rehta tha.
+  // Bahar release/cancel par wahi saaf-safai.
   view?.addEventListener('pointerup', endPointer);
   view?.addEventListener('pointercancel', endPointer);
   view?.addEventListener('blur', () => {
@@ -966,8 +923,7 @@ export function boot(doc = document) {
   });
   el('level-size')?.addEventListener('change', (ev) => {
     const r = resizeGame(editor, ev.target.value);
-    // Task 217: pinch ke beech resize ho to snapshot bhi naya baseline
-    // le, warna agla move purane level ke pan par snap-back karega.
+    // Task 217: resize par pinch naya baseline le.
     if (r.ok) { clampZoomToGame(); if (pinch) startPinch(); queueAutosave(); syncWave9Controls(); draw(); }
   });
   el('hud-customize')?.addEventListener('click', () => {
@@ -1442,13 +1398,16 @@ export function boot(doc = document) {
     keysState = r.state;
     keysCursorVisible = true;
     const it = r.intent;
+    // Task 226: cap wajah hi aakhri status rahe.
+    let capStatus = null;
     if (it.type === 'paint') paintTile(editor, it.layer, it.x, it.y, it.tile);
     else if (it.type === 'erase') eraseTile(editor, it.layer, it.x, it.y);
     else if (it.type === 'fill') fillTiles(editor, it.layer, it.x, it.y, it.tile);
     else if (it.type === 'placeEntity') {
       const placed = placeEntity(editor, it.entityType, it.x, it.y, it.entityProps);
       if (!placed && editor.game.entities.length >= MAX_ENTITIES) {
-        pendingStatus = formatErrors([{ code: 'TOO_MANY_ENTITIES' }], lang);
+        capStatus = formatErrors([{ code: 'TOO_MANY_ENTITIES' }], lang);
+        pendingStatus = capStatus;
       }
     }
     else if (it.type === 'removeEntity') {
@@ -1459,7 +1418,8 @@ export function boot(doc = document) {
     else if (it.type === 'help') { showCard(`<div class="text-card" role="dialog" aria-label="${escapeHTML(S.helpSummary)}"><pre>${escapeHTML(editorKeysHelp(lang))}</pre><button type="button" data-dismiss>${escapeHTML(S.ok)}</button></div>`); return; }
     if (['paint','erase','fill','placeEntity','removeEntity','undo','redo'].includes(it.type)) queueAutosave();
     draw();
-    if (r.announcement) status.textContent = r.announcement[lang] ?? r.announcement.hi ?? '';
+    if (capStatus) status.textContent = capStatus;
+    else if (r.announcement) status.textContent = r.announcement[lang] ?? r.announcement.hi ?? '';
   });
 
   el('feedback-copy')?.addEventListener('click', async () => {

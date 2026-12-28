@@ -2,6 +2,21 @@
 // Wave 27, Task 200: dobara sweep — RELEASE-CHECKLIST mein ledger 192 ke
 // saath "(Waves 1–25)" stale mila (guard wave-range pakadta hi nahi tha),
 // 1–26 fix + neeche wave-range aur 4-digit full-suite-count guard joda.
+// Task 230 (Wave 33): chauthi sweep — Wave 32 growth se shell/export/
+// boot size daave stale mile (608.8/858.8/89.2/91.3 KiB, LOAD-TIME
+// 585,275 B, OFFLINE ~89 KiB, RELEASE headroom ~69), share range
+// 849-1,480 (asal 1,482), README "3 templates" (asal 6) + heading
+// Wave 1-4 scope, WIN-SHARE "wired nahi" (Wave 25 se wired),
+// IDEA-LOCK/PROJECT "Nothing pushed yet" bina lock-time qualifier.
+// Sab fix. Guard sakht: html mein wave-range/test-count bhi, saare
+// md+html mein nonzero users/revenue daava mana, root md +
+// .github templates sweep mein, aur size pins ab disk-naap se bandhe
+// hain (neeche aakhri test) — src badle to docs dobara naapna padega,
+// purana number chupke se current nahi rahega.
+// COORDINATOR NOTE: board bump (ledger/wave/tests) par yahan
+// CURRENT_LEDGER/CURRENT_TESTS/CURRENT_WAVE aur docs ke board daave
+// saath badlo; size numbers merge ke samay dobara naapo (parallel
+// kaam src badal sakta hai) — disk-naap test fail ho to wahi signal hai.
 // Task 220: teesri sweep — md docs ke ledger/tests/wave daave current
 // mile (coordinator 212 tak le aaya tha), par pilot-pack.html mein
 // 117/100,000 (guard sirf .md dekhta tha) aur shell/export size daave
@@ -12,10 +27,10 @@
 // Current sach (coordinator board update par yahan bhi badlo — ledger,
 // tests aur CURRENT_WAVE teeno; saath mein docs ke 212/Waves 1–31 daave
 // aur neeche size pins):
-//   ledger 222/100,000 PASS (Waves 1–32), tests 1734/1734,
+//   ledger 227/100,000 PASS (Waves 1–33), tests 1795/1795,
 //   users 0, revenue ₹0, cost ₹0.
 // BOARD.md/README.md mein ledger+users+revenue chhapa hai; tests count
-// wahan chhapa NAHI hai (sweep mein verify hua), isliye 1734 ka pin
+// wahan chhapa NAHI hai (sweep mein verify hua), isliye 1795 ka pin
 // yahan CURRENT_TESTS constant mein hai aur neeche guard hai ki koi
 // current doc usse alag test-count daava na kare.
 //
@@ -36,9 +51,9 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => readFileSync(join(root, rel), "utf8");
 
-const CURRENT_LEDGER = 222;
-const CURRENT_TESTS = 1734;
-const CURRENT_WAVE = 32;
+const CURRENT_LEDGER = 227;
+const CURRENT_TESTS = 1795;
+const CURRENT_WAVE = 33;
 
 // Task 185 mein fix ki gayi files: purana stale number -> 192 (coordinator
 // baad mein 212 tak le aaya; neeche check current pin se hota hai).
@@ -89,11 +104,10 @@ const HISTORICAL_TEST_COUNTS = new Set([
 ]);
 
 // Historical "Waves 1–N" range daave: file -> us samay ke sahi N.
-// Current daava sirf Waves 1–32 ho sakta hai (Task 200 mein yahi fisla tha).
+// Current daava sirf Waves 1–33 ho sakta hai (Task 200 mein yahi fisla tha).
 const HISTORICAL_WAVE_RANGES = {
   "docs/LEDGER.md": null, // wave progression, coordinator-owned
   "CHANGELOG.md": new Set([3, 8]), // 0.1.0 draft Waves 1–3, Wave 1–8 retrospective entry
-  "README.md": new Set([4]), // "What works today (Wave 1-4 tasks 1-60)" section scope
   "docs/RETROSPECTIVE-WAVE1-8.md": new Set([8]),
   "docs/RETROSPECTIVE-WAVE9-14.md": new Set([14]),
   "docs/RETROSPECTIVE-WAVE16-18.md": new Set([18]),
@@ -117,11 +131,16 @@ const docFiles = [
   ...readdirSync(join(root, "docs"))
     .filter((f) => f.endsWith(".md"))
     .map((f) => `docs/${f}`),
-  "README.md",
-  "CHANGELOG.md",
+  // Task 230: root md + issue templates bhi sweep mein (pehle bahar the).
+  ...readdirSync(root)
+    .filter((f) => f.endsWith(".md"))
+    .sort(),
+  ...readdirSync(join(root, ".github/ISSUE_TEMPLATE"))
+    .filter((f) => f.endsWith(".md"))
+    .map((f) => `.github/ISSUE_TEMPLATE/${f}`),
 ];
 
-test("BOARD/README current numbers pin: 222/100,000, users 0, ₹0", () => {
+test("BOARD/README current numbers pin: 227/100,000, users 0, ₹0", () => {
   for (const rel of ["docs/BOARD.md", "README.md"]) {
     const text = read(rel);
     assert.ok(
@@ -134,9 +153,9 @@ test("BOARD/README current numbers pin: 222/100,000, users 0, ₹0", () => {
   }
 });
 
-test("current tests pin 1734 hai (docs mein chhapa nahi, daava bhi alag nahi)", () => {
-  assert.equal(CURRENT_TESTS, 1734);
-  // "N/N tests|pass" ya "tests N/N" form ka current daava sirf 1734 ho sakta hai.
+test("current tests pin 1795 hai (docs mein chhapa nahi, daava bhi alag nahi)", () => {
+  assert.equal(CURRENT_TESTS, 1795);
+  // "N/N tests|pass" ya "tests N/N" form ka current daava sirf 1795 ho sakta hai.
   const claim = /\b(\d{3,4})\/(\d{3,4})\s+(?:tests?\s+)?pass\b|\btests?\s+(\d{3,4})\/(\d{3,4})\b/gi;
   for (const rel of docFiles) {
     if (HISTORICAL_TEST_COUNTS.has(rel)) continue;
@@ -218,6 +237,46 @@ test("root html board lines bhi current hain (Task 220: pilot-pack 117 fisla tha
         `${rel} mein stale ledger daava: ${m[0]} (current ${CURRENT_LEDGER})`,
       );
     }
+    // Task 230: html mein wave-range daava bhi current ho (index.html
+    // "Wave 1-33" pehle guard se bahar tha — board bump par fisal sakta tha).
+    for (const m of read(rel).matchAll(/\bWaves?\s+1\s*[-–—]\s*(\d+)\b/g)) {
+      assert.equal(
+        Number(m[1]),
+        CURRENT_WAVE,
+        `${rel} mein stale wave-range daava: ${m[0]} (current Waves 1–${CURRENT_WAVE})`,
+      );
+    }
+    // Task 230: html mein test-count daava bhi current ho.
+    for (const m of read(rel).matchAll(/\b(\d{3,4})\/(\d{3,4})\s+(?:tests?\s+)?pass\b|\btests?\s+(\d{3,4})\/(\d{3,4})\b/gi)) {
+      assert.equal(
+        Number(m[1] ?? m[3]),
+        CURRENT_TESTS,
+        `${rel} mein stale test-count daava: ${m[0]} (current ${CURRENT_TESTS})`,
+      );
+    }
+  }
+});
+
+test("koi doc/html nonzero users/revenue daava nahi karta (Task 230)", () => {
+  // Sach: users 0, revenue ₹0. Gate ke target (10 creators, 1 paid
+  // commitment) is pattern se bahar hain. Historical docs mein bhi
+  // hamesha 0 raha hai, isliye allowlist nahi hai — kabhi asal
+  // nonzero aaye to board ke saath ye test jaan-bujhkar badlo.
+  // [^\S\n] = sirf usi line ka space ("asal user\n1000 baar" jaisi
+  // line-wrap par false positive nahi, Task 230 mein mila tha).
+  const nonzero = [
+    /\busers?[^\S\n]*[:=]?[^\S\n]+[1-9]\d*/i,
+    /\b[1-9]\d*[^\S\n]+users?\b/i,
+    /\brevenue[^\S\n]*[:=]?[^\S\n]+₹[^\S\n]*[1-9]/i,
+    /₹[^\S\n]*[1-9][\d,]*[^\S\n]+revenue\b/i,
+  ];
+  const htmlFiles = readdirSync(root).filter((f) => f.endsWith(".html"));
+  for (const rel of [...docFiles, ...htmlFiles]) {
+    const text = read(rel);
+    for (const re of nonzero) {
+      const m = text.match(re);
+      assert.ok(!m, `${rel} mein nonzero users/revenue daava: ${m?.[0]} (sach users 0, revenue ₹0)`);
+    }
   }
 });
 
@@ -226,24 +285,43 @@ test("root html board lines bhi current hain (Task 220: pilot-pack 117 fisla tha
 // purana number current bolkar chhapa na rahe.
 const SIZE_PINS = {
   "docs/PERF-GATE.md": {
-    must: ["608.8 KiB", "858.8 KiB", "89.2 KiB", "91.3 KiB"],
-    stale: ["638.1 KiB", "899.9 KiB", "~854 KiB"],
+    must: ["611.6 KiB", "866.7 KiB", "91.8 KiB", "93.8 KiB", "849–1,482"],
+    stale: ["638.1 KiB", "899.9 KiB", "~854 KiB", "849–1,480"],
   },
   "README.md": {
-    must: ["608.8 KiB", "858.8 KiB", "89.2 KiB"],
-    stale: ["288.9 KiB", "~103 KiB"],
+    must: ["611.6 KiB", "866.7 KiB", "91.8 KiB", "6 validator-passed templates"],
+    stale: ["288.9 KiB", "~103 KiB", "3 validator-passed templates"],
   },
   "docs/LOAD-TIME-BUDGET.md": {
-    must: ["585,275 B (571.6 KiB)", "38 requests"],
-    stale: ["608,567 B", "594.3 KiB", "37 requests"],
+    must: ["588,115 B (574.3 KiB)", "38 requests"],
+    stale: ["608,567 B", "594.3 KiB", "37 requests", "585,275 B", "589,161 B", "592,387 B"],
   },
   "docs/OFFLINE-INSTALL-HINDI.md": {
-    must: ["लगभग 89 KiB"],
-    stale: ["लगभग 104 KiB"],
+    must: ["लगभग 92 KiB"],
+    stale: ["लगभग 104 KiB", "लगभग 89 KiB", "लगभग 91 KiB"],
   },
   "docs/RELEASE-CHECKLIST.md": {
-    must: ["headroom ~69 KiB"],
-    stale: ["headroom patla"],
+    must: ["headroom ~66 KiB"],
+    stale: ["headroom patla", "headroom ~69 KiB hai", "headroom ~67 KiB hai"],
+  },
+  // Task 230: Wave 28 ka +2 share table mein fisla tha.
+  "docs/SHARE-COMPRESSION.md": {
+    must: ["1,482", "7,280"],
+    stale: ["| 1,480 |", "7,278"],
+  },
+  // Task 230: wired prompt ko "wired nahi" kehna stale daava tha.
+  "docs/WIN-SHARE-PROMPT.md": {
+    must: ["Wave 25 mein hi wired"],
+    stale: ["prompt abhi\nwired nahi hai"],
+  },
+  // Task 230: lock-time header bina qualifier current daava lagta tha.
+  "docs/IDEA-LOCK.md": {
+    must: ["Lock-time record hai ye header"],
+    stale: [],
+  },
+  "docs/PROJECT.md": {
+    must: ["Lock-time charter board hai ye"],
+    stale: [],
   },
 };
 test("shell/export size daave current pins par hain (Task 220)", () => {
@@ -255,5 +333,72 @@ test("shell/export size daave current pins par hain (Task 220)", () => {
     for (const s of pin.stale) {
       assert.ok(!text.includes(s), `${rel} mein stale size daava "${s}" ab bhi hai`);
     }
+  }
+});
+
+// Task 230: size pins sirf string-pin nahi — disk se naap kar docs se
+// milao. Src badle aur docs purane number par rahein to ye fail hoga
+// (wahi stale-daava rokna hai); fail ho to PERF-GATE/README/LOAD-TIME
+// dobara naap kar likho, pin chupke se mat ghatao. Naap ka tareeka
+// test/perf-wave5.test.js jaisa hi hai (pilot-page modules shell se
+// bahar, lazy modules initial se bahar par total mein andar).
+test("shell/export size daave disk-naap se milte hain (Task 230)", async () => {
+  const { gzipSync } = await import("node:zlib");
+  const { LAZY_SHELL_MODULES } = await import("../tools/perf.js");
+  const { buildExportHtml, EXPORT_REQUIRED_MODULES } =
+    await import("../src/exporter.js");
+  const { createDemoGame } = await import("../src/app.js");
+  const { TEMPLATES } = await import("../src/templates.js");
+  const buf = (rel) => readFileSync(join(root, rel));
+  const pilotModules = new Set([
+    "pilot-time-tracker.js", "scorecard-tally.js", "pilot-backup.js",
+  ]);
+  const allShell = [
+    "index.html", "styles.css", "manifest.webmanifest", "icon.svg",
+    "icon-192.png", "icon-512.png", "sw.js",
+    ...readdirSync(join(root, "src")).sort()
+      .filter((f) => f.endsWith(".js") && !pilotModules.has(f))
+      .map((f) => `src/${f}`),
+  ];
+  const lazy = new Set(LAZY_SHELL_MODULES.map((n) => `src/${n}.js`));
+  const initial = allShell.filter((f) => !lazy.has(f));
+  const kib = (bytes) => `${(bytes / 1024).toFixed(1)} KiB`;
+  const initialRaw = initial.reduce((s, f) => s + buf(f).length, 0);
+  const initialGzip = initial.reduce(
+    (s, f) => s + gzipSync(buf(f), { level: 9 }).length, 0);
+  const totalRaw = allShell.reduce((s, f) => s + buf(f).length, 0);
+
+  const jsModules = {};
+  for (const n of [...EXPORT_REQUIRED_MODULES, "sfx"]) {
+    jsModules[n] = read(`src/${n}.js`);
+  }
+  const sources = { css: read("styles.css"), jsModules };
+  const demoBytes = buildExportHtml(createDemoGame(), sources).bytes;
+  // tpl.game seedha (templateCopy remix naam/id jod deta hai, +72 B —
+  // docs ke naap export-regression wale tareeke se hain).
+  const largestBytes = Math.max(...TEMPLATES.map((tpl) =>
+    buildExportHtml(JSON.parse(JSON.stringify(tpl.game)), sources).bytes));
+
+  const perfGate = read("docs/PERF-GATE.md");
+  const readme = read("README.md");
+  const measured = [
+    ["initial shell", kib(initialRaw)],
+    ["initial gzip-sum", kib(initialGzip)],
+    ["total shell", kib(totalRaw)],
+    ["demo export", kib(demoBytes)],
+    ["largest template export", kib(largestBytes)],
+  ];
+  for (const [label, value] of measured) {
+    assert.ok(
+      perfGate.includes(value),
+      `PERF-GATE mein ${label} ka disk-naap ${value} nahi hai — docs stale hain, dobara naap kar likho`,
+    );
+  }
+  for (const [label, value] of measured.filter(([l]) =>
+    ["initial shell", "initial gzip-sum", "total shell", "demo export"].includes(l))) {
+    assert.ok(
+      readme.includes(value),
+      `README mein ${label} ka disk-naap ${value} nahi hai — docs stale hain, dobara naap kar likho`,
+    );
   }
 });

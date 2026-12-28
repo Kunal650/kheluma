@@ -2,12 +2,14 @@
 
 Game jeetne par ek baar Hindi-first prompt: **"🎉 तुम जीत गए! ये गेम
 दोस्तों को भेजो?"** `[🔗 दोस्तों को भेजो] [बाद में]` — hi/en/hinglish.
-Module: `src/win-share-prompt.js` (5,287 B, pure state + render helper,
+Module: `src/win-share-prompt.js` (5,310 B, pure state + render helper,
 strings module ke andar `triTable` pattern se; `src/strings.js` untouched).
 Tests: `test/win-share-prompt.test.mjs` (11 tests). Koi prize/cash/
 play-and-earn claim nahi — sirf jeet ki khushi doston ko bhejne ka sawaal.
-Users 0, revenue ₹0, pilot gate 0/10, real phone UNTESTED — prompt abhi
-wired nahi hai, neeche ke kadam coordinator ke hain.
+Users 0, revenue ₹0, pilot gate 0/10, real phone UNTESTED. Prompt
+Wave 25 mein hi wired ho gaya tha (`src/app.js` import + render;
+Task 230 sweep mein ye line sudhri — pehle yahan galat "wired nahi
+hai" likha tha). Neeche wiring kadam us samay ka record hain.
 
 ## API
 
@@ -87,10 +89,11 @@ wired nahi hai, neeche ke kadam coordinator ke hain.
    wali branch): `const ws = el('win-share'); if (ws) ws.hidden = true;`
    — prompt edit screen par latka na rahe. State consumed hi rehta hai.
 
-## ⚠️ Shell size — perf gate pehle se kinare par hai
+## ⚠️ Shell size — Task 189 ke samay ka record (historical)
 
-`test/perf-wave5.test.js`: total shell (initial + lazy) cap 920 KiB aur
-headroom **≥ 20 KiB** assert hota hai. Task 189 se pehle total
+Us samay `test/perf-wave5.test.js`: total shell (initial + lazy) cap 920 KiB aur
+headroom **≥ 20 KiB** assert hota tha (ab pin ≥ 50 KiB hai, Task 171/216;
+current naap `docs/PERF-GATE.md` mein hai). Task 189 se pehle total
 921,451 B (headroom 20,629 B — gate se sirf 149 B upar). Naya module
 5,287 B jodne se headroom **15,342 B** reh jata hai → **perf test fail
 hoga** jab tak coordinator kahin aur se **≥ 5,138 B + wiring bytes**

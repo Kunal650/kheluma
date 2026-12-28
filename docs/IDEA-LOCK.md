@@ -2,6 +2,7 @@
 
 **Status: LOCKED by Kunal (picked #4 Browser Game Maker). Captain650 co-boss: PASS to build prototype, big build waits pilot proof, conditional on terms below.**
 **Date: 2026-12-28 · Users: 0 · Revenue: ₹0 · Cost: ₹0 · Repo public since 2026-12-28: github.com/Kunal650/kheluma**
+> Lock-time record hai ye header (Task 230 note): repo uske baad public hua, current board docs/BOARD.md mein hai.
 
 ## Recommended name: Kheluma (खेलुमा)
 Tagline: *"Apna khel banao, link se sabko khilao." / "Make a game. Share the link. Anyone can play — and remix."*

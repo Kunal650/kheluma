@@ -13,8 +13,9 @@
 //   nesting, lambe strings drop/truncate + warning. Script-jaisi
 //   strings inert data hain, evaluate kabhi nahi; renderer escape
 //   kare (signboard text ke liye pehle se zaroori hai).
-// - rules: array cap 100, har rule whitelist (validateRules) pass
-//   kare warna INVALID_RULE_DROPPED; dangerous keys pehle drop.
+// - rules: pehle MAX_RULES (100) sahi unique rules bachte hain;
+//   kharab/duplicate INVALID_RULE_DROPPED, usse zyada sahi hon to
+//   TRUNCATED warning; dangerous keys pehle drop.
 // - settings bounded depth tak recursively sanitised; name saaf
 //   (hidden/control out, grapheme-safe 80 code-point cap), kuch
 //   usable na bache to Hindi default, game phir bhi import hota hai.
@@ -177,26 +178,37 @@ function sanitizeRules(rules, warnings) {
     warn(warnings, 'DROPPED_VALUE', 'rules', 'rules must be an array; dropped');
     return undefined;
   }
-  let items = rules;
-  if (items.length > MAX_RULES) {
-    warn(warnings, 'TRUNCATED', 'rules', `rules truncated to ${MAX_RULES}`);
-    items = items.slice(0, MAX_RULES);
-  }
+  // Wave 33 Task 229: pehle kharab/duplicate chhoote hain, phir
+  // pehle MAX_RULES sahi unique bachte hain. Pehle ulta tha —
+  // 100 par kaatne ke baad invalid hataane se sahi 101st bhi
+  // jaata tha (99 bachte), aur duplicate id akela validate hokar
+  // nikal jaata tha phir poora import DUPLICATE_ID se girta tha.
   const out = [];
-  items.forEach((rule, i) => {
+  const seenIds = new Set();
+  for (let i = 0; i < rules.length; i++) {
+    if (out.length >= MAX_RULES) {
+      warn(warnings, 'TRUNCATED', 'rules', `rules truncated to ${MAX_RULES}`);
+      break;
+    }
+    const rule = rules[i];
     if (!isPlainObject(rule)) {
       warn(warnings, 'DROPPED_VALUE', `rules[${i}]`, 'rule must be a plain object; dropped');
-      return;
+      continue;
     }
     const clean = sanitizeObject(rule, DEEP_DEPTH, `rules[${i}]`, warnings);
     // Whitelist gate (Task 16): a rule that is not a valid Jab/Agar/Toh
     // card never survives import/export.
     if (!validateRules([clean]).ok) {
       warn(warnings, 'INVALID_RULE_DROPPED', `rules[${i}]`, 'rule failed whitelist validation; dropped');
-      return;
+      continue;
     }
+    if (seenIds.has(clean.id)) {
+      warn(warnings, 'INVALID_RULE_DROPPED', `rules[${i}]`, 'duplicate rule id; dropped');
+      continue;
+    }
+    seenIds.add(clean.id);
     out.push(clean);
-  });
+  }
   return out;
 }
 

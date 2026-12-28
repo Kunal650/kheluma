@@ -321,6 +321,26 @@ export function draftToRule(draft, id) {
   return { ok: true, rule, errors: [] };
 }
 
+/** Maujooda rules se na takraane wala naya id (`rule-N`).
+ * Wave 33 Task 229: app pehle `rule-(length+1)` deta tha — beech
+ * wala rule hatao (ya import se aaya id waisa ho) to naya id
+ * purane se takraata, DUPLICATE_ID se poora game invalid ho
+ * jaata aur autosave/draft/export/share/play sab band. Yahan
+ * length+1 se shuru karke khaali number tak badhte hain; kadam
+ * maujooda ids se zyada nahi ho sakte. Hostile list par bhi
+ * throw nahi. */
+export function nextRuleId(rules) {
+  const taken = new Set();
+  if (Array.isArray(rules)) {
+    for (const rule of rules) {
+      if (isPlainObject(rule) && typeof rule.id === 'string') taken.add(rule.id);
+    }
+  }
+  let n = (Array.isArray(rules) ? rules.length : 0) + 1;
+  while (taken.has(`rule-${n}`)) n += 1;
+  return `rule-${n}`;
+}
+
 // Param form: definitions, defaults, targets, coerce.
 // Wiring: when/then select badle to ruleParamFormHTML(side, id,
 // {lang, values:draft[side], entities}) render karo; box ke

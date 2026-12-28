@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 222 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 227 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -544,3 +544,15 @@ Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/dow
 | 225 | Wave 30-31 retrospective | PASS | docs/RETROSPECTIVE-WAVE30-31.md ledger 207→217 sach, gate 0/10, deferred 104/106/107 barkarar, Captain650 sign-off pending sach, UNTESTED list; 12 tests |
 
 Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **222 / 100,000 PASS**.
+
+## Wave 33 — entities cap copy/export darwaza/checklist print docs/rules cap/docs sweep (Tasks 226-230 PASS)
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 226 | Entities cap Hindi copy jaanch + fix | PASS | test/entities-cap-copy.test.mjs 10 tests; 2 bug fix (keyboard par cap wajah announcement se overwrite — jhootha "रखा" screen-reader ko jaata tha, ab cap wajah aakhri status; copy mein 2000 number joda teeno bhasha, MAX_ENTITIES se pin); kinare 1999/2000/2001 naapkar; docs/ENTITIES-CAP-COPY-WAVE33.md, real phone/SR UNTESTED |
+| 227 | Export band darwaza test aur + fix | PASS | test/export-door-more.test.mjs 20 tests; 2 bug fix (HUD aria-live har frame likha jaata tha — 601 writes se 2, ab sirf badlaav par; switch/rule darwaze par galat "चाबी लो" salah — ab asal raaste ka sandesh teeno bhasha); chaabi/dusra darwaza/restart sim se verify; docs/EXPORT-DOOR-WAVE33.md, real phone UNTESTED |
+| 228 | Pilot checklist print test docs + page fix | PASS | docs/PILOT-CHECKLIST-PRINT-TEST-HINDI.md A4/A5/B&W/Hindi font/tick-box PASS-FAIL mapdand, asal print UNTESTED sach; page print bug fix (tick-box 16pt, overflow/clip guard, B&W rang); guard test 15 tests |
+| 229 | Editor rules cap test + fix | PASS | test/editor-rules-cap.test.mjs 14 tests; 3 bug fix (delete+re-add duplicate rule id se game invalid — nextRuleId; import pehle kaat-ta tha phir kharab hataata tha — ab kharab/duplicate pehle chhoote; rule chhootna chup-chaap tha — ab tri-bhasha notice); docs/EDITOR-RULES-CAP-WAVE33.md, real phone UNTESTED |
+| 230 | Docs stale sweep + guard sakht | PASS | ~14 stale current daave 10 files mein fix (shell/export/boot size, share 1,482, README 6 templates, WIN-SHARE wired sach); guard 8 tests — nonzero users/revenue daava mana, size pins disk-naap se bandhe; historical nahi chhua. Coordinator: shell headroom pin bachane comment condense, size dobara naap (initial 611.6 KiB, total 866.7, headroom 53.3) |
+
+Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **227 / 100,000 PASS**.

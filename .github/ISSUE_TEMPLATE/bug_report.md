@@ -41,7 +41,7 @@ Thanks! Write in Hindi, English, or Hinglish — whichever is easiest for you.
 - **Offline the ya online? / Were you offline?** Haan (offline) / Nahi (online) / Pata nahi
   - Agar offline the: pehle online khola tha? Airplane mode mein reload kiya tha?
 - **Export se juda bug hai? / Is this about HTML export?**
-  - Export file ka size (agar pata ho, jaise 158 KiB): 
+  - Export file ka size (agar pata ho, jaise 92 KiB): 
   - Export ki hui file kahan kholi (usi phone par / dusre device par)?
 
 ## Game ke baare mein / About the game (agar lagu ho)

@@ -14,6 +14,9 @@
   font, image ya link nahi; bina internet, file se bhi khulta aur
   print hota hai. Is page par koi fake naam ya sampark yahan nahi
   likha — phone/creator sirf code naam se, koi price nahi.
+  Wave 33 Task 228: print-test ki taiyaari aur PASS/FAIL mapdand
+  docs/PILOT-CHECKLIST-PRINT-TEST-HINDI.md mein hain; asal print
+  abhi bhi UNTESTED hai, CSS padh lene se print PASS nahi hota.
 -->
 <style>
   :root { color-scheme: light; }
@@ -74,25 +77,45 @@
     td.note { min-width: 20mm; }
   }
   @media print {
-    @page { size: A4; margin: 9mm; }
-    body { background: #fff; padding: 0; font-size: 10pt; }
+    /* Wave 33 Task 228 print fix: pehle sheet par break-inside: avoid
+       tha — content ek page se lamba ho to kuch browser use kaat
+       (clip) sakte hain ya khali page de sakte hain. Ab sheet toot
+       sakti hai, par har pankti/box nahi toot-ta, aur table fixed
+       layout mein hai taaki note/result column page se bahar na
+       nikle. Tick-box 16pt hai taaki pen se tick aaram se lage.
+       Rang print mein kaale/grey majboor hain taaki B&W print mein
+       halki sunehri/hari border aur heading gayab na hon. Asal
+       print abhi UNTESTED hai — mapdand print-test doc mein hai. */
+    @page { size: A4; margin: 8mm; }
+    body { background: #fff; padding: 0; font-size: 9.5pt; line-height: 1.28; }
     .no-print { display: none !important; }
     .sheet {
-      max-width: none; border-width: 2.5pt; border-radius: 0;
-      padding: 4mm 5mm 3mm;
-      break-inside: avoid; page-break-inside: avoid;
+      max-width: none; border-width: 2pt; border-color: #222;
+      border-radius: 0; padding: 3mm 4mm 2.5mm;
     }
-    h1 { font-size: 21pt; }
-    .headline { font-size: 13.5pt; }
-    .descriptor, .when { font-size: 10pt; }
-    h2 { font-size: 11.5pt; }
-    .box { padding: 5px 9px; margin-top: 6px; }
-    .safe, .honest { background: #fff; }
-    table { margin-top: 6px; }
-    th, td { padding: 3px 6px; font-size: 9.3pt; }
-    td.result { font-size: 8.5pt; }
-    .small { font-size: 9pt; }
-    .footer { font-size: 8.5pt; }
+    .head, .box, tr { break-inside: avoid; page-break-inside: avoid; }
+    thead { display: table-header-group; }
+    .kicker { font-size: 8.5pt; color: #000; }
+    h1 { font-size: 18pt; }
+    .headline { font-size: 12pt; }
+    .descriptor, .when { font-size: 9pt; }
+    h2 { font-size: 10.5pt; color: #000; }
+    .box { padding: 4px 8px; margin-top: 5px; font-size: 8.8pt; }
+    .safe, .honest { background: #fff; border-color: #555; }
+    .pass { color: #000; }
+    table { margin-top: 5px; table-layout: fixed; }
+    th:nth-child(1) { width: 15mm; }
+    th:nth-child(3) { width: 29mm; }
+    th:nth-child(4) { width: 28mm; }
+    th, td {
+      padding: 2.5px 5px; font-size: 9pt; overflow-wrap: break-word;
+    }
+    th { background: #fff; color: #000; }
+    .tick { font-size: 16pt; line-height: 1; }
+    td.result { white-space: normal; font-size: 8.8pt; line-height: 1.5; }
+    td.note { min-width: 0; }
+    .small { font-size: 8.5pt; color: #222; }
+    .footer { font-size: 8pt; margin-top: 5px; color: #222; }
   }
 </style>
 </head>

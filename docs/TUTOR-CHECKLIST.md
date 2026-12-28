@@ -3,7 +3,7 @@
 > Kheluma: make 2D games in your browser
 > खेलुमा — ब्राउज़र में 2D गेम बनाओ
 
-Board: **Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 222/100,000 PASS**
+Board: **Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 227/100,000 PASS**
 
 For the tutor/teacher running one 30-minute founding-pilot session
 with a batch of beginners. Creator handout: `docs/PILOT-HANDOUT.md`

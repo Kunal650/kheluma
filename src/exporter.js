@@ -924,9 +924,9 @@ function khelumaExportBootstrap(exportLang) {
   // band darwaze par chaabi ka sandesh, jeet par doston ko file
   // bhejne ki line. Koi prize/cash/play-and-earn daava nahi.
   var FALLBACK = {
-    hi: { score: 'सिक्के', won: '🎉 मंज़िल मिल गई!', dead: '💥 ओह! फिर कोशिश करो — 🔁 फिर से शुरू करो दबाओ', deadLives: '💥 जान खत्म! 🔁 फिर से शुरू करो दबाकर दोबारा खेलो', deadTime: '⏱ समय खत्म! 🔁 फिर से शुरू करो दबाकर दोबारा खेलो', doorLocked: '🔒 दरवाज़ा बंद है — पहले चाबी लो', sharePrompt: '🔗 ये गेम दोस्तों को भेजो — ये फ़ाइल आगे भेज दो', restart: '🔁 फिर से शुरू करो', sound: 'आवाज़' },
-    en: { score: 'Coins', won: '🎉 You reached the goal!', dead: '💥 Ouch! Try again — press 🔁 Restart', deadLives: '💥 Out of lives! Press 🔁 Restart to play again', deadTime: '⏱ Time up! Press 🔁 Restart to play again', doorLocked: '🔒 The door is locked — get the key first', sharePrompt: '🔗 Send this game to your friends — forward this file', restart: '🔁 Restart', sound: 'Sound' },
-    hinglish: { score: 'Sikke', won: '🎉 Manzil mil gayi!', dead: '💥 Oh! Phir koshish karo — 🔁 Phir se shuru karo dabao', deadLives: '💥 Jaan khatam! 🔁 Phir se shuru karo dabakar dobara khelo', deadTime: '⏱ Samay khatam! 🔁 Phir se shuru karo dabakar dobara khelo', doorLocked: '🔒 Darwaza band hai — pehle chaabi lo', sharePrompt: '🔗 Ye game doston ko bhejo — ye file aage bhej do', restart: '🔁 Phir se shuru karo', sound: 'Awaaz' },
+    hi: { score: 'सिक्के', won: '🎉 मंज़िल मिल गई!', dead: '💥 ओह! फिर कोशिश करो — 🔁 फिर से शुरू करो दबाओ', deadLives: '💥 जान खत्म! 🔁 फिर से शुरू करो दबाकर दोबारा खेलो', deadTime: '⏱ समय खत्म! 🔁 फिर से शुरू करो दबाकर दोबारा खेलो', doorLocked: '🔒 दरवाज़ा बंद है — पहले चाबी लो', doorSwitch: '🔒 दरवाज़ा बंद है — बटन दबाओ', doorClosed: '🔒 दरवाज़ा बंद है', sharePrompt: '🔗 ये गेम दोस्तों को भेजो — ये फ़ाइल आगे भेज दो', restart: '🔁 फिर से शुरू करो', sound: 'आवाज़' },
+    en: { score: 'Coins', won: '🎉 You reached the goal!', dead: '💥 Ouch! Try again — press 🔁 Restart', deadLives: '💥 Out of lives! Press 🔁 Restart to play again', deadTime: '⏱ Time up! Press 🔁 Restart to play again', doorLocked: '🔒 The door is locked — get the key first', doorSwitch: '🔒 The door is locked — press the switch', doorClosed: '🔒 The door is locked', sharePrompt: '🔗 Send this game to your friends — forward this file', restart: '🔁 Restart', sound: 'Sound' },
+    hinglish: { score: 'Sikke', won: '🎉 Manzil mil gayi!', dead: '💥 Oh! Phir koshish karo — 🔁 Phir se shuru karo dabao', deadLives: '💥 Jaan khatam! 🔁 Phir se shuru karo dabakar dobara khelo', deadTime: '⏱ Samay khatam! 🔁 Phir se shuru karo dabakar dobara khelo', doorLocked: '🔒 Darwaza band hai — pehle chaabi lo', doorSwitch: '🔒 Darwaza band hai — button dabao', doorClosed: '🔒 Darwaza band hai', sharePrompt: '🔗 Ye game doston ko bhejo — ye file aage bhej do', restart: '🔁 Phir se shuru karo', sound: 'Awaaz' },
   };
   var S = {};
   var bundled = (M.strings && M.strings.STRINGS && M.strings.STRINGS[lang]) || {};
@@ -935,7 +935,7 @@ function khelumaExportBootstrap(exportLang) {
   // Export-only copy bundled STRINGS se kabhi na badle: STRINGS.dead
   // editor ke Banano/Edit button ki baat karta hai, jo is file mein
   // hai hi nahi.
-  var exportOnly = ['dead', 'deadLives', 'deadTime', 'doorLocked', 'sharePrompt'];
+  var exportOnly = ['dead', 'deadLives', 'deadTime', 'doorLocked', 'doorSwitch', 'doorClosed', 'sharePrompt'];
   for (var ei = 0; ei < exportOnly.length; ei++) S[exportOnly[ei]] = FALLBACK[lang][exportOnly[ei]];
   function localizeChrome(html) {
     var swaps = {
@@ -1046,12 +1046,17 @@ function khelumaExportBootstrap(exportLang) {
     var btn = cardEl.querySelector('[data-dismiss], [data-action="dismiss-signboard"]');
     if (btn) btn.addEventListener('click', hideCard);
   }
-  // Band darwaze se chipke khade ho aur uski chaabi nahi hai to
+  // Band darwaze se chipke khade ho aur use khol nahi sakte to
   // wajah batao — pehle HUD chup-chaap score dikhata rehta tha.
   // Chaabi wala niyam sim jaisa hi hai (keyId na ho to koi bhi chaabi).
-  function lockedDoorNear() {
+  // Sandesh asal khulne ke raaste se mile (Wave 33): level mein
+  // milti chaabi hai to chaabi wala, chaabi hai hi nahi par switch
+  // (button) us darwaze ko kholta hai to button wala, warna sirf
+  // band hone ki baat (rule se khulne wale darwaze par jhoothi
+  // chaabi ki salah nahi).
+  function lockedDoorText() {
     var p = sim.player;
-    if (!p || !sim.openedDoors || !sim.keys) return false;
+    if (!p || !sim.openedDoors || !sim.keys) return null;
     var ts = (sim.game && sim.game.tileSize) || 32;
     var ents = (sim.game && sim.game.entities) || [];
     for (var i = 0; i < ents.length; i++) {
@@ -1063,9 +1068,24 @@ function khelumaExportBootstrap(exportLang) {
       var keyId = e.props && e.props.keyId;
       var hasKey = keyId === undefined || keyId === null
         ? sim.keys.size > 0 : sim.keys.has(keyId);
-      if (!hasKey) return true;
+      if (hasKey) continue;
+      var keyExists = false;
+      var switchOpens = false;
+      for (var j = 0; j < ents.length; j++) {
+        var o = ents[j];
+        if (!o) continue;
+        if (o.type === 'key') {
+          var gives = o.props && o.props.keyId !== undefined && o.props.keyId !== null
+            ? o.props.keyId : o.id;
+          if (keyId === undefined || keyId === null || gives === keyId) keyExists = true;
+        }
+        if (o.type === 'switch' && o.props && o.props.targetId === e.id) switchOpens = true;
+      }
+      if (keyExists) return S.doorLocked;
+      if (switchOpens) return S.doorSwitch;
+      return S.doorClosed;
     }
-    return false;
+    return null;
   }
   function hud() {
     var deadText = sim.lostReason === 'time' ? S.deadTime
@@ -1077,7 +1097,8 @@ function khelumaExportBootstrap(exportLang) {
       if (end) return sim.won ? end + ' · ' + S.sharePrompt : end;
     } else if (sim.won) return S.won + ' · ' + S.sharePrompt;
     else if (sim.dead) return deadText;
-    if (lockedDoorNear()) return S.doorLocked;
+    var doorText = lockedDoorText();
+    if (doorText) return doorText;
     if (M.sim.hudText) return M.sim.hudText(sim, { score: S.score });
     var time = sim.timeLeft === null || sim.timeLeft === undefined
       ? '' : ' · ⏱ ' + Math.ceil(sim.timeLeft);
@@ -1085,7 +1106,12 @@ function khelumaExportBootstrap(exportLang) {
   }
   function draw() {
     M.renderer.drawGame(ctx, sim.game, sim, viewport, { freshStats: true });
-    status.textContent = hud();
+    // Status aria-live hai: wahi text har frame dobara likhne se
+    // screen reader spam kar sakta hai. Sirf badlaav par likho —
+    // band darwaze se baar-baar takraane par sandesh ek baar aata
+    // hai, har frame nahi (Wave 33).
+    var text = hud();
+    if (status.textContent !== text) status.textContent = text;
   }
   function handleEvents() {
     var events = sim.events || [];
