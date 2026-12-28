@@ -1,5 +1,13 @@
 # Count Form CLI — Wave 41 Task 269
 
+> **Wave 43 sweep note:** ye doc sirf `tools/` CLI output ka
+> record hai — CLI ke alawa `src/` status/error, pilot inline,
+> exporter/verify aur board-snapshot ke baaki kinare Wave 42
+> Task 274 mein jaanche gaye, remix validator error ka
+> ekvachan fix samet (`docs/COUNT-FORM-WAVE42.md`). Ye doc us
+> samay ka record hai, poori count-form seema nahi; real phone
+> ab bhi UNTESTED hai.
+
 Wave 38 mein rule vaakya ka ekvachan/bahuvachan fix hua tha
 (`docs/HINDI-ANK-COPY-WAVE38.md`), Wave 39 mein tutorial/verify/
 import (`docs/COUNT-FORM-WAVE39.md`), Wave 40 mein baaki repo aur

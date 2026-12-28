@@ -1,5 +1,14 @@
 # Kheluma — Rule Entity-Reference Kinare Aur (Wave 41, Task 266)
 
+> **Wave 43 sweep note:** neeche picker-add wala dangling fix
+> poora kinara nahi tha — preview dangling ref chupke se gira
+> deta tha, game badalne par picker purane choice dikhaata tha
+> aur `validateRuleParams` do virodhi error deta tha; teeno
+> Wave 42 Task 271 mein fix hue
+> (`docs/RULE-DANGLING-WAVE42.md`). Stored dangling rule valid
+> rehne wala faisla barkarar hai. Ye doc us samay ka record
+> hai; real phone ab bhi UNTESTED hai.
+
 Wave 40 Task 261 mein rule ke entity-reference param
 (`doorId`/`switchId`/`checkpointId`) ka pattern 64 se
 128-char hua tha (`docs/ENTITY-ID-HUGE-WAVE40.md`). Is task

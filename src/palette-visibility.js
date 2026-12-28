@@ -1,11 +1,5 @@
 // Kheluma entity-palette visibility: pure logic, no DOM/deps;
 // toggling coordinator (app.js/index.html) karta hai.
-// Palette hamesha khuli thi — pehla maker canvas se pehle ~27
-// button dekh kar atak jaata tha. Ab palette sirf "चीज़ रखो"
-// (entity) tool par dikhti hai; baaki tool par chhupati hai aur
-// ek-line hint usi button ki taraf ishara karta hai (dead end nahi).
-// Tool ids index.html [data-tool] ke asal ids hain; labels
-// strings.js se exact match.
 
 import { tri } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 

@@ -9,11 +9,14 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 272/100,000 PASS
-(Waves 1–42; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 277/100,000 PASS
+(Waves 1–43; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 43 — rule preview/aria select/print charset/count form/docs sweep (tasks 276–280 PASS, 2026-12-29)
+- Rule preview jaanch mein 4 asal bug fix — showText sandesh preview mein badal jaata tha, playSound English id bolta tha, cap par preview jhooth bolta tha, emoji clamp beech se kaat deta tha. Aria select jaanch — 4 stale bug fix (game badalne par select purane game ke, projects refresh chuna game mita deta tha, non-standard size jhooth, bhasha par rule-param reset; real screen-reader UNTESTED). Print charset guard — 8 chhed synthetic saabit karke band, meta x-user-defined = windows-1252 sudhaar, mutation proof, asal print UNTESTED. Count form — khaali rules ki jhoothi range copy fix. Docs stale sweep — Wave 41 supersede notes + size re-naap + guard sakht. Shell comment condense headroom 51.4 KiB cap nahi badhaya. Real phone UNTESTED. Users 0, revenue ₹0.
 
 ### Wave 42 — rule dangling/lang aria/print encoding/count form/retrospective (tasks 271–275 PASS, 2026-12-29)
 - Rule dangling jaanch mein 3 asal bug fix — preview dangling ref chupke se gira deta tha (ab wahi error bole jo add bolega), game badalne par picker purane game ke dangling choice dikhaata tha, pattern-galti par double error; hash pins barkarar. Lang aria jaanch gehri — 6 tarah ke bug fix (bhasha-select stale option, rule Jab/Toh Hinglish mein English, theme/music/size Hinglish label, user-text script-lang, tally page dynamic English line, feedback stale aria-live; real screen-reader UNTESTED). Print encoding guard — meta charset prescan/utf-16 alias/@charset/import/null-FFFD samet 9 chhed synthetic saabit karke band, mutation proof, asal page leak koi nahi, asal print UNTESTED. Count form CLI ke aage — remix validator ekvachan copy fix, baaki sahi pin. Wave 40–41 retrospective gate 0/10 sach. Shell comment condense headroom 50.4 KiB cap nahi badhaya. Real phone UNTESTED. Users 0, revenue ₹0.

@@ -25,11 +25,22 @@
 // encoding fallback, x-user-defined ka asal decode,
 // der se/escaped @charset ke baad @import, aur null/
 // U+FFFD/control akshar wala nakli shield.
+// Wave 43 Task 278 mein charset kinare aur band kiye
+// gaye: prescan ab spec ka asal algorithm hai (<!-->
+// overlap comment, generic tag ke naam mein slash,
+// <meta = charset=...> mein = se shuru attribute naam,
+// bogus charset attribute ke saath content wali ghoshna
+// nahi lagti, content mein unmatched quote, 1024 byte
+// mein adhoora meta tag), meta mein x-user-defined
+// browser windows-1252 maanta hai (CSS @charset mein
+// nahi), aur @charset ka label pehle 1024 byte tak
+// padha jaata hai (purana guard 128 par rukta tha).
 // Sach: asal print UNTESTED hai, users 0, revenue ₹0 —
 // ye CSS-level sim hai, kagaz ka saboot nahi.
 // Detail: docs/PRINT-CASCADE-WAVE38.md,
 // docs/PRINT-LAYER-WAVE39.md, docs/PRINT-ESCAPED-WAVE40.md,
-// docs/PRINT-ESCAPE-WAVE41.md, docs/PRINT-ENCODING-WAVE42.md.
+// docs/PRINT-ESCAPE-WAVE41.md, docs/PRINT-ENCODING-WAVE42.md,
+// docs/PRINT-CHARSET-WAVE43.md.
 import {
   readFileSync, readdirSync, mkdtempSync, mkdirSync,
   writeFileSync, rmSync,
@@ -1951,10 +1962,12 @@ function decodeEntities(s) {
 //   - Anjaan @charset label par browser page ki encoding
 //     (fallback) leta hai, utf-8 nahi; escaped label
 //     ("windows\2d1252") bhi anjaan hai.
-//   - x-user-defined windows-1252 nahi hai (0x80-0xFF
-//     private-use akshar bante hain); purana guard use
-//     windows-1252 decode karke nakli shield bana deta
-//     tha. Ab TextDecoder ka asal WHATWG decode hai.
+//   - x-user-defined CSS @charset mein windows-1252
+//     nahi hai (0x80-0xFF private-use akshar bante
+//     hain), par meta ghoshna mein browser use
+//     windows-1252 maanta hai (Wave 43 mein theek
+//     hua; Wave 42 ne meta mein bhi private-use
+//     decode kiya tha).
 // UTF-32 browser encoding hai hi nahi: FF FE 00 00 BOM
 // utf-16le hai (null akshar samet), @charset "utf-32"
 // anjaan label hai — dono pin kiye gaye hain.
@@ -1991,6 +2004,9 @@ function bomEncoding(bytes) {
 // "extract a character encoding from a meta element"):
 // "charset" ke baad space, =, space, phir quote wala ya
 // ;/space tak ka label. Na mile to aage dhundho.
+// Wave 43: quote band na ho (unmatched) to spec kuch
+// nahi deta — purana guard string ke ant tak ka label
+// maan leta tha aur nakli shield PASS de deta tha.
 function extractContentCharset(content) {
   const lower = content.toLowerCase();
   let i = 0;
@@ -2006,91 +2022,179 @@ function extractContentCharset(content) {
     const quote = content[j];
     if (quote === '"' || quote === "'") {
       const end = content.indexOf(quote, j + 1);
-      return content.slice(j + 1, end === -1 ? content.length : end);
+      if (end === -1) return null;
+      return content.slice(j + 1, end);
     }
     let end = j;
     while (end < content.length && !/[\t\n\f\r ;]/.test(content[end])) end++;
     return content.slice(j, end);
   }
 }
-// Prescan ke liye tag ke attribute asal parse karo:
-// quote wala value > ko tag ka ant nahi banata, bina-
-// quote value space/> par rukta hai (slash samet, jaise
-// charset=utf-8/ anjaan label hai), dohra attribute
-// pehla jeet-ta hai, naam chhota akshar mein.
-function prescanAttributes(s, start) {
-  const attrs = new Map();
+// HTML spec ka "get an attribute" (prescan ke liye),
+// Wave 43 mein asal roop mein likha gaya. Purana guard
+// aam HTML attribute parse karta tha, isliye ye kinare
+// chhoot-te the, har ek synthetic case se saabit:
+//   - Attribute naam = se shuru ho sakta hai: naam
+//     khaali ho to = naam ka hissa hai, isliye
+//     <meta = charset=windows-1252> mein charset asal
+//     attribute hai (purana guard = ke baad ka hissa
+//     khaali naam ki value maan kar kha jaata tha).
+//   - Naam/value mein A-Z chhota banta hai; quote wala
+//     value > ko tag ka ant nahi banata; bina-quote
+//     value space/> par rukta hai, slash samet
+//     (charset=utf-8/ anjaan label hai).
+//   - 1024 byte ki seema ke andar tag adhoora reh jaye
+//     (quote band na ho, > na mile) to prescan abort
+//     hota hai, ghoshna nahi lagti — purana guard kata
+//     hua charset padh kar ghoshna maan leta tha.
+// Return: { name, value, end } attribute mila,
+// { none: true, end } > mila (attribute nahi hai),
+// { abort: true } byte khatm, prescan band.
+function getPrescanAttribute(s, start) {
+  const ws = /[\t\n\f\r ]/;
+  const lower = (c) => (c >= 'A' && c <= 'Z'
+    ? String.fromCharCode(c.charCodeAt(0) + 32) : c);
   let i = start;
-  while (i < s.length) {
-    while (i < s.length && /[\t\n\f\r ]/.test(s[i])) i++;
-    if (i >= s.length) break;
-    if (s[i] === '>') { i++; break; }
-    if (s[i] === '/') { i++; continue; }
-    let j = i;
-    while (j < s.length && !/[\t\n\f\r =/>]/.test(s[j])) j++;
-    const name = s.slice(i, j).toLowerCase();
-    i = j;
-    while (i < s.length && /[\t\n\f\r ]/.test(s[i])) i++;
-    let value = '';
-    if (s[i] === '=') {
-      i++;
-      while (i < s.length && /[\t\n\f\r ]/.test(s[i])) i++;
-      const quote = s[i];
-      if (quote === '"' || quote === "'") {
-        const end = s.indexOf(quote, i + 1);
-        value = s.slice(i + 1, end === -1 ? s.length : end);
-        i = end === -1 ? s.length : end + 1;
-      } else {
-        let end = i;
-        while (end < s.length && !/[\t\n\f\r >]/.test(s[end])) end++;
-        value = s.slice(i, end);
-        i = end;
-      }
-    }
-    if (name && !attrs.has(name)) attrs.set(name, value);
-    // Khaali naam par aage badho, par > ko mat khao —
-    // <meta charset> ke baad wala meta alag tag hai.
-    if (!name && s[i] !== '>') i++;
+  for (;;) {
+    if (i >= s.length) return { abort: true };
+    if (ws.test(s[i]) || s[i] === '/') { i++; continue; }
+    break;
   }
-  return { attrs, end: i };
+  if (s[i] === '>') return { none: true, end: i };
+  let name = '';
+  let value = '';
+  // Attribute naam: = (naam khaali na ho) value par le
+  // jaata hai, space ke baad = na ho to khaali value,
+  // / ya > par khaali value ke saath wahin rukta hai.
+  for (;;) {
+    if (i >= s.length) return { abort: true };
+    const c = s[i];
+    if (c === '=' && name.length > 0) { i++; break; }
+    if (ws.test(c)) {
+      while (i < s.length && ws.test(s[i])) i++;
+      if (i >= s.length) return { abort: true };
+      if (s[i] !== '=') return { name, value: '', end: i };
+      i++;
+      break;
+    }
+    if (c === '/' || c === '>') return { name, value: '', end: i };
+    name += lower(c);
+    i++;
+  }
+  while (i < s.length && ws.test(s[i])) i++;
+  if (i >= s.length) return { abort: true };
+  const quote = s[i];
+  if (quote === '"' || quote === "'") {
+    i++;
+    for (;;) {
+      if (i >= s.length) return { abort: true };
+      if (s[i] === quote) return { name, value, end: i + 1 };
+      value += lower(s[i]);
+      i++;
+    }
+  }
+  if (quote === '>') return { name, value: '', end: i };
+  value += lower(s[i]);
+  i++;
+  for (;;) {
+    if (i >= s.length) return { abort: true };
+    if (ws.test(s[i]) || s[i] === '>') return { name, value, end: i };
+    value += lower(s[i]);
+    i++;
+  }
 }
-// HTML prescan (pehle 1024 byte): comment chhodo, tag
-// parse karo, meta mile to charset/http-equiv dekho;
-// anjaan label par aage badho. Script/title/textarea ke
-// andar ka <meta> prescan sach mein dekhta hai (woh
-// raw-text nahi jaanta) — woh ghoshna asal hai.
+// HTML prescan (pehle 1024 byte), spec ka asal
+// algorithm (Wave 43). Purane guard se farak, har ek
+// synthetic case se saabit (purana PASS, kagaz par
+// safed chhapta):
+//   - <!--> aur <!---> band comment hain: --> ke do
+//     - wahi ho sakte hain jo <!-- mein hain. Purana
+//     guard comment ke andar dhundhta reh jaata tha aur
+//     baad wala asal meta use dikhta hi nahi tha.
+//   - Generic tag (<div...>, </div...>) mein tag naam
+//     sirf space/> par rukta hai, slash par nahi:
+//     <div/title="> <meta ...>"> mein prescan quote ke
+//     andar wale > par ruk kar meta ko asal dekhta hai,
+//     purana guard poora attribute chhod deta tha.
+//   - Meta ke attribute kram se chalte hain: charset
+//     attribute anjaan label de to woh failure hai aur
+//     usi meta ke content wali ghoshna nahi lagti,
+//     chahe content pehle aaya ho ya baad mein; purana
+//     guard content par gir jaata tha. Asal charset
+//     attribute content par jeet-ta hai, dono kram mein.
+//   - Meta mein x-user-defined ghoshna browser
+//     windows-1252 maanta hai (utf-16 -> utf-8 ki
+//     tarah). Wave 42 ne use private-use decode kiya
+//     tha; woh CSS @charset ke liye asal hai, meta ke
+//     liye nahi — meta x-user-defined + @charset
+//     x-user-defined shield nakli tha aur PASS deta tha.
+// Script/title/textarea ke andar ka <meta> prescan
+// sach mein dekhta hai (woh raw-text nahi jaanta) —
+// woh ghoshna asal rehti hai (Wave 42 pin).
 function prescanMetaEncoding(bytes) {
   const s = new TextDecoder('iso-8859-1')
     .decode(bytes.subarray(0, 1024));
   let i = 0;
   while (i < s.length) {
     if (s.startsWith('<!--', i)) {
-      const end = s.indexOf('-->', i + 4);
+      const end = s.indexOf('-->', i + 2);
       if (end === -1) return null;
       i = end + 3;
       continue;
     }
-    if (s[i] === '<' && /[a-zA-Z]/.test(s[i + 1] || '')) {
-      let j = i + 1;
-      while (j < s.length && !/[\t\n\f\r />]/.test(s[j])) j++;
-      const tag = s.slice(i + 1, j).toLowerCase();
-      const { attrs, end } = prescanAttributes(s, j);
-      if (tag === 'meta') {
-        let enc = attrs.has('charset')
-          ? getEncoding(attrs.get('charset')) : null;
-        if (!enc &&
-            (attrs.get('http-equiv') || '').toLowerCase() ===
-              'content-type' &&
-            attrs.has('content')) {
-          enc = getEncoding(extractContentCharset(attrs.get('content')));
-        }
-        if (enc) {
-          // Meta mein utf-16 ghoshna (alias samet) browser
-          // utf-8 maanta hai.
-          return enc.startsWith('utf-16') ? 'utf-8' : enc;
+    if (s[i] === '<' &&
+        s.slice(i + 1, i + 5).toLowerCase() === 'meta' &&
+        /[\t\n\f\r /]/.test(s[i + 5] || '')) {
+      let pos = i + 5;
+      const seen = new Set();
+      let gotPragma = false;
+      let needPragma = null;
+      // charset: undefined = abhi null, null = failure
+      // (anjaan label), string = asal encoding.
+      let charset;
+      for (;;) {
+        const attr = getPrescanAttribute(s, pos);
+        if (attr.abort) return null;
+        if (attr.none) { pos = attr.end; break; }
+        pos = attr.end;
+        if (seen.has(attr.name)) continue;
+        seen.add(attr.name);
+        if (attr.name === 'http-equiv' &&
+            attr.value === 'content-type') {
+          gotPragma = true;
+        } else if (attr.name === 'content') {
+          const enc = getEncoding(
+            extractContentCharset(attr.value)
+          );
+          if (enc && charset === undefined) {
+            charset = enc;
+            needPragma = true;
+          }
+        } else if (attr.name === 'charset') {
+          charset = getEncoding(attr.value);
+          needPragma = false;
         }
       }
-      i = Math.max(end, i + 1);
+      if (needPragma === null || (needPragma && !gotPragma) ||
+          charset === null || charset === undefined) {
+        i = pos + 1;
+        continue;
+      }
+      if (charset.startsWith('utf-16')) return 'utf-8';
+      if (charset === 'x-user-defined') return 'windows-1252';
+      return charset;
+    }
+    if (/^<\/?[a-zA-Z]/.test(s.slice(i, i + 3))) {
+      let pos = i + 1;
+      while (pos < s.length && !/[\t\n\f\r >]/.test(s[pos])) pos++;
+      if (pos >= s.length) return null;
+      for (;;) {
+        const attr = getPrescanAttribute(s, pos);
+        if (attr.abort) return null;
+        pos = attr.end;
+        if (attr.none) break;
+      }
+      i = pos + 1;
       continue;
     }
     if (s[i] === '<' && ['!', '?', '/'].includes(s[i + 1])) {
@@ -2111,14 +2215,25 @@ function decodeHtmlBytes(bytes) {
 function decodeCssBytes(bytes, fallbackLabel) {
   const bom = bomEncoding(bytes);
   if (bom) return decodeWithEncoding(bytes, bom);
+  // @charset ghoshna pehle 1024 byte mein asal byte
+  // kram hai: @charset "label"; jahan label ka har
+  // byte 0x01-0x21 ya 0x23-0x7F hai (quote aur 0x80+
+  // nahi). Purana guard sirf 128 byte padhta tha, isliye
+  // lamba (space bhara) label use dikhta hi nahi tha
+  // aur fallback se nakli shield PASS de deta tha
+  // (Wave 43). Bada naam, ekal quote, do space ya
+  // aage comment ho to ghoshna hai hi nahi, fallback
+  // lagta hai.
   const head = new TextDecoder('iso-8859-1')
-    .decode(bytes.subarray(0, 128));
-  const m = /^@charset "([^"]*)";/.exec(head);
+    .decode(bytes.subarray(0, 1024));
+  const m = /^@charset "([\x01-\x21\x23-\x7f]*)";/.exec(head);
   if (m) {
     const enc = getEncoding(m[1]);
     if (enc) {
       // @charset ke byte ASCII-compatible hain, isliye
       // utf-16 ghoshna (alias samet) asal mein utf-8 hai.
+      // x-user-defined yahan private-use hi rehta hai;
+      // windows-1252 wala badlaav sirf meta ka hai.
       return decodeWithEncoding(
         bytes, enc.startsWith('utf-16') ? 'utf-8' : enc
       );

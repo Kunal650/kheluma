@@ -207,8 +207,6 @@ function nextEntityId(game, type) {
   }
   if (candidate.length > MAX_ENTITY_ID_CHARS) {
     // Suffix itna lamba hai (128-char id import ho sakti hai) ki
-    // number lo — entities cap 2000 hai, isliye ye hamesha chhota
-    // aur cap ke andar rahega.
     let k = 1;
     while (used.has(`${type}-${k}`)) k += 1;
     candidate = `${type}-${k}`;

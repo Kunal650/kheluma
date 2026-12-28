@@ -482,7 +482,11 @@ export function coerceRuleParams(kind, id, raw = {}, context) {
       const maxLength = param.maxLength ?? MAX_RULE_TEXT_CHARS;
       if (value.length > maxLength) {
         clamped.push({ name: param.name, from: value.length, to: maxLength, reason: 'length' });
-        value = value.slice(0, maxLength).trimEnd();
+        value = value.slice(0, maxLength);
+        // Task 276: emoji ka surrogate pair beech se na kate —
+        // aadha akshar stored/preview mein toota dikhta tha.
+        if (/[\uD800-\uDBFF]$/.test(value)) value = value.slice(0, -1);
+        value = value.trimEnd();
       }
       if (value) params[param.name] = value;
     }
@@ -516,8 +520,6 @@ export function validateRuleParams(kind, id, params, context) {
     for (const param of found.entry.params) {
       const value = params[param.name];
       // Task 271: pattern hi galat ho (129-char/bad charset) to
-      // sirf BAD_PARAM — UNKNOWN_TARGET bhi jodna do galat
-      // sandesh deta tha; coerce se ek raay rakho.
       if (!param.targetType || typeof value !== 'string' ||
           !ENTITY_ID_PATTERN.test(value)) continue;
       const choices = ruleTargetChoices(param.targetType, context);
@@ -645,8 +647,6 @@ export function ruleParamFormHTML(kind, id, options = {}) {
       control = `<select ${attrs}>${optionsHtml.join('')}</select>`;
     } else {
       // Wave 42 Task 272: textHi/textEn dabba apni bhasha khud
-      // bole — Devanagari default (शाबाश!) en/hi-Latn UI mein
-      // galat awaaz mein na padha jaaye.
       const inputLang = param.name === 'textHi' ? ' lang="hi"'
         : param.name === 'textEn' ? ' lang="en"' : '';
       control = `<input type="text" ${attrs}${inputLang} maxlength="${param.maxLength ?? MAX_RULE_TEXT_CHARS}" ` +
@@ -662,14 +662,26 @@ export function ruleParamFormHTML(kind, id, options = {}) {
 }
 
 
+// Task 276: value exact rakho — pehle substitution ke baad
 function fillPhrase(template, values) {
-  return template
-    .replace(/\{(\w+)\}/g, (match, name) =>
-      values[name] === undefined || values[name] === null ? '' : String(values[name]),
-    )
-    .replace(/\(\s*\)/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
+  const parts = template.split(/(\{\w+\})/g);
+  let out = '';
+  for (let i = 0; i < parts.length; i += 1) {
+    const match = /^\{(\w+)\}$/.exec(parts[i]);
+    if (!match) { out += parts[i]; continue; }
+    const value = values[match[1]];
+    if (value === undefined || value === null || value === '') {
+      if (out.endsWith('(') && parts[i + 1]?.startsWith(')')) {
+        out = out.slice(0, -1).trimEnd();
+        parts[i + 1] = parts[i + 1].slice(1);
+      } else if (/^\s/.test(parts[i + 1] ?? '')) {
+        out = out.trimEnd();
+      }
+      continue;
+    }
+    out += String(value);
+  }
+  return out.trim();
 }
 
 // Wave 38 Task 254: count=1 par ekvachan, addLife 2+ par
@@ -702,6 +714,12 @@ function sentenceParts(rule, lang) {
     thenValues.text = L === 'en'
       ? rule.then.textEn || rule.then.textHi || ''
       : rule.then.textHi || rule.then.textEn || '';
+  }
+  if (rule.then.action === 'playSound') {
+    // Task 276: picker wala label, English id nahi ("सिक्का"
+    // chuno to preview "(coin)" na bole). Stored id waisa hi.
+    const label = SOUND_LABELS[rule.then.name]?.[L];
+    if (label) thenValues.name = L === 'hi' ? label : label.toLowerCase();
   }
 
   const whenV = Number(rule.when.count ?? rule.when.n ?? rule.when.seconds);

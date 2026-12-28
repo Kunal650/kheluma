@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 272 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 277 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-29. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -664,3 +664,15 @@ Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/dow
 | 275 | Wave 40-41 retrospective | PASS | docs/RETROSPECTIVE-WAVE40-41.md ledger 257→267 sach, gate 0/10, deferred 104/106/107 barkarar, Captain650 sign-off pending sach, UNTESTED list; 12 tests |
 
 Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **272 / 100,000 PASS**. Coordinator: shell headroom pin toota tha (49.3 KiB) — comment condense karke total 869.6 KiB headroom 50.4 KiB wapas, cap nahi badhaya, initial 615.1 KiB; export-regression h1 lang pin naye vyavhaar par update.
+
+## Wave 43 — rule preview/aria select/print charset/count form/docs sweep (Tasks 276-280 PASS)
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 276 | Rule preview test aur + fix | PASS | test/rule-preview-wave43.test.mjs 8 tests; 4 asal bug fix — showText sandesh preview mein badal jaata tha (exact quote ab), playSound sentence English id bolta tha (picker label hi/en/hinglish), cap par preview jhooth bolta tha (add ke kram mein error), 280-char clamp emoji beech se kaat deta tha; docs/RULE-PREVIEW-WAVE43.md, real phone UNTESTED |
+| 277 | Aria select test aur + fix | PASS | test/aria-select-wave43.test.mjs 9 tests; 4 asal stale bug fix — game badalne par select purane game ke (adoptGame/undo/redo sync), projects refresh chuna game mita deta tha, non-standard size par select pehla size jhooth bolta tha (current-size option), bhasha badalne par rule-param choice reset; docs/ARIA-SELECT-WAVE43.md, real screen-reader UNTESTED |
+| 278 | Print charset test aur + guard fix | PASS | test/print-charset-wave43.test.mjs 11 tests; 8 charset/encoding chhed synthetic saabit karke band (band comment roop, tag slash, = se shuru attribute, bogus charset, unmatched quote, meta x-user-defined = windows-1252 sudhaar, @charset label 1024 byte, adhoora meta), mutation proof, asal page leak koi nahi; docs/PRINT-CHARSET-WAVE43.md, asal print UNTESTED |
+| 279 | Count form aur jagah + fix | PASS | test/count-form-wave43.test.mjs 17 tests; 1 asal copy bug fix — khaali rules par jhoothi range "0..-1" bolta tha, ab "there are no rules", 2+ roop byte-barkarar; baaki src/exporter/verify/pilot/tools sahi pin; docs/COUNT-FORM-WAVE43.md |
+| 280 | Docs stale sweep + guard | PASS | Wave 41 ke 4 doc supersede note, size daave Wave 43 re-naap, guard sakht 9 naye test mutation proof; docs/DOCS-STALE-SWEEP-WAVE43.md |
+
+Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **277 / 100,000 PASS**. Coordinator: shell headroom pin toota tha (47.4 KiB) — comment condense karke total 868.6 KiB headroom 51.4 KiB wapas, cap nahi badhaya, initial 615.0 KiB; Wave 42 x-user-defined assertion spec par ulta kiya.

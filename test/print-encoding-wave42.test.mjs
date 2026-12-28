@@ -266,8 +266,9 @@ test('Wave 42 @charset fallback aur x-user-defined (purana guard PASS deta tha)'
       { 'u.css': B('/*x*/ @charset "utf-8"; .caf', [0xe9], '{color:#000}') }
     );
     assert.deepEqual(asal.violations, [], 'fallback shield asal hai');
-    // x-user-defined: 0xE9 private-use akshar hai, café
-    // nahi — utf-8 café shield usse milta nahi.
+    // Wave 43 Task 278 sudhaar: meta mein x-user-defined =
+    // windows-1252 hai, 0xE9 = é, café shield asal hai
+    // (CSS @charset mein private-use rehta hai, alag baat).
     const xud = run(
       B(
         '<!doctype html><html><head>' +
@@ -279,7 +280,7 @@ test('Wave 42 @charset fallback aur x-user-defined (purana guard PASS deta tha)'
       ),
       { 'u.css': Buffer.from('@charset "utf-8"; .café{color:#000}', 'utf8') }
     );
-    assert.ok(xud.violations.length >= 1, 'x-user-defined café nahi hai');
+    assert.equal(xud.violations.length, 0, 'Wave 43 Task 278: meta x-user-defined = windows-1252, café shield asal hai');
   });
 });
 

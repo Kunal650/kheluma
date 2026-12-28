@@ -1,14 +1,4 @@
 // Kheluma template remix one-tap start: startRemix(templateId)
-// deep-copied game deta hai jo turant edit/save/share ho sake;
-// catalogue template kabhi mutate nahi hota. listRemixStarters()
-// picker metadata (hi/en/hinglish, copies) deta hai.
-// templates.js templateCopy() par banta hai (+ title suffix, author
-// clear, validator gate). share.js remixCopy() shared game ke liye
-// hai; transfer.js sanitizeGame() id/author share/export se hata
-// deta hai, isliye local id/author bahar leak nahi hote.
-// Title suffix hi ' (मेरा वर्शन)' / hinglish ' (mera version)' /
-// en ' (Remix)', 80-char cap ke andar poora fit. Author '' —
-// template author ka naam saath nahi jaana chahiye.
 
 import { TEMPLATES, getTemplate, templateCopy } from "./templates.js";
 import { validateLevel } from "./validator.js";

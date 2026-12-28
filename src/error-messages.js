@@ -164,11 +164,6 @@ export function formatRulesImportNotice(warnings, lang = 'hi') {
   if (!loss.length) return null;
   // Wave 36 Task 244: sankhya tabhi bolo jab woh khud se
   // virodh na kare. Asal producer (transfer.js) count sirf
-  // pehle rule-loss warning par deta hai aur count hamesha
-  // record hue loss warnings se kam nahi hota (har warning
-  // kam se kam ek chhoote rule ki hai). Do alag count, count
-  // loss-warnings se kam, ya galat path wala count = galat
-  // sankhya ho sakti hai — wahan number invent nahi, aam line.
   const counted = loss.filter((w) =>
     Number.isSafeInteger(w.count) && w.count > 0 &&
     (w.code === 'TRUNCATED' ||

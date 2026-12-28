@@ -1,10 +1,4 @@
 // Kheluma rule delete/edit: pure logic, no DOM, sirf rules.js dep
-// (ruleSentence reuse). Rules game.rules mein hain; wiring app.js
-// renderRules mein delegated click + confirm se.
-// Confirm zaroori hai: rules editor undo stack mein nahi hain.
-// removeRule hataaya rule removed mein deta hai ("वापस लाओ" se
-// usi index par wapas). Edit draft rule se bharta hai, save par
-// replaceRule; id na diya ho to purana id bana rehta hai.
 
 import { ruleSentence, validateRules, normalizeRuleLang } from './rules.js';
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
@@ -50,7 +44,11 @@ function checkGameAndIndex(game, index) {
   if (index < 0 || index >= rules.length) {
     return {
       errors: [err('INDEX_OUT_OF_RANGE', 'index',
-        `index ${index} is outside 0..${rules.length - 1}`)],
+        // Wave 43 Task 279: khaali rules par "0..-1" jhoothi range
+        // nahi; 1+ par purana range roop byte-barkarar.
+        rules.length === 0
+          ? `index ${index} is outside: there are no rules`
+          : `index ${index} is outside 0..${rules.length - 1}`)],
     };
   }
   return { rules };

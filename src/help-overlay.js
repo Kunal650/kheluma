@@ -1,10 +1,5 @@
 // Kheluma editor help overlay: pure data + helpers, no DOM —
 // coordinator allHelp(lang)/helpFor(toolId,lang) se render karta
-// hai. Tool list index.html ki asal editor surface hai, kuch
-// invented nahi (hidden import/share inputs plumbing hain, tool
-// nahi); test/help-overlay.test.js index.html parse karke dono
-// taraf match fail karta hai. Har entry name+what+how hi/en/
-// hinglish mein; unknown lang Hindi par fallback.
 
 import { normalizeLang , tri } from './strings.js';
 

@@ -1,5 +1,12 @@
 # Print Escape Kinare Aur — Wave 41 Task 268
 
+> **Wave 43 sweep note:** neeche wala encoding guard poora nahi
+> tha — meta charset regex se padha jaata tha, utf-16 alias
+> label, anjaan `@charset` fallback aur `@charset` kram ke
+> chhed Wave 42 Task 273 mein band hue
+> (`docs/PRINT-ENCODING-WAVE42.md`). Ye doc us samay ka record
+> hai, current seema nahi; asal print ab bhi UNTESTED hai.
+
 Wave 37 ka print guard (`docs/PRINT-GUARD-CSS-WAVE37.md`),
 Wave 38 ka cascade model (`docs/PRINT-CASCADE-WAVE38.md`),
 Wave 39 ka `@layer` kaam (`docs/PRINT-LAYER-WAVE39.md`) aur

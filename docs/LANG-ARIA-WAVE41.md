@@ -1,5 +1,13 @@
 # Aria Label Bhasha Jaanch Aur Gehri — Wave 41 (Task 267)
 
+> **Wave 43 sweep note:** neeche wali seema — theme/music/size
+> option Hinglish mein Devanagari/English label lete hain aur
+> user-text (game naam) apna lang nahi leta — Wave 42 Task 272
+> mein fix ho gayi hai (`docs/LANG-ARIA-WAVE42.md`:
+> `labelHinglish`, script-lang, tally/feedback stale aria-live).
+> Ye doc us samay ka record hai, current seema nahi; real
+> screen-reader ab bhi UNTESTED hai.
+
 Wave 38/39/40 (`docs/CARD-LANG-ATTRIBUTE-WAVE38.md`,
 `docs/LANG-ATTRIBUTE-PAGES-WAVE39.md`,
 `docs/LANG-GUARD-NEW-PAGE-WAVE40.md`) ne page/card ka `lang`

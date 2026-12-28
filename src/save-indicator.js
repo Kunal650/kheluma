@@ -1,6 +1,4 @@
 // Kheluma undo/redo button state + autosave indicator. Pure,
-// fake-testable. Save-status text storage backend ka naam KABHI
-// nahi lega (backend-free strings, backend field ignore hota hai).
 
 import { tri } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 

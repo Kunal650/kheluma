@@ -1,6 +1,4 @@
 // Kheluma share-link landing — Wave 3 Task 45. Pure helpers for
-// opening a shared link: decides WHAT to show, touches no
-// storage/network, hash is data never code (decoded by share.js).
 import {
   decodeShareHash,
   remixCopy,

@@ -1,12 +1,5 @@
 // Kheluma erase-entity: मिटाओ tool touch se entity bhi hataye
 // (pehle sirf keyboard Shift+E tha). Ye module sirf FAISLA karta
-// hai ki erase-tap par kya hatega — game mutate NAHI karta, DOM
-// nahi chhuta. Coordinator faisla editor.js functions se lagaye:
-// entity -> removeEntityAt (undo banta hai), tile -> eraseTile,
-// null -> kuch nahi (blocked ho to ERASE_LABELS wajah dikhao).
-// Mutate yahan isliye nahi: editor har mutation se pehle private
-// recordUndo() leta hai; seedha entities badalne se undo toot-ta.
-// Faisla pure rakhne se undo/autosave rasta waisa hi rehta hai.
 
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
@@ -33,8 +26,6 @@ function isPlainObject(v) {
 }
 
 // Coordinates tile coords hain: sirf non-negative integer chalega.
-// Float/NaN/string ko floor karke andaza nahi lagate — galat tile ki
-// entity hatne se achha hai kuch na hate (editor.js inBounds bhi yahi karta hai).
 function validTileCoord(tx, ty) {
   return Number.isInteger(tx) && Number.isInteger(ty) && tx >= 0 && ty >= 0;
 }

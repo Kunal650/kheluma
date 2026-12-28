@@ -1,12 +1,5 @@
 // Kheluma editor one-finger pan mode: pure module, no DOM;
 // coordinator button + pointer wiring karta hai, yahan state +
-// decision + maths delegation hai.
-// Kyun: zoom mein pan sirf do-ungli pinch se hota tha, ek ungli
-// paint karti hai — pinch-pan har kisi ko samajh nahi aata.
-// Toggle "✋ घुमाओ" ON = ek ungli drag se view khiskega, paint
-// NAHI; OFF (default) = purana behaviour, chuna tool chalega.
-// Pan maths duplicate nahi: panBy() zoom.js panByScreen() ko
-// deta hai (ulta delta, scale bhaag, bounds par clampPan).
 
 import { panByScreen } from './zoom.js';
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
@@ -26,8 +19,6 @@ export function panLabel(lang, key) {
 }
 
 // State {on:boolean}. Hostile/purane shape surakshit padhe jaate
-// hain; jo saaf ON nahi, woh OFF hai (paint default rahe, galat
-// state par paint chup-chaap band na ho).
 function normalizeOn(state) {
   if (state === true) return true;
   if (typeof state === 'string') return state === 'pan' || state === 'on';
