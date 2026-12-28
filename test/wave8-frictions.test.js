@@ -50,10 +50,10 @@ test('F7: use/guide button and remix/copy button say different things', () => {
 test('F7: difficulty labels localized, no raw easy/medium/hard in hi/hinglish', () => {
   assert.deepEqual(
     [STRINGS.hi.difficultyEasy, STRINGS.hi.difficultyMedium, STRINGS.hi.difficultyHard],
-    ['आसान', 'बीच का', 'मुश्किल']);
+    ['आसान', 'बीच वाला', 'मुश्किल']);
   assert.deepEqual(
     [STRINGS.hinglish.difficultyEasy, STRINGS.hinglish.difficultyMedium, STRINGS.hinglish.difficultyHard],
-    ['Aasan', 'Beach ka', 'Mushkil']);
+    ['Aasan', 'Beech wala', 'Mushkil']);
   assert.deepEqual(
     [STRINGS.en.difficultyEasy, STRINGS.en.difficultyMedium, STRINGS.en.difficultyHard],
     ['Easy', 'Medium', 'Hard']);
@@ -82,7 +82,7 @@ test('F7: app.js renders localized difficulty + distinct buttons + hint', () => 
 // --- F15: board explainer, numbers untouched ---
 
 test('F15: honest board numbers still on first screen, explainer below', () => {
-  assert.match(html, /<p class="board">Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 127\/100,000 PASS/);
+  assert.match(html, /<p class="board">Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 132\/100,000 PASS/);
   const boardAt = html.indexOf('class="board"');
   const explainerAt = html.indexOf('id="board-explainer"');
   assert.ok(boardAt > -1 && explainerAt > boardAt, 'explainer board ke baad');
@@ -102,7 +102,7 @@ test('F15: explainer in all languages, says reading it is not required', () => {
   // Bhasha badalne par explainer badalta hai, number wali line nahi.
   assert.match(app, /setText\('board-explainer', S\.boardExplainer\)/);
   for (const lang of LANGS) {
-    assert.equal(STRINGS[lang].board, 'Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 127/100,000');
+    assert.equal(STRINGS[lang].board, 'Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 132/100,000');
   }
 });
 
@@ -112,10 +112,10 @@ test('F16: feedback is collapsed by default with optional summary', () => {
   const details = html.match(/<details class="feedback-details" id="feedback-details"[^>]*>/);
   assert.ok(details, 'feedback details present');
   assert.doesNotMatch(details[0], /\bopen\b/, 'default band (collapsed)');
-  assert.match(html, /<summary id="feedback-summary">💬 पायलट राय दो \(optional — चाहो तो बाद में\)<\/summary>/);
+  assert.match(html, /<summary id="feedback-summary">💬 पायलट राय दो \(चाहो तो बाद में\)<\/summary>/);
   assert.match(html, /id="feedback-optional-note">ये भरना ज़रूरी नहीं है/);
   assert.match(STRINGS.en.feedbackOptionalSummary, /optional — later is fine/);
-  assert.match(STRINGS.hinglish.feedbackOptionalSummary, /optional — chaaho to baad me/);
+  assert.match(STRINGS.hinglish.feedbackOptionalSummary, /chaaho to baad me/);
   assert.match(app, /setText\('feedback-summary', S\.feedbackOptionalSummary\)/);
   assert.match(app, /setText\('feedback-optional-note', S\.feedbackOptionalNote\)/);
 });

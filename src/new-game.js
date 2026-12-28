@@ -194,12 +194,12 @@ export const NEW_GAME_LABELS = Object.freeze({
   hi: Object.freeze({
     newGameButton: "➕ नया गेम",
     namePrompt: "नए गेम का नाम लिखो",
-    confirmNewGame: "एक नया ख़ाली गेम बनेगा — ये अलग गेम होगा, अभी खुले गेम से अलग। आगे बढ़ें?",
+    confirmNewGame: "एक नया खाली गेम बनेगा — ये अलग गेम होगा, अभी खुले गेम से अलग। आगे बढ़ें?",
     created: "नया गेम तैयार है — ज़मीन पर अपनी चीज़ें रखो और खेलकर देखो!",
     renameButton: "✏️ नाम बदलो",
     renamePrompt: "गेम का नया नाम लिखो",
     renamed: "नाम बदल गया ✓",
-    emptyName: "नाम ख़ाली नहीं हो सकता — कुछ लिखो।",
+    emptyName: "नाम खाली नहीं हो सकता — कुछ लिखो।",
     renameFailed: "नाम नहीं बदला जा सका — फिर कोशिश करो।",
   }),
   en: Object.freeze({

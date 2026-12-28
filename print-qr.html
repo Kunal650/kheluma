@@ -623,8 +623,8 @@ function encodeQR(text) {
         code: 'QR_TOO_LARGE',
         message:
           `Ye link QR ke liye bahut lamba hai (${bytes.length} bytes; ` +
-          `ek QR mein zyada se zyada ${QR_MAX_PAYLOAD_BYTES} bytes aate hain). ` +
-          'Link copy karke bhejo ya file export karo. / ' +
+          `ek QR me zyada se zyada ${QR_MAX_PAYLOAD_BYTES} bytes aate hain). ` +
+          'Link copy karke bhejo ya game file nikaalkar bhejo. / ' +
           `Payload is ${bytes.length} bytes; one EC-M QR holds at most ` +
           `${QR_MAX_PAYLOAD_BYTES} bytes. Use copy-link or file export.`,
         payloadBytes: bytes.length,

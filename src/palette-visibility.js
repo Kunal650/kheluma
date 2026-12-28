@@ -45,9 +45,9 @@ export const PALETTE_HINTS = Object.freeze({
     hinglish: 'Cheez rakhne ke liye चीज़ रखो (Cheez rakho) dabao',
   }),
   visible: Object.freeze({
-    hi: 'चीज़ चुनो, फिर कैनवस पर टैप करो',
-    en: 'Pick a thing, then tap the canvas',
-    hinglish: 'Cheez chuno, phir canvas par tap karo',
+    hi: 'चीज़ चुनो, फिर गेम पर टैप करो',
+    en: 'Pick a thing, then tap the game',
+    hinglish: 'Cheez chuno, phir game par tap karo',
   }),
 });
 

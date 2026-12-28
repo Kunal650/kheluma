@@ -31,7 +31,7 @@ export const FEEDBACK_LANGS = ['hi', 'en', 'hinglish'];
 // Label tables. All three MUST carry identical key sets (tested).
 export const FEEDBACK_LABELS = {
   hi: {
-    title: 'खेलुमा पायलट — आपकी राय',
+    title: 'खेलुमा पायलट — तुम्हारी राय',
     rating: 'रेटिंग',
     easy: 'क्या आसान था',
     hard: 'क्या मुश्किल था',
@@ -67,7 +67,7 @@ export const FEEDBACK_LABELS = {
   hinglish: {
     title: 'Kheluma pilot — tumhari raay',
     rating: 'Rating',
-    easy: 'Kya asaan tha',
+    easy: 'Kya aasan tha',
     hard: 'Kya mushkil tha',
     phoneModel: 'Phone model',
     returnAgain: 'Dobara aaoge',
@@ -75,11 +75,11 @@ export const FEEDBACK_LABELS = {
     no: 'Na',
     notGiven: '(nahi bataya)',
     errRating: 'Rating 1 se 5 ke beech ka poora number hona chahiye.',
-    errEasyLong: `"Kya asaan tha" ${MAX_EASY_CHARS} aksharon se lamba nahi hona chahiye.`,
+    errEasyLong: `"Kya aasan tha" ${MAX_EASY_CHARS} aksharon se lamba nahi hona chahiye.`,
     errHardLong: `"Kya mushkil tha" ${MAX_HARD_CHARS} aksharon se lamba nahi hona chahiye.`,
     errPhoneLong: `Phone model ${MAX_PHONE_CHARS} aksharon se lamba nahi hona chahiye.`,
-    errReturnAgain: '"Dobara aaoge" ka jawab haan ya na mein do.',
-    errNotText: 'Ye jawab text mein hona chahiye.',
+    errReturnAgain: '"Dobara aaoge" ka jawab haan ya na me do.',
+    errNotText: 'Ye jawab shabdon me hona chahiye.',
   },
 };
 

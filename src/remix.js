@@ -15,8 +15,8 @@
 //   - validator.js validateLevel() is the solvability gate: a remix
 //     must introduce no new validator errors versus its template.
 //
-// Title suffix (Task 44 wording): Hindi-first default ' (mera version)',
-// English ' (remix)'. Schema name cap is 80 chars; the base name is
+// Title suffix: Hindi ' (मेरा वर्शन)', Hinglish ' (mera version)',
+// English ' (Remix)'. Schema name cap is 80 chars; the base name is
 // trimmed so the suffix always fits whole.
 // Author is cleared to '' — the remix is the new maker's to claim, the
 // template author's name must not ride along. (Schema v1 templates carry
@@ -27,8 +27,8 @@ import { TEMPLATES, getTemplate, templateCopy } from "./templates.js";
 import { validateLevel } from "./validator.js";
 
 export const REMIX_SUFFIX = Object.freeze({
-  hi: " (mera version)",
-  en: " (remix)",
+  hi: " (मेरा वर्शन)",
+  en: " (Remix)",
   hinglish: " (mera version)",
 });
 
@@ -96,8 +96,8 @@ export function isRemixStarter(templateId) {
  * One-tap remix start: deep-copied game JSON for `templateId` with
  *   - a fresh local project `id` (differs from the template id and from
  *     every other remix; inject `idGen`/`newId` to choose it),
- *   - title (`name`) suffixed ' (mera version)' (lang 'hi'/'hinglish',
- *     default) or ' (remix)' (lang 'en'), within the 80-char cap,
+ *   - title (`name`) suffixed ' (मेरा वर्शन)' (lang 'hi', default),
+ *     ' (mera version)' ('hinglish') or ' (Remix)' ('en'), within the 80-char cap,
  *   - `author` cleared to '',
  *   - no new validator errors versus the template (validateLevel gate;
  *     pass validate:false only if the caller validates itself).

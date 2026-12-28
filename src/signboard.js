@@ -199,7 +199,7 @@ export function validateSignboardText(value) {
           code: 'SIGNBOARD_NOT_TEXT',
           messageHi: 'बोर्ड का संदेश शब्दों में लिखो।',
           messageEn: 'Write the board message in words.',
-          messageHinglish: 'Board ka sandesh shabdon mein likho.',
+          messageHinglish: 'Board ka sandesh shabdon me likho.',
         },
       ],
     };

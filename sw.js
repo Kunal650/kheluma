@@ -7,7 +7,7 @@
 // the page's update prompt is accepted and posts SKIP_WAITING (below),
 // or all tabs close. First install still activates on its own.
 
-const CACHE_VERSION = 'v13'; // v13: Wave 13 tutorial/help/thumbnail/sample-pack
+const CACHE_VERSION = 'v16'; // v16: Task 133 share card par QR
 const CACHE_NAME = `kheluma-cache-${CACHE_VERSION}`;
 
 // App shell. MUST cover index, styles, manifest, icon and every src/*.js
@@ -63,7 +63,9 @@ const PRECACHE_URLS = [
   './src/zoom.js',
   './src/help-overlay.js',
   './src/tutorial-levels.js',
+  './src/tutorial-progress.js',
   './src/thumbnail.js',
+  './src/draft-recovery.js',
 ];
 
 self.addEventListener('install', (event) => {

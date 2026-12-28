@@ -196,7 +196,7 @@ test("? opens help (also Shift+/), listing is trilingual", () => {
   assert.equal(helpText("hi").length, EDITOR_KEY_HELP.length);
   assert.match(helpText("hi")[0], DEVANAGARI);
   assert.match(helpText("en")[0], /Move/);
-  assert.match(helpText("hinglish")[0], /chalaao/);
+  assert.match(helpText("hinglish")[0], /chalao/);
   assert.deepEqual(helpText("xx"), helpText("hi"), "unknown lang falls back to Hindi");
 });
 

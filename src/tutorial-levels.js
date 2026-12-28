@@ -5,7 +5,7 @@
 //   3. enemy + switch/platform (jump the guard, press the switch to start
 //      the moving platform, bonus coins above, goal on the ground route)
 // Vanilla JS, no DOM. Each entry: { id, order, name: {hi,en,hinglish},
-//   teaches, description: {hi,en}, steps: [{hi,en,hinglish}...], game }
+//   teaches, description: {hi,en,hinglish}, steps: [{hi,en,hinglish}...], game }
 // where game is schema-v1 JSON (see schema.js). Guidance is doubled up:
 // `steps` for the UI checklist and Hindi signboards inside the level at
 // the spot where each new thing first appears.
@@ -160,7 +160,7 @@ const chaabiDarwaaza = buildGame({
 // --- Level 3: enemy + switch/platform ----------------------------------------
 
 const pehredaarButton = buildGame({
-  name: "पहरेदार और बटन",
+  name: "दुश्मन और बटन",
   width: 32,
   height: 12,
   settings: { lives: 5, timeLimitSec: 0, theme: "mela", music: "mela-dhun", musicVolume: 0.6 },
@@ -174,15 +174,15 @@ const pehredaarButton = buildGame({
   entities: [
     { id: "start-1", type: "start", x: 1, y: 10 },
     sign("sign-1", 2, 10,
-      "आगे पहरेदार घूम रहा है — उसके ऊपर से कूदकर निकलो, छूना मत!",
-      "A guard patrols ahead — jump over him, do not touch him!"),
+      "आगे दुश्मन घूम रहा है — उसके ऊपर से कूदकर निकलो, छूना मत!",
+      "An enemy patrols ahead — jump over him, do not touch him!"),
     coin("coin-1", 5, 10),
     coin("coin-2", 6, 10),
     // Slow guard, short leash (x 9..11), clear of spawn and checkpoint.
     { id: "enemy-1", type: "enemy", x: 10, y: 10, props: { behaviour: "patrol", range: 1, speed: 35 } },
     { id: "checkpoint-1", type: "checkpoint", x: 14, y: 10 },
     sign("sign-2", 15, 10,
-      "यह बटन दबाओ (उस पर चलो) — चलती प्लेटफ़ॉर्म चल पड़ेगी!",
+      "यह बटन दबाओ (उस पर चलो) — चलता प्लेटफ़ॉर्म चल पड़ेगा!",
       "Press this switch (walk over it) — the moving platform will start!"),
     // Switch starts platform-1 (it begins stopped). The ground route
     // stays open underneath, so the level finishes without riding it.
@@ -195,8 +195,8 @@ const pehredaarButton = buildGame({
     coin("coin-4", 22, 7),
     coin("coin-5", 25, 10),
     sign("sign-3", 27, 10,
-      "मंज़िल सामने है — तुमने पहरेदार, बटन और प्लेटफ़ॉर्म सीख लिया!",
-      "The goal is right there — you learned the guard, switch and platform!"),
+      "मंज़िल सामने है — तुमने दुश्मन, बटन और प्लेटफ़ॉर्म सीख लिया!",
+      "The goal is right there — you learned the enemy, switch and platform!"),
     { id: "goal-1", type: "goal", x: 30, y: 10 },
   ],
   rules: [
@@ -215,17 +215,18 @@ const LEVELS = [
     description: {
       hi: "सबसे पहला लेवल: चलो, सिक्के लो, सीढ़ी चढ़ो और गड्ढे के ऊपर से कूदो।",
       en: "The very first level: walk, collect coins, climb a step and jump over a puddle.",
+      hinglish: "Sabse pehla level: chalo, sikke lo, seedhi chadho aur gaddhe ke upar se koodo.",
     },
     steps: [
       {
         hi: "दायाँ बटन दबाकर चलो और रास्ते के सिक्के लो।",
         en: "Hold the right button to walk and collect the coins on the way.",
-        hinglish: "Daaya button daba kar chalo aur raaste ke sikke lo.",
+        hinglish: "Daayaan button daba kar chalo aur raaste ke sikke lo.",
       },
       {
-        hi: "सीढ़ी के पास कूद बटन दबाओ और ऊपर का सिक्का लो।",
+        hi: "सीढ़ी के पास कूदो बटन दबाओ और ऊपर का सिक्का लो।",
         en: "Press the jump button at the step and grab the coin on top.",
-        hinglish: "Seedhi ke paas kood button dabao aur upar ka sikka lo.",
+        hinglish: "Seedhi ke paas koodo button dabao aur upar ka sikka lo.",
       },
       {
         hi: "पानी के गड्ढे से पहले कूदो — गड्ढे में गिरे तो एक जान जाएगी।",
@@ -233,9 +234,9 @@ const LEVELS = [
         hinglish: "Paani ke gaddhe se pehle koodo — gaddhe me gire to ek jaan jayegi.",
       },
       {
-        hi: "झंडे (चेकपॉइंट) को छुओ, फिर मंज़िल तक पहुँचो।",
+        hi: "चेकपॉइंट वाले झंडे को छुओ, फिर मंज़िल तक पहुँचो।",
         en: "Touch the checkpoint flag, then reach the goal.",
-        hinglish: "Jhande (checkpoint) ko chhuo, phir manzil tak pahuncho.",
+        hinglish: "Checkpoint wale jhande ko chhuo, phir manzil tak pahuncho.",
       },
     ],
     game: pehlaKadam,
@@ -243,11 +244,12 @@ const LEVELS = [
   {
     id: "tutorial-2-chaabi-darwaaza",
     order: 2,
-    name: { hi: "चाबी और दरवाज़ा", en: "Key and Door", hinglish: "Chaabi aur Darwaaza" },
+    name: { hi: "चाबी और दरवाज़ा", en: "Key and Door", hinglish: "Chaabi aur Darwaza" },
     teaches: "coin-key-door",
     description: {
       hi: "सिक्के बटोरो, चाबी उठाओ और बंद दरवाज़ा खोलकर मंज़िल तक जाओ।",
       en: "Collect coins, pick up the key and open the locked door to reach the goal.",
+      hinglish: "Sikke batoro, chaabi uthao aur band darwaza kholkar manzil tak jao.",
     },
     steps: [
       {
@@ -258,17 +260,17 @@ const LEVELS = [
       {
         hi: "रास्ते में रखी चाबी उठाओ, बिना चाबी दरवाज़ा नहीं खुलेगा।",
         en: "Pick up the key on the path; without it the door will not open.",
-        hinglish: "Raaste me rakhi chaabi uthao, bina chaabi darwaaza nahi khulega.",
+        hinglish: "Raaste me rakhi chaabi uthao, bina chaabi darwaza nahi khulega.",
       },
       {
         hi: "दरवाज़े के बिल्कुल पास जाओ — चाबी से वह खुद खुल जाएगा।",
         en: "Walk right up to the door — the key opens it by itself.",
-        hinglish: "Darwaaze ke bilkul paas jao — chaabi se woh khud khul jayega.",
+        hinglish: "Darwaze ke bilkul paas jao — chaabi se woh khud khul jayega.",
       },
       {
         hi: "दरवाज़े के पार सिक्का लो और मंज़िल तक पहुँचो।",
         en: "Grab the coin past the door and reach the goal.",
-        hinglish: "Darwaaze ke paar sikka lo aur manzil tak pahuncho.",
+        hinglish: "Darwaze ke paar sikka lo aur manzil tak pahuncho.",
       },
     ],
     game: chaabiDarwaaza,
@@ -276,27 +278,28 @@ const LEVELS = [
   {
     id: "tutorial-3-pehredaar-button",
     order: 3,
-    name: { hi: "पहरेदार और बटन", en: "Guard and Switch", hinglish: "Pehredaar aur Button" },
+    name: { hi: "दुश्मन और बटन", en: "Enemy and Switch", hinglish: "Dushman aur Button" },
     teaches: "enemy-switch-platform",
     description: {
-      hi: "पहरेदार के ऊपर से कूदो, बटन दबाकर चलती प्लेटफ़ॉर्म चलाओ और मंज़िल तक जाओ।",
-      en: "Jump over the guard, press the switch to start the moving platform, and reach the goal.",
+      hi: "दुश्मन के ऊपर से कूदो, बटन दबाकर चलता प्लेटफ़ॉर्म चलाओ और मंज़िल तक जाओ।",
+      en: "Jump over the enemy, press the switch to start the moving platform, and reach the goal.",
+      hinglish: "Dushman ke upar se koodo, button dabakar chalta platform chalao aur manzil tak jao.",
     },
     steps: [
       {
-        hi: "पहरेदार के पास आकर कूदो — उसे छूने से एक जान जाएगी।",
-        en: "Jump as you reach the guard — touching him costs one life.",
-        hinglish: "Pehredaar ke paas aakar koodo — use chhoone se ek jaan jayegi.",
+        hi: "दुश्मन के पास आकर कूदो — उसे छूने से एक जान जाएगी।",
+        en: "Jump as you reach the enemy — touching him costs one life.",
+        hinglish: "Dushman ke paas aakar koodo — use chhoone se ek jaan jayegi.",
       },
       {
-        hi: "झंडे (चेकपॉइंट) को छुओ ताकि गिरने पर वहीं से शुरू हो।",
+        hi: "चेकपॉइंट वाले झंडे को छुओ ताकि गिरने पर वहीं से शुरू हो।",
         en: "Touch the checkpoint flag so you restart from there if you fall.",
-        hinglish: "Jhande (checkpoint) ko chhuo taaki girne par wahin se shuru ho.",
+        hinglish: "Checkpoint wale jhande ko chhuo taaki girne par wahin se shuru ho.",
       },
       {
-        hi: "बटन पर चलकर उसे दबाओ — चलती प्लेटफ़ॉर्म चल पड़ेगी।",
+        hi: "बटन पर चलकर उसे दबाओ — चलता प्लेटफ़ॉर्म चल पड़ेगा।",
         en: "Walk over the switch to press it — the moving platform will start.",
-        hinglish: "Button par chal kar use dabao — chalti platform chal padegi.",
+        hinglish: "Button par chal kar use dabao — chalta platform chal padega.",
       },
       {
         hi: "चाहो तो प्लेटफ़ॉर्म पर चढ़कर ऊपर के सिक्के लो, फिर मंज़िल तक जाओ। नीचे का रास्ता भी खुला है।",
@@ -316,3 +319,6 @@ const LEVELS = [
 export function tutorialLevels() {
   return JSON.parse(JSON.stringify(LEVELS));
 }
+
+/** Tutorial level ids in play order (completion tracking, Task 132). */
+export const TUTORIAL_LEVEL_IDS = Object.freeze(LEVELS.map((l) => l.id));

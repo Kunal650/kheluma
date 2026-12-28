@@ -32,7 +32,7 @@ export const ERASE_LABELS = Object.freeze({
     tileErased: 'टाइल मिट गई।',
     nothing: 'यहाँ मिटाने को कुछ नहीं है।',
     startBlocked: 'शुरुआत नहीं हटा सकते — खेल यहीं से शुरू होता है। शुरुआत बदलनी हो तो नई जगह पर शुरुआत रखो, पुरानी अपने-आप हट जाएगी।',
-    goalBlocked: 'आख़िरी मंज़िल नहीं हटा सकते — बिना मंज़िल खेल पूरा नहीं होगा। पहले नई मंज़िल रखो, फिर ये हटा सकोगे।',
+    goalBlocked: 'आख़िरी मंज़िल नहीं हटा सकते — बिना मंज़िल खेल पूरा नहीं होगा। पहले नई मंज़िल रखो, फिर इसे हटा सकोगे।',
   }),
   en: Object.freeze({
     entityRemoved: 'Thing removed — tap ↩ Undo to bring it back.',
@@ -46,7 +46,7 @@ export const ERASE_LABELS = Object.freeze({
     tileErased: 'Tile mit gayi.',
     nothing: 'Yahan mitaane ko kuch nahi hai.',
     startBlocked: 'Shuruaat nahi hata sakte — khel yahin se shuru hota hai. Shuruaat badalni ho to nayi jagah par shuruaat rakho, purani apne-aap hat jayegi.',
-    goalBlocked: 'Aakhri manzil nahi hata sakte — bina manzil khel pura nahi hoga. Pehle nayi manzil rakho, phir ye hata sakoge.',
+    goalBlocked: 'Aakhri manzil nahi hata sakte — bina manzil khel poora nahi hoga. Pehle nayi manzil rakho, phir ise hata sakoge.',
   }),
 });
 

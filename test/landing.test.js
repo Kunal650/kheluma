@@ -79,7 +79,7 @@ test('play-first decision: autoPlay, remix shown, no direct edit', () => {
   assert.equal(decision.canEditDirectly, false);
   assert.equal(decision.editVia, 'remix');
   assert.equal(decision.title, 'बारिश वाली गली');
-  assert.equal(decision.strings.play, '▶ खेल खेलो');
+  assert.equal(decision.strings.play, '▶ गेम खेलो');
   assert.equal(decision.strings.remix, '♻️ अपना वर्शन बनाओ');
 });
 
@@ -249,17 +249,17 @@ test('hi/en/hinglish strings: same keys, play + remix copy present', () => {
       'Kheluma: make 2D games in your browser'
     );
   }
-  assert.ok(LANDING_STRINGS.hi.play.includes('खेल खेलो'));
+  assert.ok(LANDING_STRINGS.hi.play.includes('गेम खेलो'));
   assert.ok(LANDING_STRINGS.hi.remix.includes('अपना वर्शन बनाओ'));
   assert.equal(LANDING_STRINGS.en.play, '▶ Play the game');
   assert.equal(LANDING_STRINGS.en.remix, '♻️ Make your own version');
-  assert.ok(LANDING_STRINGS.hinglish.play.includes('Khel khelo'));
+  assert.ok(LANDING_STRINGS.hinglish.play.includes('Game khelo'));
   assert.ok(LANDING_STRINGS.hinglish.remix.includes('Apna version banao'));
 
   // Decision strings follow the requested language end to end.
   const hinglish = landingDecision(demoHash(), { lang: 'hinglish' });
   assert.equal(hinglish.lang, 'hinglish');
-  assert.ok(hinglish.strings.play.includes('Khel khelo'));
+  assert.ok(hinglish.strings.play.includes('Game khelo'));
   assert.ok(hinglish.strings.remix.includes('Apna version banao'));
   const invalidEn = landingDecision('#g=g1.!!!', { lang: 'en' });
   assert.equal(invalidEn.title, 'This link could not be opened');

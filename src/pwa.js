@@ -103,7 +103,7 @@ export const captureInstallPrompt = createInstallPrompt;
 export const UPDATE_PROMPT_STRINGS = Object.freeze({
   hi: Object.freeze({
     title: 'नया अपडेट तैयार है',
-    message: 'खेलुमा का नया संस्करण आ गया है। अभी अपडेट करोगे? तुम्हारे सेव किए गेम वैसे ही रहेंगे।',
+    message: 'खेलुमा का नया वर्शन आ गया है। अभी अपडेट करोगे? तुम्हारे सेव किए गेम वैसे ही रहेंगे।',
     updateNow: 'अभी अपडेट करो',
     later: 'बाद में',
   }),
@@ -117,7 +117,7 @@ export const UPDATE_PROMPT_STRINGS = Object.freeze({
     title: 'Naya update taiyaar hai',
     message: 'Kheluma ka naya version aa gaya hai. Abhi update karoge? Tumhare save kiye game waise hi rahenge.',
     updateNow: 'Abhi update karo',
-    later: 'Baad mein',
+    later: 'Baad me',
   }),
 });
 

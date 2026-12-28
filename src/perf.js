@@ -254,15 +254,29 @@ export function fpsEstimate(frameTimes) {
 }
 
 // --- Wave 5 Task 64: shell regression + frame budget ----------------------
-// Tighter than BUDGETS.editor (1.5 MiB product ceiling): measured
-// 2026-12-28 shell (index + styles + manifest + icons + sw + src/*.js)
-// was 519.2 KiB raw / 177.9 KiB gzip-sum, so these caps leave roughly
-// 15% headroom — growth past them is a conscious review decision,
-// not silent drift. test/perf-wave5.test.js measures the files on disk.
+// Tighter than BUDGETS.editor (1.5 MiB product ceiling) — growth past
+// these caps is a conscious review decision, not silent drift.
+// test/perf-wave5.test.js measures the files on disk.
+//
+// Task 131 shell shrink: Wave 13 tak shell (index + styles + manifest +
+// icons + sw + saare src/*.js) 815.6 KiB raw / 272.0 KiB gzip-sum ho gaya
+// tha aur cap 880 KiB tak badhana pada tha. Kam-use modules
+// (qr/feedback/thumbnail/exporter/help-overlay — sirf apne button ya
+// band help-details par chahiye)
+// app.js mein dynamic import() se lazy load hote hain, isliye initial
+// shell = upar wali files minus LAZY_SHELL_MODULES. Lazy modules service
+// worker precache mein rehte hain (offline kaam kare), aur total
+// (initial + lazy) par alag cap hai taaki growth lazy mein chhup na sake.
+export const LAZY_SHELL_MODULES = Object.freeze([
+  'exporter', 'feedback', 'help-overlay', 'qr', 'thumbnail',
+]);
 export const SHELL_REGRESSION_BUDGETS = Object.freeze({
-  raw: 880 * 1024, // Wave 13: tutorial/help/thumbnail module, measured ~815 KiB
-  gzip: 300 * 1024, // Wave 13 measured ~272 KiB gzip-sum
+  raw: 760 * 1024, // Task 131: initial shell cap wapas 760 KiB ke neeche
+  gzip: 275 * 1024, // Task 131: initial shell gzip-sum cap
 });
+// Initial + lazy milakar total shell cap (purana 880 KiB cap): lazy
+// split size chhupa nahi sakta, total growth bhi gate mein hai.
+export const SHELL_TOTAL_RAW_BUDGET = 880 * 1024;
 
 // 60 fps frame budget. The split is a planning estimate, NOT a
 // measurement: sim is measured in Node only (~0.01 ms/tick on the dev

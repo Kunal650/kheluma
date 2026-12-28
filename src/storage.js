@@ -53,41 +53,41 @@ export const DEFAULT_AUTOSAVE_DELAY_MS = 800;
 /** Project ids are generated short; 256 is generous headroom. */
 export const MAX_PROJECT_ID_CHARS = 256;
 /** List name shown for a corrupt record the user can delete. */
-export const CORRUPT_PROJECT_NAME = '⚠️ खराब प्रोजेक्ट — खुल नहीं पाया';
+export const CORRUPT_PROJECT_NAME = '⚠️ खराब गेम — खुल नहीं पाया';
 const STORE_NAME = 'projects';
 const MAX_NAME_CHARS = 80;
 
 /** User-facing storage messages per error code (Hindi first). */
 export const STORAGE_ERROR_MESSAGES = Object.freeze({
   QUOTA_EXCEEDED: Object.freeze({
-    hi: 'फ़ोन/ब्राउज़र में जगह भर गई है — कुछ पुराने प्रोजेक्ट हटाओ, फिर सेव होगा।',
-    en: 'Storage is full — delete some old projects, then saving will work.',
-    hinglish: 'Phone/browser mein jagah bhar gayi hai — kuch purane project hatao, phir save hoga.',
+    hi: 'फ़ोन/ब्राउज़र में जगह भर गई है — कुछ पुराने गेम हटाओ, फिर सेव होगा।',
+    en: 'Storage is full — delete some old games, then saving will work.',
+    hinglish: 'Phone/browser me jagah bhar gayi hai — kuch purane game hatao, phir save hoga.',
   }),
   STORAGE_UNAVAILABLE: Object.freeze({
     hi: 'सेव वाली जगह अभी खुल नहीं पाई — गेम खेलते रहो, थोड़ी देर में फिर कोशिश करो।',
     en: 'Storage could not be opened right now — keep playing and try again in a bit.',
-    hinglish: 'Save wali jagah abhi khul nahi paayi — khelte raho, thodi der mein phir koshish karo.',
+    hinglish: 'Save wali jagah abhi khul nahi paayi — khelte raho, thodi der me phir koshish karo.',
   }),
   CORRUPT_PROJECT: Object.freeze({
-    hi: 'ये प्रोजेक्ट खराब हो गया है और खुल नहीं पाया। बाकी प्रोजेक्ट ठीक हैं — चाहो तो इसे हटा दो।',
-    en: 'This project is damaged and could not be opened. Your other projects are fine — you can delete this one.',
-    hinglish: 'Ye project kharab ho gaya hai aur khul nahi paaya. Baaki project theek hain — chaho to ise hata do.',
+    hi: 'ये गेम खराब हो गया है और खुल नहीं पाया। बाकी गेम ठीक हैं — चाहो तो इसे हटा दो।',
+    en: 'This game is damaged and could not be opened. Your other games are fine — you can delete this one.',
+    hinglish: 'Ye game kharab ho gaya hai aur khul nahi paaya. Baaki game theek hain — chaaho to ise hata do.',
   }),
   PROJECT_LIMIT: Object.freeze({
-    hi: 'प्रोजेक्ट की सीमा पूरी हो गई है — नया बनाने से पहले कोई पुराना प्रोजेक्ट हटाओ।',
-    en: 'Project limit reached — delete an old project before making a new one.',
-    hinglish: 'Project ki seema poori ho gayi hai — naya banane se pehle koi purana project hatao.',
+    hi: 'गेम की सीमा पूरी हो गई है — नया बनाने से पहले कोई पुराना गेम हटाओ।',
+    en: 'Game limit reached — delete an old game before making a new one.',
+    hinglish: 'Game ki seema poori ho gayi hai — naya banane se pehle koi purana game hatao.',
   }),
   INVALID_GAME: Object.freeze({
     hi: 'गेम में कुछ गड़बड़ है, इसलिए सेव नहीं हुआ।',
     en: 'The game has a problem, so it was not saved.',
-    hinglish: 'Game mein kuch gadbad hai, isliye save nahi hua.',
+    hinglish: 'Game me kuch gadbad hai, isliye save nahi hua.',
   }),
   BAD_ID: Object.freeze({
-    hi: 'प्रोजेक्ट की पहचान ठीक नहीं है, इसलिए सेव नहीं हुआ।',
-    en: 'The project id is not valid, so it was not saved.',
-    hinglish: 'Project ki pehchan theek nahi hai, isliye save nahi hua.',
+    hi: 'गेम की नाम-पहचान ठीक नहीं है, इसलिए सेव नहीं हुआ।',
+    en: 'The game name ID is not valid, so it was not saved.',
+    hinglish: 'Game ki naam-pehchan theek nahi hai, isliye save nahi hua.',
   }),
   BAD_NAME: Object.freeze({
     hi: 'नाम खाली या बहुत लंबा है — छोटा-सा नाम लिखो।',

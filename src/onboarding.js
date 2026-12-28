@@ -45,7 +45,7 @@ export const ONBOARDING_STEPS = Object.freeze([
     body: {
       hi: "यहाँ तुम बिना कोडिंग के अपना 2D गेम बना सकते हो — फ़ोन पर ही, मुफ़्त, बिना खाता बनाए। ये जानकारी वाला कार्ड गेम के नीचे है; आगे दबाते जाओ, या छोड़ो दबाकर सीधे बनाना शुरू करो।",
       en: "Here you can make your own 2D game without coding — right on your phone, free, no account needed. This guide card sits below the game canvas; keep pressing Next, or press Skip to start building right away.",
-      hinglish: "Yahan tum bina coding ke apna 2D game bana sakte ho — phone par hi, muft, bina khata banaye. Ye jaankari wala card game ki jagah (canvas) ke neeche hai; Aage dabate jao, ya Chhodo dabakar seedha banana shuru karo.",
+      hinglish: "Yahan tum bina coding ke apna 2D game bana sakte ho — phone par hi, muft, bina khata banaye. Ye jaankari wala card game ki jagah ke neeche hai; Aage dabate jao, ya Chhodo dabakar seedha banana shuru karo.",
     },
   }),
   Object.freeze({
@@ -57,9 +57,9 @@ export const ONBOARDING_STEPS = Object.freeze([
       hinglish: "Taiyaar game se shuru karo",
     },
     body: {
-      hi: "पहली बार खाली पन्ने से शुरू करना कठिन होता है। एक तैयार गेम चुनो और उसे बदलकर अपना बनाओ — यही सबसे आसान शुरुआत है। हर कार्ड का पहला बटन (📖 तैयार गेम गाइड के साथ शुरू करो) दबाओ; दूसरा बटन (♻️ रीमिक्स) बिना गाइड अपनी कॉपी बनाता है, पहली बार के लिए पहला ही काफ़ी है।",
-      en: "Starting from a blank page is hard the first time. Pick a ready-made game (template) and change it into yours — that is the easiest start. Press the first button on a card (📖 Use this template — start with the guide); the second button (♻️ Remix) makes your own copy without the guide, but the first is enough for your first game.",
-      hinglish: "Pehli baar khaali panne se shuru karna kathin hota hai. Ek taiyaar game (template) chuno aur use badal kar apna banao — yahi sabse aasaan shuruaat hai. Har card ka pehla button (Ye taiyaar game istemal karo) dabao; dusra button bhi apni copy banata hai, pehli baar ke liye pehla hi kaafi hai.",
+      hi: "पहली बार खाली जगह से शुरू करना मुश्किल होता है। एक तैयार गेम चुनो और उसे बदलकर अपना बनाओ — यही सबसे आसान शुरुआत है। हर कार्ड का पहला बटन (📖 तैयार गेम गाइड के साथ शुरू करो) दबाओ; दूसरा बटन (♻️ रीमिक्स) बिना गाइड अपनी कॉपी बनाता है, पहली बार के लिए पहला ही काफ़ी है।",
+      en: "Starting from an empty spot is hard the first time. Pick a ready-made game and change it into yours — that is the easiest start. Press the first button on a card (📖 Use this template — start with the guide); the second button (♻️ Remix) makes your own copy without the guide, but the first is enough for your first game.",
+      hinglish: "Pehli baar khaali jagah se shuru karna mushkil hota hai. Ek taiyaar game chuno aur use badal kar apna banao — yahi sabse aasan shuruaat hai. Har card ka pehla button (📖 Ye taiyaar game — guide ke saath shuru karo) dabao; doosra button (♻️ Remix) bina guide apni copy banata hai, pehli baar ke liye pehla hi kaafi hai.",
     },
   }),
   Object.freeze({
@@ -85,9 +85,9 @@ export const ONBOARDING_STEPS = Object.freeze([
       hinglish: "Yahin game banta hai",
     },
     body: {
-      hi: "बनाओ मोड में पहले ऊपर से औज़ार चुनो (रंगो / मिटाओ / चीज़ रखो), फिर इस जगह पर टैप या खींचकर ईंट, पटरी और सिक्के जैसी चीज़ें रखो। खेलो मोड में तीर वाले बटन या फ़ोन के बटन से चलो और कूदो।",
+      hi: "बनाओ मोड में पहले ऊपर से औज़ार चुनो (रंगो / मिटाओ / चीज़ रखो), फिर इस जगह पर टैप या खींचकर ईंट, प्लेटफ़ॉर्म और सिक्के जैसी चीज़ें रखो। खेलो मोड में तीर वाले बटन या फ़ोन के बटन से चलो और कूदो।",
       en: "In Edit mode, first pick a tool above (Paint / Erase / Place entity), then tap or drag here to place bricks, platforms and things like coins. In Play mode, move and jump with the arrow keys or the phone buttons.",
-      hinglish: "Banao mode me pehle upar se auzaar chuno (Rango / Mitaao / Cheez rakho), phir is jagah par tap ya kheench kar eent, patri aur sikke jaisi cheezein rakho. Khelo mode me teer wale button ya phone ke button se chalo aur koodo.",
+      hinglish: "Banao mode me pehle upar se auzaar chuno (Rango / Mitao / Cheez rakho), phir is jagah par tap ya kheench kar eent, platform aur sikke jaisi cheezein rakho. Khelo mode me teer wale button ya phone ke button se chalo aur koodo.",
     },
   }),
   Object.freeze({
@@ -96,7 +96,7 @@ export const ONBOARDING_STEPS = Object.freeze([
     title: {
       hi: "जाँचो — गेम पूरा हो सकता है?",
       en: "Check — can the level be finished?",
-      hinglish: "Jaancho — game pura ho sakta hai?",
+      hinglish: "Jaancho — game poora ho sakta hai?",
     },
     body: {
       hi: "गेम भेजने से पहले जाँचो दबाओ। यह बताएगा कि मंज़िल तक रास्ता है या कोई सिक्का ऐसी जगह है जहाँ पहुँच ही नहीं सकते।",
@@ -113,7 +113,7 @@ export const ONBOARDING_STEPS = Object.freeze([
       hinglish: "Link bhejo, sabko khilao",
     },
     body: {
-      hi: "साझा करो दबाने से तुम्हारे गेम का लिंक बनकर कॉपी हो जाता है और QR कोड भी दिखता है। लिंक को WhatsApp आदि में पेस्ट करके भेजो, या दोस्त से QR स्कैन करवाओ। दोस्त लिंक खोलकर सीधे खेल सकता है और रीमिक्स करके अपनी कॉपी भी बना सकता है।",
+      hi: "शेयर करो दबाने से तुम्हारे गेम का लिंक बनकर कॉपी हो जाता है और QR कोड भी दिखता है। लिंक को WhatsApp आदि में पेस्ट करके भेजो, या दोस्त से QR स्कैन करवाओ। दोस्त लिंक खोलकर सीधे खेल सकता है और रीमिक्स करके अपनी कॉपी भी बना सकता है।",
       en: "Press Share and a link to your game is created and copied, and a QR code appears too. Paste the link into WhatsApp or wherever you like, or let a friend scan the QR. A friend can open the link and play right away, and remix it into their own copy.",
       hinglish: "Share karo dabane se tumhare game ka link bankar copy ho jata hai aur QR code bhi dikhta hai. Link ko WhatsApp aadi me paste karke bhejo, ya dost se QR scan karwao. Dost link khol kar seedha khel sakta hai aur remix karke apni copy bhi bana sakta hai.",
     },
@@ -122,7 +122,7 @@ export const ONBOARDING_STEPS = Object.freeze([
 
 export const ONBOARDING_LABELS = Object.freeze({
   hi: Object.freeze({
-    dialog: "पहली बार की जानकारी — खेलुमा टूर",
+    dialog: "पहली बार की जानकारी — खेलुमा गाइड",
     next: "आगे",
     back: "पीछे",
     skip: "छोड़ो, सीधे बनाओ",
@@ -130,7 +130,7 @@ export const ONBOARDING_LABELS = Object.freeze({
     stepOf: (n, total) => `कदम ${n} / ${total}`,
   }),
   en: Object.freeze({
-    dialog: "First-run guide — Kheluma tour",
+    dialog: "First-run guide — Kheluma guide",
     next: "Next",
     back: "Back",
     skip: "Skip, start building",
@@ -138,7 +138,7 @@ export const ONBOARDING_LABELS = Object.freeze({
     stepOf: (n, total) => `Step ${n} of ${total}`,
   }),
   hinglish: Object.freeze({
-    dialog: "Pehli baar ki jaankari — Kheluma tour",
+    dialog: "Pehli baar ki jaankari — Kheluma guide",
     next: "Aage",
     back: "Peeche",
     skip: "Chhodo, seedha banao",

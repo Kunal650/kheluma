@@ -72,10 +72,10 @@ test("startRemix: fresh id differs from template and from sibling remixes", () =
 
 test("startRemix: title suffix per language, author cleared, name within cap", () => {
   const hindi = startRemix("haveli-escape"); // Hindi-first default
-  assert.equal(hindi.name, `${getTemplate("haveli-escape").game.name} (mera version)`);
+  assert.equal(hindi.name, `${getTemplate("haveli-escape").game.name} (मेरा वर्शन)`);
   assert.ok(hindi.name.endsWith(REMIX_SUFFIX.hi));
   const english = startRemix("haveli-escape", { lang: "en" });
-  assert.ok(english.name.endsWith(" (remix)"), english.name);
+  assert.ok(english.name.endsWith(" (Remix)"), english.name);
   const hinglish = startRemix("haveli-escape", { lang: "hinglish" });
   assert.ok(hinglish.name.endsWith(" (mera version)"));
   for (const game of [hindi, english, hinglish]) {

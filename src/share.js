@@ -536,7 +536,7 @@ export const SHARE_MESSAGES = Object.freeze({
     native: '✅ Share ho gaya — dost ko bhej diya!',
     copy: '✅ Link copy ho gaya — dost ko bhejo!',
     manual: '📋 Link copy nahi ho paya — neeche wale dabbe se copy karke dost ko bhejo.',
-    cancelled: 'Share cancel kar diya — koi baat nahi, link neeche wale dabbe mein hai.',
+    cancelled: 'Share radd kar diya — koi baat nahi, link neeche wale dabbe me hai.',
   }),
 });
 

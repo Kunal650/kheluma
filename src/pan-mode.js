@@ -19,8 +19,8 @@ import { panByScreen } from './zoom.js';
 export const PAN_LABELS = {
   hi: {
     toggle: '✋ घुमाओ',
-    hintOn: '✋ घुमाना चालू — एक उंगली से खिसकाओ, रंग नहीं लगेगा',
-    hintOff: '✏️ बनाना चालू — एक उंगली से रंग लगेगा',
+    hintOn: '✋ घुमाना चालू — एक उँगली से खिसकाओ, रंग नहीं लगेगा',
+    hintOff: '✏️ बनाना चालू — एक उँगली से रंग लगेगा',
   },
   en: {
     toggle: '✋ Pan',

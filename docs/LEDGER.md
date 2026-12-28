@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 127 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 132 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -274,4 +274,18 @@ cost ₹0. Ledger **122/100,000 PASS**.
 | 130 | Pilot consent + notes template Hindi | PASS | docs/PILOT-CONSENT-NOTES-HINDI.md recording optional, guardian consent, privacy |
 
 Honest limits: real phone UNTESTED, pilot gate 0/10, users 0,
-revenue ₹0, cost ₹0. Ledger **127/100,000 PASS**.
+revenue ₹0, cost ₹0. Ledger **132/100,000 PASS**.
+
+## Wave 14 — shell shrink/tutorial progress/share QR/draft recovery/spellcheck (Tasks 131-135 PASS)
+5 specialists, boss-check full suite re-run 920/920.
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 131 | Shell size shrink 760 KiB cap ke neeche | PASS | initial shell 815.6 -> 731.4 KiB raw lazy split (qr/thumbnail/exporter/feedback/help), total cap 880; phone parse UNTESTED |
+| 132 | Tutorial completion tracking local | PASS | src/tutorial-progress.js local-only, ✓ पूरा हुआ, reset; server/analytics nahi |
+| 133 | Share card QR thumbnail par | PASS | QR canvas par Hindi label ke saath; Pahadi link too-large sach message; real-phone scan UNTESTED |
+| 134 | Draft recovery banner crash ke baad | PASS | src/draft-recovery.js session flag + draft, Hindi banner dono options; real browser crash UNTESTED |
+| 135 | Hindi spellcheck saari strings | PASS | 862 Devanagari literals check, ~283 fixes, banned-term regression test |
+
+Honest limits: real phone UNTESTED, pilot gate 0/10, users 0,
+revenue ₹0, cost ₹0. Ledger **132/100,000 PASS**.

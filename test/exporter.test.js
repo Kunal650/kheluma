@@ -48,7 +48,7 @@ test('export contains the game, is <2MiB, zero external refs (demo game)', () =>
   assert.ok(!/https?:\/\//.test(out.html), 'no http/https URLs anywhere');
   assert.ok(!/<link\b/.test(out.html), 'no external stylesheet');
   assert.ok(!/\bsrc\s*=/.test(out.html), 'no external src attributes');
-  assert.ok(out.sizeReport.hi.includes('बाहरी रिक्वेस्ट: 0'));
+  assert.ok(out.sizeReport.hi.includes('बाहर से लोड: 0'));
   assert.ok(out.sizeReport.en.includes('External requests: 0'));
   assert.equal(out.filename, 'kheluma-game.html'); // Hindi name -> fallback
 
@@ -305,8 +305,8 @@ test('Task33: static chrome is in the requested lang (hi/en/hinglish)', () => {
   const cases = {
     hi: {
       htmlLang: 'lang="hi"',
-      present: ['🔁 फिर से शुरू करो', 'ऑफ़लाइन खेलो, बिना खाते के', 'aria-label="आवाज़"',
-        'कीबोर्ड: ← → चलो', 'खेलुमा से बनाया गया', 'aria-label="गेम कैनवस"'],
+      present: ['🔁 फिर से शुरू करो', 'ऑफ़लाइन खेलो, बिना खाता बनाए', 'aria-label="आवाज़"',
+        'कीबोर्ड: ← → चलो', 'खेलुमा से बनाया गया', 'aria-label="गेम की जगह"'],
       absent: ['Phir se shuru karo', 'Play offline, no account'],
     },
     en: {
@@ -317,8 +317,8 @@ test('Task33: static chrome is in the requested lang (hi/en/hinglish)', () => {
     },
     hinglish: {
       htmlLang: 'lang="hi-Latn"',
-      present: ['🔁 Phir se shuru karo', 'Offline khelo, bina khate ke', 'aria-label="Awaaz"',
-        'Keyboard: ← → chalo', 'Kheluma se banaya gaya', 'aria-label="Khel ka canvas"'],
+      present: ['🔁 Phir se shuru karo', 'Offline khelo, bina khata banaye', 'aria-label="Awaaz"',
+        'Keyboard: ← → chalo', 'Kheluma se banaya gaya', 'aria-label="Game ki jagah"'],
       absent: ['फिर से शुरू करो', 'ऑफ़लाइन खेलो', 'Play offline, no account'],
     },
   };
@@ -340,7 +340,7 @@ test('Task33: static chrome is in the requested lang (hi/en/hinglish)', () => {
     assert.ok(out.bytes < EXPORT_MAX_BYTES, `${lang}: ${out.bytes} bytes`);
     assert.ok(!/https?:\/\//.test(out.html), lang);
     assert.ok(!/\bsrc\s*=/.test(out.html), lang);
-    assert.ok(out.sizeReport.hinglish.includes('Bahari request: 0'), lang);
+    assert.ok(out.sizeReport.hinglish.includes('Bahar se load: 0'), lang);
     assert.doesNotThrow(() => new Function(extractScript(out.html)), lang);
   }
 });

@@ -78,13 +78,13 @@ const EXPORT_UI = {
   hi: {
     htmlLang: 'hi',
     titleBrand: 'खेलुमा | Kheluma: make 2D games in your browser',
-    meta: 'Kheluma: make 2D games in your browser. ऑफ़लाइन खेलो, बिना खाते के, एक ही फ़ाइल।',
-    descriptorLine: 'Kheluma: make 2D games in your browser · ऑफ़लाइन खेलो, बिना खाते के।',
-    canvasAria: 'गेम कैनवस',
+    meta: 'Kheluma: make 2D games in your browser. ऑफ़लाइन खेलो, बिना खाता बनाए, एक ही फ़ाइल।',
+    descriptorLine: 'Kheluma: make 2D games in your browser · ऑफ़लाइन खेलो, बिना खाता बनाए।',
+    canvasAria: 'गेम की जगह',
     restart: '🔁 फिर से शुरू करो',
     sound: 'आवाज़',
     help: 'कीबोर्ड: ← → चलो, ↑ / Space कूदो। फ़ोन पर नीचे वाले बटन दबाओ।',
-    footer: 'खेलुमा से बनाया गया — एडिटर हमेशा मुफ़्त, MIT ओपन सोर्स। बनाने का औज़ार है — खेलकर कमाई वाला नहीं।',
+    footer: 'खेलुमा से बनाया गया — गेम बनाना हमेशा मुफ़्त, MIT ओपन सोर्स। बनाने का औज़ार है — खेलकर कमाई वाला नहीं।',
   },
   en: {
     htmlLang: 'en',
@@ -101,13 +101,13 @@ const EXPORT_UI = {
     // BCP 47 for Hindi in Latin script; the lang param stays 'hinglish'.
     htmlLang: 'hi-Latn',
     titleBrand: 'Kheluma: make 2D games in your browser',
-    meta: 'Kheluma: make 2D games in your browser. Offline khelo, bina khate ke, ek hi file.',
-    descriptorLine: 'Kheluma: make 2D games in your browser · Offline khelo, bina khate ke.',
-    canvasAria: 'Khel ka canvas',
+    meta: 'Kheluma: make 2D games in your browser. Offline khelo, bina khata banaye, ek hi file.',
+    descriptorLine: 'Kheluma: make 2D games in your browser · Offline khelo, bina khata banaye.',
+    canvasAria: 'Game ki jagah',
     restart: '🔁 Phir se shuru karo',
     sound: 'Awaaz',
     help: 'Keyboard: ← → chalo, ↑ / Space koodo. Phone par neeche wale button dabao.',
-    footer: 'Kheluma se banaya gaya — editor hamesha muft, MIT open source. Banane ka auzaar hai — khelkar kamai wala nahi.',
+    footer: 'Kheluma se banaya gaya — game banana hamesha muft, MIT open source. Banane ka auzaar hai — khelkar kamai wala nahi.',
   },
 };
 /** Modules the standalone player needs. `sfx` is optional. */
@@ -1163,9 +1163,9 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
     overCap,
     lang,
     sizeReport: {
-      hi: `फ़ाइल का आकार: ${formatKb(bytes)} (सीमा ${formatKb(EXPORT_MAX_BYTES)}) · बाहरी रिक्वेस्ट: 0 · इंटरनेट के बिना चलेगी${overCap ? ' · ⚠️ सीमा से बड़ी है' : ''}`,
+      hi: `फ़ाइल का आकार: ${formatKb(bytes)} (सीमा ${formatKb(EXPORT_MAX_BYTES)}) · बाहर से लोड: 0 · इंटरनेट के बिना चलेगी${overCap ? ' · ⚠️ सीमा से बड़ी है' : ''}`,
       en: `File size: ${formatKb(bytes)} (cap ${formatKb(EXPORT_MAX_BYTES)}) · External requests: 0 · Plays offline${overCap ? ' · ⚠️ over cap' : ''}`,
-      hinglish: `File ka size: ${formatKb(bytes)} (seema ${formatKb(EXPORT_MAX_BYTES)}) · Bahari request: 0 · Internet ke bina chalegi${overCap ? ' · ⚠️ seema se badi hai' : ''}`,
+      hinglish: `File ka size: ${formatKb(bytes)} (seema ${formatKb(EXPORT_MAX_BYTES)}) · Bahar se load: 0 · Internet ke bina chalegi${overCap ? ' · ⚠️ seema se badi hai' : ''}`,
     },
     externalRequests: 0,
     filename,

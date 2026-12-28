@@ -1,8 +1,10 @@
 // Wave 5 Task 64: editor shell size regression + frame budget gate.
-// Measured 2026-12-28: shell (index + styles + manifest + icons + sw +
-// src/*.js) 519.2 KiB raw / 177.9 KiB gzip-sum. Regression caps in
-// src/perf.js leave ~15% headroom; the 1.5 MiB product ceiling and the
-// 160 KiB export gate (test/export-regression.test.js) are unchanged.
+// Task 131: initial shell (index + styles + manifest + icons + sw +
+// src/*.js minus LAZY_SHELL_MODULES, jo app.js dynamic import() se
+// sirf button/details par load karta hai) 760 KiB raw cap ke neeche
+// wapas; total (initial + lazy) par 880 KiB cap taaki growth lazy
+// mein chhup na sake. 1.5 MiB product ceiling aur 160 KiB export gate
+// (test/export-regression.test.js) unchanged.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -11,7 +13,9 @@ import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import {
   BUDGETS,
+  LAZY_SHELL_MODULES,
   SHELL_REGRESSION_BUDGETS,
+  SHELL_TOTAL_RAW_BUDGET,
   FRAME_BUDGET_MS,
   FRAME_BUDGET_SPLIT_MS,
   measureBundle,
@@ -24,11 +28,19 @@ import { TEMPLATES, templateCopy } from '../src/templates.js';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => readFileSync(join(root, p));
 
-function shellFiles() {
+function allShellFiles() {
   return ['index.html', 'styles.css', 'manifest.webmanifest', 'icon.svg',
     'icon-192.png', 'icon-512.png', 'sw.js',
     ...readdirSync(join(root, 'src')).sort()
       .filter((f) => f.endsWith('.js')).map((f) => `src/${f}`)];
+}
+
+// Initial shell: page khulte hi jo load/parse hota hai. Lazy modules
+// (LAZY_SHELL_MODULES) isme nahi hain — woh dynamic import() se baad
+// mein aate hain, lekin total cap mein ginne jaate hain (neeche).
+function shellFiles() {
+  const lazy = new Set(LAZY_SHELL_MODULES.map((n) => `src/${n}.js`));
+  return allShellFiles().filter((f) => !lazy.has(f));
 }
 
 test('shell regression caps are tighter than the 1.5 MiB ceiling, not useless', () => {
@@ -36,6 +48,13 @@ test('shell regression caps are tighter than the 1.5 MiB ceiling, not useless', 
     'raw cap must bite long before the product ceiling');
   assert.ok(SHELL_REGRESSION_BUDGETS.gzip < SHELL_REGRESSION_BUDGETS.raw);
   assert.ok(SHELL_REGRESSION_BUDGETS.raw >= 400 * 1024, 'cap is not absurdly low');
+  // Task 131: initial shell cap 760 KiB se upar wapas nahi jaana chahiye
+  // bina conscious review ke; total cap usse bada par bounded hai.
+  assert.ok(SHELL_REGRESSION_BUDGETS.raw <= 760 * 1024,
+    'initial shell raw cap must stay at or below 760 KiB (Task 131)');
+  assert.ok(SHELL_TOTAL_RAW_BUDGET > SHELL_REGRESSION_BUDGETS.raw);
+  assert.ok(SHELL_TOTAL_RAW_BUDGET <= 880 * 1024,
+    'total shell cap must stay at or below 880 KiB (Task 131)');
 });
 
 test('editor shell on disk fits raw + gzip regression caps', (t) => {
@@ -49,13 +68,19 @@ test('editor shell on disk fits raw + gzip regression caps', (t) => {
     gzip += gzipSync(buf, { level: 9 }).length;
     return { name, bytes: buf.length, group: 'editor' };
   });
-  t.diagnostic(`shell raw ${(raw / 1024).toFixed(1)} KiB / cap ` +
+  const totalRaw = allShellFiles()
+    .reduce((sum, name) => sum + read(name).length, 0);
+  t.diagnostic(`initial shell raw ${(raw / 1024).toFixed(1)} KiB / cap ` +
     `${SHELL_REGRESSION_BUDGETS.raw / 1024} KiB; gzip-sum ` +
-    `${(gzip / 1024).toFixed(1)} KiB / cap ${SHELL_REGRESSION_BUDGETS.gzip / 1024} KiB`);
+    `${(gzip / 1024).toFixed(1)} KiB / cap ${SHELL_REGRESSION_BUDGETS.gzip / 1024} KiB; ` +
+    `total incl. lazy ${(totalRaw / 1024).toFixed(1)} KiB / cap ` +
+    `${SHELL_TOTAL_RAW_BUDGET / 1024} KiB`);
   assert.ok(raw <= SHELL_REGRESSION_BUDGETS.raw,
-    `shell raw ${raw} B over regression cap — update docs/PERF-GATE.md consciously`);
+    `initial shell raw ${raw} B over regression cap — lazy-load ya shrink karo, cap chupke se mat badhao`);
   assert.ok(gzip <= SHELL_REGRESSION_BUDGETS.gzip,
-    `shell gzip-sum ${gzip} B over regression cap`);
+    `initial shell gzip-sum ${gzip} B over regression cap`);
+  assert.ok(totalRaw <= SHELL_TOTAL_RAW_BUDGET,
+    `total shell raw ${totalRaw} B over cap — growth lazy modules mein chhup nahi sakti`);
   // Same measurement through the existing gate helper vs product ceiling.
   const result = measureBundle(rows);
   assert.equal(result.ok, true);
@@ -67,6 +92,21 @@ test('editor shell on disk fits raw + gzip regression caps', (t) => {
     'raw cap drifted too far above measured size; re-tighten it');
   assert.ok(SHELL_REGRESSION_BUDGETS.gzip <= gzip * 1.25,
     'gzip cap drifted too far above measured size; re-tighten it');
+});
+
+test('Task 131: lazy modules dynamic import se aate hain, static nahi, precache mein hain', () => {
+  const app = read('src/app.js').toString('utf8');
+  const sw = read('sw.js').toString('utf8');
+  assert.ok(LAZY_SHELL_MODULES.length >= 4, 'lazy list khaali nahi');
+  for (const name of LAZY_SHELL_MODULES) {
+    assert.ok(!new RegExp(`^import[^\\n]*from '\\./${name}\\.js'`, 'm').test(app),
+      `${name}.js static import mein wapas aa gaya — initial shell phir badhega`);
+    assert.ok(app.includes(`import('./${name}.js')`),
+      `${name}.js ka dynamic import() app.js mein hona chahiye (feature toota nahi)`);
+    assert.ok(sw.includes(`'./src/${name}.js'`),
+      `${name}.js service worker precache mein hona chahiye (offline lazy load)`);
+    assert.ok(read(`src/${name}.js`).length > 0, `${name}.js disk par hai`);
+  }
 });
 
 test('export size consistent with existing gates (160 KiB + 2 MiB cap)', () => {
@@ -107,10 +147,11 @@ test('frame budget: 60 fps = 16.7 ms, split slices fit inside it', () => {
 
 test('PERF-GATE doc carries current caps + honest UNTESTED labels', () => {
   const doc = read('docs/PERF-GATE.md').toString('utf8');
-  assert.match(doc, /880 KiB/);
-  assert.match(doc, /300 KiB/);
+  assert.match(doc, /760 KiB/);
+  assert.match(doc, /275 KiB/);
+  assert.match(doc, /880 KiB/, 'total incl. lazy cap bhi doc mein');
   assert.match(doc, /16\.7 ms/);
   assert.match(doc, /UNTESTED/);
-  assert.match(doc, /127\/100,000/);
+  assert.match(doc, /132\/100,000/);
   assert.doesNotMatch(doc, /288\.9 KiB \(18\.8%\)/, 'stale Task 29 shell number gone');
 });

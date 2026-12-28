@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { STRINGS } from '../src/strings.js';
 
 const DEVANAGARI = /[ऀ-ॿ]/;
-const BOARD = 'Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 127/100,000';
+const BOARD = 'Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 132/100,000';
 
 test('no string in any language is empty or placeholder text', () => {
   for (const [lang, table] of Object.entries(STRINGS)) {
@@ -88,4 +88,26 @@ test('layer names say which layer (पीछे वाली / आगे वा�
   assert.equal(STRINGS.hi.foreground, 'आगे वाली');
   assert.equal(STRINGS.hinglish.background, 'Peeche wali');
   assert.equal(STRINGS.hinglish.foreground, 'Aage wali');
+});
+
+// Task 135: second spellcheck pass — the locked terms and correct
+// spellings must hold in EVERY src file, not only strings.js (पटरी,
+// प्रोजेक्ट, साझा, कैनवस, अंजान etc. had crept back in elsewhere).
+import { readdirSync, readFileSync } from 'node:fs';
+
+test('Task 135: no banned Hindi term/spelling anywhere in src/', () => {
+  const banned = /पटरी|प्रोजेक्ट|साझा|कैनवस|एडिटर|संस्करण|ट्यूटोरियल|अंजान|ख़ाली|पहरेदार|स्टार्ट|स्विच|उंगली|हिंदी|कठिन|टेम्पलेट|वैलिडेटर|उपयोगकर्ता|एक्सेसिबिलिटी|चलती प्लेटफ़ॉर्म/;
+  for (const file of readdirSync(new URL('../src/', import.meta.url))) {
+    if (!file.endsWith('.js')) continue;
+    const text = readFileSync(new URL(`../src/${file}`, import.meta.url), 'utf8');
+    assert.doesNotMatch(text, banned, `src/${file} banned Hindi term`);
+  }
+});
+
+test('Task 135: hinglish canonical spellings in strings.js', () => {
+  assert.equal(STRINGS.hinglish.difficultyMedium, 'Beech wala');
+  assert.equal(STRINGS.hi.difficultyMedium, 'बीच वाला');
+  for (const value of Object.values(STRINGS.hinglish)) {
+    assert.doesNotMatch(value, /\b(Beach|pura|Dusra|aasaan|asaan|mitaao|hataao|chalaao|darwaaza|kathin|mein)\b/i, value);
+  }
 });

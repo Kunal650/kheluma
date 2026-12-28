@@ -50,7 +50,7 @@ test("tutorial steps: all languages, minutes sum to the labelled estimate", () =
     // The time claim must be labelled an estimate, never a measurement.
     assert.match(t.tutorialEstimateNote.en, /estimate/i);
     assert.match(t.tutorialEstimateNote.hi, /अंदाज़ा/);
-    assert.match(t.tutorialEstimateNote.hinglish, /estimate/i);
+    assert.match(t.tutorialEstimateNote.hinglish, /andaaza/i);
   }
   // Task 25 novice remix path: change coin, move goal, add signboard,
   // share — script-estimated under 10 minutes total.

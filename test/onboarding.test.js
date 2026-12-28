@@ -151,7 +151,7 @@ test("renderHTML: dialog aria, data-target/actions, progress, last-step finish",
   tour.start();
   const first = tour.renderHTML();
   assert.match(first, /role="dialog"/);
-  assert.match(first, /aria-label="[^"]*टूर[^"]*"/, "Hindi dialog aria-label");
+  assert.match(first, /aria-label="[^"]*गाइड[^"]*"/, "Hindi dialog aria-label");
   assert.match(first, new RegExp(`data-target="${ONBOARDING_STEPS[0].target}"`));
   assert.match(first, /data-action="next"/);
   assert.match(first, /data-action="skip"/);

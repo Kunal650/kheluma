@@ -65,7 +65,7 @@ export const LANDING_STRINGS = Object.freeze({
   hi: Object.freeze({
     title: 'किसी ने तुम्हारे लिए गेम भेजा है!',
     subtitle: 'Kheluma: make 2D games in your browser',
-    play: '▶ खेल खेलो',
+    play: '▶ गेम खेलो',
     remix: '♻️ अपना वर्शन बनाओ',
     playFirstNote: 'पहले खेलकर देखो — पसंद आए तो अपना वर्शन बनाओ।',
     editViaRemixNote: 'बदलाव करना है? रीमिक्स से अपनी कॉपी बनाओ, असली गेम वैसा का वैसा रहेगा।',
@@ -87,7 +87,7 @@ export const LANDING_STRINGS = Object.freeze({
   hinglish: Object.freeze({
     title: 'Kisi ne tumhare liye game bheja hai!',
     subtitle: 'Kheluma: make 2D games in your browser',
-    play: '▶ Khel khelo',
+    play: '▶ Game khelo',
     remix: '♻️ Apna version banao',
     playFirstNote: 'Pehle khel kar dekho — pasand aaye to apna version banao.',
     editViaRemixNote: 'Badlaav karna hai? Remix se apni copy banao, asli game waisa ka waisa rahega.',

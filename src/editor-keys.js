@@ -24,7 +24,7 @@ export { LAYERS };
 // 2 one-way, 3-9 variants): the three a beginner paints with.
 export const BRUSHES = Object.freeze([
   Object.freeze({ tile: 1, labelHi: 'ईंट', labelEn: 'Brick', labelHinglish: 'Eent' }),
-  Object.freeze({ tile: 2, labelHi: 'पटरी', labelEn: 'One-way platform', labelHinglish: 'Patri' }),
+  Object.freeze({ tile: 2, labelHi: 'प्लेटफ़ॉर्म', labelEn: 'Platform', labelHinglish: 'Platform' }),
   Object.freeze({ tile: 3, labelHi: 'सजावट', labelEn: 'Decoration', labelHinglish: 'Sajawat' }),
 ]);
 
@@ -39,7 +39,7 @@ export const LAYER_LABELS = Object.freeze({
 const ENTITY_HINGLISH = Object.freeze({
   start: 'Shuruaat', coin: 'Sikka', key: 'Chaabi', door: 'Darwaza',
   checkpoint: 'Checkpoint', goal: 'Manzil', hazard: 'Khatra',
-  enemy: 'Dushman', movingPlatform: 'Chalta platform',
+  enemy: 'Dushman', flyer: 'Udne wala', guardian: 'Bada rakshak', movingPlatform: 'Chalta platform',
   signboard: 'Board', switch: 'Button',
 });
 
@@ -48,7 +48,7 @@ export const ENTITY_CHOICES = Object.freeze(
     type: e.type,
     labelHi: e.labelHi,
     labelEn: e.labelEn,
-    labelHinglish: ENTITY_HINGLISH[e.type] ?? e.labelEn,
+    labelHinglish: ENTITY_HINGLISH[e.props?.variant] ?? ENTITY_HINGLISH[e.type] ?? e.labelEn,
   })),
 );
 
@@ -106,7 +106,7 @@ export function cursorLabel(state) {
   return {
     hi: `कर्सर: कॉलम ${s.x + 1}, पंक्ति ${s.y + 1}, परत ${layerLabel(s.layer, 'hi')}, ब्रश ${brushLabel(brush, 'hi')}, चीज़ ${entityLabel(entity, 'hi')}`,
     en: `Cursor: column ${s.x + 1}, row ${s.y + 1}, layer ${layerLabel(s.layer, 'en')}, brush ${brushLabel(brush, 'en')}, thing ${entityLabel(entity, 'en')}`,
-    hinglish: `Cursor: column ${s.x + 1}, pankt ${s.y + 1}, parat ${layerLabel(s.layer, 'hinglish')}, brush ${brushLabel(brush, 'hinglish')}, cheez ${entityLabel(entity, 'hinglish')}`,
+    hinglish: `Cursor: column ${s.x + 1}, pankti ${s.y + 1}, parat ${layerLabel(s.layer, 'hinglish')}, brush ${brushLabel(brush, 'hinglish')}, cheez ${entityLabel(entity, 'hinglish')}`,
   };
 }
 
@@ -122,7 +122,7 @@ export function announcementFor(state, intent = null) {
   const pos = {
     hi: `कॉलम ${s.x + 1}, पंक्ति ${s.y + 1}`,
     en: `column ${s.x + 1}, row ${s.y + 1}`,
-    hinglish: `column ${s.x + 1}, pankt ${s.y + 1}`,
+    hinglish: `column ${s.x + 1}, pankti ${s.y + 1}`,
   };
   let text;
   switch (intent?.type) {
@@ -212,16 +212,16 @@ export function announcementFor(state, intent = null) {
 
 /** The ? help listing: one row per key group, all three languages. */
 export const EDITOR_KEY_HELP = Object.freeze([
-  Object.freeze({ keys: '← ↑ ↓ → / W A S D', hi: 'कर्सर चलाओ', en: 'Move the cursor', hinglish: 'Cursor chalaao' }),
+  Object.freeze({ keys: '← ↑ ↓ → / W A S D', hi: 'कर्सर चलाओ', en: 'Move the cursor', hinglish: 'Cursor chalao' }),
   Object.freeze({ keys: 'Enter / Space', hi: 'टाइल रखो (रंगो)', en: 'Paint a tile', hinglish: 'Tile rakho (rango)' }),
   Object.freeze({ keys: 'Shift+Enter', hi: 'चुनी हुई चीज़ रखो', en: 'Place the chosen thing', hinglish: 'Chuni hui cheez rakho' }),
-  Object.freeze({ keys: 'E', hi: 'टाइल मिटाओ', en: 'Erase a tile', hinglish: 'Tile mitaao' }),
-  Object.freeze({ keys: 'Shift+E', hi: 'चीज़ हटाओ', en: 'Remove a thing', hinglish: 'Cheez hataao' }),
+  Object.freeze({ keys: 'E', hi: 'टाइल मिटाओ', en: 'Erase a tile', hinglish: 'Tile mitao' }),
+  Object.freeze({ keys: 'Shift+E', hi: 'चीज़ हटाओ', en: 'Remove a thing', hinglish: 'Cheez hatao' }),
   Object.freeze({ keys: 'F', hi: 'एक जैसा हिस्सा भरो', en: 'Fill a matching area', hinglish: 'Ek jaisa hissa bharo' }),
   Object.freeze({ keys: '1 / 2 / 3', hi: 'परत बदलो: पीछे, ज़मीन, आगे', en: 'Switch layer: background, ground, foreground', hinglish: 'Parat badlo: peeche, zameen, aage' }),
-  Object.freeze({ keys: '[ ]', hi: 'ब्रश बदलो: ईंट, पटरी, सजावट', en: 'Change brush: brick, one-way platform, decoration', hinglish: 'Brush badlo: eent, patri, sajawat' }),
+  Object.freeze({ keys: '[ ]', hi: 'ब्रश बदलो: ईंट, प्लेटफ़ॉर्म, सजावट', en: 'Change brush: brick, platform, decoration', hinglish: 'Brush badlo: eent, platform, sajawat' }),
   Object.freeze({ keys: '{ } (Shift+[ ])', hi: 'चीज़ बदलो', en: 'Change the thing to place', hinglish: 'Cheez badlo' }),
-  Object.freeze({ keys: 'Home / End', hi: 'पंक्ति की शुरुआत / अंत पर जाओ', en: 'Go to the start / end of the row', hinglish: 'Pankt ki shuruaat / ant par jao' }),
+  Object.freeze({ keys: 'Home / End', hi: 'पंक्ति की शुरुआत / अंत पर जाओ', en: 'Go to the start / end of the row', hinglish: 'Pankti ki shuruaat / ant par jao' }),
   Object.freeze({ keys: 'Ctrl+Z', hi: 'वापस करो', en: 'Undo', hinglish: 'Wapas karo' }),
   Object.freeze({ keys: 'Ctrl+Shift+Z / Ctrl+Y', hi: 'फिर से करो', en: 'Redo', hinglish: 'Phir se karo' }),
   Object.freeze({ keys: '?', hi: 'यह मदद देखो', en: 'Show this help', hinglish: 'Ye madad dekho' }),

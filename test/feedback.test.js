@@ -196,7 +196,7 @@ test('summary: Hindi labels by default, exact plain-text format', () => {
   assert.equal(
     summary,
     [
-      'खेलुमा पायलट — आपकी राय',
+      'खेलुमा पायलट — तुम्हारी राय',
       'रेटिंग: 4/5 ★★★★☆',
       'क्या आसान था: Template se shuru karna asaan tha',
       'क्या मुश्किल था: Share button dhundhne mein time laga',
@@ -209,7 +209,7 @@ test('summary: Hindi labels by default, exact plain-text format', () => {
 test('summary: hinglish and en labels, na/no wording', () => {
   const hinglish = buildFeedbackSummary({ ...good, returnAgain: 'na' }, 'hinglish');
   assert.ok(hinglish.startsWith('Kheluma pilot — tumhari raay'));
-  assert.ok(hinglish.includes('Kya asaan tha:'));
+  assert.ok(hinglish.includes('Kya aasan tha:'));
   assert.ok(hinglish.includes('Kya mushkil tha:'));
   assert.ok(hinglish.includes('Dobara aaoge: Na'));
 

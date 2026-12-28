@@ -8,20 +8,17 @@ import { createInputState, attachKeyboard } from './input.js';
 import { touchControlsHTML, bindTouchButtons } from './touch.js';
 import { createTextCard, signboardCardHTML, escapeHTML, setSignboardText, SIGNBOARD_LABELS, findSignboardAt, editSignboardText, getSignboardText, SIGNBOARD_EDIT_LABELS } from './signboard.js';
 import { RULE_EVENTS, RULE_ACTIONS, createRuleDraft, setWhen, setThen, draftToRule, ruleSentence, createRuleEngine, ruleParamFormHTML, collectRuleParams, updateRuleDraftParams, defaultRuleParams } from './rules.js';
-import { qrToSVG } from './qr.js';
 import { validateLevel } from './validator.js';
 import { createProjectStore, createAutosaver } from './storage.js';
 import { exportGameJSON, importGameJSON } from './transfer.js';
 import { STRINGS, LANGS, normalizeLang, CB_SAFE_CLASS, CB_SAFE_STORAGE_KEY } from './strings.js';
 import { encodeShareLink, decodeShareHash, isShareHash, remixCopy, shareFlow } from './share.js';
-import { buildExportHtml, EXPORT_REQUIRED_MODULES } from './exporter.js';
 import { registerServiceWorker, createInstallPrompt, createUpdatePrompt } from './pwa.js';
 import { createOnboarding, renderOnboardingHTML, prefersReducedMotion, highlightTourTarget, clearTourHighlight } from './onboarding.js';
 import { startRemix } from './remix.js';
 import { parseLandingHash, landingDecision, landingStrings, renderFirstVisit } from './landing.js';
 import { createZoom, zoomIn, zoomOut, resetZoom, zoomLabel, zoomCamera, zoomViewport, tileAtScreen, pinchDistance, pinchCenter, pinchRatio, applyPinch, panByScreen, playtestLabel } from './zoom.js';
 import { createAutosaveIndicator, applyHistoryButtons, applySaveIndicator } from './save-indicator.js';
-import { buildFeedbackSummary, validateFeedback } from './feedback.js';
 import { createEditorKeysState, handleEditorKey, helpText as editorKeysHelp } from './editor-keys.js';
 import { TEMPLATES, templateCopy, templatePreview } from './templates.js';
 import { createSfx, soundForEvent, MUSIC_LOOPS } from './sfx.js';
@@ -33,9 +30,17 @@ import { eraseAt, eraseLabel } from './erase-entity.js';
 import { removeRule, ruleSummary, ruleDeleteLabels, ruleDeleteConfirmText } from './rule-delete.js';
 import { formatError, formatErrors } from './error-messages.js';
 import { tutorialLevels } from './tutorial-levels.js';
-import { allHelpGrouped } from './help-overlay.js';
-import { thumbnailDataUrl, thumbnailFilename } from './thumbnail.js';
+import { createTutorialProgress, tutorialProgressLabels } from './tutorial-progress.js';
 import { createPanMode, togglePanMode, setPanMode, isPanMode, panBy as panZoomBy, pointerAction, shouldPan, panLabel, panHint } from './pan-mode.js';
+import { createDraftRecovery, draftRecoveryLabels } from './draft-recovery.js';
+// Task 131 shell shrink: qr/feedback/thumbnail/exporter/help-overlay
+// kam-use modules hain (sirf apne button/details par chahiye) — static
+// import ki jagah handler ke andar dynamic import() se lazy load hote
+// hain, taaki
+// initial shell 760 KiB raw cap ke neeche rahe (src/perf.js
+// LAZY_SHELL_MODULES). Service worker inhe precache karta hai, isliye
+// offline bhi milte hain; load fail ho to handler Hindi status dikhata
+// hai, app crash nahi hota.
 
 /** Demo level: monsoon gali — platforms, coins, key+door, enemy, goal. */
 export function createDemoGame() {
@@ -102,6 +107,15 @@ export function boot(doc = document) {
   let panMode = createPanMode(); // Wave 7 Task 88 one-finger pan
   let panning = false;
   let pendingStatus = null; // draw() ke baad dikhane wala message
+  // Task 132: tutorial completion, local only (localStorage; memory
+  // fallback inside the tracker if storage is unavailable/throwing).
+  let tutorialStorage = null;
+  try { tutorialStorage = doc.defaultView?.localStorage ?? null; } catch { /* privacy mode */ }
+  const tutorialProgress = createTutorialProgress({ storage: tutorialStorage });
+  // Set only by a tutorial card; cleared whenever another game loads,
+  // so winning a template/project can never mark a tutorial complete.
+  let activeTutorialId = null;
+  let tutorialWinRecorded = false; // one mark per play session
 
   doc.getElementById('touch').innerHTML = touchControlsHTML(lang);
   bindTouchButtons(doc.getElementById('touch'), input);
@@ -130,21 +144,91 @@ export function boot(doc = document) {
         list.map((p) => `<option value="${escapeHTML(p.id)}">${escapeHTML(p.name)}</option>`).join('');
     } catch { /* storage unavailable: editor still works */ }
   }
-  function queueAutosave() {
+  // --- Draft recovery (Task 134): pichla session crash se khatam hua ho
+  // aur adhura kaam local draft mein bacha ho to Hindi banner. Saaf exit
+  // (pagehide, kuch unsaved nahi) par banner kabhi nahi aata.
+  let localStore = null;
+  try { localStore = doc.defaultView?.localStorage ?? null; } catch { /* file:// */ }
+  const recovery = createDraftRecovery({ storage: localStore });
+  let draftCandidate = recovery.begin();
+  const draftBanner = doc.getElementById('draft-banner');
+  let autosaveInFlight = 0;
+  function queueAutosave(projectId) {
+    // Draft ki local copy pehle (synchronous): IndexedDB save ke beech
+    // crash ho to bhi aakhri edit banner se wapas milta hai.
+    recovery.noteDraft(editor.game, { projectId: projectId ?? autosaver.id });
     saveIndicator.saving();
     syncHistoryButtons();
-    autosaver.schedule(editor.game);
+    if (projectId) autosaver.schedule(editor.game, { id: projectId });
+    else autosaver.schedule(editor.game);
+    autosaveInFlight += 1;
     autosaver.flush().then((r) => {
+      if (r?.id) recovery.noteDraft(editor.game, { projectId: r.id });
       saveIndicator.saved(r?.updatedAt);
       refreshProjects();
-    }).catch((err) => saveIndicator.error(err));
+    }).catch((err) => saveIndicator.error(err))
+      .finally(() => { autosaveInFlight -= 1; });
   }
+  function renderDraftBanner() {
+    if (!draftBanner) return;
+    if (!draftCandidate.showBanner || !draftCandidate.draft) {
+      draftBanner.hidden = true;
+      draftBanner.innerHTML = '';
+      return;
+    }
+    const L = draftRecoveryLabels(lang);
+    const draft = draftCandidate.draft;
+    draftBanner.hidden = false;
+    draftBanner.setAttribute('aria-label', L.aria);
+    draftBanner.innerHTML = '';
+    const msg = doc.createElement('span');
+    msg.textContent = L.message(draft.game.name);
+    const restoreBtn = doc.createElement('button');
+    restoreBtn.type = 'button';
+    restoreBtn.className = 'primary';
+    restoreBtn.textContent = L.restore;
+    restoreBtn.addEventListener('click', () => {
+      editor.game = draft.game; activeTutorialId = null;
+      draftCandidate = { showBanner: false, reason: 'restored', draft: null };
+      renderDraftBanner();
+      if (session.mode === 'play') { exitToEdit(session); hideCard(); }
+      renderRules();
+      // projectId ke saath autosave: wahi game update hota hai, duplicate nahi.
+      queueAutosave(draft.projectId || undefined);
+      pendingStatus = L.restored;
+      draw();
+    });
+    const discardBtn = doc.createElement('button');
+    discardBtn.type = 'button';
+    discardBtn.textContent = L.discard;
+    discardBtn.addEventListener('click', () => {
+      recovery.discardDraft();
+      draftCandidate = { showBanner: false, reason: 'discarded', draft: null };
+      renderDraftBanner();
+      pendingStatus = L.discarded;
+      draw();
+    });
+    draftBanner.append(msg, restoreBtn, discardBtn);
+  }
+  renderDraftBanner();
+  // Saaf band hona: pagehide par nishan, par kuch unsaved ho (pending /
+  // save chal raha ho / save fail) to nishan nahi — banner agle open par.
+  doc.defaultView?.addEventListener('pagehide', () => {
+    const hasUnsaved = autosaver.pending || autosaveInFlight > 0 || !!autosaver.lastError;
+    if (hasUnsaved) autosaver.flush().catch(() => { /* draft local mein hai */ });
+    recovery.markCleanExit({ hasUnsaved });
+  });
+  // bfcache se wapas aaye to session phir "open" + heartbeat dobara.
+  doc.defaultView?.addEventListener('pageshow', (ev) => {
+    if (ev.persisted) recovery.begin();
+  });
   projectSelect?.addEventListener('change', async () => {
     const id = projectSelect.value;
     if (!id) return;
     const game = await store.loadProject(id);
     if (game && validateGame(game).ok) {
-      editor.game = game;
+      editor.game = game; activeTutorialId = null;
+      recovery.noteDraft(editor.game, { projectId: id });
       renderRules();
       draw();
     }
@@ -242,6 +326,7 @@ export function boot(doc = document) {
     const check = validateGame(session.game);
     if (!check.ok) { status.textContent = formatErrors(check.errors, lang); return false; }
     enterPlay(session); modeBtn.textContent = S.edit;
+    tutorialWinRecorded = false; // Task 132: ek play session, ek ✓ mark
     stomps = 0;
     ruleEngine = createRuleEngine(session.game.rules ?? []);
     if (ruleEngine.ok) ruleEngine.fire('gameStart', {}, session.sim);
@@ -289,7 +374,7 @@ export function boot(doc = document) {
     if (!file) return;
     const result = importGameJSON(await file.text());
     if (!result.ok) { status.textContent = formatErrors(result.errors, lang); return; }
-    editor.game = result.game;
+    editor.game = result.game; activeTutorialId = null;
     renderRules();
     queueAutosave();
     draw();
@@ -515,7 +600,7 @@ export function boot(doc = document) {
     try { await store.saveProject(editor.game); } catch { /* purana save na ho to bhi aage badho, confirm sach tha */ }
     const naam = doc.defaultView?.prompt(L.namePrompt, DEFAULT_GAME_NAME);
     if (naam === null || naam === undefined) return;
-    editor.game = createBlankGame(naam);
+    editor.game = createBlankGame(naam); activeTutorialId = null;
     if (session.mode === 'play') { exitToEdit(session); hideCard(); }
     renderRules(); queueAutosave(); refreshProjects();
     pendingStatus = L.created; draw();
@@ -558,7 +643,7 @@ export function boot(doc = document) {
     applyLangTo(doc, lang);
     const ng = NEW_GAME_LABELS[lang] ?? NEW_GAME_LABELS.hi;
     setText('new-game', ng.newGameButton); setText('rename-game', ng.renameButton);
-    applyPalette(); syncPan(); syncCb();
+    applyPalette(); syncPan(); syncCb(); renderDraftBanner();
     // Rule option labels bhasha ke saath, chuni value bacha kar
     if (whenSelect && thenSelect) {
       const wv = whenSelect.value; const tv = thenSelect.value;
@@ -634,18 +719,18 @@ export function boot(doc = document) {
   });
   doc.getElementById('hud-customize')?.addEventListener('click', () => {
     const cur = (editor.game.settings || {}).hud || {};
-    const scoreLabel = doc.defaultView?.prompt('सिक्कों का नाम / Score label', cur.scoreLabel || S.score);
+    const scoreLabel = doc.defaultView?.prompt(S.hudScorePrompt, cur.scoreLabel || S.score);
     if (scoreLabel === null || scoreLabel === undefined) return;
-    const showTimer = doc.defaultView?.confirm('समय दिखाएँ? / Show timer?');
+    const showTimer = doc.defaultView?.confirm(S.hudTimerPrompt);
     if (setGameSetting(editor, 'hud', { ...cur, scoreLabel: scoreLabel.slice(0, 24), showTimer: !!showTimer })) {
       queueAutosave(); draw();
     }
   });
   doc.getElementById('endtext-customize')?.addEventListener('click', () => {
     const cur = (editor.game.settings || {}).endText || {};
-    const win = doc.defaultView?.prompt('जीतने पर संदेश / Win message', cur.win || S.won);
+    const win = doc.defaultView?.prompt(S.winPrompt, cur.win || S.won);
     if (win === null || win === undefined) return;
-    const lose = doc.defaultView?.prompt('हारने पर संदेश / Lose message', cur.lose || S.dead);
+    const lose = doc.defaultView?.prompt(S.losePrompt, cur.lose || S.dead);
     if (lose === null || lose === undefined) return;
     if (setGameSetting(editor, 'endText', { win: win.slice(0, 120), lose: lose.slice(0, 120) })) {
       queueAutosave(); draw();
@@ -738,7 +823,7 @@ export function boot(doc = document) {
       btn.addEventListener('click', () => {
         const game = templateCopy(tpl.id);
         if (!game) return;
-        editor.game = game;
+        editor.game = game; activeTutorialId = null;
         if (session.mode === 'play') { exitToEdit(session); modeBtn.textContent = S.play; hideCard(); }
         renderRules(); queueAutosave(); draw();
         const tut = doc.getElementById('tutorial');
@@ -757,7 +842,7 @@ export function boot(doc = document) {
       remixStartBtn.setAttribute('aria-label', `${name} — ${S.templateRemix}`);
       remixStartBtn.addEventListener('click', () => {
         try {
-          editor.game = startRemix(tpl.id, { lang });
+          editor.game = startRemix(tpl.id, { lang }); activeTutorialId = null;
         } catch { return; }
         if (session.mode === 'play') { exitToEdit(session); modeBtn.textContent = S.play; hideCard(); }
         renderRules(); queueAutosave(); draw();
@@ -766,19 +851,46 @@ export function boot(doc = document) {
       list.appendChild(card);
     }
     // Wave 13 Task 126: 3 guided tutorial levels, same load path.
+    // Task 132: local ✓ completion marks + progress line + reset.
+    const tutLabels = tutorialProgressLabels(lang);
+    const tutSummary = tutorialProgress.summary();
+    const progressCard = doc.createElement('div');
+    progressCard.className = 'template-card tutorial-progress';
+    progressCard.innerHTML =
+      `<p>${escapeHTML(tutLabels.progress(tutSummary.done, tutSummary.total))}</p>`;
+    if (tutSummary.done > 0) {
+      const resetBtn = doc.createElement('button');
+      resetBtn.type = 'button'; resetBtn.className = 'tutorial-reset-btn';
+      resetBtn.dataset.action = 'tutorial-reset';
+      resetBtn.textContent = tutLabels.reset;
+      resetBtn.setAttribute('aria-label', tutLabels.reset);
+      resetBtn.addEventListener('click', () => {
+        if (!doc.defaultView?.confirm(tutLabels.resetConfirm)) return;
+        tutorialProgress.reset();
+        renderTemplates();
+      });
+      progressCard.appendChild(resetBtn);
+    }
+    list.appendChild(progressCard);
     for (const lvl of tutorialLevels()) {
+      const done = tutorialProgress.isComplete(lvl.id);
       const card = doc.createElement('div');
-      card.className = 'template-card tutorial-card';
+      card.className = 'template-card tutorial-card' + (done ? ' tutorial-card--done' : '');
+      card.dataset.tutorialId = lvl.id;
+      card.dataset.completed = String(done);
       const name = lvl.name[lang] || lvl.name.hi;
       const desc = (lvl.description && (lvl.description[lang] || lvl.description.hi)) || '';
-      card.innerHTML = `<strong>📖 ${escapeHTML(name)}</strong><p>${escapeHTML(desc)}</p>`;
+      card.innerHTML = `<strong>📖 ${escapeHTML(name)}</strong><p>${escapeHTML(desc)}</p>` +
+        (done ? `<p class="tutorial-done">${escapeHTML(tutLabels.done)}</p>` : '');
       const btn = doc.createElement('button');
       btn.type = 'button'; btn.className = 'primary template-use-btn';
       btn.dataset.action = 'tutorial-use';
       btn.textContent = S.templateUse;
-      btn.setAttribute('aria-label', `${name} — ${S.templateUse}`);
+      btn.setAttribute('aria-label',
+        `${name} — ${S.templateUse}` + (done ? ` — ${tutLabels.done}` : ''));
       btn.addEventListener('click', () => {
         editor.game = lvl.game;
+        activeTutorialId = lvl.id;
         if (session.mode === 'play') { exitToEdit(session); modeBtn.textContent = S.play; hideCard(); }
         renderRules(); queueAutosave(); draw();
         const tut = doc.getElementById('tutorial');
@@ -792,12 +904,19 @@ export function boot(doc = document) {
       list.appendChild(card);
     }
     // Wave 13 Task 127: Hindi help for every editor tool.
+    // Task 131: help band <details> ke andar hai, isliye module lazy
+    // load hota hai; bhasha badal jaaye to purana render rok do (naya
+    // renderTemplates sahi bhasha mein phir chalega).
     const helpEl = doc.getElementById('help-overlay');
     if (helpEl) {
-      helpEl.innerHTML = allHelpGrouped(lang).map((g) =>
-        `<h3>${escapeHTML(g.title)}</h3><ul>` +
-        g.items.map((e) => `<li><strong>${escapeHTML(e.name)}</strong> — ${escapeHTML(e.what)} ${escapeHTML(e.how)}</li>`).join('') +
-        `</ul>`).join('');
+      const helpLang = lang;
+      import('./help-overlay.js').then(({ allHelpGrouped }) => {
+        if (helpLang !== lang) return;
+        helpEl.innerHTML = allHelpGrouped(lang).map((g) =>
+          `<h3>${escapeHTML(g.title)}</h3><ul>` +
+          g.items.map((e) => `<li><strong>${escapeHTML(e.name)}</strong> — ${escapeHTML(e.what)} ${escapeHTML(e.how)}</li>`).join('') +
+          `</ul>`).join('');
+      }).catch(() => { /* static help-text index.html mein hai hi */ });
     }
   }
 
@@ -815,29 +934,44 @@ export function boot(doc = document) {
       (link.overCap ? ' ⚠️ ' + (link.warning[lang] || link.warning.hi) : '');
     const qrEl = doc.getElementById('share-qr');
     if (qrEl) {
-      const qr = qrToSVG(link.url, { scale: 4 });
-      if (qr.ok) { qrEl.innerHTML = qr.svg; qrEl.hidden = false; }
-      else { qrEl.hidden = true; status.textContent += ' ' + formatError(qr.error?.code, lang); }
+      try {
+        const { qrToSVG } = await import('./qr.js'); // Task 131: lazy
+        const qr = qrToSVG(link.url, { scale: 4 });
+        if (qr.ok) { qrEl.innerHTML = qr.svg; qrEl.hidden = false; }
+        else { qrEl.hidden = true; status.textContent += ' ' + formatError(qr.error?.code, lang); }
+      } catch { qrEl.hidden = true; /* QR optional hai, share link upar mil gaya */ }
     }
     sfx.play('tap');
   });
-  // Wave 13 Task 129: share thumbnail PNG download.
-  doc.getElementById('thumbnail')?.addEventListener('click', () => {
-    const url = thumbnailDataUrl(editor.game, { size: 'share' });
-    if (!url) { status.textContent = 'Thumbnail nahi bana — phir try karo.'; return; }
-    const a = doc.createElement('a');
-    a.href = url; a.download = thumbnailFilename(editor.game, 'share');
-    doc.body.appendChild(a); a.click(); a.remove();
-    status.textContent = '🖼 Thumbnail download ho gaya — share ke saath lagao!';
+  // Wave 13 Task 129 + Task 133: share thumbnail PNG download, card
+  // par share link ka QR bhi (link QR mein fit ho to).
+  doc.getElementById('thumbnail')?.addEventListener('click', async () => {
+    try {
+      const { thumbnailCard, thumbnailFilename } = await import('./thumbnail.js'); // Task 131: lazy
+      const base = (doc.defaultView?.location?.href || '').split('#')[0];
+      const link = encodeShareLink(editor.game, base);
+      const card = thumbnailCard(editor.game, {
+        size: 'share',
+        shareUrl: link.ok ? link.url : undefined,
+      });
+      if (!card.dataUrl) { status.textContent = S.thumbnailFailed; return; }
+      const a = doc.createElement('a');
+      a.href = card.dataUrl; a.download = thumbnailFilename(editor.game, 'share');
+      doc.body.appendChild(a); a.click(); a.remove();
+      status.textContent = card.qr.drawn
+        ? S.thumbnailDone
+        : S.thumbnailDoneNoQr;
+    } catch { status.textContent = S.thumbnailFailed; }
   });
   remixBtn?.addEventListener('click', () => {
     if (!sharedGame) return;
     const remix = remixCopy(sharedGame, { lang });
-    editor.game = remix;
+    editor.game = remix; activeTutorialId = null;
     sharedGame = null;
     remixBtn.hidden = true;
     if (session.mode === 'play') { exitToEdit(session); modeBtn.textContent = S.play; hideCard(); }
     renderRules();
+    recovery.noteDraft(remix, { projectId: remix.id });
     autosaver.schedule(remix, { id: remix.id });
     autosaver.flush().then(refreshProjects).catch(() => { if (saveStatus) saveStatus.textContent = S.saveFailed; });
     draw();
@@ -845,10 +979,10 @@ export function boot(doc = document) {
 
   // --- Single-file HTML export (Task 22) ---
   let runtimeCache = null;
-  async function loadRuntimeSources() {
+  async function loadRuntimeSources(requiredModules) {
     if (runtimeCache) return runtimeCache;
     const jsModules = {};
-    for (const name of [...EXPORT_REQUIRED_MODULES, 'sfx']) {
+    for (const name of [...requiredModules, 'sfx']) {
       jsModules[name] = await (await fetch(`src/${name}.js`)).text();
     }
     runtimeCache = { css: await (await fetch('styles.css')).text(), jsModules };
@@ -856,7 +990,8 @@ export function boot(doc = document) {
   }
   doc.getElementById('export-html')?.addEventListener('click', async () => {
     try {
-      const out = buildExportHtml(editor.game, await loadRuntimeSources(), { lang });
+      const { buildExportHtml, EXPORT_REQUIRED_MODULES } = await import('./exporter.js'); // Task 131: lazy
+      const out = buildExportHtml(editor.game, await loadRuntimeSources(EXPORT_REQUIRED_MODULES), { lang });
       if (!out.ok) { status.textContent = formatErrors(out.errors, lang); return; }
       const a = doc.createElement('a');
       a.href = URL.createObjectURL(new Blob([out.html], { type: 'text/html' }));
@@ -887,7 +1022,7 @@ export function boot(doc = document) {
     if (action === 'template') doc.getElementById('template-list')?.scrollIntoView({ block: 'center' });
     else if (action === 'play') { if (session.mode !== 'play') enterPlayMode(); }
     else if (action === 'remix') {
-      editor.game = remixCopy(editor.game, { lang });
+      editor.game = remixCopy(editor.game, { lang }); activeTutorialId = null;
       if (session.mode === 'play') { exitToEdit(session); hideCard(); }
       renderRules(); queueAutosave(); draw();
       canvas.scrollIntoView({ block: 'center' });
@@ -901,7 +1036,7 @@ export function boot(doc = document) {
   const decision = landingDecision(landing);
   if (decision.mode === 'play' && landing.game) {
     sharedGame = landing.game;
-    editor.game = JSON.parse(JSON.stringify(landing.game));
+    editor.game = JSON.parse(JSON.stringify(landing.game)); activeTutorialId = null;
     renderRules();
     if (remixBtn) { remixBtn.hidden = false; remixBtn.textContent = landingStrings(lang).remix || S.remix; }
     enterPlayMode();
@@ -966,10 +1101,14 @@ export function boot(doc = document) {
       phoneModel: doc.getElementById('fb-phone')?.value || '',
       returnAgain: doc.getElementById('fb-return')?.value || '',
     };
-    const check = validateFeedback(input, lang);
     const out = doc.getElementById('feedback-status');
-    if (!check.ok) { if (out) out.textContent = '⚠️ ' + check.errors.map((e) => e.message || e.code).join(' '); return; }
-    const summary = buildFeedbackSummary(input, lang);
+    let summary;
+    try {
+      const { buildFeedbackSummary, validateFeedback } = await import('./feedback.js'); // Task 131: lazy
+      const check = validateFeedback(input, lang);
+      if (!check.ok) { if (out) out.textContent = '⚠️ ' + check.errors.map((e) => e.message || e.code).join(' '); return; }
+      summary = buildFeedbackSummary(input, lang);
+    } catch { if (out) out.textContent = S.feedbackSummaryFailed; return; }
     try { await doc.defaultView.navigator.clipboard.writeText(summary); if (out) out.textContent = S.copied; }
     catch { if (out) out.textContent = summary; }
   });
@@ -987,6 +1126,13 @@ export function boot(doc = document) {
         handleSimEvents();
         acc -= 1 / 60;
         if (cardOpen) break;
+      }
+      // Task 132: tutorial level jeeta to ✓ local mein save + card update.
+      if (session.sim.won && activeTutorialId && !tutorialWinRecorded) {
+        tutorialWinRecorded = true;
+        if (tutorialProgress.markComplete(activeTutorialId).newlyCompleted) {
+          renderTemplates();
+        }
       }
       draw();
     } else acc = 0;

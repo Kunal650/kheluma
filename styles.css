@@ -39,6 +39,8 @@ footer { font-size: 13px; opacity: .85; }
 .template-card p { margin: 6px 0; line-height: 1.45; }
 .template-meta { font-size: 13px; opacity: .8; }
 .tutorial { border: 3px solid #6b4423; border-radius: 12px; background: #fff3d6; padding: 10px 14px; margin: 8px 0; line-height: 1.55; }
+.tutorial-card--done { border-color: #1c6b3c; background: #eef7ee; }
+.tutorial-done { font-weight: 700; color: #1c6b3c; }
 #share-link { flex: 1 1 240px; min-width: 48px; max-width: 100%; min-height: 48px; padding: 8px; border: 2px solid #c98f2e; border-radius: 12px; font: inherit; }
 :focus-visible { outline: 3px solid #1c6b3c; outline-offset: 2px; }
 
@@ -64,6 +66,8 @@ body.cb-safe .landing { border-color: var(--cb-blue); background: #eaf4fb; }
 body.cb-safe .template-card { border-color: var(--cb-blue); }
 body.cb-safe .text-card, body.cb-safe .signboard-card,
 body.cb-safe .tutorial { border-color: #000000; background: #fff8d6; }
+body.cb-safe .tutorial-card--done { border-color: #000000; background: #fff8d6; }
+body.cb-safe .tutorial-done { color: #000000; }
 body.cb-safe .touch-btn { background: #dceefb; }
 body.cb-safe canvas#game { border-color: #000000; background: var(--cb-sky); }
 body.cb-safe a { color: var(--cb-blue); }
@@ -104,6 +108,10 @@ p, li, h1, h2, .descriptor, .board, #status, .help { overflow-wrap: break-word; 
 #share-qr svg { display: block; max-width: 100%; height: auto; }
 #update-banner { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; max-width: 100%; }
 #update-banner[hidden] { display: none; }
+/* Task 134: crash-recovery banner — upar, bade tap-target button ke saath. */
+#draft-banner { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; max-width: 100%; border: 3px solid #6b4423; border-radius: 12px; background: #fff3d6; padding: 12px 14px; margin: 8px 0; font-size: 17px; line-height: 1.5; }
+#draft-banner[hidden] { display: none; }
+#draft-banner span { flex: 1 1 220px; overflow-wrap: break-word; }
 .onboarding { max-width: 100%; overflow-wrap: break-word; }
 .onboarding-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .feedback { max-width: 100%; }

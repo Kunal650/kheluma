@@ -170,7 +170,7 @@ export const RULE_ACTIONS = [
     phraseHi: 'संदेश दिखे: "{text}"',
     phraseEn: 'show the message: "{text}"',
     params: [
-      { name: 'textHi', type: 'text', required: false, labelHi: 'संदेश (हिंदी)', labelEn: 'Message (Hindi)' },
+      { name: 'textHi', type: 'text', required: false, labelHi: 'संदेश (हिन्दी)', labelEn: 'Message (Hindi)' },
       { name: 'textEn', type: 'text', required: false, labelHi: 'संदेश (English)', labelEn: 'Message (English)' },
     ],
   },

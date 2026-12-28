@@ -93,7 +93,7 @@ for (const id of NEW_IDS) {
     assert.equal(t.tutorialEstimateMinutes, sum, "estimate = sum of steps");
     assert.match(t.tutorialEstimateNote.en, /estimate/i);
     assert.match(t.tutorialEstimateNote.hi, /अंदाज़ा/);
-    assert.match(t.tutorialEstimateNote.hinglish, /estimate/i);
+    assert.match(t.tutorialEstimateNote.hinglish, /andaaza/i);
   });
 
   test(`${id}: schema-valid, small, Hindi signboards, rule, fair settings`, () => {

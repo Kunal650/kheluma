@@ -24,7 +24,7 @@ test('index.html: every button/select/input carries an aria-label', () => {
 test('index.html: canvas is labelled image, described by help text', () => {
   const canvas = html.match(/<canvas\b[^>]*>/)[0];
   assert.match(canvas, /role="img"/);
-  assert.match(canvas, /aria-label="[^"]*कैनवस[^"]*Game canvas[^"]*"/);
+  assert.match(canvas, /aria-label="[^"]*गेम की जगह[^"]*Game canvas[^"]*"/);
   assert.match(canvas, /aria-describedby="help-text"/);
   assert.match(html, /id="help-text"/);
 });
