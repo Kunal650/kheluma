@@ -242,3 +242,5 @@ body.cb-safe .help-details > summary, body.cb-safe .feedback-details > summary {
 }
 .help-details .help { margin: 8px 2px; }
 .feedback-details h2 { font-size: 18px; margin: 10px 0 6px; }
+.theme-swatch{display:inline-block;width:44px;height:28px;border:2px solid #2b2118;border-radius:6px;vertical-align:middle}
+.template-preview{margin:6px 0;font-size:14px}

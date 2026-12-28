@@ -37,19 +37,19 @@ function makeGame(width = 10, height = 8) {
 
 const at = (game, layer, x, y) => game.layers[layer][y * game.width + x];
 
-test('palette: exactly the 11 contract types (switch added Task 12), Hindi-first labels', () => {
+test('palette: 11 contract types + Wave 9 enemy variants, Hindi-first labels', () => {
   assert.deepEqual(ENTITY_TYPES, [
     'start', 'coin', 'key', 'door', 'checkpoint',
     'goal', 'hazard', 'enemy', 'movingPlatform', 'signboard', 'switch',
   ]);
-  assert.equal(ENTITY_PALETTE.length, 11);
-  assert.deepEqual(ENTITY_PALETTE.map((p) => p.type), ENTITY_TYPES);
+  assert.equal(ENTITY_PALETTE.length, 13);
+  assert.deepEqual([...new Set(ENTITY_PALETTE.map((p) => p.type))], ENTITY_TYPES);
   for (const entry of ENTITY_PALETTE) {
     assert.ok(entry.labelHi.length > 0, `${entry.type} has a Hindi label`);
     assert.match(entry.labelHi, /[ऀ-ॿ]/, `${entry.type} labelHi is Devanagari`);
     assert.ok(entry.labelEn.length > 0, `${entry.type} has an English label`);
   }
-  const byType = Object.fromEntries(ENTITY_PALETTE.map((p) => [p.type, p.labelHi]));
+  const byType = {}; for (const p of ENTITY_PALETTE) byType[p.type] ??= p.labelHi;
   assert.equal(byType.start, 'शुरुआत');
   assert.equal(byType.coin, 'सिक्का');
   assert.equal(byType.key, 'चाबी');
@@ -152,7 +152,7 @@ test('fill on an empty layer covers the whole map exactly once', () => {
 });
 
 test('every palette entity is placeable; ids unique; props kept', () => {
-  const editor = createEditor(makeGame(12, 8));
+  const editor = createEditor(makeGame(16, 8));
   ENTITY_PALETTE.forEach((entry, i) => {
     const placed = placeEntity(editor, entry.type, i, 3, entry.type === 'signboard'
       ? { textHi: 'आगे ख़तरा है!' }
@@ -162,14 +162,14 @@ test('every palette entity is placeable; ids unique; props kept', () => {
     assert.equal(placed.x, i);
     assert.equal(placed.y, 3);
   });
-  assert.equal(editor.game.entities.length, 11);
+  assert.equal(editor.game.entities.length, 13);
   assert.deepEqual(
     new Set(editor.game.entities.map((e) => e.type)),
     new Set(ENTITY_TYPES),
   );
   const ids = editor.game.entities.map((e) => e.id);
   assert.equal(new Set(ids).size, ids.length, 'ids are unique');
-  const board = entityAt(editor, 9, 3);
+  const board = entityAt(editor, 11, 3);
   assert.equal(board.type, 'signboard');
   assert.equal(board.props.textHi, 'आगे ख़तरा है!');
 
@@ -177,7 +177,7 @@ test('every palette entity is placeable; ids unique; props kept', () => {
   const a = placeEntity(editor, 'coin', 0, 0);
   const b = placeEntity(editor, 'coin', 1, 0);
   assert.notEqual(a.id, b.id);
-  assert.equal(new Set(editor.game.entities.map((e) => e.id)).size, 13);
+  assert.equal(new Set(editor.game.entities.map((e) => e.id)).size, 15);
 });
 
 test('start is unique: placing a second start moves it', () => {
@@ -233,7 +233,7 @@ test('out-of-bounds and invalid input are no-ops', () => {
 });
 
 test('20 mixed actions: undo-all = original hash, redo-all = final hash', () => {
-  const editor = createEditor(makeGame(12, 8));
+  const editor = createEditor(makeGame(16, 8));
   const originalHash = gameHash(editor.game);
   let actions = 0;
   const act = (result) => {

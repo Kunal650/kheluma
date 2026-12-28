@@ -27,8 +27,8 @@
   <h1>खेलुमा <span>— ब्राउज़र में 2D गेम बनाओ</span></h1>
   <p class="descriptor">Kheluma: make 2D games in your browser · Apna khel banao, link se sabko khilao.</p>
   <!-- Honest board: numbers yahin hain, coordinator yahin se bump karta
-       hai (Ledger 100/100,000). Explainer line sirf matlab samjhati hai. -->
-  <p class="board">Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 100/100,000 PASS · Wave 1-8</p>
+       hai (Ledger 107/100,000). Explainer line sirf matlab samjhati hai. -->
+  <p class="board">Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 107/100,000 PASS · Wave 1-9</p>
   <p class="board-explainer" id="board-explainer">ऊपर वाली लाइन खेलुमा की सच्ची रिपोर्ट है — कितने यूज़र हैं, कितनी कमाई हुई, कितना काम हुआ। गेम बनाने या खेलने के लिए इसे पढ़ना ज़रूरी नहीं है।</p>
 </header>
 <main>
@@ -53,6 +53,12 @@
     <button id="mode" type="button" class="primary" aria-label="खेलो या बनाओ — Play or Edit mode">▶ खेलो</button>
     <select id="lang" aria-label="भाषा Language"></select>
     <button id="mute" type="button" aria-pressed="false" aria-label="आवाज़ चालू या बंद करो — Sound on or off">🔊 आवाज़</button>
+    <label><span id="theme-label">पीछे का नज़ारा</span> <select id="theme-select" aria-label="पीछे का नज़ारा Background theme"></select></label>
+    <label><span id="music-label">धुन</span> <select id="music-select" aria-label="धुन Music"></select></label>
+    <label><span id="music-volume-label">धुन की आवाज़</span> <input id="music-volume" type="range" min="0" max="100" value="60" aria-label="धुन की आवाज़ Music volume"></label>
+    <label><span id="level-size-label">लेवल का आकार</span> <select id="level-size" aria-label="लेवल का आकार Level size"></select></label>
+    <button id="hud-customize" type="button" aria-label="ऊपर की पट्टी बदलो Customise top bar">ऊपर की पट्टी बदलो</button>
+    <button id="endtext-customize" type="button" aria-label="जीत/हार का संदेश Win lose message">जीत/हार का संदेश</button>
     <button id="cb-toggle" type="button" aria-pressed="false" aria-label="आसान रंग-पहचान — Colour-blind safe colours">🎨 आसान रंग-पहचान</button>
     <button id="install" type="button" hidden aria-label="ऐप लगाओ — Install app">📲 ऐप लगाओ</button>
     <button id="undo" type="button" disabled aria-label="वापस — Undo">↩ वापस</button>

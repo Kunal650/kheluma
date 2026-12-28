@@ -9,11 +9,20 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 100/100,000 PASS
-(Waves 1–8, tasks 1–100). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 107/100,000 PASS
+(Waves 1–9; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 9 — pilot-serving depth (tasks 101–103, 105, 108–110 PASS; 104/106/107 DEFERRED, 2026-12-28)
+- 4 background themes (gali/haveli/mela/pahad), 3 chiptune music loops
+  with volume/mute, level size options (chhota/beech/bada), enemy
+  variants (udne wala flyer, bada rakshak guardian), custom HUD labels,
+  custom win/lose text, template gallery theme/music preview.
+- Deferred by co-boss pilot gate (scope expansion before pilot proof):
+  multi-level games, power-ups, coin magnet/heart. Not counted.
+- All settings validated in schema; share/JSON/HTML export parity tested.
 
 ### Wave 8 — bache frictions + naye templates (tasks 91–100 PASS, 2026-12-28)
 

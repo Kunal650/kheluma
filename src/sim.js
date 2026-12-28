@@ -153,21 +153,31 @@ export function createSim(game) {
     .filter((e) => e && e.type === 'enemy')
     .map((e) => {
       const props = propsOf(e);
-      const x = e.x * tileSize + (tileSize - ENEMY_W) / 2;
-      const y = e.y * tileSize + tileSize - ENEMY_H;
+      // Wave 9 Task 105: variants. flyer = udne wala (no gravity, sine
+      // bob, horizontal patrol); guardian = bada rakshak (44px, 3 stomps,
+      // slow). Default normal enemy unchanged.
+      const variant = props.variant === 'flyer' || props.variant === 'guardian'
+        ? props.variant : 'normal';
+      const w = variant === 'guardian' ? 44 : ENEMY_W;
+      const h = variant === 'guardian' ? 44 : ENEMY_H;
+      const x = e.x * tileSize + (tileSize - w) / 2;
+      const y = e.y * tileSize + tileSize - h;
       return {
         id: e.id,
         x,
         y,
-        w: ENEMY_W,
-        h: ENEMY_H,
+        w,
+        h,
         originX: x,
         originY: y,
+        variant,
+        hp: variant === 'guardian' ? 3 : 1,
         behaviour: props.behaviour === 'chase' ? 'chase' : 'patrol',
-        rangePx: Math.max(0, num(props.range, 3)) * tileSize,
-        speed: Math.max(0, num(props.speed, 60)),
+        rangePx: Math.max(0, num(props.range, variant === 'flyer' ? 4 : 3)) * tileSize,
+        speed: Math.min(variant === 'guardian' ? 40 : 400, Math.max(0, num(props.speed, variant === 'guardian' ? 35 : variant === 'flyer' ? 70 : 60))),
         dir: props.dir === -1 ? -1 : 1,
         vy: 0,
+        phase: 0,
         onGround: false,
         alive: true,
       };
@@ -501,6 +511,26 @@ function updateEnemies(state, dt) {
   for (const enemy of state.enemies) {
     if (!enemy.alive) continue;
 
+    if (enemy.variant === 'flyer') {
+      // Udne wala: horizontal ping-pong + deterministic sine bob, no
+      // gravity, never falls. Wall clamp still applies sideways.
+      enemy.phase = (enemy.phase || 0) + dt;
+      if (enemy.speed > 0 && enemy.rangePx > 0) {
+        const step = enemy.dir * enemy.speed * dt;
+        enemy.x += step;
+        if (enemy.x >= enemy.originX + enemy.rangePx) {
+          enemy.x = enemy.originX + enemy.rangePx; enemy.dir = -1;
+        } else if (enemy.x <= enemy.originX - enemy.rangePx) {
+          enemy.x = enemy.originX - enemy.rangePx; enemy.dir = 1;
+        }
+        const clampedX = clampRectX(state, enemy.x, enemy.y, enemy.w, enemy.h, step);
+        if (clampedX !== enemy.x) { enemy.x = clampedX; enemy.dir = step > 0 ? -1 : 1; }
+      }
+      enemy.y = enemy.originY + Math.sin(enemy.phase * 3) * 10;
+      enemy.vy = 0;
+      continue;
+    }
+
     // Horizontal: patrol ping-pong / chase, leashed to spawn ± range,
     // then clamped at walls and closed doors. A wall hit sets the patrol
     // direction away from the wall (turn), never embeds the enemy.
@@ -740,13 +770,22 @@ function checkEntities(state) {
   // Enemies: stomp from above, otherwise hurt (unless invulnerable).
   for (const enemy of state.enemies) {
     if (!enemy.alive) continue;
+
     if (!overlapsRect(p, enemy.x, enemy.y, enemy.w, enemy.h)) continue;
     const stomping = p.vy > 0 && state._prevBottom <= enemy.y + enemy.h / 2;
     if (stomping) {
-      enemy.alive = false;
+      enemy.hp = (enemy.hp ?? 1) - 1;
       p.vy = -STOMP_BOUNCE;
       p.onGround = false;
-      emit(state, 'enemyStomp', enemy.id);
+      if (enemy.hp <= 0) {
+        enemy.alive = false;
+        emit(state, 'enemyStomp', enemy.id);
+      } else {
+        // Bada rakshak: bounce off, brief invuln so the bounce cannot
+        // chain into a side-touch hurt on the next tick.
+        p.invuln = Math.max(p.invuln, 0.5);
+        emit(state, 'guardianHit', enemy.id);
+      }
     } else if (p.invuln <= 0) {
       hurt(state, 'lives', enemy.id);
       return;
@@ -901,4 +940,32 @@ export function simHash(state) {
     hash = Math.imul(hash, 0x01000193);
   }
   return (hash >>> 0).toString(16).padStart(8, '0');
+}
+
+// Wave 9 Tasks 108-109: creator-customised HUD + end screens. Pure
+// helpers shared by app and exported player (export parity). Labels
+// come from settings.hud (Hindi defaults from the caller); show*
+// flags hide parts. End text from settings.endText, else caller default.
+export function hudText(state, defaults = {}) {
+  const settings = (state && state.game && state.game.settings) || {};
+  const hud = settings.hud && typeof settings.hud === 'object' ? settings.hud : {};
+  const parts = [];
+  if (hud.showScore !== false) {
+    parts.push(`${hud.scoreLabel || defaults.score || 'सिक्के'}: ${state.score}`);
+  }
+  if (hud.showLives !== false) {
+    parts.push(`${hud.livesLabel || '❤️'} ${state.lives == null ? 3 : state.lives}`);
+  }
+  if (hud.showTimer !== false && state.timeLeft !== null && state.timeLeft !== undefined) {
+    parts.push(`${hud.timerLabel || '⏱'} ${Math.ceil(state.timeLeft)}`);
+  }
+  return parts.join(' · ');
+}
+
+export function endTextFor(state, defaults = {}) {
+  const settings = (state && state.game && state.game.settings) || {};
+  const end = settings.endText && typeof settings.endText === 'object' ? settings.endText : {};
+  if (state.won) return end.win || defaults.won || '🎉 मंज़िल मिल गई!';
+  if (state.dead) return end.lose || defaults.dead || '💥 ओह! फिर कोशिश करो';
+  return null;
 }

@@ -770,6 +770,29 @@ function khelumaExportBootstrap(exportLang) {
     }
   }
 
+  var musicStarted = false;
+  function startGameMusic() {
+    if (musicStarted || !sfx || !sfx.startMusic) return;
+    var st = game.settings || {};
+    if (st.music && st.music !== 'none') {
+      if (sfx.startMusic(st.music, typeof st.musicVolume === 'number' ? st.musicVolume : 0.6)) {
+        musicStarted = true;
+      }
+    }
+  }
+  if (doc.addEventListener) {
+    doc.addEventListener('pointerdown', startGameMusic);
+    doc.addEventListener('keydown', startGameMusic);
+  }
+  var volEl = doc.getElementById('music-volume');
+  if (volEl) {
+    var st0 = game.settings || {};
+    volEl.value = String(Math.round((typeof st0.musicVolume === 'number' ? st0.musicVolume : 0.6) * 100));
+    volEl.addEventListener('input', function () {
+      if (sfx && sfx.setMusicVolume) sfx.setMusicVolume(Number(volEl.value) / 100);
+    });
+  }
+
   var EVENT_TO_RULE = {
     coin: 'coinCollected', key: 'keyCollected', doorOpen: 'doorOpened',
     switch: 'switchPressed', checkpoint: 'checkpointReached', enemyStomp: 'enemyStomped',
@@ -792,8 +815,12 @@ function khelumaExportBootstrap(exportLang) {
     if (btn) btn.addEventListener('click', hideCard);
   }
   function hud() {
-    if (sim.won) return S.won;
-    if (sim.dead) return S.dead;
+    if (M.sim.endTextFor) {
+      var end = M.sim.endTextFor(sim, { won: S.won, dead: S.dead });
+      if (end) return end;
+    } else if (sim.won) return S.won;
+    else if (sim.dead) return S.dead;
+    if (M.sim.hudText) return M.sim.hudText(sim, { score: S.score });
     var time = sim.timeLeft === null || sim.timeLeft === undefined
       ? '' : ' · ⏱ ' + Math.ceil(sim.timeLeft);
     return S.score + ': ' + sim.score + ' · ❤️ ' + (sim.lives == null ? 3 : sim.lives) + time;

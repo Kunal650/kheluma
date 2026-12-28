@@ -35,6 +35,73 @@ const BG_TILE_COLORS = {
 const SKY_COLOR = "#aee7ff";
 const PARALLAX_FACTOR = 0.5;
 
+// Wave 9 Task 101: 4 original background themes (settings.theme).
+// Pure shapes/colours drawn in code — no external art. Default gali
+// keeps the original sky so old games look unchanged.
+export const THEMES = {
+  gali: { labelHi: "गली", labelEn: "Lane", sky: "#aee7ff", far: "#9fc7e8", near: "#7fb2dd", sun: "#fff3b0", ground: "#8a5a33" },
+  haveli: { labelHi: "हवेली", labelEn: "Haveli", sky: "#f6d9a8", far: "#d9a05b", near: "#b57a3e", sun: "#ffdf8a", ground: "#7a4a2a" },
+  mela: { labelHi: "मेला", labelEn: "Fair", sky: "#2b2a5e", far: "#4a478a", near: "#6b5ca5", sun: "#f5f0d8", ground: "#5a4632" },
+  pahad: { labelHi: "पहाड़", labelEn: "Mountains", sky: "#cdeffd", far: "#8fb8d8", near: "#5d8a6a", sun: "#fff3b0", ground: "#6a7a5a" },
+};
+export function themeFor(game) {
+  const id = game && game.settings && game.settings.theme;
+  return THEMES[id] ? { id, ...THEMES[id] } : { id: "gali", ...THEMES.gali };
+}
+
+// Deterministic theme silhouettes at parallax offset. Shapes only.
+function drawThemeBackdrop(ctx, theme, vw, vh, bgOffset) {
+  const base = vh * 0.82;
+  const shift = ((bgOffset.x % 240) + 240) % 240;
+  if (theme.id === "pahad") {
+    for (let i = -1; i < vw / 240 + 1; i++) {
+      const x = i * 240 - shift;
+      triangle(ctx, theme.far, x, base, x + 120, base - 190, x + 240, base);
+      triangle(ctx, "#ffffff", x + 96, base - 152, x + 120, base - 190, x + 144, base - 152);
+      triangle(ctx, theme.near, x + 60, base, x + 170, base - 110, x + 280, base);
+    }
+  } else if (theme.id === "haveli") {
+    for (let i = -1; i < vw / 240 + 1; i++) {
+      const x = i * 240 - shift;
+      rect(ctx, theme.far, x + 20, base - 150, 200, 150);
+      rect(ctx, theme.near, x + 90, base - 210, 60, 60);
+      circle(ctx, theme.near, x + 120, base - 210, 34);
+      for (let w = 0; w < 4; w++) rect(ctx, "#ffe9a8", x + 45 + w * 45, base - 120, 18, 34);
+      rect(ctx, theme.near, x + 100, base - 70, 40, 70);
+    }
+  } else if (theme.id === "mela") {
+    // Ferris wheel + tents + string lights (night fair).
+    const cx = vw * 0.78 - (shift % 60), cy = vh * 0.34, r = Math.min(90, vh * 0.24);
+    ctx.strokeStyle = theme.near; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); if (ctx.stroke) ctx.stroke();
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + (bgOffset.x % 360) * 0.002;
+      circle(ctx, ["#ffd166", "#ef476f", "#06d6a0", "#118ab2"][i % 4],
+        cx + Math.cos(a) * r, cy + Math.sin(a) * r, 7);
+    }
+    triangle(ctx, theme.near, cx - 30, base, cx, cy, cx + 30, base);
+    for (let i = -1; i < vw / 200 + 1; i++) {
+      const x = i * 200 - shift;
+      triangle(ctx, theme.far, x, base, x + 70, base - 90, x + 140, base);
+      triangle(ctx, "#ef476f", x + 58, base - 74, x + 70, base - 90, x + 82, base - 74);
+    }
+    for (let i = 0; i < 24; i++) {
+      circle(ctx, ["#ffd166", "#ef476f", "#06d6a0"][i % 3],
+        (i * 67 - shift * 2 % 67 + vw) % vw, 26 + (i % 3) * 14, 3);
+    }
+  } else {
+    // gali: rooftops + water tanks + wires
+    for (let i = -1; i < vw / 200 + 1; i++) {
+      const x = i * 200 - shift;
+      rect(ctx, theme.far, x, base - 110, 90, 110);
+      rect(ctx, theme.near, x + 95, base - 150, 80, 150);
+      rect(ctx, theme.near, x + 120, base - 172, 30, 22);
+      for (let w = 0; w < 3; w++) rect(ctx, "#fff3b0", x + 14 + w * 26, base - 88, 14, 18);
+      for (let w = 0; w < 2; w++) rect(ctx, "#fff3b0", x + 110 + w * 30, base - 124, 14, 18);
+    }
+  }
+}
+
 /** Clamp devicePixelRatio for canvas backing-store sizing: 1..max. */
 export function capDpr(dpr, max = 2) {
   const hi = Number.isFinite(max) && max >= 1 ? max : 2;
@@ -215,7 +282,32 @@ function drawEntity(ctx, entity, x, y, ts) {
       }
       rect(ctx, "#7d8590", x, y + ts * 0.92, ts, ts * 0.08);
       break;
-    case "enemy":
+    case "enemy": {
+      const variant = entity.props?.variant;
+      if (variant === "flyer") {
+        // Udne wala: body + flapping wings (deterministic by position).
+        triangle(ctx, "#4e7fa8", cx - ts * 0.1, y + ts * 0.4, x - ts * 0.25, y + ts * 0.05, cx - ts * 0.05, y + ts * 0.62);
+        triangle(ctx, "#4e7fa8", cx + ts * 0.1, y + ts * 0.4, x + ts * 1.25, y + ts * 0.05, cx + ts * 0.05, y + ts * 0.62);
+        circle(ctx, "#2c6e9e", cx, y + ts * 0.55, ts * 0.3);
+        triangle(ctx, "#f2c230", cx + ts * 0.24, y + ts * 0.5, cx + ts * 0.52, y + ts * 0.6, cx + ts * 0.24, y + ts * 0.68);
+        circle(ctx, "#ffffff", cx + ts * 0.1, y + ts * 0.48, ts * 0.09);
+        circle(ctx, "#222222", cx + ts * 0.12, y + ts * 0.5, ts * 0.045);
+        break;
+      }
+      if (variant === "guardian") {
+        // Bada rakshak: drawn bigger than one tile, crown + angry brows.
+        const gx = cx, gy = y + ts;
+        circle(ctx, "#7a2e6d", gx, gy - ts * 0.72, ts * 0.62);
+        rect(ctx, "#7a2e6d", gx - ts * 0.62, gy - ts * 0.72, ts * 1.24, ts * 0.72);
+        triangle(ctx, "#f2c230", gx - ts * 0.4, gy - ts * 1.28, gx - ts * 0.2, gy - ts * 1.62, gx, gy - ts * 1.28);
+        triangle(ctx, "#f2c230", gx, gy - ts * 1.28, gx + ts * 0.2, gy - ts * 1.62, gx + ts * 0.4, gy - ts * 1.28);
+        circle(ctx, "#ffffff", gx - ts * 0.24, gy - ts * 0.82, ts * 0.13);
+        circle(ctx, "#ffffff", gx + ts * 0.24, gy - ts * 0.82, ts * 0.13);
+        circle(ctx, "#222222", gx - ts * 0.24, gy - ts * 0.8, ts * 0.06);
+        circle(ctx, "#222222", gx + ts * 0.24, gy - ts * 0.8, ts * 0.06);
+        rect(ctx, "#ffffff", gx - ts * 0.2, gy - ts * 0.34, ts * 0.4, ts * 0.1);
+        break;
+      }
       circle(ctx, "#9b4dca", cx, y + ts * 0.62, ts * 0.36);
       rect(ctx, "#9b4dca", x + ts * 0.14, y + ts * 0.62, ts * 0.72, ts * 0.3);
       circle(ctx, "#ffffff", cx - ts * 0.13, y + ts * 0.55, ts * 0.09);
@@ -223,6 +315,7 @@ function drawEntity(ctx, entity, x, y, ts) {
       circle(ctx, "#222222", cx - ts * 0.13, y + ts * 0.57, ts * 0.045);
       circle(ctx, "#222222", cx + ts * 0.13, y + ts * 0.57, ts * 0.045);
       break;
+    }
     case "movingPlatform": {
       const wTiles = entity.props?.wTiles || entity.props?.width || 3;
       const w = Math.max(1, wTiles) * ts;
@@ -287,11 +380,12 @@ export function drawGame(ctx, game, simState, viewport, opts = {}) {
   const layers = game?.layers || {};
   let tilesDrawn = 0;
 
-  // Sky.
-  rect(ctx, SKY_COLOR, 0, 0, vw, vh);
-  // Sun + a few parallax clouds (deterministic, camera-derived).
+  // Sky (theme) + silhouettes + sun/moon + clouds.
+  const theme = themeFor(game);
+  rect(ctx, theme.sky, 0, 0, vw, vh);
   const bgOffset = parallaxOffset(camera, PARALLAX_FACTOR);
-  circle(ctx, "#fff3b0", vw - 56 - (bgOffset.x % 24), 48, 22);
+  drawThemeBackdrop(ctx, theme, vw, vh, bgOffset);
+  circle(ctx, theme.sun, vw - 56 - (bgOffset.x % 24), 48, theme.id === "mela" ? 16 : 22);
   ctx.fillStyle = "rgba(255,255,255,0.85)";
   for (let i = 0; i < 4; i++) {
     const spacing = Math.max(160, vw / 3);

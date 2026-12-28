@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 100 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 107 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -188,3 +188,25 @@ Pilot replies awaited; no genre/account/hosting/subscription/outreach/sale, clai
 | 100 | Wave 1-8 retrospective + pilot checklist | PASS | docs/RETROSPECTIVE-WAVE1-8.md wave table, READY vs UNTESTED list, gate actual 0, replies awaited |
 
 Honest limits: real low-end phone still UNTESTED (sticky/pinch/SR/native share/QR/install/airplane/IDB), bot is scripted not human, tutorial minutes estimates, pilot replies awaited, users 0, revenue ₹0, cost ₹0. Ledger **100/100,000 PASS**.
+
+## Wave 9 — pilot-serving depth (Tasks 101-110; 7 PASS, 3 DEFERRED)
+Co-boss gate: Wave 9 sirf pilot-gate serving work. Scope expansion
+demand se aage nahi. Isiliye 104/106/107 DEFERRED (not counted, no
+padding) — kam PASS sach ke saath.
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 101 | Background themes gali/haveli/mela/pahad, editor select, export parity | PASS | wave9 tests: schema ids, 4 distinct renders, share/export carry theme |
+| 102 | Music synth 3 chiptune loops, mute/volume, export parity | PASS | loop data tests, fake-ctx scheduling, mute stops, export volume slider |
+| 103 | Level size chhota/beech/bada resize preserving tiles | PASS | resize/undo/clamp tests, schema-valid after resize |
+| 104 | Multi-level game (3 levels, next-level door) | DEFERRED | Scope expansion pre-pilot (new data model); pilot proof ke baad revisit |
+| 105 | Enemy variants udne wala (flyer) + bada rakshak (guardian 3 stomps) | PASS | sim bob/no-fall, guardian hp/speed cap, palette Hindi, validator spawn-safety |
+| 106 | Power-up tez daud + double jump | DEFERRED | New mechanic, demand proof nahi; pilot ke baad |
+| 107 | Coin magnet / heart pickup | DEFERRED | New mechanic, demand proof nahi; pilot ke baad |
+| 108 | Timer/score HUD customize Hindi labels/visibility | PASS | hudText tests, schema caps, app+export parity |
+| 109 | Game over/win screen apna text | PASS | endTextFor tests, defaults preserved, schema cap 120 |
+| 110 | Themes+music gallery preview template cards | PASS | templatePreview all 6 templates, swatch+label+listen button |
+
+Honest limits: real low-end phone still UNTESTED (themes/music on device,
+audio autoplay behaviour), pilot replies awaited, users 0, revenue ₹0,
+cost ₹0. Ledger **107/100,000 PASS**.

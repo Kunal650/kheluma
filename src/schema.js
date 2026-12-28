@@ -24,6 +24,12 @@ export const ENTITY_TYPES = [
   "switch",
 ];
 
+// Wave 9 (pilot-serving depth): background themes + music loops are
+// settings ids, validated here so share/export/import all agree.
+export const THEME_IDS = ["gali", "haveli", "mela", "pahad"];
+export const MUSIC_IDS = ["none", "gali-dhun", "mela-dhun", "pahad-dhun"];
+export const ENEMY_VARIANTS = ["normal", "flyer", "guardian"];
+
 export const TILE = {
   EMPTY: 0,
   SOLID: 1,
@@ -195,6 +201,11 @@ function validateGameInner(game) {
       if (e.props !== undefined && !isPlainObject(e.props)) {
         pushErr(err("BAD_ENTITY_PROPS", `${path}.props`, "props must be an object when present"));
       }
+      if (e.type === "enemy" && isPlainObject(e.props) && e.props.variant !== undefined &&
+          !ENEMY_VARIANTS.includes(e.props.variant)) {
+        pushErr(err("BAD_ENTITY_PROPS", `${path}.props.variant`,
+          `enemy variant must be one of ${ENEMY_VARIANTS.join("/")}`));
+      }
     });
     if (startCount !== 1) {
       pushErr(err("START_COUNT", "entities", `exactly one start entity required, got ${startCount}`));
@@ -205,7 +216,47 @@ function validateGameInner(game) {
   if (game.settings !== undefined && !isPlainObject(game.settings)) {
     pushErr(err("BAD_SETTINGS", "settings", "settings must be an object when present"));
   } else if (isPlainObject(game.settings)) {
-    const { lives, timeLimitSec } = game.settings;
+    const { lives, timeLimitSec, theme, music, musicVolume, hud, endText } = game.settings;
+    if (theme !== undefined && !THEME_IDS.includes(theme)) {
+      pushErr(err("BAD_SETTINGS", "settings.theme", `theme must be one of ${THEME_IDS.join("/")}`));
+    }
+    // Legacy boolean music flag (pre-Wave-9 arbitrary settings) tolerated
+    // and ignored; string ids must be known loops.
+    if (music !== undefined && typeof music !== "boolean" && !MUSIC_IDS.includes(music)) {
+      pushErr(err("BAD_SETTINGS", "settings.music", `music must be one of ${MUSIC_IDS.join("/")}`));
+    }
+    if (musicVolume !== undefined &&
+        (typeof musicVolume !== "number" || !Number.isFinite(musicVolume) ||
+         musicVolume < 0 || musicVolume > 1)) {
+      pushErr(err("BAD_SETTINGS", "settings.musicVolume", "musicVolume must be 0..1"));
+    }
+    if (hud !== undefined) {
+      if (!isPlainObject(hud)) {
+        pushErr(err("BAD_SETTINGS", "settings.hud", "hud must be an object when present"));
+      } else {
+        for (const k of ["scoreLabel", "livesLabel", "timerLabel"]) {
+          if (hud[k] !== undefined && (typeof hud[k] !== "string" || hud[k].length > 24)) {
+            pushErr(err("BAD_SETTINGS", `settings.hud.${k}`, `${k} must be a string of at most 24 chars`));
+          }
+        }
+        for (const k of ["showScore", "showLives", "showTimer"]) {
+          if (hud[k] !== undefined && typeof hud[k] !== "boolean") {
+            pushErr(err("BAD_SETTINGS", `settings.hud.${k}`, `${k} must be true or false`));
+          }
+        }
+      }
+    }
+    if (endText !== undefined) {
+      if (!isPlainObject(endText)) {
+        pushErr(err("BAD_SETTINGS", "settings.endText", "endText must be an object when present"));
+      } else {
+        for (const k of ["win", "lose"]) {
+          if (endText[k] !== undefined && (typeof endText[k] !== "string" || endText[k].length > 120)) {
+            pushErr(err("BAD_SETTINGS", `settings.endText.${k}`, `${k} must be a string of at most 120 chars`));
+          }
+        }
+      }
+    }
     if (lives !== undefined && (!Number.isInteger(lives) || lives < 1 || lives > 99)) {
       pushErr(err("BAD_SETTINGS", "settings.lives", "lives must be an integer 1..99"));
     }

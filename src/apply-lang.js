@@ -65,6 +65,7 @@ const bySel = (selector) => ({ selector });
 const PALETTE_KEYS = [
   'entityStart', 'entityCoin', 'entityKey', 'entityDoor',
   'entityCheckpoint', 'entityGoal', 'entityHazard', 'entityEnemy',
+  'entityFlyer', 'entityGuardian',
   'entityMovingPlatform', 'entitySignboard', 'entitySwitch',
 ];
 

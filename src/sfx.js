@@ -95,11 +95,39 @@ export const EVENT_TO_SOUND = Object.freeze({
   switch: 'switch',
   checkpoint: 'checkpoint',
   enemyStomp: 'stomp',
+  guardianHit: 'stomp',
   hurt: 'hurt',
   win: 'win',
   lose: 'lose',
   signboard: 'tap',
 });
+
+// Wave 9 Task 102: 3 original chiptune loops (note data only, WebAudio
+// synth, zero audio files). notes: [midi, beats] melody; bass likewise.
+export const MUSIC_LOOPS = Object.freeze({
+  'gali-dhun': Object.freeze({
+    labelHi: 'गली धुन', labelEn: 'Lane Tune', bpm: 112, wave: 'square',
+    notes: Object.freeze([[72,1],[74,1],[76,1],[79,1],[76,1],[74,1],[72,2],[69,1],[72,1],[74,2],[71,2],[72,4]]),
+    bass: Object.freeze([[48,2],[55,2],[53,2],[55,2],[48,2],[55,2],[50,2],[55,2]]),
+  }),
+  'mela-dhun': Object.freeze({
+    labelHi: 'मेला धुन', labelEn: 'Fair Tune', bpm: 132, wave: 'triangle',
+    notes: Object.freeze([[79,1],[76,1],[72,1],[76,1],[79,1],[84,1],[79,2],[81,1],[79,1],[76,1],[74,1],[72,4]]),
+    bass: Object.freeze([[48,1],[52,1],[55,1],[52,1],[53,1],[57,1],[55,2],[48,4]]),
+  }),
+  'pahad-dhun': Object.freeze({
+    labelHi: 'पहाड़ धुन', labelEn: 'Mountain Tune', bpm: 84, wave: 'sine',
+    notes: Object.freeze([[69,2],[72,2],[76,2],[74,2],[72,2],[69,2],[67,2],[69,4]]),
+    bass: Object.freeze([[45,4],[41,4],[43,4],[45,4]]),
+  }),
+});
+export const MUSIC_LOOP_IDS = Object.freeze(Object.keys(MUSIC_LOOPS));
+export function midiToFreq(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
+export function loopDurationSec(loop) {
+  if (!loop) return 0;
+  const beats = loop.notes.reduce((a, n) => a + n[1], 0);
+  return beats * 60 / loop.bpm;
+}
 
 export function soundForEvent(eventType) {
   return EVENT_TO_SOUND[eventType] ?? null;
@@ -278,12 +306,94 @@ export function createSfx(options = {}) {
     return muted;
   }
 
+  // --- Music (Task 102): loop scheduler on the same context/master.
+  // Separate music gain so volume slider + mute both apply; capped.
+  let musicGain = null;
+  let musicTimer = null;
+  let musicId = null;
+  let musicVolume = 0.6; // 0..1 user level, scaled into master cap
+  function ensureMusicGain(context) {
+    if (musicGain) return musicGain;
+    musicGain = context.createGain();
+    if (musicGain.gain) musicGain.gain.value = musicVolume * 0.5;
+    musicGain.connect(master);
+    return musicGain;
+  }
+  function scheduleLoop(loop, startAt) {
+    const context = ctx;
+    const beat = 60 / loop.bpm;
+    const playLine = (line, wave, gainPeak) => {
+      let t = startAt;
+      for (const [midi, beats] of line) {
+        const dur = beats * beat;
+        const osc = context.createOscillator();
+        const g = context.createGain();
+        osc.type = wave;
+        if (osc.frequency) osc.frequency.value = midiToFreq(midi);
+        const param = g.gain;
+        if (param && typeof param.setValueAtTime === 'function') {
+          param.setValueAtTime(0.0001, t);
+          if (typeof param.exponentialRampToValueAtTime === 'function') {
+            param.exponentialRampToValueAtTime(gainPeak, t + 0.02);
+            param.exponentialRampToValueAtTime(0.0001, t + dur * 0.95);
+          }
+        } else if (param) param.value = gainPeak;
+        osc.connect(g); g.connect(musicGain);
+        osc.start(t); osc.stop(t + dur);
+        t += dur;
+      }
+    };
+    playLine(loop.notes, loop.wave, 0.32);
+    playLine(loop.bass, 'triangle', 0.22);
+  }
+  function startMusic(id, vol) {
+    const loop = MUSIC_LOOPS[id];
+    if (!loop || muted) return false;
+    if (typeof vol === 'number' && Number.isFinite(vol)) {
+      musicVolume = Math.min(1, Math.max(0, vol));
+    }
+    const context = ensureContext();
+    if (!context) return false;
+    resume();
+    stopMusic();
+    try {
+      ensureMusicGain(context);
+      if (musicGain.gain) musicGain.gain.value = musicVolume * 0.5;
+      musicId = id;
+      const dur = loopDurationSec(loop);
+      scheduleLoop(loop, (context.currentTime || 0) + 0.05);
+      const tick = () => {
+        if (musicId !== id || !ctx) return;
+        scheduleLoop(loop, (ctx.currentTime || 0) + 0.05);
+        musicTimer = setTimeout(tick, dur * 1000);
+      };
+      musicTimer = setTimeout(tick, dur * 1000);
+      return true;
+    } catch { musicId = null; return false; }
+  }
+  function stopMusic() {
+    if (musicTimer) { clearTimeout(musicTimer); musicTimer = null; }
+    musicId = null;
+  }
+  function setMusicVolume(vol) {
+    if (typeof vol === 'number' && Number.isFinite(vol)) {
+      musicVolume = Math.min(1, Math.max(0, vol));
+    }
+    if (musicGain && musicGain.gain) musicGain.gain.value = musicVolume * 0.5;
+    return musicVolume;
+  }
+
   return {
     play,
-    setMuted,
+    setMuted: (v) => { const m = setMuted(v); if (m) stopMusic(); return m; },
     isMuted: () => muted,
     names: SOUND_NAMES,
     unlock,
     volume,
+    startMusic,
+    stopMusic,
+    setMusicVolume,
+    musicPlaying: () => musicId,
+    musicVolume: () => musicVolume,
   };
 }

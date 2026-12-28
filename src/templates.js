@@ -89,7 +89,7 @@ const monsoonGali = buildGame({
   name: "बारिश वाली गली",
   width: 36,
   height: 14,
-  settings: { lives: 5, timeLimitSec: 0 }, // generous lives, no timer pressure
+  settings: { lives: 5, timeLimitSec: 0, theme: "gali", music: "gali-dhun", musicVolume: 0.6 }, // generous lives, no timer pressure
   paint({ set, rect, row, width }) {
     // Wet blue street; rooftops silhouetted behind; rain streaks in front.
     row("solid", 0, width - 1, 13, 6);
@@ -144,7 +144,7 @@ const haveliEscape = buildGame({
   name: "हवेली से भागो",
   width: 40,
   height: 14,
-  settings: { lives: 3, timeLimitSec: 180 },
+  settings: { lives: 3, timeLimitSec: 180, theme: "haveli", music: "pahad-dhun", musicVolume: 0.6 },
   paint({ set, rect, row, width }) {
     // Brick floor, purple pillars behind, golden trim in front.
     row("solid", 0, width - 1, 13, 5);
@@ -208,7 +208,7 @@ const bazaarRun = buildGame({
   name: "बाज़ार सिक्का-दौड़",
   width: 44,
   height: 14,
-  settings: { lives: 3, timeLimitSec: 90 },
+  settings: { lives: 3, timeLimitSec: 90, theme: "mela", music: "mela-dhun", musicVolume: 0.6 },
   paint({ set, rect, row, width }) {
     // Golden bazaar street, brick shopfronts behind, green awning trim.
     row("solid", 0, width - 1, 13, 7);
@@ -279,7 +279,7 @@ const schoolChhat = buildGame({
   name: "स्कूल की छत",
   width: 38,
   height: 14,
-  settings: { lives: 6, timeLimitSec: 0 }, // most generous lives, no timer
+  settings: { lives: 6, timeLimitSec: 0, theme: "gali", music: "gali-dhun", musicVolume: 0.6 }, // most generous lives, no timer
   paint({ set, rect, row, width }) {
     // Rooftop floor; school building with windows behind; flags in front.
     row("solid", 0, width - 1, 13, 8);
@@ -329,7 +329,7 @@ const melaRaat = buildGame({
   name: "मेले की रात",
   width: 42,
   height: 14,
-  settings: { lives: 4, timeLimitSec: 150 },
+  settings: { lives: 4, timeLimitSec: 150, theme: "mela", music: "mela-dhun", musicVolume: 0.6 },
   paint({ set, rect, row, width }) {
     // Fairground ground; ferris-wheel spokes and stall fronts behind;
     // string lights in front.
@@ -396,7 +396,7 @@ const pahadiRasta = buildGame({
   name: "पहाड़ी रास्ता",
   width: 46,
   height: 14,
-  settings: { lives: 4, timeLimitSec: 120 },
+  settings: { lives: 4, timeLimitSec: 120, theme: "pahad", music: "pahad-dhun", musicVolume: 0.6 },
   paint({ set, rect, row, width }) {
     // Mountain path; stepped peaks behind; pine tops in front.
     row("solid", 0, width - 1, 13, 4);
@@ -735,4 +735,14 @@ export function templateCopy(id, newId) {
   copy.id = typeof newId === "string" && newId ? newId : `${id}-remix-${++remixCounter}`;
   copy.name = `${template.game.name} (रीमिक्स)`.slice(0, 80);
   return copy;
+}
+
+// Wave 9 Task 110: gallery preview data — theme/music of a template for
+// its card (swatch + label + listen button). Pure, no DOM.
+export function templatePreview(tpl) {
+  const settings = (tpl && tpl.game && tpl.game.settings) || {};
+  return {
+    theme: settings.theme || "gali",
+    music: settings.music || "none",
+  };
 }

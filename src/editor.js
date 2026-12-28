@@ -10,7 +10,7 @@
 //
 // ENTITY_TYPES single source of truth is src/schema.js; re-exported here
 // for editor consumers.
-import { ENTITY_TYPES } from './schema.js';
+import { ENTITY_TYPES, THEME_IDS, MUSIC_IDS } from './schema.js';
 
 export { ENTITY_TYPES };
 
@@ -26,6 +26,8 @@ export const ENTITY_PALETTE = [
   { type: 'goal', labelHi: 'मंज़िल', labelEn: 'Goal' },
   { type: 'hazard', labelHi: 'ख़तरा', labelEn: 'Hazard' },
   { type: 'enemy', labelHi: 'दुश्मन', labelEn: 'Enemy' },
+  { type: 'enemy', labelHi: 'उड़ने वाला', labelEn: 'Flyer', props: { variant: 'flyer' } },
+  { type: 'enemy', labelHi: 'बड़ा रक्षक', labelEn: 'Guardian', props: { variant: 'guardian' } },
   { type: 'movingPlatform', labelHi: 'चलता प्लेटफ़ॉर्म', labelEn: 'Moving Platform' },
   { type: 'signboard', labelHi: 'बोर्ड', labelEn: 'Signboard' },
   { type: 'switch', labelHi: 'बटन', labelEn: 'Switch' },
@@ -280,4 +282,61 @@ export function exportJSON(editor) {
       ? editor.game
       : editor;
   return JSON.stringify(game, null, 2);
+}
+
+// Wave 9 Task 103: level size options. Resize preserves overlapping
+// tiles; entities outside the new bounds are dropped (reported count),
+// start/goal are clamped inside so the game never loses them silently.
+export const LEVEL_SIZES = [
+  { id: 'chhota', labelHi: 'छोटा', labelEn: 'Small', width: 20, height: 12 },
+  { id: 'beech', labelHi: 'बीच वाला', labelEn: 'Medium', width: 32, height: 14 },
+  { id: 'bada', labelHi: 'बड़ा', labelEn: 'Large', width: 48, height: 16 },
+];
+export function resizeGame(editor, sizeId) {
+  const size = LEVEL_SIZES.find((z) => z.id === sizeId);
+  if (!size) return { ok: false, dropped: 0 };
+  const { game } = editor;
+  if (game.width === size.width && game.height === size.height) return { ok: true, dropped: 0 };
+  recordUndo(editor);
+  const layers = {};
+  for (const layer of LAYERS) {
+    const next = new Array(size.width * size.height).fill(0);
+    for (let y = 0; y < Math.min(game.height, size.height); y++) {
+      for (let x = 0; x < Math.min(game.width, size.width); x++) {
+        next[y * size.width + x] = game.layers[layer][y * game.width + x];
+      }
+    }
+    // New floor row when growing taller / wider bottom stays solid-ish:
+    // fill bottom row solid where empty so resized maps are playable.
+    for (let x = 0; x < size.width; x++) {
+      const idx = (size.height - 1) * size.width + x;
+      if (next[idx] === 0) next[idx] = 1;
+    }
+    layers[layer] = next;
+  }
+  let dropped = 0;
+  const entities = [];
+  for (const e of game.entities) {
+    if (e.x < size.width && e.y < size.height) entities.push(e);
+    else if (e.type === 'start' || e.type === 'goal') {
+      entities.push({ ...e, x: Math.min(e.x, size.width - 2), y: size.height - 2 });
+    } else dropped++;
+  }
+  game.width = size.width; game.height = size.height;
+  game.layers = layers; game.entities = entities;
+  return { ok: true, dropped };
+}
+
+// Wave 9 Tasks 101/102/108/109: settings setters with undo. Invalid
+// ids/values are refused (schema is the contract).
+export function setGameSetting(editor, key, value) {
+  const { game } = editor;
+  if (key === 'theme' && !THEME_IDS.includes(value)) return false;
+  if (key === 'music' && !MUSIC_IDS.includes(value)) return false;
+  if (key === 'musicVolume' && !(typeof value === 'number' && value >= 0 && value <= 1)) return false;
+  if (!['theme', 'music', 'musicVolume', 'hud', 'endText'].includes(key)) return false;
+  recordUndo(editor);
+  if (!isPlainObject(game.settings)) game.settings = {};
+  game.settings[key] = deepCopy(value);
+  return true;
 }

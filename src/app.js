@@ -1,9 +1,9 @@
 // Kheluma app wiring — Wave 1 complete (Tasks 1-30).
 // Vanilla JS + Canvas 2D, no dependencies, offline. Hindi-first UI.
 import { createEmptyGame, validateGame } from './schema.js';
-import { createEditor, paintTile, eraseTile, fillTiles, placeEntity, removeEntityAt, undo, redo, ENTITY_PALETTE } from './editor.js';
+import { createEditor, paintTile, eraseTile, fillTiles, placeEntity, removeEntityAt, undo, redo, ENTITY_PALETTE, LEVEL_SIZES, resizeGame, setGameSetting } from './editor.js';
 import { createSession, enterPlay, exitToEdit, stepSession } from './session.js';
-import { drawGame, capDpr } from './renderer.js';
+import { drawGame, capDpr, THEMES } from './renderer.js';
 import { createInputState, attachKeyboard } from './input.js';
 import { touchControlsHTML, bindTouchButtons } from './touch.js';
 import { createTextCard, signboardCardHTML, escapeHTML, setSignboardText, SIGNBOARD_LABELS, findSignboardAt, editSignboardText, getSignboardText, SIGNBOARD_EDIT_LABELS } from './signboard.js';
@@ -23,8 +23,9 @@ import { createZoom, zoomIn, zoomOut, resetZoom, zoomLabel, zoomCamera, zoomView
 import { createAutosaveIndicator, applyHistoryButtons, applySaveIndicator } from './save-indicator.js';
 import { buildFeedbackSummary, validateFeedback } from './feedback.js';
 import { createEditorKeysState, handleEditorKey, helpText as editorKeysHelp } from './editor-keys.js';
-import { TEMPLATES, templateCopy } from './templates.js';
-import { createSfx, soundForEvent } from './sfx.js';
+import { TEMPLATES, templateCopy, templatePreview } from './templates.js';
+import { createSfx, soundForEvent, MUSIC_LOOPS } from './sfx.js';
+import { hudText, endTextFor } from './sim.js';
 import { createBlankGame, renameGame, NEW_GAME_LABELS, DEFAULT_GAME_NAME } from './new-game.js';
 import { paletteVisibility } from './palette-visibility.js';
 import { applyLangTo } from './apply-lang.js';
@@ -63,7 +64,7 @@ export function createDemoGame() {
     { id: 'door-1', type: 'door', x: 29, y: 12, props: { keyId: 'gali' } },
     { id: 'goal-1', type: 'goal', x: 30, y: 12 },
   ];
-  game.settings = { lives: 3, timeLimitSec: 120 };
+  game.settings = { lives: 3, timeLimitSec: 120, theme: 'gali', music: 'gali-dhun', musicVolume: 0.6 };
   game.rules = [
     { id: 'rule-1', when: { event: 'coinCollected', count: 3 }, then: { action: 'addLife', n: 1 } },
   ];
@@ -90,6 +91,7 @@ export function boot(doc = document) {
   let layer = 'solid';
   let tile = 1;
   let entityType = 'coin';
+  let entityProps = undefined;
   let ruleEngine = null;
   let stomps = 0;
   let cardOpen = false;
@@ -149,11 +151,9 @@ export function boot(doc = document) {
   function syncSessionGame() { session.game = JSON.parse(JSON.stringify(editor.game)); }
   function hud() {
     const sim = session.sim;
-    if (sim.won) return S.won;
-    if (sim.dead) return S.dead;
-    const time = sim.timeLeft === null || sim.timeLeft === undefined
-      ? '' : ` · ⏱ ${Math.ceil(sim.timeLeft)}`;
-    return `${S.score}: ${sim.score} · ❤️ ${sim.lives ?? 3}${time}`;
+    const end = endTextFor(sim, { won: S.won, dead: S.dead });
+    if (end) return end;
+    return hudText(sim, { score: S.score });
   }
   function draw() {
     const inPlay = session.mode === 'play';
@@ -243,11 +243,13 @@ export function boot(doc = document) {
     ruleEngine = createRuleEngine(session.game.rules ?? []);
     if (ruleEngine.ok) ruleEngine.fire('gameStart', {}, session.sim);
     sfx.unlock();
+    const st = session.game.settings || {};
+    if (st.music && st.music !== 'none') sfx.startMusic(st.music, st.musicVolume ?? 0.6);
     draw();
     return true;
   }
   modeBtn.addEventListener('click', () => {
-    if (session.mode === 'play') { exitToEdit(session); modeBtn.textContent = S.play; hideCard(); draw(); }
+    if (session.mode === 'play') { exitToEdit(session); sfx.stopMusic(); modeBtn.textContent = S.play; hideCard(); draw(); }
     else enterPlayMode();
   });
   undoBtn?.addEventListener('click', () => { if (undo(editor)) queueAutosave(); syncHistoryButtons(); draw(); });
@@ -401,7 +403,7 @@ export function boot(doc = document) {
     const b = doc.createElement('button');
     b.type = 'button'; b.textContent = item.labelHi; b.title = item.labelEn; b.dataset.entityType = item.type;
     b.addEventListener('click', () => {
-      entityType = item.type; tool = 'entity';
+      entityType = item.type; entityProps = item.props; tool = 'entity';
       palette.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
       panOff(); applyPalette();
     });
@@ -447,7 +449,7 @@ export function boot(doc = document) {
       }
     }
     else if (tool === 'entity') {
-      const placed = placeEntity(editor, entityType, x, y);
+      const placed = placeEntity(editor, entityType, x, y, entityProps);
       if (placed?.type === 'signboard') {
         const answer = doc.defaultView?.prompt(SIGNBOARD_LABELS[lang] ?? SIGNBOARD_LABELS.hi, '');
         if (answer !== null && answer !== undefined) {
@@ -565,7 +567,7 @@ export function boot(doc = document) {
       if (tv) thenSelect.value = tv;
       renderRuleParams();
     }
-    syncMute(); renderTemplates(); renderRules(); refreshProjects(); draw();
+    syncMute(); syncWave9Controls(); renderTemplates(); renderRules(); refreshProjects(); draw();
   }
   if (langSelect) {
     langSelect.innerHTML = LANGS.map((l) =>
@@ -577,6 +579,75 @@ export function boot(doc = document) {
       applyLang();
     });
   }
+
+  // --- Wave 9: theme / music / size / HUD / end-text controls ---
+  function syncWave9Controls() {
+    const st = editor.game.settings || {};
+    const themeSel = doc.getElementById('theme-select');
+    if (themeSel) {
+      themeSel.innerHTML = Object.entries(THEMES).map(([id, t]) =>
+        `<option value="${id}">${escapeHTML(lang === 'en' ? t.labelEn : t.labelHi)}</option>`).join('');
+      themeSel.value = THEMES[st.theme] ? st.theme : 'gali';
+    }
+    const musicSel = doc.getElementById('music-select');
+    if (musicSel) {
+      musicSel.innerHTML = `<option value="none">${escapeHTML(S.musicNone)}</option>` +
+        Object.entries(MUSIC_LOOPS).map(([id, m]) =>
+          `<option value="${id}">${escapeHTML(lang === 'en' ? m.labelEn : m.labelHi)}</option>`).join('');
+      musicSel.value = MUSIC_LOOPS[st.music] ? st.music : 'none';
+    }
+    const sizeSel = doc.getElementById('level-size');
+    if (sizeSel) {
+      sizeSel.innerHTML = LEVEL_SIZES.map((z) =>
+        `<option value="${z.id}">${escapeHTML(lang === 'en' ? z.labelEn : z.labelHi)} (${z.width}×${z.height})</option>`).join('');
+      const cur = LEVEL_SIZES.find((z) => z.width === editor.game.width && z.height === editor.game.height);
+      if (cur) sizeSel.value = cur.id;
+    }
+    const vol = doc.getElementById('music-volume');
+    if (vol) vol.value = String(Math.round((st.musicVolume ?? 0.6) * 100));
+    const setLbl = (id, text) => { const el = doc.getElementById(id); if (el && text) el.textContent = text; };
+    setLbl('theme-label', S.themeLabel); setLbl('music-label', S.musicLabel);
+    setLbl('music-volume-label', S.musicVolume); setLbl('level-size-label', S.levelSizeLabel);
+    setLbl('hud-customize', S.hudCustomize); setLbl('endtext-customize', S.endTextCustomize);
+  }
+  doc.getElementById('theme-select')?.addEventListener('change', (ev) => {
+    if (setGameSetting(editor, 'theme', ev.target.value)) { queueAutosave(); draw(); }
+  });
+  doc.getElementById('music-select')?.addEventListener('change', (ev) => {
+    if (setGameSetting(editor, 'music', ev.target.value)) {
+      queueAutosave();
+      if (ev.target.value === 'none') sfx.stopMusic();
+      else { sfx.unlock(); sfx.startMusic(ev.target.value, editor.game.settings.musicVolume ?? 0.6); }
+    }
+  });
+  doc.getElementById('music-volume')?.addEventListener('input', (ev) => {
+    const v = Number(ev.target.value) / 100;
+    sfx.setMusicVolume(v);
+    if (setGameSetting(editor, 'musicVolume', v)) queueAutosave();
+  });
+  doc.getElementById('level-size')?.addEventListener('change', (ev) => {
+    const r = resizeGame(editor, ev.target.value);
+    if (r.ok) { queueAutosave(); syncWave9Controls(); draw(); }
+  });
+  doc.getElementById('hud-customize')?.addEventListener('click', () => {
+    const cur = (editor.game.settings || {}).hud || {};
+    const scoreLabel = doc.defaultView?.prompt('सिक्कों का नाम / Score label', cur.scoreLabel || S.score);
+    if (scoreLabel === null || scoreLabel === undefined) return;
+    const showTimer = doc.defaultView?.confirm('समय दिखाएँ? / Show timer?');
+    if (setGameSetting(editor, 'hud', { ...cur, scoreLabel: scoreLabel.slice(0, 24), showTimer: !!showTimer })) {
+      queueAutosave(); draw();
+    }
+  });
+  doc.getElementById('endtext-customize')?.addEventListener('click', () => {
+    const cur = (editor.game.settings || {}).endText || {};
+    const win = doc.defaultView?.prompt('जीतने पर संदेश / Win message', cur.win || S.won);
+    if (win === null || win === undefined) return;
+    const lose = doc.defaultView?.prompt('हारने पर संदेश / Lose message', cur.lose || S.dead);
+    if (lose === null || lose === undefined) return;
+    if (setGameSetting(editor, 'endText', { win: win.slice(0, 120), lose: lose.slice(0, 120) })) {
+      queueAutosave(); draw();
+    }
+  });
 
   // --- Sound mute (Task 28) ---
   const muteBtn = doc.getElementById('mute');
@@ -634,9 +705,28 @@ export function boot(doc = document) {
       const desc = tpl.description[lang] || tpl.description.hi;
       // Wave 8 F7: difficulty apni bhasha mein (raw easy/medium/hard nahi).
       const difficulty = { easy: S.difficultyEasy, medium: S.difficultyMedium, hard: S.difficultyHard }[tpl.difficulty] || tpl.difficulty;
+      const preview = templatePreview(tpl);
+      const theme = THEMES[preview.theme] || THEMES.gali;
+      const musicLabel = MUSIC_LOOPS[preview.music]
+        ? (lang === 'en' ? MUSIC_LOOPS[preview.music].labelEn : MUSIC_LOOPS[preview.music].labelHi)
+        : S.musicNone;
       card.innerHTML = `<strong>${escapeHTML(name)}</strong><p>${escapeHTML(desc)}</p>` +
+        `<p class="template-preview"><span class="theme-swatch" style="background:linear-gradient(180deg,${theme.sky} 55%,${theme.near} 56%,${theme.ground})" aria-hidden="true"></span> ` +
+        `${escapeHTML(S.themeLabel)}: ${escapeHTML(lang === 'en' ? theme.labelEn : theme.labelHi)} · ${escapeHTML(S.musicLabel)}: ${escapeHTML(musicLabel)}</p>` +
         `<p class="template-meta">${escapeHTML(S.difficultyLabel)}: ${escapeHTML(difficulty)} · ~${tpl.tutorialEstimateMinutes} min*</p>` +
         `<p class="template-buttons-hint">${escapeHTML(S.templateButtonsHint)}</p>`;
+      if (MUSIC_LOOPS[preview.music]) {
+        const listenBtn = doc.createElement('button');
+        listenBtn.type = 'button'; listenBtn.className = 'template-listen-btn';
+        listenBtn.dataset.action = 'template-listen';
+        listenBtn.textContent = '🎵 ' + S.musicPreview;
+        listenBtn.setAttribute('aria-label', `${name} — ${S.musicPreview}`);
+        listenBtn.addEventListener('click', () => {
+          if (sfx.musicPlaying() === preview.music) { sfx.stopMusic(); listenBtn.textContent = '🎵 ' + S.musicPreview; }
+          else { sfx.unlock(); sfx.startMusic(preview.music, 0.6); listenBtn.textContent = '⏹ ' + S.musicStop; }
+        });
+        card.appendChild(listenBtn);
+      }
       const btn = doc.createElement('button');
       btn.type = 'button'; btn.className = 'primary template-use-btn';
       btn.dataset.action = 'template-use';
