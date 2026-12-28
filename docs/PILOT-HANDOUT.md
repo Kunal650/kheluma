@@ -32,6 +32,8 @@
 | ⬜ ⬜ ⬜ |
 | ⬜ ⬜ ⬜ |
 
+QR sheet print karni ho to [print-qr.html](../print-qr.html) kholo, share link paste karo, bada QR print karke upar chipka do (offline bhi chalta hai).
+
 ## 30 मिनट में पहला गेम — 5 कदम
 
 1. **▶ खेलो** दबाकर पहले demo level ("बारिश वाली गली") खुद खेलो।

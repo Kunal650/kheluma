@@ -1,0 +1,16 @@
+# Issue template chooser config.
+# Blank issues are off so every report carries the fields maintainers need
+# (device/browser/offline details for bugs, scope check for ideas) and the
+# safeguarding note. Contact links point only at docs in this repo —
+# there is no support email or chat to promise a reply time on.
+blank_issues_enabled: false
+contact_links:
+  - name: "Creator guide / बनाने वालों की गाइड"
+    url: "https://github.com/Kunal650/kheluma/blob/main/docs/CREATOR-GUIDE.md"
+    about: "Game banana seekho — Hindi/English/Hinglish guide. / Learn to make a game first; your question may already be answered here."
+  - name: "Honest board / ईमानदार बोर्ड"
+    url: "https://github.com/Kunal650/kheluma/blob/main/docs/BOARD.md"
+    about: "Users, revenue aur ledger ki asal sthiti. / The real state of users, revenue, and the ledger."
+  - name: "Contributing / योगदान कैसे करें"
+    url: "https://github.com/Kunal650/kheluma/blob/main/CONTRIBUTING.md"
+    about: "Code ya docs mein madad karne se pehle ye padho. / Read this before contributing code or docs."

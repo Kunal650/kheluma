@@ -1,0 +1,227 @@
+{
+  "pack": "kheluma-hindi-sample-pack",
+  "version": 1,
+  "format": "WebAudio synth parameters (no audio files). Each note: freq Hz, optional freqEnd glide Hz, at = start offset seconds, dur seconds, type = oscillator wave, gain = 0..1 fraction of master volume.",
+  "formatHi": "WebAudio synth पैरामीटर (कोई ऑडियो फ़ाइल नहीं)। हर note: freq Hz, freqEnd (वैकल्पिक glide) Hz, at = शुरू होने का समय सेकंड में, dur सेकंड, type = oscillator wave, gain = master volume का 0..1 हिस्सा।",
+  "source": "Names and parameters match src/sfx.js SOUND_RECIPES in the Kheluma repo.",
+  "sounds": {
+    "jump": {
+      "labelHi": "कूद",
+      "labelEn": "Jump",
+      "notes": [
+        {
+          "freq": 320,
+          "freqEnd": 720,
+          "at": 0,
+          "dur": 0.16,
+          "type": "square",
+          "gain": 0.5
+        }
+      ]
+    },
+    "coin": {
+      "labelHi": "सिक्का",
+      "labelEn": "Coin",
+      "notes": [
+        {
+          "freq": 988,
+          "at": 0,
+          "dur": 0.07,
+          "type": "square",
+          "gain": 0.45
+        },
+        {
+          "freq": 1319,
+          "at": 0.07,
+          "dur": 0.22,
+          "type": "square",
+          "gain": 0.45
+        }
+      ]
+    },
+    "door": {
+      "labelHi": "दरवाज़ा",
+      "labelEn": "Door",
+      "notes": [
+        {
+          "freq": 196,
+          "freqEnd": 147,
+          "at": 0,
+          "dur": 0.28,
+          "type": "triangle",
+          "gain": 0.8
+        },
+        {
+          "freq": 392,
+          "at": 0.18,
+          "dur": 0.18,
+          "type": "triangle",
+          "gain": 0.6
+        }
+      ]
+    },
+    "win": {
+      "labelHi": "जीत",
+      "labelEn": "Win",
+      "notes": [
+        {
+          "freq": 523,
+          "at": 0,
+          "dur": 0.14,
+          "type": "triangle",
+          "gain": 0.7
+        },
+        {
+          "freq": 659,
+          "at": 0.14,
+          "dur": 0.14,
+          "type": "triangle",
+          "gain": 0.7
+        },
+        {
+          "freq": 784,
+          "at": 0.28,
+          "dur": 0.14,
+          "type": "triangle",
+          "gain": 0.7
+        },
+        {
+          "freq": 1047,
+          "at": 0.42,
+          "dur": 0.34,
+          "type": "triangle",
+          "gain": 0.8
+        }
+      ]
+    },
+    "lose": {
+      "labelHi": "हार",
+      "labelEn": "Lose",
+      "notes": [
+        {
+          "freq": 392,
+          "at": 0,
+          "dur": 0.18,
+          "type": "triangle",
+          "gain": 0.7
+        },
+        {
+          "freq": 330,
+          "at": 0.18,
+          "dur": 0.18,
+          "type": "triangle",
+          "gain": 0.7
+        },
+        {
+          "freq": 262,
+          "freqEnd": 196,
+          "at": 0.36,
+          "dur": 0.36,
+          "type": "triangle",
+          "gain": 0.7
+        }
+      ]
+    },
+    "tap": {
+      "labelHi": "टैप",
+      "labelEn": "Tap",
+      "notes": [
+        {
+          "freq": 660,
+          "at": 0,
+          "dur": 0.05,
+          "type": "sine",
+          "gain": 0.5
+        }
+      ]
+    },
+    "hurt": {
+      "labelHi": "चोट",
+      "labelEn": "Hurt",
+      "notes": [
+        {
+          "freq": 440,
+          "freqEnd": 165,
+          "at": 0,
+          "dur": 0.22,
+          "type": "sawtooth",
+          "gain": 0.4
+        }
+      ]
+    },
+    "checkpoint": {
+      "labelHi": "चेकपॉइंट",
+      "labelEn": "Checkpoint",
+      "notes": [
+        {
+          "freq": 659,
+          "at": 0,
+          "dur": 0.1,
+          "type": "sine",
+          "gain": 0.6
+        },
+        {
+          "freq": 880,
+          "at": 0.1,
+          "dur": 0.2,
+          "type": "sine",
+          "gain": 0.6
+        }
+      ]
+    },
+    "switch": {
+      "labelHi": "बटन",
+      "labelEn": "Switch",
+      "notes": [
+        {
+          "freq": 220,
+          "at": 0,
+          "dur": 0.05,
+          "type": "square",
+          "gain": 0.5
+        },
+        {
+          "freq": 440,
+          "at": 0.05,
+          "dur": 0.09,
+          "type": "square",
+          "gain": 0.5
+        }
+      ]
+    },
+    "key": {
+      "labelHi": "चाबी",
+      "labelEn": "Key",
+      "notes": [
+        {
+          "freq": 1175,
+          "at": 0,
+          "dur": 0.08,
+          "type": "triangle",
+          "gain": 0.6
+        },
+        {
+          "freq": 1568,
+          "at": 0.08,
+          "dur": 0.18,
+          "type": "triangle",
+          "gain": 0.6
+        }
+      ]
+    },
+    "stomp": {
+      "labelHi": "दुश्मन पर कूद",
+      "labelEn": "Enemy stomp",
+      "notes": [
+        {
+          "freq": 300,
+          "freqEnd": 90,
+          "at": 0,
+          "dur": 0.14,
+          "type": "triangle",
+          "gain": 0.8
+        }
+      ]
+    }
+  }
+}

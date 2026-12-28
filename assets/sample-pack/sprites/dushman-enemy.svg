@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img">
+  <title>दुश्मन / Enemy</title>
+  <!-- Original art for the Kheluma Hindi sample pack. No copied artwork. -->
+  <path d="M14 52a18 18 0 0 1 36 0z" fill="#8e4a9e"/>
+  <path d="M20 34l-5-10M44 34l5-10" stroke="#6d357c" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="25" cy="40" r="3" fill="#fff"/><circle cx="39" cy="40" r="3" fill="#fff"/>
+  <circle cx="25" cy="41" r="1.5" fill="#2b2118"/><circle cx="39" cy="41" r="1.5" fill="#2b2118"/>
+  <path d="M25 49l4-4 4 4 4-4 4 4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linejoin="round"/>
+</svg>

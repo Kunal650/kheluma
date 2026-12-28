@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img">
+  <title>दिया चेकपॉइंट / Diya checkpoint</title>
+  <!-- Original art for the Kheluma Hindi sample pack. No copied artwork. -->
+  <path d="M32 8q9 12 0 20q-9-8 0-20z" fill="#ffb03a"/>
+  <path d="M32 17q4.5 6 0 10q-4.5-4 0-10z" fill="#ffe08a"/>
+  <path d="M10 38h44q-4 14-22 14T10 38z" fill="#b5654d"/>
+  <rect x="24" y="54" width="16" height="4" rx="2" fill="#8a4a38"/>
+</svg>

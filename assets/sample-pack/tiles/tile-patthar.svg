@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img">
+  <title>पत्थर टाइल (id 4) / Stone tile (id 4)</title>
+  <!-- Original art for the Kheluma Hindi sample pack. No copied artwork. -->
+  <rect width="32" height="32" fill="#7d8590"/>
+  <rect width="32" height="4" fill="#9aa3ad"/>
+  <path d="M2 16h28M16 4v12M9 16v16M24 16v16" stroke="#5d646e" stroke-width="2"/>
+</svg>

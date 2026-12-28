@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img">
+  <title>काँटे ख़तरा / Thorn hazard</title>
+  <!-- Original art for the Kheluma Hindi sample pack. No copied artwork. -->
+  <path d="M4 56L14 26l8 30M20 56l10-36 9 36M38 56l9-28 9 28" fill="#4c944c" stroke="#35703a" stroke-width="3" stroke-linejoin="round"/>
+  <rect x="2" y="54" width="60" height="6" rx="3" fill="#35703a"/>
+</svg>

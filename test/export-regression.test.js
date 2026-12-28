@@ -11,10 +11,14 @@
 // Measured 2026-12-28 with the full app runtime (required modules +
 // sfx + styles.css, exactly what app.js passes): demo 157.0 KiB,
 // monsoon-gali 157.5, haveli-escape 158.1, bazaar-coin-run 158.9 —
-// inside budget, but headroom is thin (~1-3 KiB). Growing a bundled
-// runtime module (sim/rules/renderer/strings/...) will trip this gate
-// quickly; that is the point — shrink or consciously raise the budget
-// in review, never silently.
+// inside budget, but headroom was thin (~1-3 KiB).
+// Wave 4 Task 51 minified the inlined runtime at export time
+// (lexer-based, literals verbatim, ASI-safe): re-measured 2026-12-28
+// demo 102.8 KiB, monsoon-gali 103.3, haveli-escape 103.9,
+// bazaar-coin-run 104.7 (~34% smaller). The 160 KiB gate is
+// unchanged on purpose: growing a bundled runtime module
+// (sim/rules/renderer/strings/...) toward it again should be a
+// conscious review decision, never silent.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -26,7 +30,7 @@ import {
   EXPORT_REQUIRED_MODULES,
 } from '../src/exporter.js';
 
-/** Per-export size budget: 160 KiB, headroom over current ~157-159. */
+/** Per-export size budget: 160 KiB (unchanged in Task 51; current ~103-105). */
 const EXPORT_BUDGET_BYTES = 160 * 1024;
 /** Sanity floor: an export missing its runtime would be far smaller. */
 const EXPORT_FLOOR_BYTES = 50 * 1024;

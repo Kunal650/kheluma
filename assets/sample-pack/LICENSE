@@ -1,0 +1,61 @@
+Kheluma Hindi Sample Pack — Licence
+खेलुमा हिंदी सैंपल पैक — लाइसेंस
+
+Copyright (c) 2026 Kunal Kumar Roshan and Kheluma contributors
+
+The assets in this sample pack — the SVG tiles and sprites, the
+sounds/sounds.json synth parameters, the template level JSON files,
+this licence file, the README and the manifest — are licensed under
+the Creative Commons Attribution 4.0 International licence
+(CC BY 4.0).
+
+इस सैंपल पैक के assets — SVG टाइल और स्प्राइट, sounds/sounds.json
+के synth पैरामीटर, टेम्पलेट लेवल JSON, यह लाइसेंस फ़ाइल, README और
+manifest — Creative Commons Attribution 4.0 International
+(CC BY 4.0) लाइसेंस के तहत हैं।
+
+Licence deed (summary): https://creativecommons.org/licenses/by/4.0/
+Full legal code: https://creativecommons.org/licenses/by/4.0/legalcode
+
+What CC BY 4.0 lets you do / CC BY 4.0 से तुम क्या कर सकते हो:
+
+- Share: copy and redistribute the assets in any medium or format,
+  including commercially (for example, inside a game you sell).
+  बाँटना: assets को किसी भी माध्यम में copy और redistribute करना,
+  कमाई वाले काम में भी (जैसे अपने बेचे जाने वाले गेम के अंदर)।
+- Adapt: remix, transform and build upon the assets for any purpose,
+  even commercially. बदलना: assets को remix करना, बदलना और उन पर
+  नया काम बनाना, कमाई के लिए भी।
+
+Conditions / शर्तें:
+
+- Attribution: you must give appropriate credit, provide a link to
+  the licence, and indicate if changes were made. Suggested credit:
+  "Kheluma Hindi Sample Pack by Kunal Kumar Roshan and Kheluma
+  contributors, CC BY 4.0".
+  Credit देना ज़रूरी है, licence का link देना है, और बदलाव किए हों
+  तो बताना है। सुझाया गया credit ऊपर दिया है।
+- No additional restrictions: you may not apply legal terms or
+  technological measures that legally restrict others from doing
+  anything the licence permits.
+  कोई extra रोक नहीं: ऐसा कोई नियम या तकनीकी रोक नहीं लगानी जिससे
+  दूसरों के licence वाले हक़ रुकें।
+
+Notices / नोट:
+
+- All artwork, sound parameters and levels in this pack are original
+  work made for Kheluma; no third-party art, audio or levels are
+  included.
+  इस पैक की सारी art, sound पैरामीटर और लेवल खेलुमा के लिए बने
+  original काम हैं; किसी और की art, audio या लेवल शामिल नहीं है।
+- This licence covers only the assets in this sample pack folder.
+  The Kheluma source code is NOT part of this pack and is licensed
+  separately under the MIT License (see the LICENSE file at the
+  root of the Kheluma repository). Nothing here changes the code's
+  MIT licence, and the MIT licence does not change this pack's
+  CC BY 4.0 licence.
+  यह लाइसेंस सिर्फ़ इस सैंपल पैक फ़ोल्डर के assets पर है। खेलुमा का
+  source code इस पैक का हिस्सा नहीं है और वह अलग से MIT License के
+  तहत है (खेलुमा repo की root LICENSE फ़ाइल देखो)।
+- The assets are provided "as is", without warranty of any kind, as
+  stated in the CC BY 4.0 legal code.

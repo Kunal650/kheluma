@@ -407,3 +407,131 @@ test('Task33: exported player boots in Hinglish (HUD/touch/signboard)', () => {
   assert.ok(els.card.innerHTML.includes('aria-label="Board ka sandesh"'));
   assert.ok(!els.card.innerHTML.includes('>ठीक है<'));
 });
+
+// --- Wave 4 Task 51: export runtime minified, behaviour identical ---
+
+test('Task51: minified export preserves tricky literals/ASI/regex semantics', () => {
+  const sources = runtimeSources();
+  // Extra module runs inside the exported bundle before boot; it
+  // records probe values on the card element for assertion. Every
+  // line is a minifier trap: comment-like strings, nested templates,
+  // regex vs division, ASI, restricted productions, labels, classes.
+  sources.jsModules.probe = [
+    '// probe comment gone',
+    "const s = 'a // not /* comment */ </script> end';",
+    'const t = `tpl ${ { a: 41 }.a + 1 } ${`nested ${2 + 3}`} ${/}/.test(\'}\')}`;',
+    'const re = /a\\/b{2,3}c/gi;',
+    'const reClass = /[/}]/;',
+    'const div = 10 / 2 / 5;',
+    'const parenDiv = (10 + 2) / 3;',
+    'function retRe() { return /ab+c/; }',
+    'let p = 1',
+    'let q = 2',
+    'p = p + q',
+    'let inc = 1;',
+    'inc',
+    '++inc;',
+    'function retNl() { return',
+    '  42; }',
+    'function retComment() { return /*',
+    '  */ 7; }',
+    'const neg = - -5;',
+    'const plus = 1 + +2;',
+    'const subNeg = 5 - -3;',
+    "const/**/joined = 'x';",
+    'let hits = 0;',
+    'outer: for (let i = 0; i < 5; i++) { if (i === 2) continue outer; hits += i; }',
+    "let sw = ''; switch (2) { case 1: sw = 'one'; break; case 2: sw = 'two'; break; default: sw = 'other'; }",
+    "let swRe = ''; switch (true) { case /x/.test('x'): swRe = 'yes'; break; default: swRe = 'no'; }",
+    'const numStr = 1 .toString();',
+    'const nums = 0x10 + 1e3 + .5;',
+    'const ltRe = 1 < /22/.source.length;',
+    'const ltDiv = 10 / 2 < 6;',
+    'let afterBlock = 0;',
+    'if (afterBlock === 0) { afterBlock = 1; }',
+    "/x/.test('x') && (afterBlock = 2);",
+    'const objDiv = { v: 10 }.v / 2;',
+    "const strEsc = 'it\\'s // fine';",
+    'const strEsc2 = "quote \\" /* fine */";',
+    'const o = { get v() { return 9; }, m(x) { return x * 2; } };',
+    'const oc = { a: { b: 5 } };',
+    'const opt = (oc?.a?.b ?? 0) + (oc?.x?.y ?? 7);',
+    'const tern = true ? .5 : 1;',
+    'const arr = [1, ...[2, 3]];',
+    'class Box { #v; constructor(v) { this.#v = v; } get v() { return this.#v; } static make() { return new Box(4); } }',
+    'async function af() { return await Promise.resolve(1); }',
+    'function* gen() { yield',
+    '  1; yield 2; }',
+    'document.getElementById(\'card\').probe = {',
+    '  s, t, re: String(re), reClassSlash: reClass.test(\'/\'),',
+    '  reClassBrace: reClass.test(\'}\'), div, parenDiv, retRe: String(retRe()),',
+    '  asi: p, inc, retNl: retNl() === undefined,',
+    '  retComment: retComment() === undefined, neg, plus, subNeg, joined,',
+    '  hits, sw, swRe, numStr, nums, ltRe, ltDiv, afterBlock, objDiv,',
+    '  strEsc, strEsc2, getterMethod: o.v + o.m(3), opt, tern,',
+    '  arrMax: Math.max(...arr), box: Box.make().v, afType: typeof af,',
+    '  gen: JSON.stringify([...gen()]),',
+    '};',
+    'export const probeDone = true;',
+  ].join('\n');
+  sources.css = [
+    '/* css comment gone */',
+    '.a :hover { color: red; margin: calc(100% - 10px); content: "a  b /* keep */"; }',
+    '@media (max-width: 420px) { .a { display: none; } }',
+  ].join('\n');
+
+  const out = buildExportHtml(createDemoGame(), sources);
+  assert.equal(out.ok, true, JSON.stringify(out.errors));
+  // Comments stripped, string contents untouched, breakout escaped.
+  assert.ok(!out.html.includes('probe comment gone'));
+  assert.ok(!out.html.includes('css comment gone'));
+  assert.ok(out.html.includes('a // not /* comment */ <\\/script> end'));
+  assert.equal((out.html.match(/<\/script>/g) || []).length, 1);
+  assert.equal(out.externalRequests, 0);
+  // CSS: descendant-pseudo space, calc spaces and string kept.
+  assert.ok(
+    out.html.includes('.a :hover{color:red;margin:calc(100% - 10px);content:"a  b /* keep */"}'),
+    out.html.split('</style>')[0].slice(-300)
+  );
+  assert.ok(out.html.includes('@media (max-width:420px){.a{display:none}}'));
+
+  const { els } = bootExported(out.html);
+  assert.deepEqual(els.card.probe, {
+    s: 'a // not /* comment */ </script> end',
+    t: 'tpl 42 nested 5 true',
+    re: '/a\\/b{2,3}c/gi',
+    reClassSlash: true,
+    reClassBrace: true,
+    div: 1,
+    parenDiv: 4,
+    retRe: '/ab+c/',
+    asi: 3,
+    inc: 2,
+    retNl: true,
+    retComment: true,
+    neg: 5,
+    plus: 3,
+    subNeg: 8,
+    joined: 'x',
+    hits: 8,
+    sw: 'two',
+    swRe: 'yes',
+    numStr: '1',
+    nums: 1016.5,
+    ltRe: true,
+    ltDiv: true,
+    afterBlock: 2,
+    objDiv: 5,
+    strEsc: "it's // fine",
+    strEsc2: 'quote " /* fine */',
+    getterMethod: 15,
+    opt: 12,
+    tern: 0.5,
+    arrMax: 3,
+    box: 4,
+    afType: 'function',
+    gen: '[null,2]',
+  });
+  // Player still booted normally alongside the probe module.
+  assert.ok(els.status.textContent.includes('सिक्के: 0'));
+});

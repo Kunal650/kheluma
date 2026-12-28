@@ -1,0 +1,111 @@
+# Changelog / बदलावों की सूची
+
+Kheluma ke sab bade badlaav yahan likhe jaate hain.
+All notable changes to Kheluma are recorded here.
+
+Format [Keep a Changelog](https://keepachangelog.com/) jaisa hai.
+Version number tabhi "released" mana jaayega jab
+[`docs/RELEASE-CHECKLIST.md`](docs/RELEASE-CHECKLIST.md) ke gate pass hon
+aur boss/co-boss review mein release ko PASS mile. Tab tak har version
+**unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
+
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 60/100,000 PASS
+(Waves 1–4, tasks 1–60). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+[`docs/BOARD.md`](docs/BOARD.md).
+
+## [Unreleased]
+
+### Wave 4 — earning-prep + export shrink (tasks 51–60 PASS, 2026-12-28)
+
+- Export shrink: lexer-based JS/CSS minify at export time; bazaar template
+  export 158.9 → 104.7 KiB (−34%), gate unchanged ≤160 KiB, zero external.
+- Free sample pack (CC BY 4.0): 9 tiles, 10 sprites, 11 sound recipes,
+  2 validator-PASS templates + zero-dep zip builder (zip not committed).
+- Paid pack spec + itch.io page draft: DRAFT ONLY, not for sale, no page
+  created; pricing plan unchanged, sale decision after pilot gate.
+- Creator-guide video script outline, template gallery, QR print sheet
+  (print-qr.html), issue templates, CONTRIBUTING + code of conduct,
+  release checklist v0.1.
+- Coordinator re-ran full suite 467/467. Users 0, revenue ₹0, cost ₹0;
+  pilot replies awaited, real-phone still UNTESTED.
+
+## [0.1.0] — unreleased / draft (Waves 1–3, 2026-12-28)
+
+Ye v0.1.0 ka draft record hai, release ghoshna nahi. Pilot gate abhi
+PENDING hai (0 creators) aur real low-end phone test abhi UNTESTED hai —
+[`docs/RELEASE-CHECKLIST.md`](docs/RELEASE-CHECKLIST.md) dekho.
+
+This is a draft record of v0.1.0, not a release announcement. The pilot
+gate is still PENDING (0 creators) and the real low-end phone test is
+still UNTESTED.
+
+### Wave 1 — MVP platformer slice (tasks 1–30)
+
+- Repo scaffold: MIT licence, Hindi/English README, `node:test` setup,
+  project charter. Vanilla JS (ES modules) + Canvas 2D, zero dependencies,
+  no build step.
+- Game JSON schema v1 + validator with named error codes and size cap.
+- Deterministic platformer simulation: run/gravity/jump (coyote time,
+  jump buffer, variable jump), tile collision, one-way platforms.
+- Canvas renderer (3 tile layers, camera, culling, parallax), keyboard
+  input (arrows/WASD + jump), touch controls (≥48px targets).
+- Editor: paint/erase/fill, 11 entity types, undo/redo, edit⇄play toggle.
+- Gameplay: coins/score, lives, timer, win/lose, checkpoint respawn,
+  key+door, switch, moving platforms, patrol/chase/stomp enemies.
+- Hindi signboard cards aur Jab/Agar/Toh rule cards (whitelist
+  interpreter, no `eval`).
+- Level validator: reachability, key-before-door, spawn safety,
+  soft-lock/unreachable report Hindi + English mein. Ye physics
+  approximation hai, proof nahi.
+- Autosave + project list (IndexedDB; real-browser persistence manual
+  check baaki), sanitised JSON export/import round-trip.
+- Share links (game URL hash mein; kholne par play + remix copy),
+  single-file HTML export (zero external requests, offline khelta hai),
+  PWA manifest + service worker, Hindi/English/Hinglish UI.
+- 3 validator-passed templates with tutorials: Monsoon Gali, Haveli
+  escape, Bazaar coin-run. WebAudio synth SFX with mute (zero audio files).
+- Performance/accessibility gate measured ([`docs/PERF-GATE.md`](docs/PERF-GATE.md));
+  real-phone FPS UNTESTED.
+- Pilot pack: landing, creator guide, honest board, pilot scorecard.
+- Coordinator re-ran full suite at wave end: 273/273 tests pass.
+
+### Wave 2 — Hardening + pilot readiness (tasks 31–40)
+
+- PNG icons (192/512, maskable) zero-dependency generator se; manifest update.
+- Verify harness (`verify.html`) IndexedDB/PWA offline checks ke liye —
+  UNTESTED-honest, asal device run baaki.
+- Export player language Hindi/English/Hinglish; rule builder param form.
+- Enemy gravity/walls, platform-wall aur door-on-player hardening.
+- Validator mein moving-platform modelling (pose/slot BFS; phir bhi
+  approximation hai, proof nahi).
+- Share QR offline, apna encoder (koi library nahi); phone scan baaki.
+- Accessibility: aria labels, reduced-motion, colour-blind-safe toggle.
+- Pilot handout + tutor checklist (CC BY 4.0, safeguarding ke saath);
+  community mod-ask drafts (drafts hi hain, bheje nahi gaye the us samay).
+- Coordinator re-ran full suite at wave end: 348/348 tests pass.
+
+### Wave 3 — Pilot-support hardening (tasks 41–50)
+
+- 30-minute pilot session runbook (consent, safeguarding, minute script,
+  scorecard guide, abort rules).
+- First-session phone-check: FPS measurement (avg/p95) aur 48px
+  tap-target check — UNTESTED-honest, auto-PASS nahi.
+- First-run Hindi tour overlay (Hindi/English/Hinglish, reduced-motion aware).
+- Template remix one-tap (deep copy, naya id, validator gate).
+- Share-link play-first landing; hostile/invalid link par Hindi message.
+- Export size regression gate: demo 157.0 KiB, templates ≤158.9 KiB,
+  gate ≤160 KiB, zero external requests. Headroom patla hai (1.1 KiB).
+- Validator Hindi/Hinglish fix-hint messages (57 codes).
+- Offline PWA update prompt; keyboard-only editor path with aria
+  announcements; local pilot feedback form (copy summary, koi server nahi).
+- Coordinator re-ran full suite at wave end: 452/452 tests pass.
+
+### Known limits / ज्ञात सीमाएँ (v0.1.0 draft)
+
+- Real low-end phone par kuch bhi proven nahi hai: FPS, airplane-mode
+  reload, IndexedDB persistence, QR scan, install prompt — sab UNTESTED.
+- Pilot gate PENDING: 0 creators, koi paid commitment nahi, revenue ₹0.
+- "Kheluma" working name hai; final trademark/domain/handle check baaki
+  hai. Web/GitHub search legal clearance nahi hai.
+- Validator physics approximation hai; moving platforms wait-for-pose
+  model se jaanche jaate hain, enemies simulate nahi hote.

@@ -21,7 +21,7 @@ players or creators.
 | Users | 0 |
 | Revenue | ₹0 |
 | Cost | ₹0 |
-| Ledger | 50/100,000 PASS (Wave 1-3 tasks 1-50) |
+| Ledger | 60/100,000 PASS (Wave 1-4 tasks 1-60) |
 
 Zeros are shown on purpose. The code is public on GitHub, but the product
 is not launched for the public yet, no one has paid for anything, and no
@@ -80,7 +80,7 @@ before commercial launch.
 ट्रेडमार्क, डोमेन और हैंडल की अंतिम जाँच बाकी है। वेब/GitHub पर कुछ न मिलना
 कानूनी मंज़ूरी नहीं है।
 
-## What works today / आज क्या चलता है (Wave 1-3 tasks 1-50)
+## What works today / आज क्या चलता है (Wave 1-4 tasks 1-60)
 
 - Tile/entity editor (paint/erase/fill, 3 layers, 11 entity types incl.
   switch, undo/redo), edit⇄play, keyboard + touch controls.
@@ -94,8 +94,8 @@ before commercial launch.
 - Autosave + project list (IndexedDB in browser; real-browser persistence
   still needs a manual check), sanitised JSON export/import round-trip.
 - Share links (game compressed into the URL hash; opening one plays the
-  game and offers a remix copy), single-file HTML export (~157 KiB for the
-  demo, zero external requests, plays offline; regression gate ≤160 KiB), PWA manifest + service
+  game and offers a remix copy), single-file HTML export (~103 KiB for the
+  demo after Wave 4 minify, zero external requests, plays offline; regression gate ≤160 KiB), PWA manifest + service
   worker, Hindi/English/Hinglish UI, 3 validator-passed templates with
   tutorials (Monsoon Gali, Haveli escape, Bazaar coin-run), WebAudio synth
   SFX with mute, landing + pilot pack (creator guide + scorecard).
@@ -105,6 +105,11 @@ before commercial launch.
   export size regression gate, validator Hindi/Hinglish fix-hint messages
   (57 codes), PWA update prompt, keyboard-only editor path, local pilot
   feedback form (copy summary, no server).
+- Wave 4 earning-prep (nothing for sale, no launch): export minify
+  (bazaar 158.9 → 104.7 KiB), free CC BY sample pack + zip builder,
+  paid-pack spec and itch.io page draft (draft only), video script
+  outline, template gallery, QR print sheet, issue templates,
+  CONTRIBUTING/code of conduct, release checklist + changelog.
 - Performance/accessibility gate measured: editor shell 288.9 KiB raw /
   96.9 KiB gzip (budget 1.5 MiB), all contrast pairs AA — see
   `docs/PERF-GATE.md`.
@@ -114,20 +119,21 @@ before commercial launch.
 
 ## Honest limits / ईमानदार सीमाएँ
 
-Prototype (Wave 1-3, 50 tasks), not a finished product:
+Prototype (Wave 1-4, 60 tasks), not a finished product:
 
 - **No real low-end phone test yet**: FPS, airplane-mode PWA reload,
-  real-browser IndexedDB, QR scan and install prompt are unverified on
+  real-browser IndexedDB, QR scan/print and install prompt are unverified on
   hardware (verify.html harness exists to measure). Evidence is unit
-  tests (452) and local checks.
+  tests (467) and local checks.
 - **Pilot in progress**: Wave A tutor + Wave B community outreach sent,
   replies awaited, users 0, revenue ₹0. No checkout, no pack for sale;
-  pricing is a plan.
+  paid-pack spec and itch.io page are drafts only, pricing is a plan.
 - Share links/QR have no expiry or revocation (no server, by design).
 - Validator is a physics approximation, not a proof.
-- Export headroom is thin: bazaar template 158.9 KiB vs 160 KiB gate.
+- Export minifier is heuristic (probe-tested); bazaar export now
+  104.7 KiB vs 160 KiB gate.
 
-यह शुरुआती प्रोटोटाइप है। असली फ़ोन टेस्ट और पायलट जवाब बाकी हैं,
+यह शुरुआती प्रोटाइप है। असली फ़ोन टेस्ट और पायलट जवाब बाकी हैं,
 यूज़र 0 और कमाई ₹0 है।
 
 ## Run locally / अपने कंप्यूटर पर चलाओ

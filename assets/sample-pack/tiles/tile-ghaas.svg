@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img">
+  <title>घास टाइल (id 3) / Grass tile (id 3)</title>
+  <!-- Original art for the Kheluma Hindi sample pack. No copied artwork. -->
+  <rect width="32" height="32" fill="#7a5230"/>
+  <rect width="32" height="10" fill="#5da85d"/>
+  <path d="M4 10l2-6 2 6M13 10l2-7 2 7M23 10l2-6 2 6" fill="#4c944c"/>
+  <circle cx="10" cy="21" r="2.2" fill="#63401f"/><circle cx="23" cy="26" r="2.6" fill="#63401f"/>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img">
+  <title>चाबी / Key</title>
+  <!-- Original art for the Kheluma Hindi sample pack. No copied artwork. -->
+  <circle cx="22" cy="24" r="12" fill="none" stroke="#d9b44a" stroke-width="7"/>
+  <path d="M31 33L52 54" stroke="#d9b44a" stroke-width="7" stroke-linecap="round"/>
+  <path d="M44 46l8-2M50 52l7-2" stroke="#d9b44a" stroke-width="6" stroke-linecap="round"/>
+</svg>

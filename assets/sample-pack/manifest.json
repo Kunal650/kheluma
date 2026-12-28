@@ -1,0 +1,42 @@
+{
+  "pack": "kheluma-hindi-sample-pack",
+  "nameHi": "खेलुमा हिंदी सैंपल पैक",
+  "nameEn": "Kheluma Hindi Sample Pack",
+  "version": 1,
+  "licence": "CC BY 4.0",
+  "licenceNote": "Assets in this pack: CC BY 4.0 (see LICENSE). Kheluma code: MIT, separate.",
+  "attribution": "Kheluma Hindi Sample Pack by Kunal Kumar Roshan and Kheluma contributors, CC BY 4.0",
+  "original": true,
+  "counts": {
+    "tiles": 9,
+    "sprites": 10,
+    "sounds": 11,
+    "templates": 2
+  },
+  "files": [
+    "LICENSE",
+    "README.md",
+    "sounds/sounds.json",
+    "sprites/board-signboard.svg",
+    "sprites/button-switch.svg",
+    "sprites/chaabi-key.svg",
+    "sprites/darwaaza-door.svg",
+    "sprites/diya-checkpoint.svg",
+    "sprites/dushman-enemy.svg",
+    "sprites/hero.svg",
+    "sprites/jhanda-goal.svg",
+    "sprites/kaante-hazard.svg",
+    "sprites/sikka-coin.svg",
+    "templates/gaon-ki-subah.json",
+    "templates/kuaan-ki-chaabi.json",
+    "tiles/tile-baingani.svg",
+    "tiles/tile-eent.svg",
+    "tiles/tile-firozi.svg",
+    "tiles/tile-ghaas.svg",
+    "tiles/tile-lakdi-platform.svg",
+    "tiles/tile-mitti.svg",
+    "tiles/tile-neela.svg",
+    "tiles/tile-patthar.svg",
+    "tiles/tile-sunehra.svg"
+  ]
+}

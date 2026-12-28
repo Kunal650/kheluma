@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 50 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 60 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -86,10 +86,29 @@ Kunal "keep Working" 2026-12-28. Pilot gate unchanged: no new genres/accounts/ho
 
 Honest limits: real low-end phone still UNTESTED (FPS/QR/install/airplane), export headroom thin, pilot replies awaited, users 0, revenue ₹0, cost ₹0.
 
+## Wave 4 — Earning-prep + export shrink (Tasks 51-60 PASS)
+Kunal "keep Working" 2026-12-28. Pilot replies awaited; no sale/launch/outreach, no new genre/account/hosting/subscription, pricing unchanged. 5 specialists, coordinator boss-check re-ran full suite **467/467 pass** (baseline 452).
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 51 | Export shrink | PASS | lexer JS/CSS minify at export; bazaar 158.9→104.7 KiB (−34%), demo 102.8 KiB, gate ≤160 unchanged, probe test traps, zero external, deterministic |
+| 52 | Free sample pack | PASS | assets/sample-pack 9 tiles/10 sprites/11 sounds/2 validator-PASS templates, CC BY 4.0 licence, zero-dep zip builder (17,682 B zip verified, not committed) |
+| 53 | Paid pack spec draft | PASS | docs/PAID-PACK-SPEC.md NOT FOR SALE, ₹499 contents targets + licence draft, pilot gate before sale, pricing unchanged |
+| 54 | itch.io page draft | PASS | docs/ITCH-PAGE-DRAFT.md draft only, page NOT created, screenshots not yet taken, users 0/₹0 |
+| 55 | Creator guide video script | PASS | docs/CREATOR-GUIDE-VIDEO-SCRIPT.md 7 scenes Hindi outline, duration estimates labelled, no video made |
+| 56 | Template gallery | PASS | docs/TEMPLATE-GALLERY.md 3 templates Hindi desc/difficulty/time estimates, bazaar validator warning honest |
+| 57 | Share QR print sheet | PASS | print-qr.html standalone inline QR (drift-guard test), A4 print CSS, zero external; real print/scan UNTESTED |
+| 58 | Bug-report + issue templates | PASS | .github/ISSUE_TEMPLATE bug/feature/config, safeguarding note, no invented contacts |
+| 59 | CONTRIBUTING + code of conduct | PASS | Hindi/English, zero-dep + ledger PASS process, MIT vs CC BY, minors safety |
+| 60 | Release checklist + changelog | PASS | docs/RELEASE-CHECKLIST.md v0.1 gates PENDING honest, CHANGELOG.md unreleased/draft |
+
+Honest limits: real low-end phone/print/QR-scan still UNTESTED, minifier heuristic (probe-covered), paid pack/itch drafts only, pilot replies awaited, users 0, revenue ₹0, cost ₹0.
+
 | Wave | Planned | PASS | REWORK | REJECT | Notes |
 |---|---:|---:|---:|---:|---|
 | 0 hunt | — | 0 counted | — | — | research only |
 | 1 MVP slice | 30 | 30 | 0 | 0 | Wave 1 complete, 273/273 tests coordinator re-ran |
 | 2 Hardening | 10 | 10 | 0 | 0 | Wave 2 complete, 348/348 tests coordinator re-ran |
 | 3 Pilot-support | 10 | 10 | 0 | 0 | Wave 3 complete, 452/452 tests coordinator re-ran |
-| **Total** | | **50 / 100,000** | | | users 0, ₹0/₹0 |
+| 4 Earning-prep | 10 | 10 | 0 | 0 | Wave 4 complete, 467/467 tests coordinator re-ran |
+| **Total** | | **60 / 100,000** | | | users 0, ₹0/₹0 |

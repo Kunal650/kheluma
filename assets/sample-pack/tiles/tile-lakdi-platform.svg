@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img">
+  <title>लकड़ी प्लेटफ़ॉर्म टाइल (id 2, one-way) / Wood platform tile (id 2, one-way)</title>
+  <!-- Original art for the Kheluma Hindi sample pack. No copied artwork. -->
+  <rect x="0" y="2" width="32" height="8" rx="2" fill="#c98f4e"/>
+  <rect x="0" y="2" width="32" height="3" fill="#e0aa68"/>
+  <path d="M3 8h26" stroke="#9a6a35" stroke-width="1.6"/>
+  <rect x="4" y="10" width="4" height="6" fill="#8a5a33"/><rect x="24" y="10" width="4" height="6" fill="#8a5a33"/>
+</svg>

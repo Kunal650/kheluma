@@ -22,20 +22,20 @@ test('index wires share/remix/export-html/lang/mute/install/templates/landing', 
   }
   assert.match(html, /rel="manifest"/);
   assert.match(html, /theme-color/);
-  assert.match(html, /Ledger 50\/100,000 PASS/);
+  assert.match(html, /Ledger 60\/100,000 PASS/);
   assert.match(html, /Users 0 · Revenue ₹0 · Cost ₹0/);
 });
 
 test('board agrees everywhere: index, strings x3, BOARD.md, ledgers', () => {
   for (const code of ['hi', 'en', 'hinglish']) {
-    assert.match(STRINGS[code].board, /Ledger 50\/100,000/);
+    assert.match(STRINGS[code].board, /Ledger 60\/100,000/);
     assert.match(STRINGS[code].board, /Users 0/);
   }
-  assert.match(read('docs/BOARD.md'), /50\/100,000 PASS/);
-  assert.match(read('docs/LEDGER.md'), /50 \/ 100,000 PASS/);
+  assert.match(read('docs/BOARD.md'), /60\/100,000 PASS/);
+  assert.match(read('docs/LEDGER.md'), /60 \/ 100,000 PASS/);
   assert.match(read('docs/CREATOR-GUIDE.md'), /Users 0/);
   assert.match(read('docs/PILOT-SCORECARD.md'), /Users 0/);
-  assert.match(read('docs/PERF-GATE.md'), /50\/100,000/);
+  assert.match(read('docs/PERF-GATE.md'), /60\/100,000/);
 });
 
 test('app.js wires share/export/pwa/templates/sfx/lang (no dead buttons)', () => {

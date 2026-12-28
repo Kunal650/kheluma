@@ -1,5 +1,6 @@
 // Kheluma single-file HTML export — Wave 1 Task 22, Wave 2 Task 33
-// (exported player language follows the lang param: hi/en/hinglish).
+// (exported player language follows the lang param: hi/en/hinglish),
+// Wave 4 Task 51 (runtime minified at export time, see below).
 // buildExportHtml(game, runtimeSources) produces ONE .html file that
 // plays the game offline: no server, no account, zero external requests.
 // Send it on WhatsApp, put it on a pen drive, open it from file:// —
@@ -37,8 +38,15 @@
 // (fetch/XHR/WebSocket/@import/url(//...)/src="http...") are rejected
 // with EXPORT_EXTERNAL_REF: an export must make zero external requests.
 //
-// Deterministic: same game + same sources -> byte-identical html
-// (no timestamps, no randomness). Size cap EXPORT_MAX_BYTES (2 MiB):
+// The inlined runtime JS/CSS is minified by a small lexer-based
+// minifier below (Task 51): comments and redundant whitespace are
+// stripped, but string/template/regex literals are copied verbatim
+// and newlines are kept wherever ASI or a restricted production
+// (return/break/continue/yield, postfix ++/--) could matter, so the
+// exported player behaves exactly like the unminified bundle.
+// No identifier mangling. Deterministic: same game + same sources
+// -> byte-identical html (no timestamps, no randomness).
+// Size cap EXPORT_MAX_BYTES (2 MiB):
 // over-cap exports are still returned with overCap:true + hi/en warning.
 //
 // Vanilla JS, no dependencies, browser + Node compatible.
@@ -312,6 +320,355 @@ function escapeInlineJs(source) {
 }
 function escapeInlineCss(source) {
   return source.replace(/<\/style/gi, '<\\/style').replace(/<!--/g, '<\\!--');
+}
+
+// ------------------------------------------------------------ minifying
+// Lexer-based JS minifier for the inlined runtime (Task 51). Safety
+// rules, in order of importance:
+//   - string, template-literal and regex literals are copied byte for
+//     byte (template ${...} nesting, nested templates/strings/regexes
+//     inside expressions included); only code between literals shrinks.
+//   - comments are dropped; a comment containing a line terminator
+//     still counts as one (return /*\n*/ x stays `return` + newline).
+//   - a newline between tokens is kept unless it provably cannot
+//     matter: previous token cannot end a statement, or next token
+//     clearly continues/closes the expression. Restricted productions
+//     (return/throw/break/continue/yield) and postfix ++/-- always
+//     keep their newline. This preserves ASI exactly.
+//   - a same-line space is kept wherever joining would re-tokenize
+//     (word/word, + +, - -, / /, number ., < !, < /, -- >: the last
+//     three also stop `<!--`, `</script`, `-->` forming by accident).
+//   - regex vs division follows the previous significant token, with
+//     a brace stack so `}` closing a block allows a regex while `}`
+//     closing an object literal means division.
+// No mangling, no reordering: output is the same token stream.
+const REGEX_AFTER_KEYWORD = new Set([
+  'return', 'typeof', 'case', 'delete', 'void', 'in', 'instanceof',
+  'new', 'do', 'else', 'yield', 'await', 'throw',
+]);
+const RESTRICTED_KEYWORD = new Set(['return', 'throw', 'break', 'continue', 'yield']);
+// Keywords after which a newline cannot trigger ASI (async excluded on
+// purpose: `async\nfunction` / `async\n()` are not async functions).
+const NEWLINE_AFTER_KEYWORD = new Set([
+  'const', 'let', 'var', 'function', 'class', 'extends', 'import',
+  'export', 'default', 'if', 'for', 'while', 'switch', 'catch',
+  'with', 'static', 'get', 'set', 'of',
+]);
+const WORD_CHAR_RE = /[A-Za-z0-9_$]/;
+const NUMBER_RE =
+  /^(?:0[xX][0-9a-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+|(?:[0-9][0-9_]*)?(?:\.[0-9_]*)?(?:[eE][+-]?[0-9_]+)?|\.[0-9_]+(?:[eE][+-]?[0-9_]+)?)n?/;
+const PUNCT3 = ['...', '===', '!==', '**=', '<<=', '>>=', '&&=', '||=', '??=', '>>>'];
+const PUNCT2 = [
+  '=>', '==', '!=', '<=', '>=', '&&', '||', '??', '?.', '++', '--',
+  '+=', '-=', '*=', '/=', '%=', '**', '<<', '>>', '&=', '|=', '^=',
+];
+
+function scanJsString(src, i) {
+  const quote = src[i];
+  let j = i + 1;
+  while (j < src.length) {
+    if (src[j] === '\\') { j += 2; continue; }
+    if (src[j] === quote) return j + 1;
+    if (src[j] === '\n') return j; // unterminated: stop, copy verbatim
+    j++;
+  }
+  return j;
+}
+
+function scanJsTemplate(src, i) {
+  let j = i + 1;
+  while (j < src.length) {
+    const ch = src[j];
+    if (ch === '\\') { j += 2; continue; }
+    if (ch === '`') return j + 1;
+    if (ch === '$' && src[j + 1] === '{') { j = scanJsTemplateExpr(src, j + 2); continue; }
+    j++;
+  }
+  return j;
+}
+
+/** i is just after '${'; returns the index just after the matching '}'. */
+function scanJsTemplateExpr(src, i) {
+  let j = i;
+  let depth = 1;
+  // 'start' | 'operand' | 'operator' | 'keyword': decides regex/division.
+  let prevKind = 'start';
+  let word = '';
+  let lastCh = '';
+  const flushWord = () => {
+    if (word) prevKind = REGEX_AFTER_KEYWORD.has(word) ? 'keyword' : 'operand';
+    word = '';
+  };
+  while (j < src.length) {
+    const ch = src[j];
+    if (/[A-Za-z0-9_$]/.test(ch)) { word += ch; lastCh = ch; j++; continue; }
+    flushWord();
+    if (ch === "'" || ch === '"') { j = scanJsString(src, j); prevKind = 'operand'; lastCh = ch; continue; }
+    if (ch === '`') { j = scanJsTemplate(src, j); prevKind = 'operand'; lastCh = ch; continue; }
+    if (ch === '/' && src[j + 1] === '/') {
+      while (j < src.length && src[j] !== '\n') j++;
+      continue;
+    }
+    if (ch === '/' && src[j + 1] === '*') {
+      const end = src.indexOf('*/', j + 2);
+      j = end === -1 ? src.length : end + 2;
+      continue;
+    }
+    if (ch === '/' && (prevKind === 'start' || prevKind === 'operator' || prevKind === 'keyword')) {
+      // Regex literal: skip it so braces inside it don't count.
+      let k = j + 1;
+      let inClass = false;
+      while (k < src.length) {
+        if (src[k] === '\\') { k += 2; continue; }
+        if (src[k] === '\n') break;
+        if (src[k] === '[') inClass = true;
+        else if (src[k] === ']') inClass = false;
+        else if (src[k] === '/' && !inClass) { k++; break; }
+        k++;
+      }
+      while (k < src.length && /[a-z]/i.test(src[k])) k++;
+      j = k;
+      prevKind = 'operand';
+      lastCh = '/';
+      continue;
+    }
+    if (ch === '{') { depth++; prevKind = 'operator'; }
+    else if (ch === '}') {
+      depth--;
+      if (depth === 0) return j + 1;
+      prevKind = 'operand';
+    } else if (!/\s/.test(ch)) {
+      const postfix = (ch === '+' && lastCh === '+') || (ch === '-' && lastCh === '-');
+      prevKind = postfix || ch === ')' || ch === ']' ? 'operand' : 'operator';
+    }
+    if (!/\s/.test(ch)) lastCh = ch;
+    j++;
+  }
+  return j;
+}
+
+/** Space needed between two tokens so joining cannot re-tokenize? */
+function minifySpaceIfNeeded(prev, tok) {
+  const pLast = prev.text[prev.text.length - 1];
+  const tFirst = tok.text[0];
+  if (WORD_CHAR_RE.test(pLast) && WORD_CHAR_RE.test(tFirst)) return ' ';
+  if (pLast === '+' && tFirst === '+') return ' ';
+  if (pLast === '-' && tFirst === '-') return ' ';
+  if (pLast === '/' && (tFirst === '/' || tFirst === '*')) return ' ';
+  if (pLast === '<' && (tFirst === '!' || tFirst === '/')) return ' ';
+  if (prev.text === '--' && tFirst === '>') return ' ';
+  if (prev.kind === 'number' && tFirst === '.' && !/[.eExXbBoO]/.test(prev.text)) return ' ';
+  if (pLast === '.' && tok.kind === 'number') return ' ';
+  return '';
+}
+
+/** Separator between two tokens: '\n', ' ' or '' (see rules above). */
+function minifySeparator(prev, tok) {
+  if (!tok.newlineBefore) return minifySpaceIfNeeded(prev, tok);
+  if (prev.kind === 'word' && RESTRICTED_KEYWORD.has(prev.text) &&
+      tok.text !== ';' && tok.text !== '}') {
+    return '\n';
+  }
+  if (tok.text === '++' || tok.text === '--') return '\n';
+  // Previous token cannot end a statement: newline is decoration.
+  if (prev.kind === 'punct' && ![')', ']', '}', '++', '--'].includes(prev.text)) {
+    return minifySpaceIfNeeded(prev, tok);
+  }
+  if (prev.kind === 'word' &&
+      (REGEX_AFTER_KEYWORD.has(prev.text) || NEWLINE_AFTER_KEYWORD.has(prev.text))) {
+    return minifySpaceIfNeeded(prev, tok);
+  }
+  // Next token clearly closes or continues the expression (the
+  // original newline did not trigger ASI either).
+  if ([';', ')', ']', '}', ',', '.', '?.'].includes(tok.text)) {
+    return minifySpaceIfNeeded(prev, tok);
+  }
+  if (tok.kind === 'punct' &&
+      ['*', '%', '<', '>', '=', '&', '|', '^', '?'].includes(tok.text[0])) {
+    return minifySpaceIfNeeded(prev, tok);
+  }
+  if (['===', '!==', '==', '!=', '<=', '>=', '&&', '||', '??', '**',
+       '<<', '>>', 'instanceof', 'in'].includes(tok.text)) {
+    return minifySpaceIfNeeded(prev, tok);
+  }
+  return '\n';
+}
+
+function minifyJs(source) {
+  const src = String(source);
+  const tokens = [];
+  const braceStack = []; // 'block' | 'object' per open '{'
+  let pendingNewline = false;
+  let prev = null;
+  let i = 0;
+  const push = (text, kind, extra) => {
+    const tok = { text, kind, newlineBefore: pendingNewline, ...extra };
+    tokens.push(tok);
+    prev = tok;
+    pendingNewline = false;
+    return tok;
+  };
+  const regexAllowed = () => {
+    if (!prev) return true;
+    if (prev.kind === 'word') return REGEX_AFTER_KEYWORD.has(prev.text);
+    if (prev.kind === 'punct') {
+      if (prev.text === '}') return prev.closesBlock === true;
+      return ![')', ']', '++', '--'].includes(prev.text);
+    }
+    return false; // string/template/regex/number: division
+  };
+  // Is this '{' an object literal (expression position) or a block?
+  const braceIsObject = () => {
+    if (!prev) return false;
+    if (prev.kind === 'word') return REGEX_AFTER_KEYWORD.has(prev.text);
+    if (prev.kind !== 'punct') return false;
+    return ![')', ';', '{', '}', '=>'].includes(prev.text);
+  };
+
+  while (i < src.length) {
+    const c = src[i];
+    if (c === ' ' || c === '\t' || c === '\r' || c === '\n' ||
+        c === '\f' || c === '\v' || c === '\u00a0' || c === '\ufeff') {
+      if (c === '\n' || c === '\r') pendingNewline = true;
+      i++;
+      continue;
+    }
+    if (c === '/' && src[i + 1] === '/') {
+      while (i < src.length && src[i] !== '\n') i++;
+      continue; // the newline itself is handled as whitespace
+    }
+    if (c === '/' && src[i + 1] === '*') {
+      const end = src.indexOf('*/', i + 2);
+      const stop = end === -1 ? src.length : end + 2;
+      if (src.slice(i, stop).includes('\n')) pendingNewline = true;
+      i = stop;
+      continue;
+    }
+    if (c === "'" || c === '"') {
+      const j = scanJsString(src, i);
+      push(src.slice(i, j), 'string');
+      i = j;
+      continue;
+    }
+    if (c === '`') {
+      const j = scanJsTemplate(src, i);
+      push(src.slice(i, j), 'template');
+      i = j;
+      continue;
+    }
+    if (c === '/' && regexAllowed()) {
+      let j = i + 1;
+      let inClass = false;
+      let closed = false;
+      while (j < src.length) {
+        const ch = src[j];
+        if (ch === '\\') { j += 2; continue; }
+        if (ch === '\n') break;
+        if (ch === '[') inClass = true;
+        else if (ch === ']') inClass = false;
+        else if (ch === '/' && !inClass) { j++; closed = true; break; }
+        j++;
+      }
+      if (closed) {
+        while (j < src.length && /[a-z]/i.test(src[j])) j++; // flags
+        push(src.slice(i, j), 'regex');
+        i = j;
+        continue;
+      }
+      // Not a regex after all: fall through to punctuation.
+    }
+    if (/[A-Za-z_$]/.test(c) || c.charCodeAt(0) >= 128) {
+      let j = i + 1;
+      while (j < src.length &&
+             (/[A-Za-z0-9_$]/.test(src[j]) || src.charCodeAt(j) >= 128)) j++;
+      push(src.slice(i, j), 'word');
+      i = j;
+      continue;
+    }
+    if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(src[i + 1] || ''))) {
+      const text = src.slice(i).match(NUMBER_RE)[0];
+      push(text, 'number');
+      i += text.length;
+      continue;
+    }
+    const three = src.slice(i, i + 3);
+    const two = src.slice(i, i + 2);
+    let text = c;
+    if (PUNCT3.includes(three)) text = three;
+    else if (PUNCT2.includes(two) &&
+             !(two === '?.' && /[0-9]/.test(src[i + 2] || ''))) text = two;
+    if (text === '{') braceStack.push(braceIsObject() ? 'object' : 'block');
+    const closesBlock = text === '}' ? braceStack.pop() === 'block' : undefined;
+    push(text, 'punct', closesBlock === undefined ? undefined : { closesBlock });
+    i += text.length;
+  }
+
+  let out = '';
+  for (let k = 0; k < tokens.length; k++) {
+    if (k > 0) out += minifySeparator(tokens[k - 1], tokens[k]);
+    out += tokens[k].text;
+  }
+  return out;
+}
+
+/**
+ * Conservative CSS minifier: comments out, whitespace collapsed,
+ * spaces around { } ; , > ~ and after ':' dropped, last ';' before
+ * '}' dropped.
+ * Strings and url(...) are copied verbatim; spaces around + / -
+ * (calc) and before '(' (@media ... and (...)) are kept.
+ */
+function minifyCss(source) {
+  const src = String(source);
+  let out = '';
+  let i = 0;
+  let pendingSpace = false;
+  const emit = (text) => {
+    if (pendingSpace && out) {
+      const pLast = out[out.length - 1];
+      const tFirst = text[0];
+      // Space before ':' is kept: `a :hover` is not `a:hover`.
+      const droppable = '{}:;,>~'.includes(pLast) || '{};,>~)'.includes(tFirst) ||
+        pLast === '(' || tFirst === '!';
+      if (!droppable) out += ' ';
+    }
+    pendingSpace = false;
+    if (text === '}' && out.endsWith(';')) out = out.slice(0, -1);
+    out += text;
+  };
+  while (i < src.length) {
+    const c = src[i];
+    if (/\s/.test(c)) { pendingSpace = true; i++; continue; }
+    if (c === '/' && src[i + 1] === '*') {
+      const end = src.indexOf('*/', i + 2);
+      i = end === -1 ? src.length : end + 2;
+      pendingSpace = true; // a comment still separates tokens
+      continue;
+    }
+    if (c === "'" || c === '"') {
+      const j = scanJsString(src, i);
+      emit(src.slice(i, j));
+      i = j;
+      continue;
+    }
+    if ((c === 'u' || c === 'U') && /^url\(/i.test(src.slice(i, i + 4))) {
+      // Copy url(...) verbatim (data URIs must not be re-spaced).
+      let j = i + 4;
+      let depth = 1;
+      while (j < src.length && depth > 0) {
+        if (src[j] === "'" || src[j] === '"') { j = scanJsString(src, j); continue; }
+        if (src[j] === '(') depth++;
+        else if (src[j] === ')') depth--;
+        j++;
+      }
+      emit(src.slice(i, j));
+      i = j;
+      continue;
+    }
+    emit(c);
+    i++;
+  }
+  return out.trim();
 }
 
 // ------------------------------------------------------------- player boot
@@ -676,16 +1033,17 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
     });
   }
 
+  // Minify first, then escape breakout sequences in the result:
+  // joining tokens can never create an unescaped `</script` because
+  // the escape runs last (and the minifier keeps a space in `< /`).
   const moduleCode = ordered
     .map((name) => {
       const { code, exportEntries } = transformed.get(name);
-      return [
-        `__kheluma_modules[${JSON.stringify(name)}] = (() => {`,
-        '"use strict";',
-        escapeInlineJs(code),
-        `return { ${exportEntries.join(', ')} };`,
-        '})();',
-      ].join('\n');
+      return (
+        `__kheluma_modules[${JSON.stringify(name)}]=(()=>{"use strict";` +
+        escapeInlineJs(minifyJs(code)) +
+        `\nreturn{${exportEntries.join(',')}};})();`
+      );
     })
     .join('\n');
 
@@ -694,9 +1052,9 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
   const script = [
     '"use strict";',
     `const __KHELUMA_GAME__ = ${gameJson};`,
-    'const __kheluma_modules = {};',
+    'const __kheluma_modules={};',
     moduleCode,
-    `(${escapeInlineJs(khelumaExportBootstrap.toString())})(${JSON.stringify(lang)});`,
+    `(${escapeInlineJs(minifyJs(khelumaExportBootstrap.toString()))})(${JSON.stringify(lang)});`,
   ].join('\n');
 
   const html = [
@@ -707,10 +1065,7 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<title>${title} — ${escapeHTML(ui.titleBrand)}</title>`,
     `<meta name="description" content="${escapeHTML(ui.meta)}">`,
-    '<style>',
-    escapeInlineCss(css),
-    EXPORT_CSS,
-    '</style>',
+    `<style>${escapeInlineCss(minifyCss(css))}${EXPORT_CSS}</style>`,
     '</head>',
     '<body>',
     '<header>',
