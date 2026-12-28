@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>खेलुमा Pilot फ़ोन जाँच Checklist — एक page | Kheluma: make 2D games in your browser</title>
+<meta name="description" content="Kheluma: make 2D games in your browser. Pilot din asal phone par 10 jaanchon ki ek-page Hindi printable checklist — install, offline, QR, touch, pinch, share, export, screen-reader, speaker aur badi map, PASS/FAIL/UNTESTED ke saath.">
+<!--
+  Wave 32 Task 223: pilot phone checklist print page — ek page A4
+  print-ready Hindi tick-list, docs/PILOT-DAY-PHONE-CHECKLIST-HINDI.md
+  ki das jaanchon ka kagaz wala roop. Kram aur PASS ki paribhasha
+  wahi doc se hai; din ka kram pilot-day-checklist.html mein hai.
+  Inline CSS/JS only, zero external requests — koi bahari file,
+  font, image ya link nahi; bina internet, file se bhi khulta aur
+  print hota hai. Is page par koi fake naam ya sampark yahan nahi
+  likha — phone/creator sirf code naam se, koi price nahi.
+-->
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px;
+    font-family: system-ui, "Noto Sans Devanagari", "Segoe UI", sans-serif;
+    background: #eef3ee; color: #14201a; line-height: 1.36;
+  }
+  .toolbar { max-width: 190mm; margin: 0 auto 14px; text-align: center; }
+  .toolbar p { margin: 0 0 10px; }
+  .toolbar button {
+    padding: 12px 26px; font: inherit; font-weight: 700; font-size: 1.05rem;
+    background: #2e9e5b; color: #fff; border: 0; border-radius: 10px;
+    cursor: pointer;
+  }
+  .sheet {
+    max-width: 190mm; margin: 0 auto; background: #fff;
+    border: 3px solid #2e9e5b; border-radius: 14px;
+    padding: 6mm 8mm 5mm;
+  }
+  .head { text-align: center; }
+  .kicker {
+    margin: 0; font-weight: 700; letter-spacing: 0.04em;
+    color: #1c6b3c; text-transform: uppercase; font-size: 0.9rem;
+  }
+  h1 { margin: 1px 0 0; font-size: 2rem; line-height: 1.15; }
+  .headline { margin: 2px 0 0; font-size: 1.22rem; font-weight: 800; line-height: 1.25; }
+  .descriptor { margin: 3px 0 0; font-size: 0.95rem; font-weight: 700; }
+  .when { margin: 4px 0 0; font-size: 0.95rem; }
+  h2 { margin: 0 0 4px; font-size: 1.05rem; color: #1c6b3c; }
+  p { margin: 3px 0; }
+  .box {
+    border: 2px solid #cfd8cf; border-radius: 10px;
+    padding: 7px 11px; margin-top: 8px;
+  }
+  .safe { border-color: #d8b25c; background: #fdf8ec; }
+  .honest { border: 2px dashed #8aa892; background: #f4f8f4; }
+  .board { font-weight: 800; }
+  .small { font-size: 0.9rem; color: #3c4a41; }
+  table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+  th, td {
+    border: 1.5px solid #cfd8cf; padding: 4px 7px;
+    text-align: left; vertical-align: top; font-size: 0.93rem;
+  }
+  th { background: #eef3ee; color: #1c6b3c; }
+  td.num { text-align: center; font-weight: 800; white-space: nowrap; }
+  td.result { white-space: nowrap; font-weight: 700; font-size: 0.85rem; }
+  td.note { min-width: 34mm; }
+  .tick { font-size: 1.25em; line-height: 1; vertical-align: -0.08em; }
+  .pass { color: #1c6b3c; font-weight: 700; }
+  .footer { margin: 8px 0 0; font-size: 0.85rem; color: #3c4a41; text-align: center; }
+  @media (max-width: 640px) {
+    h1 { font-size: 1.7rem; }
+    .headline { font-size: 1.1rem; }
+    .sheet { padding: 5mm 4mm 4mm; }
+    th, td { padding: 3px 4px; font-size: 0.85rem; }
+    td.note { min-width: 20mm; }
+  }
+  @media print {
+    @page { size: A4; margin: 9mm; }
+    body { background: #fff; padding: 0; font-size: 10pt; }
+    .no-print { display: none !important; }
+    .sheet {
+      max-width: none; border-width: 2.5pt; border-radius: 0;
+      padding: 4mm 5mm 3mm;
+      break-inside: avoid; page-break-inside: avoid;
+    }
+    h1 { font-size: 21pt; }
+    .headline { font-size: 13.5pt; }
+    .descriptor, .when { font-size: 10pt; }
+    h2 { font-size: 11.5pt; }
+    .box { padding: 5px 9px; margin-top: 6px; }
+    .safe, .honest { background: #fff; }
+    table { margin-top: 6px; }
+    th, td { padding: 3px 6px; font-size: 9.3pt; }
+    td.result { font-size: 8.5pt; }
+    .small { font-size: 9pt; }
+    .footer { font-size: 8.5pt; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar no-print">
+  <p>ये pilot दिन असली फ़ोन की 10 जाँचों वाली checklist है —
+  <strong>Print karo</strong> dabao (ya Ctrl/Cmd+P), A4 पर एक ही page में
+  print होगी; PDF चाहिए तो print dialog में “Save as PDF” चुनो। हर जाँच के
+  बाद pen से PASS / FAIL / UNTESTED पर गोला करो और नोट लिखो।
+  बिना internet के भी ये file खुलती और print होती है।</p>
+  <button id="print-btn" type="button">🖨️ Print karo (A4)</button>
+</div>
+
+<main class="sheet" aria-label="खेलुमा pilot फ़ोन जाँच checklist">
+  <div class="head">
+    <p class="kicker">📱 Pilot फ़ोन जाँच — असली फ़ोन पर, 10 जाँचें</p>
+    <h1>खेलुमा</h1>
+    <p class="headline">Pilot दिन फ़ोन जाँच सूची — PASS / FAIL / UNTESTED</p>
+    <p class="descriptor">Kheluma: make 2D games in your browser</p>
+    <p class="when">तारीख़: __________ · फ़ोन code: __________ ·
+    Browser: __________ · पता: <strong>kunal650.github.io/kheluma</strong></p>
+  </div>
+
+  <section class="box safe" aria-label="नतीजा कैसे लिखना है">
+    <h2>नतीजा कैसे लिखना है — उसी दिन, याद से नहीं</h2>
+    <p><strong>PASS</strong> = “PASS तब” वाली बात सच में हुई, उसी फ़ोन पर,
+    उसी दिन। <strong>FAIL</strong> = कोशिश की और नहीं हुआ — वजह एक line में
+    नोट करो, FAIL छुपाना नहीं है। <strong>UNTESTED</strong> = किया ही नहीं,
+    दूसरा फ़ोन नहीं मिला, सुविधा नहीं मिली या समय ख़त्म — टिक मत करो,
+    PASS मत लिखो। एक फ़ोन का PASS दूसरे फ़ोन का PASS नहीं बनता; हर फ़ोन
+    के लिए अलग sheet। Notes में सिर्फ़ code नाम (Creator 1, 2…) — असली
+    नाम/नंबर/फ़ोटो कहीं नहीं।</p>
+    <p class="small">Session से पहले अपने/backup फ़ोन पर: install, offline,
+    pinch, screen-reader, speaker, बड़ी map। Creator के फ़ोन पर natural क्रम
+    में: touch paint, share link, QR scan, offline reload — ज़बरदस्ती हर
+    जाँच हर creator से मत करवाओ। पहले online खोलकर छोटा गेम सेव करो,
+    हवाई-जहाज़ मोड वाली जाँच सबसे आख़िर में।</p>
+  </section>
+
+  <table aria-label="दस फ़ोन जाँचें">
+    <thead>
+      <tr>
+        <th scope="col">#</th>
+        <th scope="col">जाँच — क्या करना · <span class="pass">PASS तब</span></th>
+        <th scope="col">नतीजा (गोला करो)</th>
+        <th scope="col">समय / नोट (FAIL की वजह)</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="num"><span class="tick">☐</span> 1</td>
+        <td><strong>Install</strong> — 📲 ऐप लगाओ / “Add to Home screen” से
+          लगाओ, browser बंद करके होम स्क्रीन आइकन से खोलो।
+          <span class="pass">PASS तब:</span> आइकन से खेलुमा खुले, आइकन
+          mask में कटा न हो। Prompt ही न आए तो UNTESTED — creator की
+          ग़लती नहीं।</td>
+        <td class="result">PASS / FAIL / UNTESTED</td>
+        <td class="note"></td>
+      </tr>
+      <tr>
+        <td class="num"><span class="tick">☐</span> 2</td>
+        <td><strong>Offline / हवाई-जहाज़ मोड</strong> (सबसे आख़िर में) —
+          पहले online गेम सेव करो, फिर हवाई-जहाज़ मोड चालू करके reload;
+          offline एक tile बदलकर सेव करो, बंद करके फिर खोलो।
+          <span class="pass">PASS तब:</span> बिना internet खुले, सेव किया
+          गेम वापस मिले। बाद में हवाई-जहाज़ मोड बंद करना मत भूलो।</td>
+        <td class="result">PASS / FAIL / UNTESTED</td>
+        <td class="note"></td>
+      </tr>
+      <tr>
+        <td class="num"><span class="tick">☐</span> 3</td>
+        <td><strong>QR scan (दो फ़ोन)</strong> — एक फ़ोन पर share QR दिखाओ
+          (ज़रूरत हो तो 🔍 QR बड़ा करो), दूसरे फ़ोन के कैमरे से scan करो;
+          कितनी कोशिश लगी, नोट करो।
+          <span class="pass">PASS तब:</span> दूसरे फ़ोन पर सही link और वही
+          गेम खुले। दूसरा फ़ोन न हो तो UNTESTED।</td>
+        <td class="result">PASS / FAIL / UNTESTED</td>
+        <td class="note"></td>
+      </tr>
+      <tr>
+        <td class="num"><span class="tick">☐</span> 4</td>
+        <td><strong>Touch paint</strong> — tile चुनकर उँगली घसीटकर (drag)
+          एक लाइन रंगो, erase से कुछ मिटाओ; खेल में बायाँ/दायाँ/कूदो अँगूठे
+          से दबाओ। <span class="pass">PASS तब:</span> लाइन बिना gap के
+          रंगे, सही tile लगे, पेज scroll न हो, अँगूठा सही बटन पर पड़े।
+          सिर्फ़ mouse/computer = UNTESTED।</td>
+        <td class="result">PASS / FAIL / UNTESTED</td>
+        <td class="note"></td>
+      </tr>
+      <tr>
+        <td class="num"><span class="tick">☐</span> 5</td>
+        <td><strong>Pinch zoom</strong> — canvas पर दो उँगली फैलाकर बड़ा,
+          सिकोड़कर छोटा करो; एक उँगली उठाकर और तीन उँगली रखकर भी देखो।
+          <span class="pass">PASS तब:</span> zoom smooth बढ़े/घटे, उँगली
+          उठने पर ग़लती से paint न हो, तीसरी उँगली tile न रंगे। सिर्फ़
+          🔍 बड़ा करो बटन = UNTESTED।</td>
+        <td class="result">PASS / FAIL / UNTESTED</td>
+        <td class="note"></td>
+      </tr>
+      <tr>
+        <td class="num"><span class="tick">☐</span> 6</td>
+        <td><strong>Share link</strong> — अपने गेम का share link बनाओ और
+          दूसरे फ़ोन या दूसरे browser में खोलकर खेलो। Link लंबा हो तो
+          चेतावनी/QR न बनना नोट करो, वह अपने-आप FAIL नहीं।
+          <span class="pass">PASS तब:</span> वही गेम खुले और खेला जा सके।
+          बनाकर खोला ही न हो तो UNTESTED।</td>
+        <td class="result">PASS / FAIL / UNTESTED</td>
+        <td class="note"></td>
+      </tr>
+      <tr>
+        <td class="num"><span class="tick">☐</span> 7</td>
+        <td><strong>Export download</strong> — HTML export download करो
+          (समय हो तो JSON भी), फिर download हुई फ़ाइल उसी फ़ोन पर खोलो।
+          <span class="pass">PASS तब:</span> फ़ाइल download हो, खुले और
+          गेम चले। फ़ाइल खोलकर देखी न हो तो UNTESTED।</td>
+        <td class="result">PASS / FAIL / UNTESTED</td>
+        <td class="note"></td>
+      </tr>
+      <tr>
+        <td class="num"><span class="tick">☐</span> 8</td>
+        <td><strong>Screen-reader</strong> — TalkBack / VoiceOver चालू करो
+          (बंद करना पहले सीख लो), swipe करके बटनों पर जाओ, दो-तीन बटन
+          दबाओ। Creator को ज़बरदस्ती मत चलवाओ — यह अपनी जाँच है।
+          <span class="pass">PASS तब:</span> बटनों के Hindi नाम सुनाई दें,
+          क्रम ठीक हो, दबाने पर वही हो जो नाम कहता है।</td>
+        <td class="result">PASS / FAIL / UNTESTED</td>
+        <td class="note"></td>
+      </tr>
+      <tr>
+        <td class="num"><span class="tick">☐</span> 9</td>
+        <td><strong>Speaker आवाज़</strong> — headphone हटाकर, silent mode
+          बंद करके फ़ोन के speaker पर खेलो: कूद, सिक्का, दरवाज़ा/जीत;
+          आधे volume पर भी सुनो।
+          <span class="pass">PASS तब:</span> आवाज़ें साफ़ सुनाई दें, फटी/
+          बहुत तेज़ न हों, आधे volume पर भी सुनाई दें। सिर्फ़ headphone =
+          UNTESTED।</td>
+        <td class="result">PASS / FAIL / UNTESTED</td>
+        <td class="note"></td>
+      </tr>
+      <tr>
+        <td class="num"><span class="tick">☐</span> 10</td>
+        <td><strong>बड़ी map validate</strong> — आकार बड़ा (48×16) चुनो,
+          tile और सिक्के/चाबी/दरवाज़ा/झंडा लगाओ, 🔍 जाँचो (Validate)
+          दबाओ; समय (अंदाज़न सेकंड) नोट करो।
+          <span class="pass">PASS तब:</span> validate बिना अटके समझ आने
+          वाला नतीजा दे। गेम में कमी निकलना इस जाँच का FAIL नहीं है।
+          सिर्फ़ छोटी map = UNTESTED।</td>
+        <td class="result">PASS / FAIL / UNTESTED</td>
+        <td class="note"></td>
+      </tr>
+    </tbody>
+  </table>
+
+  <section class="box honest" aria-label="सच board">
+    <p class="board">🙏 सच board: users 0 · revenue ₹0 · cost ₹0 ·
+    pilot gate 0/10 · open source</p>
+    <p class="small">अभी कोई pilot session पूरा नहीं हुआ और असली फ़ोन पर
+    हर जाँच अभी <strong>UNTESTED</strong> है — यह sheet पढ़ लेने, computer
+    पर test चल जाने या simulation से कोई जाँच PASS नहीं होती। यह सूची
+    भरने से pilot gate नहीं बढ़ता; फ़ोन जाँच का PASS creator का PASS नहीं
+    है। ये <strong>play-and-earn बिल्कुल नहीं</strong> है; कमाई का कोई
+    वादा नहीं। दिन के आख़िर में दसों पंक्तियाँ भरो — कुछ नहीं छुपाया।</p>
+  </section>
+
+  <p class="footer">खेलुमा · open source · Hindi-first · touch-friendly ·
+  छोटा नोट: असली print अभी <strong>UNTESTED</strong> है — पहली बार print
+  करके जाँचो कि सब एक ही A4 page पर आया है या नहीं। 🙏</p>
+</main>
+
+<script>
+// Sirf print button ki wiring hai; checklist ka saara content upar
+// static HTML hai, isliye JavaScript band ho tab bhi poori print hoti hai.
+document.getElementById('print-btn').addEventListener('click', function () {
+  window.print();
+});
+</script>
+</body>
+</html>

@@ -162,13 +162,15 @@ test('pure applyPinch/pinchRatio: limits clamp, center anchor, hostile', () => {
   const small = applyPinch(createZoom({ scale: 3, panX: 300, panY: 150 }), 3, 0.001, center, null);
   assert.equal(small.scale, ZOOM_MIN, 'ratio 0.001 par bhi 1x se neeche nahi');
   assert.ok(Math.abs(small.panX + 512 / small.scale - (300 + 512 / 3)) < 1e-9, 'anchor out par bhi');
-  for (const r of [NaN, Infinity, -2, 0, '2']) {
+  // Task 221: ratio 0 / Infinity hostile nahi hain — ungliyan mili
+  // to min clamp, bahut phaili to max clamp (pinch-pan-edge dekho).
+  for (const r of [NaN, -2, '2']) {
     assert.equal(applyPinch(createZoom({ scale: 2 }), 2, r, center, null).scale, 2,
       `hostile ratio ${r} scale na badle`);
   }
   assert.equal(pinchRatio(0, 100), 1);
   assert.equal(pinchRatio(-5, 100), 1);
-  assert.equal(pinchRatio(100, Infinity), 1);
+  assert.equal(pinchRatio(100, Infinity), Infinity);
   assert.equal(pinchRatio(100, 0), 0, 'ungliyan mili to ratio 0 (clamp 1x karega)');
 });
 

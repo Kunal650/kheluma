@@ -21,7 +21,7 @@ players or creators.
 | Users | 0 |
 | Revenue | ₹0 |
 | Cost | ₹0 |
-| Ledger | 217/100,000 PASS (Wave 1-31; 104/106/107 deferred, not counted) |
+| Ledger | 222/100,000 PASS (Wave 1-32; 104/106/107 deferred, not counted) |
 
 Zeros are shown on purpose. The code is public on GitHub, but the product
 is not launched for the public yet, no one has paid for anything, and no

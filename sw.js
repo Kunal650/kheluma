@@ -7,7 +7,7 @@
 // update prompt accept + SKIP_WAITING (neeche) ya saare tab band
 // hone ka intezaar karta hai. Pehla install khud activate hota hai.
 
-const CACHE_VERSION = 'v33'; // v33: Wave 31 (Tasks 216-220) board 217
+const CACHE_VERSION = 'v34'; // v34: Wave 32 (Tasks 221-225) board 222
 const CACHE_NAME = `kheluma-cache-${CACHE_VERSION}`;
 
 // App shell. MUST cover index, styles, manifest, icon and every src/*.js
@@ -25,6 +25,7 @@ const PRECACHE_URLS = [
   './pilot-invite.html',
   './pilot-score-sheet.html',
   './pilot-day-checklist.html',
+  './pilot-phone-checklist.html',
   './pilot-time-tracker.html',
   './pilot-backup.html',
   './scorecard-tally.html',

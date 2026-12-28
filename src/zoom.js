@@ -33,9 +33,12 @@ function finite(v, fallback) {
   return Number.isFinite(v) ? v : fallback;
 }
 
-/** Clamp a scale into [ZOOM_MIN, ZOOM_MAX]; NaN/non-number -> ZOOM_MIN. */
+/** Clamp a scale into [ZOOM_MIN, ZOOM_MAX]; NaN/non-number -> ZOOM_MIN.
+ * Task 221: Infinity -> ZOOM_MAX, -Infinity -> ZOOM_MIN (pehle dono
+ * ZOOM_MIN the, isliye bahut bada pinch ratio overflow hokar zoom
+ * max ki jagah min par gira deta tha). */
 export function clampScale(scale) {
-  if (!Number.isFinite(scale)) return ZOOM_MIN;
+  if (typeof scale !== 'number' || Number.isNaN(scale)) return ZOOM_MIN;
   return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, scale));
 }
 
@@ -104,7 +107,10 @@ export function zoomViewport(zoom, viewW, viewH) {
  * current scale rehta hai. */
 export function setScale(zoom, scale, center = null, bounds = null) {
   const z = sanitize(zoom);
-  const next = Number.isFinite(scale) ? clampScale(scale) : z.scale;
+  // Task 221: Infinity scale clamp hokar ZOOM_MAX (upar dekho);
+  // NaN/non-number par hi current scale rehta hai.
+  const next = typeof scale === 'number' && !Number.isNaN(scale)
+    ? clampScale(scale) : z.scale;
   let cx = center && Number.isFinite(center.x) ? center.x : null;
   let cy = center && Number.isFinite(center.y) ? center.y : null;
   if ((cx === null || cy === null) && bounds
@@ -254,19 +260,31 @@ export function pinchCenter(p1, p2) {
  * Pinch ratio = currentDistance / startDistance.
  * Ungliyan phailao to >1 (zoom in), sikodo to <1 (zoom out).
  * startDistance 0/galat ho to 1 (koi badlav nahi — divide-by-zero nahi).
+ * Task 221 kinare: ungliyan exactly mili hon to currentDistance 0,
+ * ratio 0 (applyPinch use ZOOM_MIN par clamp karega — pehle ratio 0
+ * hostile maana jaata tha aur zoom gesture-shuru par snap-back ho
+ * jaata tha); currentDistance Infinity ho to ratio Infinity (max
+ * clamp), startDistance Infinity aur current finite ho to ratio 0
+ * (min clamp); dono Infinity hon to 1 (kuch pata nahi).
  */
 export function pinchRatio(startDistance, currentDistance) {
-  if (!Number.isFinite(startDistance) || startDistance <= 0) return 1;
-  if (!Number.isFinite(currentDistance) || currentDistance < 0) return 1;
+  if (typeof startDistance !== 'number' || Number.isNaN(startDistance)
+      || startDistance <= 0) return 1;
+  if (typeof currentDistance !== 'number' || Number.isNaN(currentDistance)
+      || currentDistance < 0) return 1;
+  if (startDistance === Infinity) return currentDistance === Infinity ? 1 : 0;
   return currentDistance / startDistance;
 }
 
 /** Pinch lagao: scale = startScale x ratio (clamp 1..3), center
  * (canvas px) sthir. Coordinator startScale+startDistance yaad
- * rakhe, har move par applyPinch bulaye. */
+ * rakhe, har move par applyPinch bulaye. Task 221: ratio 0 = ungliyan
+ * mili, ZOOM_MIN; ratio Infinity / overflow product = ZOOM_MAX;
+ * NaN/negative/non-number ratio par hi koi badlav nahi. */
 export function applyPinch(zoom, startScale, ratio, center = null, bounds = null) {
   const base = Number.isFinite(startScale) ? startScale : sanitize(zoom).scale;
-  const r = Number.isFinite(ratio) && ratio > 0 ? ratio : 1;
+  const r = typeof ratio === 'number' && !Number.isNaN(ratio) && ratio >= 0
+    ? ratio : 1;
   return setScale(zoom, base * r, center, bounds);
 }
 

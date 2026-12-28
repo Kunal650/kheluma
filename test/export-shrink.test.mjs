@@ -156,8 +156,15 @@ test('shrunk export: editor-only code out, player code + strings exact', () => {
     assert.ok(hi.html.includes(live), `player ${live} missing`);
   }
   // Player STRINGS values survive the ROWS slim byte-exact.
-  assert.ok(hi.html.includes('💥 ओह! फिर कोशिश करो — बनाओ दबाकर फिर खेलो'));
-  assert.ok(en.html.includes('💥 Ouch! Try again — press Edit, then Play'));
+  assert.ok(hi.html.includes('🎉 मंज़िल मिल गई!'));
+  assert.ok(en.html.includes('🎉 You reached the goal!'));
+  // Task 222: editor-only haar copy ("बनाओ दबाकर…") export mein
+  // nahi jaati — wahan Banano/Edit button hai hi nahi. Export ki
+  // haar copy restart button ke naam ke saath aati hai.
+  assert.ok(!hi.html.includes('बनाओ दबाकर फिर खेलो'));
+  assert.ok(!en.html.includes('press Edit, then Play'));
+  assert.ok(hi.html.includes('💥 जान खत्म! 🔁 फिर से शुरू करो दबाकर दोबारा खेलो'));
+  assert.ok(en.html.includes('💥 Out of lives! Press 🔁 Restart to play again'));
   // Deterministic: same inputs, byte-identical export.
   const again = buildExportHtml(createDemoGame(), sources, { lang: 'hi' });
   assert.equal(again.html, hi.html);

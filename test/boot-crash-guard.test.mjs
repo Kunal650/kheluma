@@ -990,6 +990,7 @@ const BOOT_MARKERS = {
   'scorecard-tally.html': (doc) => (doc.getElementById('rows')?.children.length ?? 0) > 0
     || doc.getElementById('gate-line')?.textContent.length > 0,
   'pilot-day-checklist.html': (doc) => (doc.getElementById('print-btn')?.listeners.click?.length ?? 0) > 0,
+  'pilot-phone-checklist.html': (doc) => (doc.getElementById('print-btn')?.listeners.click?.length ?? 0) > 0,
   'pilot-invite.html': (doc) => (doc.getElementById('print-btn')?.listeners.click?.length ?? 0) > 0,
   'pilot-score-sheet.html': (doc) => (doc.getElementById('print-btn')?.listeners.click?.length ?? 0) > 0,
   'poster.html': (doc) => (doc.getElementById('print-btn')?.listeners.click?.length ?? 0) > 0,

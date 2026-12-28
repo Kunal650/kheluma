@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 217 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 222 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -532,3 +532,15 @@ Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/dow
 | 220 | Docs stale sweep | PASS | pilot-pack.html ledger 117→212, README/PERF-GATE/LOAD-TIME/OFFLINE/RELEASE size daave current naap par, docs-numbers guard html sweep + size pins; historical nahi chhua |
 
 Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **217 / 100,000 PASS**.
+
+## Wave 32 — pinch kinare/export haar-jeet copy/phone checklist print/memory leak/retrospective (Tasks 221-225 PASS)
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 221 | Pinch test aur kinare + fix | PASS | test/pinch-pan-edge.test.mjs 13 tests; 3 asal bug fix (mili ungliyan ratio 0 snap-back + overflow Infinity min par girna, rect/orientation badalne par pinch/pan jump — pointers canvas-internal px, pan toggle beech-drag paint jaari); docs/PINCH-PAN-EDGE-WAVE32.md, real phone UNTESTED |
+| 222 | Export haar/jeet Hindi copy jaanch + fix | PASS | test/export-win-lose-copy.test.mjs 6 tests, 5 haalat × 3 bhasha displayed HUD pin; haar copy editor ki thi (export mein Edit button nahi) — kaaran + asal restart naam, band darwaze par Hindi sandesh, jeet par share line; koi prize/cash daava nahi; real phone UNTESTED |
+| 223 | Pilot phone checklist print page | PASS | pilot-phone-checklist.html ek-page A4 Hindi, 10 jaanchen tick-box + PASS/FAIL/UNTESTED gola, sach board 0/10, zero external, SW precache; 10 tests; asal print/phone UNTESTED |
+| 224 | Editor memory leak jaanch + fix | PASS | test/editor-memory-leak.test.mjs 10 tests naapkar; 2 asal bug fix (entities MAX_ENTITIES=2000 cap placeEntity mein, rules MAX_RULES=100 cap + Hindi status); undo/listener/timer/RAF/object-URL bounded prove; docs/EDITOR-MEMORY-LEAK-AUDIT.md, real phone heap UNTESTED |
+| 225 | Wave 30-31 retrospective | PASS | docs/RETROSPECTIVE-WAVE30-31.md ledger 207→217 sach, gate 0/10, deferred 104/106/107 barkarar, Captain650 sign-off pending sach, UNTESTED list; 12 tests |
+
+Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **222 / 100,000 PASS**.

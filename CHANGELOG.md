@@ -9,11 +9,14 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 217/100,000 PASS
-(Waves 1–31; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 222/100,000 PASS
+(Waves 1–32; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 32 — pinch kinare/export haar-jeet copy/phone checklist print/memory leak/retrospective (tasks 221–225 PASS, 2026-12-28)
+- Pinch/pan kinare jaanch mein 3 asal bug fix (mili ungliyan snap-back, rect badalne par jump, pan toggle beech-drag paint); export haar/jeet copy jaanch — haar copy editor ki thi, ab kaaran + asal restart naam teeno bhasha, band darwaze ka Hindi sandesh, jeet par share line, koi prize daava nahi; pilot phone checklist ek-page A4 Hindi printable (asal print UNTESTED); editor memory leak jaanch naapkar — entities/rules cap bug fix, baaki bounded prove; Wave 30–31 retrospective gate 0/10 sach. Real phone UNTESTED. Users 0, revenue ₹0.
 
 ### Wave 31 — shell headroom/pinch-pan/export play sim/phone checklist/docs sweep (tasks 216–220 PASS, 2026-12-28)
 - Shell headroom wapas: comment condense se total 899.8 → 858.8 KiB (headroom 61.2 KiB), code identical, cap nahi badhaya; pinch/pan gehri jaanch mein 4 asal bug fix; export khel asal play sim — 6/6 templates jeet tak, external requests 0; pilot din phone checklist Hindi (10 jaanchen, UNTESTED sach); docs stale sweep + size pins. Real phone UNTESTED. Users 0, revenue ₹0.

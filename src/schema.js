@@ -38,7 +38,9 @@ export const TILE = {
 const LAYER_NAMES = ["background", "solid", "foreground"];
 const MIN_SIZE = 4;
 const MAX_SIZE = 256;
-const MAX_ENTITIES = 2000;
+// Wave 32 Task 224: editor bhi yahi cap maane (placeEntity), warna
+// lambe session mein entities bina ruke badhti aur game invalid hota.
+export const MAX_ENTITIES = 2000;
 /** Naam cap code points mein (UTF-16 units nahi: 80 emoji = 80). */
 export const MAX_NAME_CHARS = 80;
 

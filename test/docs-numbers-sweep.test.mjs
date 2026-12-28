@@ -12,10 +12,10 @@
 // Current sach (coordinator board update par yahan bhi badlo — ledger,
 // tests aur CURRENT_WAVE teeno; saath mein docs ke 212/Waves 1–31 daave
 // aur neeche size pins):
-//   ledger 217/100,000 PASS (Waves 1–31), tests 1680/1680,
+//   ledger 222/100,000 PASS (Waves 1–32), tests 1734/1734,
 //   users 0, revenue ₹0, cost ₹0.
 // BOARD.md/README.md mein ledger+users+revenue chhapa hai; tests count
-// wahan chhapa NAHI hai (sweep mein verify hua), isliye 1680 ka pin
+// wahan chhapa NAHI hai (sweep mein verify hua), isliye 1734 ka pin
 // yahan CURRENT_TESTS constant mein hai aur neeche guard hai ki koi
 // current doc usse alag test-count daava na kare.
 //
@@ -36,9 +36,9 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => readFileSync(join(root, rel), "utf8");
 
-const CURRENT_LEDGER = 217;
-const CURRENT_TESTS = 1680;
-const CURRENT_WAVE = 31;
+const CURRENT_LEDGER = 222;
+const CURRENT_TESTS = 1734;
+const CURRENT_WAVE = 32;
 
 // Task 185 mein fix ki gayi files: purana stale number -> 192 (coordinator
 // baad mein 212 tak le aaya; neeche check current pin se hota hai).
@@ -54,7 +54,7 @@ const FIXED_FILES = [
   "docs/RESERVE-OUTREACH-PACK.md", // 132 -> 192
   "docs/RELEASE-CHECKLIST.md", // 100 -> 192; Wave 27 Task 200: Waves 1–25 -> 1–26
 ];
-const STALE_LEDGER = [90, 100, 117, 132, 182, 192, 197, 202, 207, 212];
+const STALE_LEDGER = [90, 100, 117, 132, 182, 192, 197, 202, 207, 212, 217];
 
 // Historical allowlist: file -> us samay ke sahi ledger numbers.
 const HISTORICAL_LEDGER = {
@@ -71,6 +71,7 @@ const HISTORICAL_LEDGER = {
   "docs/RETROSPECTIVE-WAVE22-24.md": new Set([167, 182]),
   "docs/RETROSPECTIVE-WAVE25-27.md": new Set([182, 197]), // shuruaat 182, ant 197 (Wave 27 ant, ab historical)
   "docs/RETROSPECTIVE-WAVE28-29.md": new Set([197, 202, 207]), // shuruaat 197, Wave 28 ant 202, ant 207 (Wave 29 ant, ab historical)
+  "docs/RETROSPECTIVE-WAVE30-31.md": new Set([207, 212, 217]), // shuruaat 207, Wave 30 ant 212, ant 217 (Wave 31 ant, ab historical)
 };
 // Historical test-count daave wali files (wave entries / shuruaat).
 const HISTORICAL_TEST_COUNTS = new Set([
@@ -84,10 +85,11 @@ const HISTORICAL_TEST_COUNTS = new Set([
   "docs/RETROSPECTIVE-WAVE22-24.md",
   "docs/RETROSPECTIVE-WAVE25-27.md", // 1342/1419 merge-time counts, ant 1454 = current
   "docs/RETROSPECTIVE-WAVE28-29.md", // 1454/1507/1600 merge-time counts (Wave 29 ant, ab historical)
+  "docs/RETROSPECTIVE-WAVE30-31.md", // 1600/1680 merge-time counts (Wave 31 ant, ab historical)
 ]);
 
 // Historical "Waves 1–N" range daave: file -> us samay ke sahi N.
-// Current daava sirf Waves 1–31 ho sakta hai (Task 200 mein yahi fisla tha).
+// Current daava sirf Waves 1–32 ho sakta hai (Task 200 mein yahi fisla tha).
 const HISTORICAL_WAVE_RANGES = {
   "docs/LEDGER.md": null, // wave progression, coordinator-owned
   "CHANGELOG.md": new Set([3, 8]), // 0.1.0 draft Waves 1–3, Wave 1–8 retrospective entry
@@ -99,6 +101,7 @@ const HISTORICAL_WAVE_RANGES = {
   "docs/RETROSPECTIVE-WAVE22-24.md": new Set([24]),
   "docs/RETROSPECTIVE-WAVE25-27.md": new Set([24, 27]), // pichla retrospective 1–24, ye 1–27 (Wave 27 ant)
   "docs/RETROSPECTIVE-WAVE28-29.md": new Set([27, 29]), // pichla retrospective 1–27, ye 1–29 (Wave 29 ant)
+  "docs/RETROSPECTIVE-WAVE30-31.md": new Set([29, 31]), // pichla retrospective 1–29, ye 1–31 (Wave 31 ant)
 };
 // 4-digit "N tests/pass" = full-suite scale daava; 3-digit subset counts
 // (107/227 tests pass) isse bahar hain. Historical snapshot allowlist:
@@ -107,6 +110,7 @@ const HISTORICAL_FULL_SUITE_COUNTS = {
   // kaam aadhe the: 1281 pass / 16 fail" — current daava nahi.
   "docs/SECURITY-AUDIT-WAVE26.md": new Set([1281]),
   "docs/TOUCH-AUDIT-WAVE28.md": new Set([1507]), // Wave 28 ant ka suite snapshot
+  "docs/EDITOR-MEMORY-LEAK-AUDIT.md": new Set([1721]), // Wave 32 audit ke samay ka suite snapshot (parallel kaam chal raha tha)
 };
 
 const docFiles = [
@@ -117,7 +121,7 @@ const docFiles = [
   "CHANGELOG.md",
 ];
 
-test("BOARD/README current numbers pin: 217/100,000, users 0, ₹0", () => {
+test("BOARD/README current numbers pin: 222/100,000, users 0, ₹0", () => {
   for (const rel of ["docs/BOARD.md", "README.md"]) {
     const text = read(rel);
     assert.ok(
@@ -130,9 +134,9 @@ test("BOARD/README current numbers pin: 217/100,000, users 0, ₹0", () => {
   }
 });
 
-test("current tests pin 1680 hai (docs mein chhapa nahi, daava bhi alag nahi)", () => {
-  assert.equal(CURRENT_TESTS, 1680);
-  // "N/N tests|pass" ya "tests N/N" form ka current daava sirf 1680 ho sakta hai.
+test("current tests pin 1734 hai (docs mein chhapa nahi, daava bhi alag nahi)", () => {
+  assert.equal(CURRENT_TESTS, 1734);
+  // "N/N tests|pass" ya "tests N/N" form ka current daava sirf 1734 ho sakta hai.
   const claim = /\b(\d{3,4})\/(\d{3,4})\s+(?:tests?\s+)?pass\b|\btests?\s+(\d{3,4})\/(\d{3,4})\b/gi;
   for (const rel of docFiles) {
     if (HISTORICAL_TEST_COUNTS.has(rel)) continue;

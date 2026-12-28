@@ -5,7 +5,7 @@
 // entities:[{id,type,x,y,props?}] (x,y tile coords)}.
 // Tiles: 0 empty, 1 solid, 2 one-way, 3-9 variants.
 // ENTITY_TYPES ka source src/schema.js hai, yahan re-export.
-import { ENTITY_TYPES, THEME_IDS, MUSIC_IDS } from './schema.js';
+import { ENTITY_TYPES, THEME_IDS, MUSIC_IDS, MAX_ENTITIES } from './schema.js';
 
 export { ENTITY_TYPES };
 
@@ -235,6 +235,13 @@ export function placeEntity(editor, type, x, y, props) {
     game.entities.forEach((e, i) => (e.type === 'start'
       ? removed.push({ index: i, entity: deepCopy(e) }) : baseEntities.push(e)));
   }
+  // Wave 32 Task 224 (memory-leak audit): schema cap editor par bhi.
+  // Pehle cap sirf validateGame mein tha — lambe session mein coin
+  // dabate rehne se entities bina ruke badhti (probe: 5000 place =
+  // 5002 entities, game TOO_MANY_ENTITIES invalid, autosave/draft
+  // fail). Start badalna net-count nahi badhata, isliye post-removal
+  // list par jaanch: cap par bhi naya start purane ki jagah aa sakta hai.
+  if (baseEntities.length >= MAX_ENTITIES) return null;
   const entity = { id: nextEntityId({ entities: baseEntities }, type), type, x, y };
   if (props !== undefined) entity.props = deepCopy(props);
   recordEntry(editor, { kind: 'entities', removed,
