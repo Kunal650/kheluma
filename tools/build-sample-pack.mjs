@@ -131,11 +131,17 @@ export function buildSamplePack({ sourceDir, outFile } = {}) {
   return { outFile: target, bytes: zip.length, files: entries.map((e) => e.name) };
 }
 
+/** CLI summary line: 1 par file/byte, 2+ par files/bytes (Wave 40). */
+export function samplePackSummaryLine(fileCount, bytes) {
+  return `kheluma sample pack: ${fileCount} file${fileCount === 1 ? "" : "s"}, ` +
+    `${bytes} byte${bytes === 1 ? "" : "s"}`;
+}
+
 const isMain =
   process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1]);
 if (isMain) {
   const { outFile, bytes, files } = buildSamplePack({ outFile: process.argv[2] });
-  console.log(`kheluma sample pack: ${files.length} files, ${bytes} bytes`);
+  console.log(samplePackSummaryLine(files.length, bytes));
   for (const name of files) console.log(`  ${name}`);
   console.log(`wrote ${outFile}`);
   console.log("note: build artifact for download — do not commit the zip to the repo.");

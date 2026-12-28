@@ -1,5 +1,4 @@
 // Kheluma app wiring — Wave 1 complete (Tasks 1-30).
-// Vanilla JS + Canvas 2D, no dependencies, offline. Hindi-first UI.
 import { createEmptyGame, validateGame, MAX_JSON_BYTES, MAX_ENTITIES } from './schema.js';
 import { createEditor, paintTile, eraseTile, tileLineInBounds, fillTiles, placeEntity, removeEntityAt, undo, redo, clearHistory, ENTITY_PALETTE, LEVEL_SIZES, resizeGame, setGameSetting } from './editor.js';
 import { createSession, enterPlay, exitToEdit, stepSession } from './session.js';
@@ -22,7 +21,7 @@ import { createSfx, soundForEvent, MUSIC_LOOPS } from './sfx.js';
 import { hudText, endTextFor } from './sim.js';
 import { createBlankGame, renameGame, NEW_GAME_LABELS, DEFAULT_GAME_NAME } from './new-game.js';
 import { paletteVisibility } from './palette-visibility.js';
-import { applyLangTo } from './apply-lang.js';
+import { applyLangTo, descriptorHTML } from './apply-lang.js';
 import { eraseAt, eraseLabel } from './erase-entity.js';
 import { removeRule, ruleSummary, ruleDeleteLabels, ruleDeleteConfirmText } from './rule-delete.js';
 import { formatError, formatErrors, formatRulesImportNotice } from './error-messages.js';
@@ -213,7 +212,6 @@ export function boot(doc = document) {
   function renderDraftBanner() {
     if (!draftBanner) return;
     // Task 237: boot par renderDraftBanner + applyLang dono bulate
-    // the — wahi banner do baar render = aria-live duplicate (aur
     if (draftRenderedFor === draftCandidate && draftRenderedLang === lang) return;
     draftRenderedFor = draftCandidate; draftRenderedLang = lang;
     if (!draftCandidate.showBanner || !draftCandidate.draft) {
@@ -352,7 +350,6 @@ export function boot(doc = document) {
   el('zoom-reset')?.addEventListener('click', () => zoomButton(resetZoom()));
 
   // Task 241: khula card bhasha badalne par nayi bhasha mein.
-  // Har caller apna render(lang) deta hai (content/state closure
   let openCard = null;
   function wireCardDismiss() {
     const dismiss = cardEl.querySelector('[data-dismiss], [data-action="dismiss-signboard"]');
@@ -380,7 +377,6 @@ export function boot(doc = document) {
     return true; // Task 237: caller jaane card announce hua ya wahi tha
   }
   // Focus wala button pehchano taaki re-render ke baad wahi
-  // button focus le. Sirf apne data-action/data-dismiss button.
   function cardFocusSelector(active) {
     const action = active?.dataset?.action;
     if (action) return `[data-action="${action}"]`;
@@ -398,7 +394,6 @@ export function boot(doc = document) {
     wireCardDismiss();
     openCard.wire?.();
     // Focus card ke bahar (bhasha select) hai to use chhuo mat,
-    // aur cardReturnFocus bhi wahi rahe jo kholne wala tha.
     if (focusSel) {
       try { cardEl.querySelector(focusSel)?.focus?.(); } catch { /* card dikh raha hai */ }
     }
@@ -437,7 +432,6 @@ export function boot(doc = document) {
         const entity = sim.game.entities.find((e) => e.id === ev.id);
         if (entity) {
           // Task 241: entity yaad rakho, bhasha badle to board
-          // ka doosri bhasha wala text aaye (na ho to fallback).
           const render = (l) => {
             const card = createTextCard(entity, l);
             return card ? signboardCardHTML(card, l) : '';
@@ -465,17 +459,11 @@ export function boot(doc = document) {
       const pending = sim.pendingText;
       sim.pendingText = null;
       // Task 241: dono bhasha ke sandesh yaad rakho, khula card
-      // bhasha badalne par doosra sandesh dikhaye. Task 246:
-      // hinglish mein signboard/exporter ki tarah Hindi sandesh
-      // (hinglish field hai hi nahi; English sandesh par
-      // lang="hi" + Hindi button jhootha hota tha).
       const render = (l) => {
         const text = l === 'en'
           ? (pending.textEn || pending.textHi)
           : (pending.textHi || pending.textEn);
         // Task 252: ek-tarfa text (sirf textEn/textHi) par lang
-        // asal field ka — pehle UI bhasha jaati thi, English
-        // sandesh lang="hi" mein padha jaata tha (ulta bhi).
         const textLang = l === 'en' ? (pending.textEn ? 'en' : 'hi') : (pending.textHi ? 'hi' : 'en');
         return text ? signboardCardHTML({ id: 'rule-text', text, lang: textLang }, l) : '';
       };
@@ -533,7 +521,6 @@ export function boot(doc = document) {
       catch { setStatus(S.validateFailed); return; }
       const r = validateLevel(editor.game);
       // Task 241: result yaad rakho; bhasha badle to wahi result
-      // nayi bhasha mein (dobara jaanch nahi, result na badle).
       const validateLines = (l) => {
         const T = STRINGS[l];
         return [
@@ -549,7 +536,6 @@ export function boot(doc = document) {
       const cardWasOpen = cardOpen && cardEl && !cardEl.hidden;
       const cardWritten = showCard(render(lang), { render });
       // Task 237: card pehle se khula ho to status "jaanch ho rahi
-      // hai" par atka na rahe. Wahi result (card chup) to result
       if (cardWasOpen) setStatus(cardWritten ? '' : lines[0]);
     } finally {
       validateRunning = false;
@@ -586,7 +572,6 @@ export function boot(doc = document) {
     renderRules();
     queueAutosave();
     // Task 229: rule chhoote to status mein batao. Wave 35
-    // Task 239: copy error-messages mein (kitne chhoote, kaaran,
     if (!pendingStatus) {
       pendingStatus = formatRulesImportNotice(result.warnings, lang);
     }
@@ -918,7 +903,6 @@ export function boot(doc = document) {
   let updatePrompt = null; // Task 241: khula update banner bhasha le
   function applyLang() {
     // Task 237: wahi bhasha dobara apply ho to dikhte aria-live
-    // banner/prompt dobara render na hon (duplicate announcement).
     const langChanged = lang !== lastAppliedLang;
     lastAppliedLang = lang;
     S = STRINGS[lang];
@@ -943,6 +927,11 @@ export function boot(doc = document) {
     touchEl.innerHTML = touchControlsHTML(lang); // Wave 8 Task 99: hinglish labels, not Hindi fallback
     bindTouchButtons(touchEl, input);
     applyLangTo(doc, lang);
+    // Task 262: descriptor ka English hissa lang="en" span mein
+    try {
+      const desc = doc.querySelector?.('.descriptor');
+      if (desc) desc.innerHTML = descriptorHTML(lang);
+    } catch { /* descriptor na mile to bhasha badalna na ruke */ }
     const ng = NEW_GAME_LABELS[lang] ?? NEW_GAME_LABELS.hi;
     setText('new-game', ng.newGameButton); setText('rename-game', ng.renameButton);
     applyPalette(); syncPan(); syncCb(); renderDraftBanner();
@@ -954,7 +943,6 @@ export function boot(doc = document) {
     if (langChanged && winShareEl && !winShareEl.hidden) showWinSharePrompt();
     if (tutorialView && el('tutorial') && !el('tutorial').hidden) renderTutorial();
     // Task 241: khula card/dialog (validate/help/signboard/rule
-    // sandesh/tour) nayi bhasha mein, content/state/focus bacha kar.
     if (langChanged) rerenderOpenCard();
     if (langChanged) updatePrompt?.setLang?.(lang);
     if (langChanged && lastShareCard && el('share-card') && !el('share-card').hidden) {
@@ -1067,9 +1055,6 @@ export function boot(doc = document) {
     if (!reg.ok || !view) return;
     const banner = el('update-banner');
     // Task 246: banner ke node ek hi baar bano, bhasha badalne
-    // par sirf text badlo — button dobara banne se unpar rakha
-    // focus ud jaata tha (Wave 36 ki seema). Wahi text dobara
-    // likho bhi mat (aria-live duplicate announcement).
     let bannerParts = null;
     const update = createUpdatePrompt({
       registration: reg.registration,
@@ -1270,7 +1255,6 @@ export function boot(doc = document) {
     }
   }
   // Task 241: caption ek jagah, taaki khula share-card panel
-  // bhasha badalne par wahi caption nayi bhasha mein bane.
   function shareCardCaption(card) {
     return `${card.name} • ${lang === 'en' ? card.theme.labelEn : card.theme.labelHi}` +
       (card.linkText ? ` • ${card.linkText}` : '');
@@ -1488,7 +1472,6 @@ export function boot(doc = document) {
       if (tour.shouldShow()) {
         tour.start();
         // Task 241: khula tour bhasha badalne par wahi step nayi
-        // bhasha mein; wire() naye button par listener + highlight
         const wireTour = () => {
           highlightTourTarget(doc, tour.current());
           cardEl?.querySelectorAll('[data-action]').forEach((b) => b.addEventListener('click', () => {

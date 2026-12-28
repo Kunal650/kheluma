@@ -105,6 +105,16 @@ function isThresholdRule(rule) {
 
 
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+// Wave 40 Task 261: entity-reference param (doorId/switchId/
+// checkpointId) entity id ki taraf ishara hai, rule id nahi.
+// Entity id cap schema mein 128 hai aur editor import ki lambi
+// suffix ke baad 65..128-char id khud mint kar sakta hai —
+// pehle ye param bhi 64 par rukta tha, isliye editor ka banaya
+// darwaza rule target ban hi nahi sakta tha: picker khaali,
+// game+rule invalid, share encode fail, import rule chupke se
+// drop. Charset waisa hi hai (../etc ab bhi BAD_PARAM), sirf
+// lambai entity cap tak hai. Rule ki apni id 64 hi rehti hai.
+const ENTITY_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const DANGEROUS_STRING =
   /<\s*\/?\s*(script|iframe|object|embed|form|svg|math)\b|javascript\s*:|vbscript\s*:|data\s*:\s*text\/html|\bon(error|click|load|mouseover|mouseout|focus|blur|submit|toggle|animationstart|pointerdown|keydown)\s*=/i;
@@ -171,7 +181,7 @@ function validateParams(holder, entry, kindKey, path, errors) {
         errors.push(err('BAD_PARAM', paramPath, `"${param.name}" must be a whole number ${param.min}..${param.max}`));
       }
     } else if (param.type === 'id') {
-      if (typeof value !== 'string' || !ID_PATTERN.test(value)) {
+      if (typeof value !== 'string' || !ENTITY_ID_PATTERN.test(value)) {
         errors.push(err('BAD_PARAM', paramPath, `"${param.name}" must be an id (letters, digits, - or _)`));
       }
     } else if (param.type === 'sound') {
@@ -363,7 +373,7 @@ export function ruleTargetChoices(targetType, context) {
   const choices = [];
   const seen = new Set();
   const add = (value, label) => {
-    if (typeof value !== 'string' || !ID_PATTERN.test(value) || seen.has(value)) return;
+    if (typeof value !== 'string' || !ENTITY_ID_PATTERN.test(value) || seen.has(value)) return;
     seen.add(value);
     choices.push({ value, label: typeof label === 'string' && label ? label : value });
   };
@@ -450,7 +460,7 @@ export function coerceRuleParams(kind, id, raw = {}, context) {
       }
       params[param.name] = coerced;
     } else if (param.type === 'id') {
-      if (typeof value !== 'string' || !ID_PATTERN.test(value)) {
+      if (typeof value !== 'string' || !ENTITY_ID_PATTERN.test(value)) {
         errors.push(err('BAD_PARAM', path, `"${param.name}" must be an id (letters, digits, - or _)`));
         continue;
       }

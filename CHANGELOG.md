@@ -9,11 +9,14 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 257/100,000 PASS
-(Waves 1–39; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 262/100,000 PASS
+(Waves 1–40; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 40 — entity id huge/lang guard naya page/print escaped/count form/retrospective (tasks 261–265 PASS, 2026-12-29)
+- Entity id huge jaanch mein asal bug fix — editor 65..128-char id mint karta tha par rule entity-reference 64-char par rukta tha, rule schema-invalid hokar import par chupke se drop ho jaata tha, ab pattern entity cap tak, hash pins barkarar; lang guard naya page mutation proof — .HTML/.htm/symlink/script-lang/aria-label samet 7 chhed band, descriptor English span mitne ka bug fix (real screen-reader UNTESTED); print escaped kinare — escaped rang/!important/selector/@import chhed synthetic saabit karke band, mutation proof, asal print UNTESTED; count form aur jagah — 7 copy bug fix teeno bhasha jahan laagu; Wave 38–39 retrospective gate 0/10 sach. Shell comment condense headroom 51.3 KiB cap nahi badhaya. Real phone UNTESTED. Users 0, revenue ₹0.
 
 ### Wave 39 — door id reuse/lang attribute sab pages/print layer/count form/docs sweep (tasks 256–260 PASS, 2026-12-29)
 - Door id reuse jaanch mein asal bug fix — import/share se aayi huge id par naya darwaza rakhte hi editor infinite loop mein atak jata tha, ab BigInt + cap fallback, hash pins barkarar; sab 13 pages + export HTML ka lang attribute jaancha, 6 jagah fix (Hinglish lang="hi-Latn", English lang="en" — real screen-reader UNTESTED); print guard @layer ke 5 chhed synthetic saabit karke band (escaped/galat naam, @import layer() grammar, shart wali ghoshna, galat media query; mutation proof, asal print UNTESTED); count form sab jagah — tutorial/verify/import copy ekvachan fix teeno bhasha; docs stale sweep 7 fix + guard sakht. Real phone UNTESTED. Users 0, revenue ₹0.

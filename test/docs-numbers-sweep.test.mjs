@@ -72,9 +72,9 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => readFileSync(join(root, rel), "utf8");
 
-const CURRENT_LEDGER = 257;
-const CURRENT_TESTS = 2212;
-const CURRENT_WAVE = 39;
+const CURRENT_LEDGER = 262;
+const CURRENT_TESTS = 2269;
+const CURRENT_WAVE = 40;
 
 // Task 185 mein fix ki gayi files: purana stale number -> 192 (coordinator
 // baad mein 212 tak le aaya; neeche check current pin se hota hai).
@@ -114,6 +114,7 @@ const HISTORICAL_LEDGER = {
   "docs/DOCS-STALE-SWEEP-WAVE39.md": new Set([252]), // sweep ke samay ka board (Task 260), integration par coordinator 257 karega
   "docs/RETROSPECTIVE-WAVE34-35.md": new Set([227, 232, 237]), // shuruaat 227, Wave 34 ant 232, ant 237 (Wave 35 ant, ab historical)
   "docs/RETROSPECTIVE-WAVE36-37.md": new Set([237, 242, 247]), // shuruaat 237, Wave 36 ant 242, ant 247 (Wave 37 ant, ab historical)
+  "docs/RETROSPECTIVE-WAVE38-39.md": new Set([247, 252, 257]), // shuruaat 247, Wave 38 ant 252, ant 257 (Wave 39 ant)
 };
 // Historical test-count daave wali files (wave entries / shuruaat).
 const HISTORICAL_TEST_COUNTS = new Set([
@@ -131,9 +132,14 @@ const HISTORICAL_TEST_COUNTS = new Set([
   "docs/RETROSPECTIVE-WAVE32-33.md", // 1680/1795 merge-time counts (Wave 33 ant, ab historical)
   "docs/RETROSPECTIVE-WAVE34-35.md", // 1795/1862/1972 merge-time counts (Wave 35 ant, ab historical)
   "docs/RETROSPECTIVE-WAVE36-37.md", // 1972/2031/2092 merge-time counts (Wave 37 ant, ab historical)
+  "docs/RETROSPECTIVE-WAVE38-39.md", // 2092/2154/2212 merge-time counts (Wave 39 ant)
   "docs/DOCS-STALE-SWEEP-WAVE37.md", // sweep ke samay ka tests pin 2031 (Task 260: "tests pin N" form guard mein aaya)
   "docs/DOCS-STALE-SWEEP-WAVE39.md", // sweep ke samay ka tests pin 2154, integration par coordinator aage badhayega
   "docs/COUNT-FORM-WAVE39.md", // sambandhit-batch subset count 141/141 pass, full-suite daava nahi (Task 260 sweep ke dauraan parallel doc aaya)
+  "docs/COUNT-FORM-WAVE40.md", // sambandhit-batch subset counts, full-suite daava nahi (Wave 40)
+  "docs/ENTITY-ID-HUGE-WAVE40.md", // sambandhit-batch subset counts (Wave 40)
+  "docs/LANG-GUARD-NEW-PAGE-WAVE40.md", // sambandhit-batch subset counts (Wave 40)
+  "docs/PRINT-ESCAPED-WAVE40.md", // sambandhit-batch subset counts (Wave 40)
 ]);
 
 // Historical "Waves 1–N" range daave: file -> us samay ke sahi N.
@@ -155,6 +161,7 @@ const HISTORICAL_WAVE_RANGES = {
   "docs/DOCS-STALE-SWEEP-WAVE39.md": new Set([38]), // sweep ke samay ka wave-range, integration par 39 hoga
   "docs/RETROSPECTIVE-WAVE34-35.md": new Set([33, 35]), // pichla retrospective 1–33, ye 1–35 (Wave 35 ant)
   "docs/RETROSPECTIVE-WAVE36-37.md": new Set([35, 37]), // pichla retrospective 1–35, ye 1–37 (Wave 37 ant)
+  "docs/RETROSPECTIVE-WAVE38-39.md": new Set([37, 39]), // pichla retrospective 1–37, ye 1–39 (Wave 39 ant)
 };
 // 4-digit "N tests/pass" = full-suite scale daava; 3-digit subset counts
 // (107/227 tests pass) isse bahar hain. Historical snapshot allowlist:
@@ -179,7 +186,7 @@ const docFiles = [
     .map((f) => `.github/ISSUE_TEMPLATE/${f}`),
 ];
 
-test("BOARD/README current numbers pin: 257/100,000, users 0, ₹0", () => {
+test("BOARD/README current numbers pin: 262/100,000, users 0, ₹0", () => {
   for (const rel of ["docs/BOARD.md", "README.md"]) {
     const text = read(rel);
     assert.ok(
@@ -192,8 +199,8 @@ test("BOARD/README current numbers pin: 257/100,000, users 0, ₹0", () => {
   }
 });
 
-test("current tests pin 2212 hai (docs mein chhapa nahi, daava bhi alag nahi)", () => {
-  assert.equal(CURRENT_TESTS, 2212);
+test("current tests pin 2269 hai (docs mein chhapa nahi, daava bhi alag nahi)", () => {
+  assert.equal(CURRENT_TESTS, 2269);
   // "N/N tests|pass" ya "tests N/N" form ka current daava sirf CURRENT_TESTS ho sakta hai.
   const claim = /\b(\d{3,4})\/(\d{3,4})\s+(?:tests?\s+)?pass\b|\btests?\s+(\d{3,4})\/(\d{3,4})\b/gi;
   for (const rel of docFiles) {
@@ -352,15 +359,15 @@ test("koi doc/html nonzero users/revenue daava nahi karta (Task 230)", () => {
 // purana number current bolkar chhapa na rahe.
 const SIZE_PINS = {
   "docs/PERF-GATE.md": {
-    must: ["615.2 KiB", "868.7 KiB", "99.8 KiB", "101.9 KiB", "849–1,482"], // Wave 39 Task 260 sweep re-naap
+    must: ["614.9 KiB", "868.7 KiB", "99.9 KiB", "101.9 KiB", "849–1,482"], // Wave 39 Task 260 sweep re-naap
     stale: ["638.1 KiB", "899.9 KiB", "~854 KiB", "849–1,480", "627.1 KiB", "882.8 KiB", "611.0 KiB", "864.2 KiB", "613.7 KiB", "867.2 KiB"], // Wave 39: Wave 38 naap stale
   },
   "README.md": {
-    must: ["615.2 KiB", "868.7 KiB", "99.8 KiB", "6 validator-passed templates"],
+    must: ["614.9 KiB", "868.7 KiB", "99.9 KiB", "6 validator-passed templates"],
     stale: ["288.9 KiB", "~103 KiB", "3 validator-passed templates"],
   },
   "docs/LOAD-TIME-BUDGET.md": {
-    must: ["592,586 B (578.7 KiB)", "190,352 B (185.9 KiB)", "38 requests"], // Wave 39 Task 260 sweep boot re-naap
+    must: ["592,184 B (578.3 KiB)", "190,182 B (185.7 KiB)", "38 requests"], // Wave 39 Task 260 sweep boot re-naap
     stale: ["603,950 B", "196,878 B", "608,567 B", "594.3 KiB", "37 requests", "585,275 B", "589,161 B", "592,387 B", "588,115 B", "192,468 B", "590,667 B", "193,270 B", "585,618 B", "187,577 B", "588,438 B", "188,518 B", "588,825 B", "188,679 B", "591,159 B", "189,707 B"],
   },
   "docs/OFFLINE-INSTALL-HINDI.md": {

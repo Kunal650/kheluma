@@ -255,7 +255,10 @@ export function checkManifestIcons(manifest) {
   if (!has('512x512', 'any')) missing.push('512 any');
   if (!has('512x512', 'maskable')) missing.push('512 maskable');
   return missing.length
-    ? result('manifest', FAIL, `missing PNG icons: ${missing.join(', ')}`)
+    ? result('manifest', FAIL,
+      // Wave 40 Task 264: 1 missing par icon, 2+ par icons.
+      `missing ${missing.length} PNG icon${missing.length === 1 ? '' : 's'}: ` +
+        missing.join(', '))
     : result('manifest', PASS, '192/512 PNG + maskable icons listed');
 }
 

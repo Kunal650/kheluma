@@ -164,12 +164,13 @@ export function checkBoard(files) {
     const ledgerClaim = perFile["docs/LEDGER.md"].ledger[0];
     if (ledgerClaim !== undefined && verdicts.counts.PASS !== ledgerClaim) {
       problems.push(
-        `docs/LEDGER.md: PASS rows ${verdicts.counts.PASS} hain lekin board ledger ${ledgerClaim}/100,000 kehta hai`,
+        // Wave 40 Task 264: 1 par row/hai, 0 aur 2+ par rows/hain.
+        `docs/LEDGER.md: PASS row${verdicts.counts.PASS === 1 ? "" : "s"} ${verdicts.counts.PASS} ${verdicts.counts.PASS === 1 ? "hai" : "hain"} lekin board ledger ${ledgerClaim}/100,000 kehta hai`,
       );
     }
     if (verdicts.duplicates.length > 0) {
       problems.push(
-        `docs/LEDGER.md: duplicate task numbers ${verdicts.duplicates.join(", ")} — PASS count bharosemand nahi`,
+        `docs/LEDGER.md: duplicate task number${verdicts.duplicates.length === 1 ? "" : "s"} ${verdicts.duplicates.join(", ")} — PASS count bharosemand nahi`,
       );
     }
   }

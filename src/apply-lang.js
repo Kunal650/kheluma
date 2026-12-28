@@ -152,6 +152,24 @@ export const NEEDS_ID_SUGGESTIONS = Object.freeze([
   'wrap feedback label text in <span id="fb-easy-label">, <span id="fb-hard-label">, <span id="fb-phone-label">, <span id="fb-return-label"> inside their <label> (same reason: input/select inside)',
 ]);
 
+const escText = (v) => String(v)
+  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/** Header descriptor ka HTML: English hissa hamesha
+ * lang="en" span mein, baaki hissa html lang se (hi/en/
+ * hi-Latn — wahi uski asal bhasha hai). Wave 40 Task 262:
+ * pehle applyLangTo textContent se poora tagline likh deta
+ * tha, isliye bhasha badalte hi static page wala lang="en"
+ * span mit jaata tha aur English hissa Hindi/Hinglish awaaz
+ * mein padha jaata tha. Unknown lang Hindi. */
+export function descriptorHTML(lang) {
+  const code = normalizeLang(lang);
+  const tagline = STRINGS[code]?.headerTagline ?? STRINGS.hi.headerTagline;
+  const [head, ...rest] = tagline.split(' · ');
+  const tail = rest.length ? ` · ${escText(rest.join(' · '))}` : '';
+  return `<span lang="en">${escText(head)}</span>${tail}`;
+}
+
 function resolve(doc, binding) {
   try {
     if (binding.id) return doc.getElementById?.(binding.id) ?? null;

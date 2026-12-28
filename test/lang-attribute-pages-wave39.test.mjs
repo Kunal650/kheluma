@@ -9,7 +9,8 @@
 // Users 0, revenue ₹0, pilot gate 0/10.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
+import { discoverHtmlFiles, langProblems } from './lang-guard-core.mjs';
 import { createDemoGame } from '../src/app.js';
 import {
   buildExportHtml, EXPORT_REQUIRED_MODULES,
@@ -18,21 +19,9 @@ import {
 const root = new URL('../', import.meta.url);
 const read = (p) => readFileSync(new URL(p, root), 'utf8');
 
-// Print guard (test/print-guard-core.mjs) wala auto-discovery:
-// repo ki har .html, subfolder samet, node_modules/.git chhod kar.
-function discoverHtmlFiles(prefix = '') {
-  const found = [];
-  for (const entry of readdirSync(new URL(prefix || '.', root),
-    { withFileTypes: true })) {
-    if (entry.isDirectory()) {
-      if (entry.name === 'node_modules' || entry.name === '.git') continue;
-      found.push(...discoverHtmlFiles(`${prefix}${entry.name}/`));
-    } else if (entry.isFile() && entry.name.endsWith('.html')) {
-      found.push(`${prefix}${entry.name}`);
-    }
-  }
-  return found.sort();
-}
+// Wave 40 Task 262: discovery + guard test/lang-guard-core.mjs
+// mein sakht hua (.HTML/.htm, symlink, script lang literal,
+// har quoting wala lang attribute, chhote block, aria-label).
 const PAGES = discoverHtmlFiles();
 
 // Chhota HTML text-node parser: har text tukde ka effective
@@ -64,7 +53,7 @@ function textNodes(html) {
     } else {
       const tag = m[2].toLowerCase();
       const attrs = m[3] || '';
-      const lang = /\blang="([^"]+)"/.exec(attrs)?.[1] || null;
+      const lang = /(?<![-\w])lang\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i.exec(attrs)?.slice(1).find((v) => v != null) || null;
       const cls = /\bclass="([^"]+)"/.exec(attrs)?.[1] || '';
       if (!VOID.has(tag) && !/\/\s*$/.test(attrs)) {
         stack.push({ tag, lang, cls });
@@ -91,37 +80,26 @@ const isExempt = (n) =>
 test('auto-discover: kam se kam 13 pages, sab ka html lang="hi" (Hindi-first static)', () => {
   assert.ok(PAGES.length >= 13, `pages mile: ${PAGES.join(', ')}`);
   for (const file of PAGES) {
-    const html = read(file);
-    const tags = html.match(/<html\b[^>]*>/g) || [];
-    assert.equal(tags.length, 1, `${file}: ek hi <html> tag`);
-    assert.match(tags[0], /<html lang="hi">/,
-      `${file}: static Hindi-first page ka lang hi ho: ${tags[0]}`);
+    const problems = langProblems(read(file), file)
+      .filter((p) => p.includes('<html'));
+    assert.deepEqual(problems, [], problems.join('\n'));
   }
 });
 
 test('koi invalid BCP-47 nahi: har lang value hi/en/hi-Latn mein se ek', () => {
   for (const file of PAGES) {
-    const html = read(file);
-    assert.ok(!/(?<![-\w])lang="hinglish"/.test(html),
-      `${file}: lang="hinglish" valid BCP-47 nahi hai`);
-    for (const m of html.matchAll(/(?<![-\w])lang="([^"]+)"/g)) {
-      assert.ok(['hi', 'en', 'hi-Latn'].includes(m[1]),
-        `${file}: lang="${m[1]}" is project ki bhashaon mein nahi`);
-    }
+    const problems = langProblems(read(file), file)
+      .filter((p) => p.includes('sahi: hi/en/hi-Latn') || p.includes('duplicate'));
+    assert.deepEqual(problems, [], problems.join('\n'));
   }
 });
 
 test('shudh English/Hinglish block lang="hi" ke neeche nahi (aur ulta bhi nahi)', () => {
   for (const file of PAGES) {
-    for (const n of textNodes(read(file))) {
-      if (isExempt(n)) continue;
-      const d = dev(n.text);
-      const l = lat(n.text);
-      assert.ok(!(n.lang === 'hi' && d === 0 && l >= 25),
-        `${file}: <${n.tag}> Roman block lang="hi" mein: "${n.text.slice(0, 80)}"`);
-      assert.ok(!((n.lang === 'en' || n.lang === 'hi-Latn') && d >= 10 && d > l),
-        `${file}: <${n.tag} lang="${n.lang}"> Devanagari block: "${n.text.slice(0, 80)}"`);
-    }
+    const problems = langProblems(read(file), file)
+      .filter((p) => !p.includes('<html') &&
+        !p.includes('sahi: hi/en/hi-Latn') && !p.includes('duplicate'));
+    assert.deepEqual(problems, [], problems.join('\n'));
   }
 });
 

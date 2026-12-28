@@ -344,7 +344,10 @@ $('restore-btn').addEventListener('click', () => {
   const question = [
     labels.confirmRestore,
     ...lines.map((line) => `- ${line}`),
-    overwrites ? labels.confirmOverwrite : labels.confirmFresh,
+    // Wave 40 Task 264: 1 section par ekvachan confirm line.
+    plan.length === 1
+      ? (overwrites ? labels.confirmOverwriteOne : labels.confirmFreshOne)
+      : (overwrites ? labels.confirmOverwrite : labels.confirmFresh),
   ].join('\n');
   if (!window.confirm(question)) return; // purana data bina confirm nahi badlega
   const result = restoreBackup(parsed.backup, storage);

@@ -154,7 +154,8 @@ test('duplicate task number FAIL (count phulane ki koshish)', () => {
   files['docs/LEDGER.md'] += '\n| 3 | Sim dobara | PASS | duplicate |\n';
   const result = checkBoard(files);
   assert.equal(result.ok, false);
-  assert.ok(result.problems.some((p) => p.includes('duplicate task numbers 3')));
+  // Wave 40 Task 264: ek duplicate number par ekvachan roop.
+  assert.ok(result.problems.some((p) => p.includes('duplicate task number 3')));
 });
 
 test('board claim gayab ho to FAIL, chupchaap pass nahi', () => {

@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 257 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 262 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-29. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -628,3 +628,15 @@ Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/dow
 | 260 | Docs stale sweep + guard | PASS | 7 stale fix (PERF/LOAD/README size Wave 39 re-naap, Wave 37 supersede notes), guard sakht 7 naye test (size attribution, per-module disk-naap, template/entity ginati), mutation proof; docs/DOCS-STALE-SWEEP-WAVE39.md |
 
 Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **257 / 100,000 PASS**.
+
+## Wave 40 — entity id huge/lang guard naya page/print escaped/count form/retrospective (Tasks 261-265 PASS)
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 261 | Entity id huge test aur + fix | PASS | test/entity-id-huge-wave40.test.mjs 14 tests; asal bug fix — editor 65..128-char entity id mint karta tha par rule entity-reference pattern 64-char par rukta tha, rule picker khaali/schema-invalid/import par chupke se drop; pattern entity cap 128 tak, charset barkarar, hash pins barkarar; docs/ENTITY-ID-HUGE-WAVE40.md, real phone UNTESTED |
+| 262 | Lang guard naya page + fix | PASS | test/lang-guard-new-page-wave40.test.mjs 10 tests; mutation proof — 7 chhed mile (.HTML/.htm/symlink page, script lang literal, chhote English block, aria-label, single-quote lang) sab band; 2 asal bug fix (descriptor English span bhasha badalne par mit jaata tha, verify.html English aria-label Hindi kiya); docs/LANG-GUARD-NEW-PAGE-WAVE40.md, real screen-reader UNTESTED |
+| 263 | Print escaped test aur + guard fix | PASS | test/print-escaped-wave40.test.mjs 10 tests; escaped value/!important/selector/@import href/comment-escape chhed synthetic saabit karke band, string ke andar escape rang nahi pin, mutation proof asal poster.html par, asal page leak koi nahi screen roop untouched; docs/PRINT-ESCAPED-WAVE40.md, asal print UNTESTED |
+| 264 | Count form aur jagah + fix | PASS | test/count-form-wave40.test.mjs 10 tests; 7 jagah asal count-form bug fix (exporter missing/unresolved/external, verify missing icons, pilot-backup confirm ekvachan teeno bhasha, board-check tool, sample-pack CLI), 2+ roop barkarar ank Latin; docs/COUNT-FORM-WAVE40.md, real phone UNTESTED |
+| 265 | Wave 38-39 retrospective | PASS | docs/RETROSPECTIVE-WAVE38-39.md ledger 247→257 sach, gate 0/10, deferred 104/106/107 barkarar, Captain650 sign-off pending sach, UNTESTED list; 12 tests |
+
+Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **262 / 100,000 PASS**. Coordinator: shell headroom pin toota tha (50,327 B) — comment condense karke total 868.7 KiB headroom 51.3 KiB wapas, cap nahi badhaya, initial 614.9 KiB.

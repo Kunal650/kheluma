@@ -1,6 +1,6 @@
 # Kheluma — Editor Load-Time Budget (Wave 23, Task 176)
 
-Measured 2026-12-29 (Wave 39 Task 260 docs stale sweep re-naap — parallel Wave 39 src badlaav se Wave 38 numbers stale ho gaye the; pehle Wave 38 integration re-naap, Wave 37 Task 250 sweep, Wave 35 Task 240 sweep, Task 230 sweep),
+Measured 2026-12-29 (Wave 40 integration re-naap — Wave 40 src badlaav + comment condense ke baad; pehle Wave 39 Task 260 sweep, pehle Wave 38 integration re-naap, Wave 37 Task 250 sweep, Wave 35 Task 240 sweep, Task 230 sweep),
 pehle Wave 23 Task 176) from the files on disk by
 `test/load-time-budget.test.mjs` (Node `gzipSync` level 9, per-file
 sums). This is a byte/request budget, **not** a device timing claim:
@@ -29,8 +29,8 @@ ke liye fetch hota hai, editor boot ke liye nahi).
 
 | Gate | Budget | Measured (2026-12-29) | Verdict |
 | --- | ---: | ---: | --- |
-| Initial load, raw | ≤ 650 KiB | 592,586 B (578.7 KiB) | PASS |
-| Initial load, gzip-sum | ≤ 216 KiB | 190,352 B (185.9 KiB) | PASS |
+| Initial load, raw | ≤ 650 KiB | 592,184 B (578.3 KiB) | PASS |
+| Initial load, gzip-sum | ≤ 216 KiB | 190,182 B (185.7 KiB) | PASS |
 | Initial requests (files) | ≤ 40 requests | 38 requests | PASS |
 | Import-graph depth | ≤ 8 edges | 7 edges | PASS |
 | External boot resources | 0 | 0 | PASS |
@@ -43,7 +43,7 @@ chupke se mat badhao.
 
 Boot set: `index.html` + `styles.css` + `manifest.webmanifest` +
 `icon.svg` + `icon-192.png` + 33 modules (`src/app.js` aur uske static
-imports). Sabse bade: `src/app.js` 76,947 B, `src/rules.js` 43,335 B,
+imports). Sabse bade: `src/app.js` 75,806 B, `src/rules.js` 43,971 B,
 `src/share.js` 31,505 B. Sabse lambi import chain (7 edges):
 `app → landing → share → transfer → schema → rules → signboard →
 strings` — ye boot waterfall ki sequential discovery depth hai, isliye

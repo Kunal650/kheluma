@@ -1,5 +1,4 @@
 // Kheluma editor core: paint/erase/flood-fill 3 layers par,
-// entity palette, undo/redo. No deps, browser + Node.
 import {
   ENTITY_TYPES, THEME_IDS, MUSIC_IDS, MAX_ENTITIES, MAX_ENTITY_ID_CHARS,
 } from './schema.js';
@@ -191,16 +190,6 @@ export function fillTiles(editor, layer, x, y, tile) {
 function nextEntityId(game, type) {
   const used = new Set(game.entities.map((e) => e.id));
   // Wave 39 Task 256: suffix sirf shudh ank (digits) ho tabhi
-  // gino, aur BigInt mein. Pehle Number() tha: import/share se
-  // aayi schema-valid id jaise `door-1e+21` ya
-  // `door-9007199254740991` par n itna bada ho jata tha ki
-  // `n += 1` float mein badalta hi nahi tha — naya darwaza
-  // rakhte hi editor hamesha ke liye atak jata tha (infinite
-  // loop). `door- 5`/`door-+5`/`door-5.0` jaise suffix ab gine
-  // nahi jaate; id phir bhi hamesha unique aur valid banti hai.
-  // Aam raasta waisa hi hai: sabse bade suffix se ek aage, isliye
-  // sabse bada id delete karke naya rakho to wahi id reuse hoti
-  // hai, beech wala delete ho to hole reuse nahi hoti.
   let n = 1n;
   for (const e of game.entities) {
     if (typeof e.id === 'string' && e.id.startsWith(`${type}-`)) {
@@ -218,7 +207,6 @@ function nextEntityId(game, type) {
   }
   if (candidate.length > MAX_ENTITY_ID_CHARS) {
     // Suffix itna lamba hai (128-char id import ho sakti hai) ki
-    // agla number schema cap se bahar jayega; sabse chhota khaali
     // number lo — entities cap 2000 hai, isliye ye hamesha chhota
     // aur cap ke andar rahega.
     let k = 1;

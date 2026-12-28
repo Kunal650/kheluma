@@ -132,6 +132,10 @@ export const BACKUP_LABELS = triTable({
   confirmRestore: ['ये पायलट डेटा रीस्टोर होगा:', 'This pilot data will be restored:', 'Ye pilot data restore hoga:'],
   confirmOverwrite: ['इस ब्राउज़र का पुराना डेटा इन हिस्सों में बदल जाएगा और वापस नहीं आएगा। जारी रखें?', 'The old data in this browser for these parts will be replaced and cannot come back. Continue?', 'Is browser ka purana data in hisson me badal jayega aur wapas nahi aayega. Jaari rakhein?'],
   confirmFresh: ['इन हिस्सों में इस ब्राउज़र में अभी कोई डेटा नहीं है। रीस्टोर करें?', 'There is no data in this browser for these parts yet. Restore?', 'In hisson me is browser me abhi koi data nahi hai. Restore karein?'],
+  // Wave 40 Task 264: sirf 1 section restore ho to ekvachan —
+  // page plan ki lambai dekhkar ye roop chunta hai, 2+ par upar wale.
+  confirmOverwriteOne: ['इस ब्राउज़र का पुराना डेटा इस हिस्से में बदल जाएगा और वापस नहीं आएगा। जारी रखें?', 'The old data in this browser for this part will be replaced and cannot come back. Continue?', 'Is browser ka purana data is hisse me badal jayega aur wapas nahi aayega. Jaari rakhein?'],
+  confirmFreshOne: ['इस हिस्से में इस ब्राउज़र में अभी कोई डेटा नहीं है। रीस्टोर करें?', 'There is no data in this browser for this part yet. Restore?', 'Is hisse me is browser me abhi koi data nahi hai. Restore karein?'],
   restored: ['रीस्टोर हो गया:', 'Restored:', 'Restore ho gaya:'],
   restoreFailed: ['रीस्टोर पूरा नहीं हुआ — ब्राउज़र में सेव नहीं हो पाया। जो हिस्सा हो गया, वही नीचे लिखा है; बाकी पुराना डेटा वैसा ही है।', 'Restore did not finish — saving in the browser failed. Only what succeeded is listed below; the rest of the old data is unchanged.', 'Restore poora nahi hua — browser me save nahi ho paya. Jo hissa ho gaya, wahi neeche likha hai; baaki purana data waisa hi hai.'],
   errTooBig: ['ये फ़ाइल बहुत बड़ी है — पायलट बैकअप इतना बड़ा नहीं होता। सही बैकअप फ़ाइल चुनो।', 'This file is too big — a pilot backup is never this large. Choose the right backup file.', 'Ye file bahut badi hai — pilot backup itna bada nahi hota. Sahi backup file chuno.'],

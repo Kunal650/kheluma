@@ -4,11 +4,14 @@
 // taaki test/print-cascade-wave38.test.mjs bhi wahi guard
 // jaanch sake. Wave 39 Task 258 mein @layer ke kinare
 // (escaped/galat naam, @import layer() grammar, shart
-// wali ghoshna ka kram) band kiye gaye. Sach: asal print
-// UNTESTED hai, users 0, revenue ₹0 — ye CSS-level sim
-// hai, kagaz ka saboot nahi.
+// wali ghoshna ka kram) band kiye gaye. Wave 40 Task 263
+// mein escaped/encoded kinare aur band kiye gaye: value
+// aur selector ke escape decode hote hain (string ke
+// andar nahi), comment hex-escape ko jod nahi sakta.
+// Sach: asal print UNTESTED hai, users 0, revenue ₹0 —
+// ye CSS-level sim hai, kagaz ka saboot nahi.
 // Detail: docs/PRINT-CASCADE-WAVE38.md,
-// docs/PRINT-LAYER-WAVE39.md.
+// docs/PRINT-LAYER-WAVE39.md, docs/PRINT-ESCAPED-WAVE40.md.
 import {
   readFileSync, readdirSync, mkdtempSync, mkdirSync,
   writeFileSync, rmSync,
@@ -320,9 +323,23 @@ function stripComments(css) {
       }
       out += css.slice(i, Math.min(j + 1, css.length));
       i = j + 1;
+    } else if (c === '\\' && i + 1 < css.length && !/[\n\r\f]/.test(css[i + 1])) {
+      // Escaped slash comment shuru nahi karta (\/ ident ka
+      // hissa hai); \\ ke baad wala /* asal comment hai.
+      out += css.slice(i, i + 2);
+      i += 2;
     } else if (c === '/' && css[i + 1] === '*') {
       const end = css.indexOf('*/', i + 2);
-      out += ' ';
+      // Comment tokenon ke beech whitespace hai, par hex
+      // escape ke turant baad woh ident ko aage ke aksharon
+      // se jod nahi sakta: \62/**/lack browser mein "b" aur
+      // "lack" do ident hain (galat value), "black" nahi.
+      // Wahan space ki jagah sentinel rakho taaki baad wala
+      // escape-decode use jod na de (Wave 40: warna nakli
+      // kaala shield ban jaata tha). Comment ke andar ka
+      // escape comment khatm nahi karta — pehla */ hi
+      // khatm karta hai, browser ki tarah.
+      out += /\\[0-9a-fA-F]{1,6}$/.test(out) ? '\u0000' : ' ';
       i = end === -1 ? css.length : end + 2;
     } else {
       out += c;
@@ -339,7 +356,8 @@ function topLevelIndex(s, ch) {
     if (c === '"' || c === "'") {
       i++;
       while (i < s.length && s[i] !== c) { if (s[i] === '\\') i++; i++; }
-    } else if (c === '(' || c === '[') d++;
+    } else if (c === '\\') i++; // escaped char structural nahi hai (Wave 40)
+    else if (c === '(' || c === '[') d++;
     else if (c === ')' || c === ']') d--;
     else if (c === ch && d === 0) return i;
   }
@@ -354,7 +372,8 @@ function splitTopLevel(s, ch) {
     if (c === '"' || c === "'") {
       i++;
       while (i < s.length && s[i] !== c) { if (s[i] === '\\') i++; i++; }
-    } else if (c === '(' || c === '[') d++;
+    } else if (c === '\\') i++; // escaped char structural nahi hai (Wave 40)
+    else if (c === '(' || c === '[') d++;
     else if (c === ')' || c === ']') d--;
     else if (c === ch && d === 0) { parts.push(s.slice(start, i)); start = i + 1; }
   }
@@ -369,7 +388,8 @@ function scanItem(css, i) {
     if (c === '"' || c === "'") {
       j++;
       while (j < css.length && css[j] !== c) { if (css[j] === '\\') j++; j++; }
-    } else if (c === '(' || c === '[') d++;
+    } else if (c === '\\') j++; // \{ \; \} block nahi kholte/band karte
+    else if (c === '(' || c === '[') d++;
     else if (c === ')' || c === ']') d--;
     else if (d === 0 && (c === ';' || c === '{')) return { at: j, kind: c };
     else if (d === 0 && c === '}') return { at: j, kind: c };
@@ -383,13 +403,14 @@ function matchingBrace(css, open) {
     if (c === '"' || c === "'") {
       j++;
       while (j < css.length && css[j] !== c) { if (css[j] === '\\') j++; j++; }
-    } else if (c === '{') d++;
+    } else if (c === '\\') j++;
+    else if (c === '{') d++;
     else if (c === '}' && --d === 0) return j;
   }
   return css.length;
 }
 const normSel = (s) =>
-  s.trim().replace(/\s+/g, ' ')
+  canonicalizeSelectorEscapes(s.trim()).replace(/\s+/g, ' ')
     .replace(/\s*([>+~])\s*/g, '$1')
     .replace(/\[\s+/g, '[').replace(/\s+\]/g, ']')
     .replace(/\s*=\s*/g, '=')
@@ -424,11 +445,107 @@ function decodeEscapeAt(s, i) {
 function decodeCssEscapes(s) {
   let out = '';
   for (let i = 0; i < s.length; i++) {
+    // Comment-sentinel (stripComments) token separator hai,
+    // ident jodne wala terminator nahi (Wave 40).
+    if (s[i] === '\u0000') { out += ' '; continue; }
     if (s[i] === '\\') {
       const esc = decodeEscapeAt(s, i);
       if (esc) { out += esc.value; i = esc.end - 1; continue; }
     }
     out += s[i];
+  }
+  return out;
+}
+// String ke andar ka escape (Wave 40): \22 = ", \ newline
+// line-continuation hai (gayab), \x = x. Ye sirf string
+// token ke liye hai — ident escape se alag hai.
+function decodeStringEscapes(s) {
+  let out = '';
+  for (let i = 0; i < s.length; i++) {
+    if (s[i] !== '\\') { out += s[i]; continue; }
+    const next = s[i + 1];
+    if (next === undefined) { out += '\uFFFD'; break; }
+    if (/[\n\r\f]/.test(next)) {
+      i += next === '\r' && s[i + 2] === '\n' ? 2 : 1;
+      continue;
+    }
+    const esc = decodeEscapeAt(s, i);
+    out += esc.value;
+    i = esc.end - 1;
+  }
+  return out;
+}
+// Declaration value ke escape decode karo, string ke andar
+// ke nahi (Wave 40). Purana guard value jaisi hai waisi
+// padhta tha, isliye poori-escaped value adrishya thi:
+// color:\77\68\69\74\65 (white), color:#\66\66\66 (#fff),
+// color:\72\67\62(255,255,255), var ka fallback, escaped
+// !important (!import\61nt), background-clip:te\78t,
+// filter:opacit\79(.2), color-scheme:light dar\6b — sab
+// PASS de dete the jabki kagaz par safed/adrishya chhapta
+// tha. String ke andar ka escape rang nahi hai
+// (content:"\77hite" safed text nahi hai), isliye string
+// jaisi hai waisi rehti hai. Ek hi baar decode hota hai:
+// \\77hite (escaped backslash) white nahi banta.
+function decodeValueEscapes(s) {
+  let out = '';
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === '"' || c === "'") {
+      let j = i + 1;
+      while (j < s.length && s[j] !== c) {
+        if (s[j] === '\\') j++;
+        j++;
+      }
+      out += s.slice(i, Math.min(j + 1, s.length));
+      i = j;
+    } else if (c === '\u0000') {
+      out += ' '; // comment-sentinel: separator, jod nahi
+    } else if (c === '\\') {
+      const esc = decodeEscapeAt(s, i);
+      if (esc) { out += esc.value; i = esc.end - 1; }
+      else out += c;
+    } else out += c;
+  }
+  return out;
+}
+// Selector ke escape canonical roop mein (Wave 40):
+// .\78 = .x aur :\72oot = :root hai, isliye escaped
+// selector plain print override/hidden container se
+// milna chahiye (purana guard alag maan kar jhootha fail
+// deta tha). Ulta chhed zyada khatarnak tha: .x\:hover
+// class "x:hover" hai, :hover pseudo nahi — purana guard
+// use print-adrishya maan kar safed rang PASS de deta
+// tha. Isliye ident-safe akshar decode hota hai, baaki
+// (colon, space, dot...) 6-ank canonical escape mein
+// rehta hai taaki uska matlab na badle. Attribute string
+// ka escape bhi decode hota hai: [class="\78"] = [class="x"].
+function canonicalizeSelectorEscapes(s) {
+  let out = '';
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === '"' || c === "'") {
+      let j = i + 1;
+      while (j < s.length && s[j] !== c) {
+        if (s[j] === '\\') j++;
+        j++;
+      }
+      const raw = s.slice(i, Math.min(j + 1, s.length));
+      const inner = j < s.length ? s.slice(i + 1, j) : s.slice(i + 1);
+      const decoded = decodeStringEscapes(inner);
+      out += /["\\]/.test(decoded) || /[\u0000-\u001f]/.test(decoded)
+        ? raw : `"${decoded}"`;
+      i = j;
+    } else if (c === '\\') {
+      const esc = decodeEscapeAt(s, i);
+      if (!esc) { out += c; continue; }
+      const v = esc.value;
+      out += /[a-zA-Z0-9_-]/.test(v) || v.codePointAt(0) >= 0x80
+        ? v
+        : `\\${v.codePointAt(0).toString(16).padStart(6, '0')}`;
+      i = esc.end - 1;
+    } else if (c === '\u0000') out += ' ';
+    else out += c;
   }
   return out;
 }
@@ -480,7 +597,7 @@ function parseLayerNameAt(s, start) {
   }
   return { segments, end: i };
 }
-const skipWs = (s, i) => { while (i < s.length && /\s/.test(s[i])) i++; return i; };
+const skipWs = (s, i) => { while (i < s.length && /[\s\u0000]/.test(s[i])) i++; return i; };
 // @layer block ka naam: khaali = anonymous, warna ek hi
 // layer-name aur kuch nahi (@layer a b / @layer a, b {}
 // galat hain). null = galat, fail-closed.
@@ -525,7 +642,10 @@ function parseDeclaration(chunk, state) {
   const ident = parseIdentToken(propRaw, 0);
   let prop = ident && ident.end === propRaw.length ? ident.value : propRaw;
   if (!prop.startsWith('--')) prop = prop.toLowerCase();
-  let value = chunk.slice(colon + 1).trim();
+  // Value escape decode (string ke andar nahi) taaki
+  // escaped rang/keyword/!important asal roop mein
+  // jaancha jaaye (Wave 40).
+  let value = decodeValueEscapes(chunk.slice(colon + 1).trim());
   let important = false;
   const imp = /!\s*important\s*$/i.exec(value);
   if (imp) { important = true; value = value.slice(0, imp.index).trim(); }
@@ -638,7 +758,7 @@ function validMediaQuery(q) {
 function classifyQuery(query) {
   // @media pr\69nt = print hai; escape decode na ho to
   // anjaan type maan kar print ka safed adrishya ho jaata.
-  let q = decodeCssEscapes(query.trim()).toLowerCase();
+  let q = decodeCssEscapes(query.trim()).trim().toLowerCase();
   if (!validMediaQuery(q)) {
     return { canPrint: false, printOnly: false, sure: false };
   }
@@ -865,7 +985,9 @@ function handleBlock(prelude, body, ctxObj, state, layer = null) {
       }
     } else if (at === 'property') {
       // @property --x { initial-value: ... } var ki paribhasha hai.
-      const name = rest.split(/\s+/)[0];
+      // Naam escaped ho sakta hai: --\69nk = --ink (Wave 40).
+      const nameIdent = parseIdentToken(rest, 0);
+      const name = nameIdent ? nameIdent.value : rest.split(/\s+/)[0];
       for (const chunk of splitTopLevel(body, ';')) {
         const decl = parseDeclaration(chunk, state);
         if (decl && decl.prop === 'initial-value' && name.startsWith('--')) {
@@ -885,7 +1007,8 @@ function handleBlock(prelude, body, ctxObj, state, layer = null) {
       // (fill forwards) — keyframe rang jaancho. Kaun sa
       // selector animate hota hai guard nahi jaanta, isliye
       // bura keyframe rang fail-closed ullanghan hai.
-      parseKeyframeBody(body, rest.split(/\s+/)[0] || '?', ctxObj, state, layer);
+      const kfName = parseIdentToken(rest, 0);
+      parseKeyframeBody(body, kfName ? kfName.value : '?', ctxObj, state, layer);
     } else if (SKIP_BLOCKS.has(at)) {
       // Font aadi: kagaz par rang nahi laata.
     } else {
@@ -1628,13 +1751,28 @@ function parseImport(prelude) {
   if (!at || at.at !== 'import') return null;
   let rest = at.rest.trim();
   let href = null;
-  const urlMatch = /^url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\)/i.exec(rest);
-  const strMatch = /^(?:"([^"]*)"|'([^']*)')/.exec(rest);
+  // url shabd escaped ho sakta hai (\75rl(...)); string ke
+  // andar escaped quote string khatm nahi karta (Wave 40).
+  const urlHead = parseIdentToken(rest, 0);
+  if (urlHead && urlHead.value.toLowerCase() === 'url' &&
+      rest[urlHead.end] === '(') {
+    rest = `url${rest.slice(urlHead.end)}`;
+  }
+  const urlMatch = /^url\(\s*(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|([^)]*))\)/i.exec(rest);
+  const strMatch = /^(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')/.exec(rest);
   if (urlMatch) {
-    href = (urlMatch[1] ?? urlMatch[2] ?? urlMatch[3] ?? '').trim();
+    // href ke escape asal file naam hain: url(w\.css),
+    // url(\77.css) aur "w\2e css" sab w.css hain (Wave 40;
+    // purana guard file na milne par missing deta tha,
+    // asal imported safed rang jaancha hi nahi jaata tha).
+    // Dhyaan: "w\2ecss" w.css nahi hai — \2ec ek hi
+    // codepoint hai kyunki c hex ank hai.
+    href = urlMatch[3] !== undefined
+      ? decodeCssEscapes(urlMatch[3].trim())
+      : decodeStringEscapes(urlMatch[1] ?? urlMatch[2] ?? '');
     rest = rest.slice(urlMatch[0].length).trim();
   } else if (strMatch) {
-    href = strMatch[1] ?? strMatch[2];
+    href = decodeStringEscapes(strMatch[1] ?? strMatch[2]);
     rest = rest.slice(strMatch[0].length).trim();
   } else {
     return null;
@@ -1761,7 +1899,12 @@ function inlineStyleViolations(htmlRaw, rules = []) {
     const tagName = tag[1].toLowerCase();
     for (const m of (tag[2] || '').matchAll(/\b(fill|stroke|bgcolor|text)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)) {
     const attrName = m[1].toLowerCase();
-    const value = decodeEntities(m[2] ?? m[3] ?? m[4] ?? '').trim();
+    // Presentation attribute CSS value ki tarah padha
+    // jaata hai — escaped rang (fill="wh\69te") bhi
+    // safed hai (Wave 40).
+    const value = decodeValueEscapes(
+      decodeEntities(m[2] ?? m[3] ?? m[4] ?? '').trim()
+    );
     if (!value || value.includes('${')) continue;
     if (/^(none|currentcolor|inherit|transparent)$/i.test(value)) continue;
     const family = attrName === 'bgcolor' ? 'bg-color'

@@ -1272,7 +1272,9 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
       [
         err(
           'EXPORT_MISSING_RUNTIME',
-          `missing runtime module source(s): ${missing.join(', ')}`
+          // Wave 40 Task 264: count jaante hue (s) placeholder nahi.
+          `missing ${missing.length} runtime module ` +
+            `source${missing.length === 1 ? '' : 's'}: ${missing.join(', ')}`
         ),
       ],
       warnings
@@ -1293,7 +1295,9 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
   }
   if (unresolved.length) {
     return fail(
-      [err('EXPORT_MISSING_RUNTIME', `unresolved import(s): ${unresolved.join(', ')}`)],
+      [err('EXPORT_MISSING_RUNTIME',
+        `unresolved ${unresolved.length} ` +
+          `import${unresolved.length === 1 ? '' : 's'}: ${unresolved.join(', ')}`)],
       warnings
     );
   }
@@ -1313,7 +1317,8 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
       [
         err(
           'EXPORT_EXTERNAL_REF',
-          `export would load external resources: ${findings.join('; ')}`
+          `export would load ${findings.length} external ` +
+            `resource${findings.length === 1 ? '' : 's'}: ${findings.join('; ')}`
         ),
       ],
       warnings,
