@@ -1,23 +1,5 @@
 // Kheluma draft recovery (crash ke baad adhura kaam wapas).
 // Dikkat: autosave IndexedDB mein hai, par page dobara khulne par
-// editor demo se shuru hota hai — crash/tab-kill ke baad maker ko
-// pata nahi chalta adhura kaam bacha hai ya nahi.
-// Hal (sab local, network nahi): har edit par game ki copy
-// localStorage draft mein turant synchronous likhi jaati hai
-// (IndexedDB autosave se pehle). Session flag {state:"open",
-// heartbeatAt} heartbeat se taaza hota hai; saaf band (pagehide,
-// kuch unsaved na ho) par {state:"clean"}. Agle open par flag
-// "open" + sahi draft ho to Hindi banner ("wapas lao"/"chhod do");
-// saaf exit par banner kabhi nahi aur purana draft hata diya jaata
-// hai. Band hote waqt unsaved ho to clean nishan NAHI lagta.
-// Seema (sach): do tab ek saath hon to aakhri likhne wala malik;
-// doosra tab pehle ko crash samajh banner dikha sakta hai ("chhod
-// do" sirf draft copy hatata hai, "मेरे गेम" save nahi).
-// localStorage band/quota full ho to recovery chup-chaap band,
-// editor chalta rehta hai. Draft "मेरे गेम" ki jagah kabhi nahi
-// leta; wapas laane par aam autosave se save hota hai.
-// Pure logic + injected storage adapter (localStorage ya Map
-// shaped); adapter ki har galti nigal li jaati hai.
 
 import { validateGame, MAX_JSON_BYTES } from "./schema.js";
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
@@ -93,7 +75,6 @@ export function parseDraft(raw) {
     savedAt: saneMs(draft.savedAt),
     // Wave 26 Task 192: bahut lambi projectId wala draft restore par
     // BAD_ID se pending-forever ho jaata tha; aisi id chhodkar draft
-    // naya project bankar save hota hai — kaam bachta hai.
     projectId:
       typeof draft.projectId === "string" &&
       draft.projectId.length > 0 &&
@@ -214,7 +195,6 @@ export function createDraftRecovery({
     begin() {
       // bfcache se wapas par begin() dobara: wahi session, pichla
       // faisla waisa hi rakho, sirf heartbeat/flag taaza karo —
-      // dobara jaanch apne draft ko crash draft bana deti thi.
       if (active) {
         recovery.heartbeat();
         stopHeartbeat();
@@ -268,8 +248,6 @@ export function createDraftRecovery({
     noteDraft(game, { projectId = null } = {}) {
       // Banner faisla baaki ho to naya edit crash draft overwrite
       // na kare (pehle "wapas lao/chhod do" chune) — warna ek paint
-      // crash wala kaam mita deta. Naya kaam is beech IndexedDB
-      // autosave se bachta hai.
       if (candidate.showBanner) return false;
       if (!validateGame(game).ok) return false;
       let text;

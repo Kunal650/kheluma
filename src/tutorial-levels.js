@@ -1,15 +1,5 @@
 // Kheluma tutorial levels: 3 chhote guided level order mein —
 // 1 chalna/koodna, 2 coin + key-door, 3 enemy + switch/platform.
-// Entry {id, order, name, teaches, description, steps, game}
-// (name/description/steps hi/en/hinglish, game schema-v1 JSON).
-// Guidance do jagah: steps checklist + level ke andar Hindi
-// signboards. Har level validateLevel() par 0 errors, kuch
-// unreachable nahi; level 3 par MOVING_PLATFORM_NOT_MODELED warning
-// jaan-bujh kar hai (switch platform bonus shortcut hai, ground
-// route se level poora hota hai, riding kabhi zaroori nahi).
-// Chhote map, zyada lives, no timer, naram jumps (1-tile) —
-// tutorial pehle touch player ko saza nahi deta.
-// tutorialLevels() har baar deep copy deta hai.
 
 import { SCHEMA_VERSION, TILE_SIZE, TILE } from "./schema.js";
 

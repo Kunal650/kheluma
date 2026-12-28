@@ -1,6 +1,5 @@
 // Kheluma single-file HTML export: buildExportHtml(game, sources)
 // -> ONE .html jo offline chalta hai; player lang hi/en/hinglish,
-// runtime export par minify + shrink hota hai.
 import { validateGame } from './schema.js';
 import { sanitizeGame, gameFilename } from './transfer.js';
 import { escapeHTML } from './signboard.js';
@@ -613,16 +612,6 @@ function minifyCss(source) {
 
 // Export runtime shrink (docs/EXPORT-RUNTIME-SHRINK-WAVE30.md):
 // (1) player jo declaration-only module kabhi nahi pahunchta woh
-// inline nahi (schema; statement wala module hamesha chalta hai),
-// (2) kept roots se unreachable declarations drop, (3) strings
-// ROWS PLAYER_STRING_KEYS tak slim jab koi module STRINGS/t import
-// na kare. Bootstrap M.<mod>.<name> form mein hi rahe — aliasing
-// ya M[name] aaya to dead-code galat kat sakta hai.
-// 'dead' jaan-boojh kar bahar hai: STRINGS.dead editor ki copy hai
-// ("बनाओ दबाकर फिर खेलो") — export mein Banano/Edit button hai hi
-// nahi, wahan sirf restart hai. Export ki haar copy bootstrap
-// FALLBACK mein hai (jaan/samay alag-alag, restart button ke naam
-// ke saath), Task 222.
 const PLAYER_STRING_KEYS = ['score', 'won', 'restart', 'sound'];
 const DEPTH_DELTA = { '{': [1, 0, 0], '}': [-1, 0, 0], '(': [0, 1, 0],
   ')': [0, -1, 0], '[': [0, 0, 1], ']': [0, 0, -1] };
@@ -725,7 +714,6 @@ function refText(src) {
 
 // Droppable, no observable effect? Data/function values only: no
 // calls except tri/triTable/freeze, no new/await/yield/delete,
-// no extra '=', no ++/--, no tagged template.
 function pureVarDecl(src, decl) {
   const text = blankLiterals(src.slice(decl.start, decl.end),
     (kind) => (kind === 'template' ? '`0`' : '0'));
@@ -921,8 +909,6 @@ function khelumaExportBootstrap(exportLang) {
   var lang = exportLang === 'en' || exportLang === 'hinglish' ? exportLang : 'hi';
   // Jeet/haar/darwaza/share copy export ki apni hai (Task 222):
   // haar mein kaaran (jaan/samay) + asal restart button ka naam,
-  // band darwaze par chaabi ka sandesh, jeet par doston ko file
-  // bhejne ki line. Koi prize/cash/play-and-earn daava nahi.
   var FALLBACK = {
     hi: { score: 'सिक्के', won: '🎉 मंज़िल मिल गई!', dead: '💥 ओह! फिर कोशिश करो — 🔁 फिर से शुरू करो दबाओ', deadLives: '💥 जान खत्म! 🔁 फिर से शुरू करो दबाकर दोबारा खेलो', deadTime: '⏱ समय खत्म! 🔁 फिर से शुरू करो दबाकर दोबारा खेलो', doorLocked: '🔒 दरवाज़ा बंद है — पहले चाबी लो', doorSwitch: '🔒 दरवाज़ा बंद है — बटन दबाओ', doorClosed: '🔒 दरवाज़ा बंद है', sharePrompt: '🔗 ये गेम दोस्तों को भेजो — ये फ़ाइल आगे भेज दो', restart: '🔁 फिर से शुरू करो', sound: 'आवाज़' },
     en: { score: 'Coins', won: '🎉 You reached the goal!', dead: '💥 Ouch! Try again — press 🔁 Restart', deadLives: '💥 Out of lives! Press 🔁 Restart to play again', deadTime: '⏱ Time up! Press 🔁 Restart to play again', doorLocked: '🔒 The door is locked — get the key first', doorSwitch: '🔒 The door is locked — press the switch', doorClosed: '🔒 The door is locked', sharePrompt: '🔗 Send this game to your friends — forward this file', restart: '🔁 Restart', sound: 'Sound' },
@@ -934,7 +920,6 @@ function khelumaExportBootstrap(exportLang) {
   for (var bk in bundled) S[bk] = bundled[bk];
   // Export-only copy bundled STRINGS se kabhi na badle: STRINGS.dead
   // editor ke Banano/Edit button ki baat karta hai, jo is file mein
-  // hai hi nahi.
   var exportOnly = ['dead', 'deadLives', 'deadTime', 'doorLocked', 'doorSwitch', 'doorClosed', 'sharePrompt'];
   for (var ei = 0; ei < exportOnly.length; ei++) S[exportOnly[ei]] = FALLBACK[lang][exportOnly[ei]];
   function localizeChrome(html) {
@@ -1053,12 +1038,6 @@ function khelumaExportBootstrap(exportLang) {
   }
   // Band darwaze se chipke khade ho aur use khol nahi sakte to
   // wajah batao — pehle HUD chup-chaap score dikhata rehta tha.
-  // Chaabi wala niyam sim jaisa hi hai (keyId na ho to koi bhi chaabi).
-  // Sandesh asal khulne ke raaste se mile (Wave 33): level mein
-  // milti chaabi hai to chaabi wala, chaabi hai hi nahi par switch
-  // (button) us darwaze ko kholta hai to button wala, warna sirf
-  // band hone ki baat (rule se khulne wale darwaze par jhoothi
-  // chaabi ki salah nahi).
   function lockedDoorText() {
     var p = sim.player;
     if (!p || !sim.openedDoors || !sim.keys) return null;
@@ -1113,8 +1092,6 @@ function khelumaExportBootstrap(exportLang) {
     M.renderer.drawGame(ctx, sim.game, sim, viewport, { freshStats: true });
     // Status aria-live hai: wahi text har frame dobara likhne se
     // screen reader spam kar sakta hai. Sirf badlaav par likho —
-    // band darwaze se baar-baar takraane par sandesh ek baar aata
-    // hai, har frame nahi (Wave 33).
     var text = hud();
     if (status.textContent !== text) status.textContent = text;
   }

@@ -1,11 +1,5 @@
 // Kheluma PWA helpers, no deps. registerServiceWorker guarded
 // (feature-detect + https/localhost), throw kabhi nahi.
-// createInstallPrompt beforeinstallprompt pakadta hai taaki UI
-// sahi waqt par "ऐप लगाओ" dikhaye. Update flow: waiting worker
-// pakdo, hi/en/hinglish prompt, accept par hi SKIP_WAITING,
-// controllerchange par zyada se zyada ek reload. sw.js install
-// par skipWaiting nahi karta — update asal mein jawab ka intezaar
-// karta hai. Sab injected fakes lete hain (Node test).
 
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
@@ -88,8 +82,6 @@ export const captureInstallPrompt = createInstallPrompt;
 
 // Update prompt flow: pure pieces pehle (strings, detection,
 // state machine, message, reload guard), phir createUpdatePrompt
-// wiring. Strings yahin hain, strings.js mein nahi: update prompt
-// stale cached bundle ke saath bhi kaam kare.
 
 export const UPDATE_PROMPT_STRINGS = triTable({
   title: ["नया अपडेट तैयार है", "Update ready", "Naya update taiyaar hai"],
@@ -108,7 +100,6 @@ export function getUpdatePromptStrings(lang) {
 
 // Message the page posts to the waiting worker; sw.js listens for
 // exactly this shape and calls self.skipWaiting(). Fresh object every
-// call so a caller mutating it cannot corrupt the shared constant.
 export const SKIP_WAITING_MESSAGE = Object.freeze({ type: 'SKIP_WAITING' });
 export function buildSkipWaitingMessage() {
   return { type: SKIP_WAITING_MESSAGE.type };
@@ -135,8 +126,6 @@ export function detectWaitingWorker(registration, controller) {
 
 // Prompt state machine: idle -> update-available ->
 // dismissed/accepted. Dismissed naye update par phir aa sakta
-// hai; accepted terminal hai (double-tap reload ke beech phir
-// prompt na laaye). Invalid transition no-op, wahi state object.
 export const UPDATE_STATES = Object.freeze(
   ['idle', 'update-available', 'dismissed', 'accepted']);
 export const initialUpdateState = () => ({ status: 'idle' });
@@ -200,7 +189,8 @@ export function createUpdatePrompt(options = {}) {
   let waitingWorker = null;
   const bindings = [];
 
-  const strings = () => getUpdatePromptStrings(options.lang);
+  let currentLang = options.lang;
+  const strings = () => getUpdatePromptStrings(currentLang);
   const notify = () => {
     try { options.onChange?.({ ...state }, strings()); } catch { /* UI callback must not break the flow */ }
   };
@@ -238,6 +228,15 @@ export function createUpdatePrompt(options = {}) {
   return {
     state: () => ({ ...state }),
     strings,
+    /** Task 241: khula update banner bhasha badalne par nayi
+     * bhasha mein. Sirf asal badlaav + dikhta prompt ho to ek
+     * notify; band/wahi bhasha par chup. State wahi rehta hai. */
+    setLang(next) {
+      if (next === currentLang) return strings();
+      currentLang = next;
+      if (state.status === 'update-available') notify();
+      return strings();
+    },
     check,
     watch() {
       if (registration && typeof registration.addEventListener === 'function') {

@@ -397,7 +397,6 @@ export function exportJSON(editor) {
 
 // Wave 9 Task 103: level size options. Resize preserves overlapping
 // tiles; entities outside the new bounds are dropped (reported count),
-// start/goal are clamped inside so the game never loses them silently.
 export const LEVEL_SIZES = [ // [id, labelHi, labelEn, width, height]
   ["chhota", "छोटा", "Small", 20, 12],
   ["beech", "बीच वाला", "Medium", 32, 14],

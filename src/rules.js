@@ -803,7 +803,19 @@ function applyAction(rule, simState) {
     }
     case 'closeDoor': {
       applied.doorId = then.doorId;
-      if (playerOverlapsDoor(simState, then.doorId)) {
+      // Wave 36 Task 242: pending-hold sirf khule darwaze ke liye
+      // hai. Pehle already-closed darwaze par player overlap ho
+      // (spawn stack / mid-sim add) to closeDoor use khol deta
+      // tha — player doorway mein gir jata tha. Band darwaza band
+      // hi rahega, pending bhi nahi banega.
+      const overlaps = playerOverlapsDoor(simState, then.doorId);
+      const isOpen =
+        simState.openedDoors instanceof Set
+          ? simState.openedDoors.has(then.doorId)
+          : Array.isArray(simState.openedDoors)
+            ? simState.openedDoors.includes(then.doorId)
+            : false;
+      if (overlaps && isOpen) {
         if (simState.openedDoors instanceof Set) simState.openedDoors.add(then.doorId);
         else if (Array.isArray(simState.openedDoors)) {
           if (!simState.openedDoors.includes(then.doorId)) simState.openedDoors.push(then.doorId);
@@ -812,6 +824,12 @@ function applyAction(rule, simState) {
           simState._pendingDoorCloses = new Set();
         }
         simState._pendingDoorCloses.add(then.doorId);
+      } else if (overlaps) {
+        // Already closed + player overlap: kuch mat karo, sirf
+        // stale pending saaf karo (band darwaza khulna nahi chahiye).
+        if (simState._pendingDoorCloses instanceof Set) {
+          simState._pendingDoorCloses.delete(then.doorId);
+        }
       } else {
         if (simState.openedDoors instanceof Set) simState.openedDoors.delete(then.doorId);
         else if (Array.isArray(simState.openedDoors)) {

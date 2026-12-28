@@ -1,12 +1,5 @@
 // Kheluma naya khaali game + naam badalna. Pure logic, no DOM;
 // sirf schema constants (version/tileSize schema se alag na hon).
-// Dikkat: naya khaali game/naam badalne ka raasta nahi tha —
-// shuruaat demo/template se hoti thi, demo par galti se tap =
-// demo badal gaya (autosave). Button/prompt wiring app.js mein.
-// Seema (sach): ye module sirf ALAG naya game object banata hai.
-// Purana game "मेरे गेम" mein safe rahe, ye coordinator wiring par
-// hai — naya kholne se PEHLE chalu game save karna hoga. Confirm
-// label mein sirf wahi hai jo yahan se sach hai.
 
 import { SCHEMA_VERSION, TILE_SIZE, TILE, cleanGameName } from "./schema.js";
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
@@ -30,8 +23,6 @@ const MAX_GAME_ID_CHARS = 128;
 
 // Game id se control/zero-width/bidi hatao (id mein ZWJ/ZWNJ ki
 // jagah nahi). Naam safai schema cleanGameName karta hai — wahan
-// ZWJ/ZWNJ bachte hain (Hindi conjunct + family emoji).
-// eslint-disable-next-line no-control-regex
 const INVISIBLE_CHARS = /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
 
 /** Naam saaf karo: string hi chalegi, control/chhupe nishan
@@ -46,7 +37,6 @@ let idCounter = 0;
 
 // Unique-ish id: samay + counter + chhota random hissa. Counter ki wajah se
 // ek hi millisecond mein bane do game ki id bhi alag hogi. Test ko is par
-// nirbhar nahi hona chahiye — chaaho to options.id se apni id do.
 function freshGameId() {
   idCounter += 1;
   const rand = Math.floor(Math.random() * 0xffffff).toString(36);

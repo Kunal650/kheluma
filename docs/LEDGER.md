@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 237 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 242 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -580,3 +580,15 @@ Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/dow
 | 240 | Docs stale sweep + guard | PASS | CREATOR-GUIDE sabse bada stale (3→6 templates, naye button sach), ITCH draft + video script wahi daava fix, size daave disk-naap; test/docs-stale-sweep-wave35.test.mjs 6 tests; docs/DOCS-STALE-SWEEP-WAVE35.md. Coordinator: shell headroom pin bachane comment condense (headroom 53.3 KiB, cap nahi badhaya), size dobara naap initial 611.0 KiB total 866.7 KiB |
 
 Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **237 / 100,000 PASS**.
+
+## Wave 36 — khula card bhasha/door stacked/print guard naya page/rules warning count/retrospective (Tasks 241-245 PASS)
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 241 | Khula card bhasha badle to update + fix | PASS | test/open-card-language.test.mjs 11 tests; khula card (validate/help/signboard/rule/tour) bhasha badalne par purani bhasha mein atka tha — render closure se nayi bhasha mein re-render, content/state/focus bacha, tour setLang + update banner setLang + share-card caption; docs/OPEN-CARD-LANGUAGE-WAVE36.md, real phone/screen-reader UNTESTED |
+| 242 | Door stacked test aur + fix | PASS | test/door-stacked-more.test.mjs 21 tests; 3 asal bug fix (same-length swap/in-place edit index ko nahi dikhta tha — snapshot compare; rule closeDoor already-closed darwaza khol deta tha; hata hua khula darwaza ghost id chhodta tha — prune), hash pins barkarar, median tick ~0.68–0.89 ms; docs/DOOR-STACKED-WAVE36.md, real phone UNTESTED |
+| 243 | Print guard naya page | PASS | test/print-contrast-guard.test.mjs 49 tests; PAGES haath-list ki jagah recursive auto-discovery (subfolder page pehle guard ko dikhti hi nahi thi), linked CSS auto, bahari CSS fail-closed, mutation proof (bina print CSS nayi page root+subfolder fail); docs/PRINT-GUARD-NEW-PAGE-WAVE36.md, asal print UNTESTED |
+| 244 | Rules warning count test + fix | PASS | test/rules-warning-count.test.mjs 14 tests; producer count 240 seeded cases mein sahi, helper contradictory warnings par galat/invent sankhya bol sakta tha — ab sahmati/jaanch ke baad hi sankhya, warna imaandaar aam line; docs/RULES-WARNING-COUNT-WAVE36.md, real phone UNTESTED |
+| 245 | Wave 34-35 retrospective | PASS | docs/RETROSPECTIVE-WAVE34-35.md ledger 227→237 sach, gate 0/10, deferred 104/106/107 barkarar, Captain650 sign-off pending sach, UNTESTED list; 12 tests |
+
+Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **242 / 100,000 PASS**. Coordinator: shell headroom pin bachane comment condense (total 861.5 KiB, headroom 58.5 KiB, cap nahi badhaya), export pin consciously 100→102 KiB (largest template 103,524 B), size dobara naap initial 608.3 KiB.

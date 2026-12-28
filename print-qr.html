@@ -138,16 +138,6 @@
 // ==== BEGIN INLINE COPY: src/qr.js (sirf "export " keyword hataya gaya) ====
 // Kheluma share QR — from-scratch encoder, byte mode, EC level M,
 // versions 1-40 auto-fit, SVG render. No deps/network: QR banta hai
-// device par hi, share link phone se bahar nahi jaata (offline ok).
-// Capacity: v40/M par max 2,331 payload bytes; zyada lamba link
-// QR_TOO_LARGE error deta hai, chupke se truncate kabhi nahi —
-// bade level ke liye copy-link/file export. Non-ASCII = UTF-8 bytes.
-// API (pure, deterministic): encodeQR(text) -> {ok,version,size,
-// mask,modules} | {ok:false,error}; qrToSVG(text,opts) -> {ok,svg,
-// ...}; qrCapacityBytes(v); QR_MAX_PAYLOAD_BYTES=2331;
-// qrDisplayPlan/wireShareQrZoom: chhoti screen size + tap-zoom wiring.
-// Impl: bitstream, Reed-Solomon GF(256)/0x11D, interleaving, function
-// patterns, 4 mask penalty rules, BCH format/version info.
 
 // EC level M tables, indexed by version (index 0 unused).
 // Error-correction codewords per block:

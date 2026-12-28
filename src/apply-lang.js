@@ -1,21 +1,5 @@
 // Kheluma apply-lang coverage: app.js applyLang() kuch hi
 // elements re-label karta tha, static index.html text (tool/layer/
-// tile buttons, palette, rules, feedback, help, header/footer,
-// aria-labels) English/Hinglish par bhi Hindi reh jaata tha.
-// Ye module pure mapping hai; app.js applyLangTo(doc, lang)
-// bulata hai. State-dependent labels yahan bound nahi (app.js sync
-// karta hai), isliye call order free hai.
-// Binding {id}|{selector}(+index), {key} strings.js mein, optional
-// {attr} (default textContent).
-// Jaanboojh kar bound NAHI: .board honest-board line (bhasha se
-// alag); #mode/#mute/#cb-toggle visible text (state-dependent,
-// sirf aria-labels; app.js applyLang syncCb nahi bulata, cb text
-// stale ho sakta hai); dynamic status/list contents (app.js
-// re-render); rule options + param forms (boot par bante hain,
-// static binding selected value khota — coordinator value bacha
-// kar re-render kare); footer lead-in bare text node (textContent
-// links mita deta, sirf anchors bound).
-// needsId bindings id/selector milne tak safe no-op hain.
 
 import { STRINGS, normalizeLang } from './strings.js';
 
@@ -28,8 +12,6 @@ const bySel = (selector) => ({ selector });
 
 // Palette buttons app.js ENTITY_PALETTE order mein banata hai
 // (id/data-type nahi), isliye '#palette button' index hi handle
-// hai. Order ENTITY_PALETTE se match kare — test guard karta hai.
-// Behtar: dataset.entityType lagakar selector badlo.
 const PALETTE_KEYS = [
   'entityStart', 'entityCoin', 'entityKey', 'entityDoor',
   'entityCheckpoint', 'entityGoal', 'entityHazard', 'entityEnemy',

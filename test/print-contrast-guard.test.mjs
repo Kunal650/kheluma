@@ -25,20 +25,42 @@
 // print abhi UNTESTED hai, note
 // docs/PRINT-CONTRAST-GUARD-WAVE35.md mein hai. Users 0,
 // revenue ₹0. Guard PASS hone se print PASS nahi hota.
+//
+// Wave 36 Task 243: pehle PAGES list haath se likhi thi — naya
+// root page list-mismatch se fail hota tha (haath se list
+// badalni padti thi) aur subfolder wala page guard ko dikhta
+// hi nahi tha. Ab pages auto-discover hote hain (recursive,
+// node_modules/.git chhod kar): nayi .html kahin bhi jude, woh
+// apne aap inhi tests mein aa jaati hai — bina print CSS ke
+// woh print/@page/contrast test mein seedha fail hogi, list
+// chhune ki zaroorat nahi. PAGE_OVERRIDES sirf per-page
+// khaas jaankari hai (hidden allowlist, tick/checkbox
+// selector); override na ho to default {} ke saath page phir
+// bhi guard mein hai. Linked local stylesheet bhi apne aap
+// padhi jaati hai (index/verify ka styles.css ab cssFile
+// haath se nahi, <link> se milta hai); bahari (http) CSS ya
+// @import guard jaanch nahi sakta, isliye fail-closed hai.
+// Note docs/PRINT-GUARD-NEW-PAGE-WAVE36.md mein hai.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import {
+  readFileSync, readdirSync, mkdtempSync, mkdirSync,
+  writeFileSync, rmSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { pathToFileURL } from 'node:url';
 
 const root = new URL('../', import.meta.url);
-const read = (p) => readFileSync(new URL(p, root), 'utf8');
+const read = (p, base = root) => readFileSync(new URL(p, base), 'utf8');
 
 // hidden: print mein chhupe hisse ke selector -> chhupane wala
 // container. Test jaanchta hai ki container sach mein print
 // mein display:none hai (ya HTML mein no-print class hai),
 // taaki allowlist jhoothi na ban jaye.
-const PAGES = [
-  { file: 'index.html', cssFile: 'styles.css', hidden: {} },
-  { file: 'verify.html', cssFile: 'styles.css', hidden: {} },
+//
+// Ye sirf OVERRIDE hai, guard ki soochi nahi: page yahan na ho
+// to bhi auto-discovery use guard mein laata hai (neeche).
+const PAGE_OVERRIDES = [
   {
     file: 'pilot-backup.html',
     hidden: {
@@ -67,6 +89,32 @@ const PAGES = [
   { file: 'sample-pack.html', hidden: {} },
   { file: 'scorecard-tally.html', hidden: {}, checkbox: '.phone-check input[type="checkbox"]' },
 ];
+
+// Auto-discovery: repo ki har .html file, subfolder samet
+// (node_modules/.git chhod kar — woh hamari pages nahi hain).
+// Nayi page jude to ye soochi apne aap badh jaati hai.
+function discoverHtmlFiles(base = root, prefix = '') {
+  const found = [];
+  for (const entry of readdirSync(new URL(prefix || '.', base), { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      if (entry.name === 'node_modules' || entry.name === '.git') continue;
+      found.push(...discoverHtmlFiles(base, `${prefix}${entry.name}/`));
+    } else if (entry.isFile() && entry.name.endsWith('.html')) {
+      found.push(`${prefix}${entry.name}`);
+    }
+  }
+  return found.sort();
+}
+
+const OVERRIDE_BY_FILE = new Map(PAGE_OVERRIDES.map((p) => [p.file, p]));
+// Har discovered page guard mein hai; override ho to woh
+// jaankari judti hai, na ho to default (hidden {}) — page
+// phir bhi contrast/@page/overflow tests se guzregi.
+const PAGES = discoverHtmlFiles().map((file) => ({
+  hidden: {},
+  ...OVERRIDE_BY_FILE.get(file),
+  file,
+}));
 
 function contrastVsWhite(hex) {
   const h = hex.replace('#', '');
@@ -238,12 +286,89 @@ function findViolations(screenCss, printCss, hidden = {}) {
   return violations;
 }
 
-function pageCss(page) {
-  const html = read(page.file);
-  const css = page.cssFile
-    ? read(page.cssFile)
-    : [...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]).join('\n');
-  return { html, ...splitCss(css) };
+// Ek page ki saari CSS apne aap: inline <style> + linked
+// local stylesheet (<link rel="stylesheet">), media="print"
+// wali print-only aur media="screen" wali kagaz par nahi
+// lagti. Bahari CSS (http/https//) aur @import guard jaanch
+// nahi sakta — woh soochi mein wapas aate hain aur test
+// fail-closed karta hai, chupchaap pass nahi.
+function pageCss(page, base = root) {
+  const html = read(page.file, base);
+  const parts = [];
+  const externalStylesheets = [];
+  const missingStylesheets = [];
+  const seenCss = new Set();
+  const addCss = (css, media) => {
+    const m = (media || '').toLowerCase();
+    const printOnly = /\bprint\b/.test(m) && !/\b(screen|all)\b/.test(m);
+    const screenOnly = /\bscreen\b/.test(m) && !/\b(print|all)\b/.test(m);
+    if (screenOnly) return;
+    parts.push(printOnly ? `@media print {\n${css}\n}` : css);
+  };
+  const attr = (tag, name) =>
+    tag.match(new RegExp(`\\b${name}\\s*=\\s*"([^"]*)"`, 'i'))?.[1] ??
+    tag.match(new RegExp(`\\b${name}\\s*=\\s*'([^']*)'`, 'i'))?.[1] ??
+    '';
+  for (const m of html.matchAll(/<link\b[^>]*>/gi)) {
+    if (!/\bstylesheet\b/i.test(attr(m[0], 'rel'))) continue;
+    const href = attr(m[0], 'href').trim();
+    if (!href) continue;
+    if (/^(https?:)?\/\//i.test(href) || /^data:/i.test(href)) {
+      externalStylesheets.push(href);
+      continue;
+    }
+    const hrefPath = href.split(/[?#]/)[0];
+    const cssUrl = hrefPath.startsWith('/')
+      ? new URL(hrefPath.slice(1), base)
+      : new URL(hrefPath, new URL(page.file, base));
+    if (seenCss.has(cssUrl.href)) continue;
+    seenCss.add(cssUrl.href);
+    try {
+      addCss(readFileSync(cssUrl, 'utf8'), attr(m[0], 'media'));
+    } catch {
+      missingStylesheets.push(href);
+    }
+  }
+  for (const m of html.matchAll(/<style\b([^>]*)>([\s\S]*?)<\/style>/gi)) {
+    addCss(m[2], attr(m[1], 'media'));
+  }
+  const css = parts.join('\n');
+  const unresolvedImports = [...css.matchAll(/@import\s+[^;]+;/gi)].map((m) => m[0].trim());
+  return {
+    html,
+    externalStylesheets,
+    missingStylesheets,
+    unresolvedImports,
+    ...splitCss(css),
+  };
+}
+
+// Inline style="..." ke rang print CSS se override nahi hote
+// (!important chhod kar), isliye nayi page wahan se bhi halka
+// rang kagaz par nahi bhej sakti — wahi mapdand lagta hai.
+function inlineStyleViolations(html) {
+  const violations = [];
+  for (const m of html.matchAll(/\bstyle\s*=\s*"([^"]*)"/gi)) {
+    for (const decl of m[1].split(';')) {
+      const c = decl.indexOf(':');
+      if (c === -1) continue;
+      const prop = decl.slice(0, c).trim().toLowerCase();
+      const value = decl.slice(c + 1).trim();
+      for (const hex of value.match(/#[0-9a-fA-F]{3,6}\b/g) || []) {
+        if (prop === 'color' && contrastVsWhite(hex) < 7) {
+          violations.push(`inline color:${value} (${contrastVsWhite(hex).toFixed(2)}:1 < 7)`);
+        } else if (prop.startsWith('background') && !isWhite(hex)) {
+          violations.push(`inline ${prop}:${value} (background safed nahi)`);
+        } else if (
+          /^(border|outline|accent-color|text-decoration)/.test(prop) &&
+          !isWhite(hex) && contrastVsWhite(hex) < 4.5
+        ) {
+          violations.push(`inline ${prop}:${value} (${contrastVsWhite(hex).toFixed(2)}:1 < 4.5)`);
+        }
+      }
+    }
+  }
+  return violations;
 }
 
 test('guard sach mein kam contrast pakadta hai (synthetic fail/pass)', () => {
@@ -271,17 +396,97 @@ test('guard sach mein kam contrast pakadta hai (synthetic fail/pass)', () => {
   assert.ok(weak.length >= 1, weak.join(' | '));
 });
 
-test('repo ki har HTML page guard ke andar hai (nayi page bina guard nahi)', () => {
-  const onDisk = readdirSync(root).filter((f) => f.endsWith('.html')).sort();
-  assert.deepEqual(PAGES.map((p) => p.file).sort(), onDisk);
+test('auto-discovery: repo ki har HTML page (subfolder samet) guard ke andar hai', () => {
+  const onDisk = discoverHtmlFiles();
+  assert.deepEqual(PAGES.map((p) => p.file), onDisk);
+  assert.ok(onDisk.length >= 13, `kam se kam 13 pages, mile ${onDisk.length}`);
+  // Override kisi aisi page ka na ho jo disk par hai hi nahi
+  // (purana override chupchaap pada na rahe).
+  for (const file of OVERRIDE_BY_FILE.keys()) {
+    assert.ok(onDisk.includes(file), `override wali page disk par hai: ${file}`);
+  }
+});
+
+test('auto-discovery: nayi page bina print CSS ke apne aap fail hoti hai (synthetic)', () => {
+  // Asthaayi nakli repo: root + subfolder mein nayi pages,
+  // node_modules mein ek — discovery pehle dono ko pakde,
+  // teesri ko chhode; bina print CSS wali page ke wahi
+  // mapdand fail hon jo asal pages par lagte hain.
+  const dir = mkdtempSync(`${tmpdir()}/kheluma-print-guard-`);
+  try {
+    mkdirSync(`${dir}/sub`);
+    mkdirSync(`${dir}/node_modules`);
+    const badPage =
+      '<!doctype html><html><head><style>' +
+      'body { color: #8aa892; background: #2e9e5b; }' +
+      '</style></head><body>nayi page, print CSS nahi</body></html>';
+    writeFileSync(`${dir}/nayi-page.html`, badPage);
+    writeFileSync(`${dir}/sub/andheri-page.html`, badPage);
+    writeFileSync(`${dir}/node_modules/bahari.html`, badPage);
+    const base = pathToFileURL(`${dir}/`);
+    assert.deepEqual(discoverHtmlFiles(base), [
+      'nayi-page.html',
+      'sub/andheri-page.html',
+    ]);
+    for (const file of discoverHtmlFiles(base)) {
+      const page = { hidden: {}, file }; // override nahi — default
+      const { print, screen, pageRules } = pageCss(page, base);
+      assert.equal(print.length, 0, `${file}: print block nahi hai`);
+      assert.equal(pageRules.length, 0, `${file}: @page nahi hai`);
+      assert.ok(
+        findViolations(screen, print, page.hidden).length >= 2,
+        `${file}: bina override rang ullanghan pakde gaye`
+      );
+    }
+    // Wahi page sahi print CSS ke saath saaf nikalti hai —
+    // auto-discovery achhi nayi page ko rokta nahi hai.
+    writeFileSync(
+      `${dir}/nayi-page.html`,
+      '<!doctype html><html><head><style>' +
+        'body { color: #8aa892; background: #2e9e5b; }' +
+        '@page { size: A4; margin: 12mm; }' +
+        '@media print { body { color: #000; background: #fff; } }' +
+        '</style></head><body>nayi page, print CSS ke saath</body></html>'
+    );
+    const good = pageCss({ hidden: {}, file: 'nayi-page.html' }, base);
+    assert.ok(good.print.length > 0, 'print block mila');
+    assert.ok(good.pageRules.some((b) => /size:\s*A4/.test(b.body)), '@page A4 mila');
+    assert.deepEqual(findViolations(good.screen, good.print, {}), []);
+    // Linked local stylesheet bhi apne aap padhi jaati hai,
+    // bahari CSS fail-closed soochi mein aati hai.
+    writeFileSync(`${dir}/sub/print.css`, '@media print { body { color: #000; } }');
+    writeFileSync(
+      `${dir}/sub/andheri-page.html`,
+      '<!doctype html><html><head>' +
+        '<link rel="stylesheet" href="print.css">' +
+        '<link rel="stylesheet" href="https://example.invalid/x.css">' +
+        '</head><body>linked CSS wali page</body></html>'
+    );
+    const linked = pageCss({ hidden: {}, file: 'sub/andheri-page.html' }, base);
+    assert.match(linked.print, /color:\s*#000/, 'linked print CSS padhi gayi');
+    assert.deepEqual(linked.externalStylesheets, ['https://example.invalid/x.css']);
+    assert.deepEqual(linked.missingStylesheets, []);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 for (const page of PAGES) {
-  const { html, screen, print, pageRules } = pageCss(page);
+  const {
+    html, screen, print, pageRules,
+    externalStylesheets, missingStylesheets, unresolvedImports,
+  } = pageCss(page);
 
   test(`${page.file}: print-effective contrast mapdand paar (text 7:1, lakeer 4.5:1, bg safed)`, () => {
     assert.ok(print.length > 0, '@media print block hai');
+    assert.deepEqual(
+      externalStylesheets, [],
+      'bahari stylesheet guard jaanch nahi sakta — local CSS rakho'
+    );
+    assert.deepEqual(missingStylesheets, [], 'linked stylesheet disk par hai');
+    assert.deepEqual(unresolvedImports, [], '@import guard jaanch nahi sakta');
     assert.deepEqual(findViolations(screen, print, page.hidden), []);
+    assert.deepEqual(inlineStyleViolations(html), []);
   });
 
   test(`${page.file}: hidden allowlist sach hai (container print mein chhupa hai)`, () => {
@@ -321,7 +526,11 @@ for (const page of PAGES) {
     }
   });
 
-  if (page.ticks) {
+  // Tick/checkbox jaanch bhi auto: nayi page mein ☐ ke khane
+  // ya checkbox hon to override ke bina bhi ye test lagta hai
+  // (checkbox ka default selector aam input wala hai).
+  const hasTicks = page.ticks ?? ((html.match(/☐/g) || []).length >= 10);
+  if (hasTicks) {
     test(`${page.file}: tick-box pen ke layak (16pt pinned)`, () => {
       const m = print.match(/\.tick\s*\{[^}]*font-size:\s*([\d.]+)pt/);
       assert.ok(m && Number(m[1]) >= 15, `tick font-size ${m?.[1]}pt >= 15pt`);
@@ -329,9 +538,11 @@ for (const page of PAGES) {
     });
   }
 
-  if (page.checkbox) {
+  const checkboxSel =
+    page.checkbox ?? (html.includes('type="checkbox"') ? 'input[type="checkbox"]' : null);
+  if (checkboxSel) {
     test(`${page.file}: checkbox print mein kaali border, pen ke layak size`, () => {
-      const esc = page.checkbox.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const esc = checkboxSel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       const m = print.match(new RegExp(`${esc}\\s*\\{([^}]*)\\}`));
       assert.ok(m, 'print checkbox rule hai');
       assert.match(m[1], /border:[^;]*#000/, 'checkbox border kaali');
@@ -352,16 +563,21 @@ for (const page of PAGES) {
 }
 
 test('index/verify (styles.css): app print mein touch/skip/overlay chhupe, QR chhapta hai', () => {
-  const { print } = pageCss(PAGES[0]);
+  const { print } = pageCss(PAGES.find((p) => p.file === 'index.html'));
   assert.match(print, /\.skip-link, #touch, #loading-skeleton, #share-qr-overlay\s*\{[^}]*display:\s*none/);
   assert.doesNotMatch(print, /#share-qr\s*\{[^}]*display:\s*none/, 'QR print se chhupa nahi');
   assert.match(print, /header, main, footer\s*\{[^}]*max-width:\s*none/, 'column page chaudaai par');
 });
 
 test('sach board: guard doc UNTESTED + users 0 + revenue ₹0 kehta hai', () => {
-  const doc = read('docs/PRINT-CONTRAST-GUARD-WAVE35.md');
-  assert.match(doc, /UNTESTED/);
-  assert.match(doc, /users 0/);
-  assert.match(doc, /revenue ₹0/);
-  assert.doesNotMatch(doc, /users [1-9]/i);
+  for (const path of [
+    'docs/PRINT-CONTRAST-GUARD-WAVE35.md',
+    'docs/PRINT-GUARD-NEW-PAGE-WAVE36.md',
+  ]) {
+    const doc = read(path);
+    assert.match(doc, /UNTESTED/, path);
+    assert.match(doc, /users 0/, path);
+    assert.match(doc, /revenue ₹0/, path);
+    assert.doesNotMatch(doc, /users [1-9]/i, path);
+  }
 });

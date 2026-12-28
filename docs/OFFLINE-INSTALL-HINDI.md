@@ -137,7 +137,7 @@ Install के बाद, उसी दिन यह जाँच करो। �
 - तुम्हारे गेम उसी फ़ोन के उसी browser में save होते हैं
   (IndexedDB), किसी server पर नहीं जाते। हर गेम छोटा होता
   है; निकाली हुई HTML फ़ाइल भी छोटी होती है (डेमो गेम की
-  लगभग 98 KiB, `docs/PERF-GATE.md`)।
+  लगभग 99 KiB, `docs/PERF-GATE.md`)।
 - **Browser का data / site data साफ़ करने से cache और save
   किए गेम दोनों जा सकते हैं।** फ़ोन की जगह पूरी भर जाए तो
   browser पुराना cache खुद भी हटा सकता है — ख़ासकर iPhone

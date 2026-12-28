@@ -1,15 +1,5 @@
 // Kheluma tutorial completion tracking — sirf local.
 // 3 guided levels mein se kaun se poore hue, isi device/browser
-// mein yaad rehta hai: no server/account/analytics, kuch kahin
-// bheja nahi jaata. Record TUTORIAL_PROGRESS_KEY ke neeche ek
-// chhota JSON, injected storage adapter mein (browser localStorage,
-// test Map/fake); ye module global store khud nahi pakadta.
-// Sach ke niyam: adapter na ho/throw kare to progress session ke
-// liye memory se chalta hai aur persisted false bolta hai (UI ✓ ke
-// reload bachne ka jhooth nahi bolta). Kharab/foreign record
-// "kuch poora nahi" padha jaata hai, throw/invent kabhi nahi.
-// markComplete stored record dobara padhkar merge karta hai (do
-// tab ek doosre ko na mitayein). reset sirf yahi key hatata hai.
 
 // Ids yahin hain taaki ye module lazy tutorial-levels.js ko boot
 // par static import se na kheenche (test deep-equal guard).
@@ -65,7 +55,6 @@ export function createTutorialProgress({
   const store = adaptStorage(storage);
   // True while writes actually land in storage; flips false when a
   // write fails (privacy mode/quota) so callers can be honest that
-  // the ✓ is session-only. Memory state keeps working either way.
   let persisted = Boolean(store?.set);
   let completed = new Set();
 

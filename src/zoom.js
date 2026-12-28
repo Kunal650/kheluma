@@ -1,15 +1,5 @@
 // Kheluma editor zoom + playtest toggle. Pure module, no DOM/deps;
 // coordinator (app.js) buttons/pinch/drag wire karta hai, yahan
-// sirf maths hai. Kyun: 360px phone par 32-tile level matlab tile
-// ~11px, tap mushkil; zoom 3x par ~34px (tileScreenSize, test mein
-// naapa). Real phone par UNTESTED hai.
-// Model: {scale:1..3, panX, panY} — pan visible window ka top-left
-// WORLD pixels mein (renderer camera jaisa: camera={x:panX,y:panY}).
-// cx=(wx-panX)*scale, wx=panX+cx/scale; view world-size
-// viewW/scale x viewH/scale (zoomViewport). Renderer: setTransform
-// (scale,0,0,scale,0,0) + drawGame(viewport, camera=zoomCamera),
-// frame ke baad transform reset.
-// Saare function PURE: naya state, input mutate nahi.
 
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
@@ -298,8 +288,6 @@ export function tileScreenSize(canvasCssWidth, tilesAcross, scale = 1) {
 
 // Playtest one-tap toggle (edit <-> play): ek button, edit mein
 // "▶ खेलकर देखो", play mein "✏️ वापस बनाओ". Touch controls sirf
-// play mein (shouldShowTouch) — edit mein jagah bache, galti se
-// khel shuru na ho.
 
 export const PLAYTEST_LABELS = triTable({
   play: ["▶ खेलकर देखो", "▶ Try playing", "▶ Khelkar dekho"],

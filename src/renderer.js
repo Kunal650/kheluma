@@ -1,8 +1,5 @@
 // Kheluma canvas renderer: Game JSON v1 map + sim state, viewport
 // culling + parallax background. No deps, offline. Canvas2D ka
-// chhota fake-ctx-friendly hissa hi use hota hai (fillRect, path,
-// arc, save/restore/translate, fillStyle; font/fillText guarded,
-// abhi unused — shapes hain, labels nahi).
 
 export const TILE_COLORS = {
   0: "rgba(0,0,0,0)", // empty
@@ -35,7 +32,6 @@ const PARALLAX_FACTOR = 0.5;
 
 // 4 background themes (settings.theme): pure shapes/colours code
 // mein, bahari art nahi. Default gali purana sky rakhta hai taaki
-// purane game waise hi dikhein.
 const theme = (labelHi, labelEn, sky, far, near, sun, ground) =>
   ({ labelHi, labelEn, sky, far, near, sun, ground });
 export const THEMES = {
@@ -117,7 +113,6 @@ export function parallaxOffset(camera, factor = PARALLAX_FACTOR) {
 
 // Sim player is in pixels ({x,y,w,h} with w/h like 24/28). Tolerate a
 // tile-unit player (w/h <= 2 tiles) by scaling, so either sim convention
-// renders in the right place.
 function playerPixels(player, tileSize) {
   const p = player || {};
   const w = Number.isFinite(p.w) && p.w > 0 ? p.w : 24;
@@ -174,8 +169,6 @@ export function visibleTileRange(camera, viewport, tileSize, game) {
 
 // Per-layer non-empty tile kul cached (har frame full-map scan na
 // ho), array identity + length par keyed; in-place mutate karne
-// wala editor opts.freshStats ya naya game de exact stats ke liye
-// (drawing hamesha exact hai).
 const nonEmptyCache = new WeakMap();
 function nonEmptyCount(layer, fresh) {
   if (!Array.isArray(layer)) return 0;
@@ -432,7 +425,6 @@ export function drawGame(ctx, game, simState, viewport, opts = {}) {
   let entitiesDrawn = 0;
   // Runtime state: collected keys gayab, khule darwaze ajar
   // (skip), mare dushman gayab, dushman/platform simulated pixel
-  // position par (editor tile par nahi).
   const collectedKeys = simState?.collectedKeys instanceof Set ? simState.collectedKeys : null;
   const openedDoors = simState?.openedDoors instanceof Set ? simState.openedDoors : null;
   const runtimeById = new Map();

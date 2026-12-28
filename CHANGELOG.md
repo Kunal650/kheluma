@@ -9,11 +9,14 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 237/100,000 PASS
-(Waves 1–35; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 242/100,000 PASS
+(Waves 1–36; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 36 — khula card bhasha/door stacked/print guard/rules warning count/retrospective (tasks 241–245 PASS, 2026-12-28)
+- Khula card bhasha badalne par purani bhasha mein atka tha — ab nayi bhasha mein re-render, content/state/focus bacha (real phone/screen-reader UNTESTED); door stacked gehri jaanch mein 3 bug fix (same-length swap index ko nahi dikhta tha, rule closeDoor band darwaza khol deta tha, ghost id prune), hash pins barkarar; print guard ab recursive auto-discovery — nayi page (subfolder samet) bina print CSS ke fail, mutation proof (asal print UNTESTED); rules warning count — contradictory warnings par invent sankhya band, sahmati ke baad hi number; Wave 34–35 retrospective gate 0/10 sach. Shell comment condense headroom 58.5 KiB cap nahi badhaya, export pin consciously 100→102 KiB. Real phone UNTESTED. Users 0, revenue ₹0.
 
 ### Wave 35 — door index/HUD live text/print contrast/rules warning copy/docs sweep (tasks 236–240 PASS, 2026-12-28)
 - Door index gehri jaanch mein 3 bug fix (stacked 999 darwaze ~550ms/tick se ~2ms/tick, hash identical; rule closeDoor doorway pending-hold; mid-sim door add/remove); HUD live text jaanch mein 7 bug fix (duplicate announcement, validate stale, space-only jeet/haar chup — real screen-reader UNTESTED); print contrast guard sab 13 pages — safed-on-rang gayab risk aur halki lakeerein print CSS mein fix (asal print UNTESTED); rules warning copy — jhootha daava hata, sankhya+kaaran+action teeno bhasha; docs stale sweep — CREATOR-GUIDE 3→6 templates sach, size disk-naap. Shell headroom comment condense se 53.3 KiB, cap nahi badhaya. Real phone UNTESTED. Users 0, revenue ₹0.

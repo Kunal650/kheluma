@@ -162,10 +162,25 @@ export function formatRulesImportNotice(warnings, lang = 'hi') {
     (w.code === 'INVALID_RULE_DROPPED' ||
       (w.code === 'TRUNCATED' && w.path === 'rules')));
   if (!loss.length) return null;
-  const counted = loss.find((w) =>
-    Number.isSafeInteger(w.count) && w.count > 0);
-  if (counted) return rulesNoticeCounted(counted.count, l);
-  if (loss.some((w) => w.code === 'INVALID_RULE_DROPPED' && w.path === 'rules')) {
+  // Wave 36 Task 244: sankhya tabhi bolo jab woh khud se
+  // virodh na kare. Asal producer (transfer.js) count sirf
+  // pehle rule-loss warning par deta hai aur count hamesha
+  // record hue loss warnings se kam nahi hota (har warning
+  // kam se kam ek chhoote rule ki hai). Do alag count, count
+  // loss-warnings se kam, ya galat path wala count = galat
+  // sankhya ho sakti hai — wahan number invent nahi, aam line.
+  const counted = loss.filter((w) =>
+    Number.isSafeInteger(w.count) && w.count > 0 &&
+    (w.code === 'TRUNCATED' ||
+      (typeof w.path === 'string' && /^rules\[\d+\]$/.test(w.path))));
+  const unreadable = loss.some((w) =>
+    w.code === 'INVALID_RULE_DROPPED' && w.path === 'rules');
+  if (!unreadable && counted.length &&
+      counted.every((w) => w.count === counted[0].count) &&
+      counted[0].count >= loss.length) {
+    return rulesNoticeCounted(counted[0].count, l);
+  }
+  if (unreadable) {
     return `⚠️ ${msg(
       'नियम नहीं आए — फ़ाइल के नियम पढ़े नहीं जा सके।',
       'The rules did not come in — the rules in the file could not be read.',

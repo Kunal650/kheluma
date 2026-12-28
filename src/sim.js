@@ -1,6 +1,5 @@
 // Kheluma pure simulation — no DOM, no dependencies, deterministic.
 // Game JSON v1: { version:1, name, tileSize:32, width, height,
-//   layers:{background,solid,foreground} (flat row-major ints),
 
 export const PHYSICS = Object.freeze({
   gravity: 1800, // px / s^2
@@ -34,8 +33,6 @@ function num(value, fallback) {
 
 // Wave 35 Task 236: openedDoors ek versioned Set hai taaki door
 // index ke per-geometry closed-count sirf tab dobara gine jaayein
-// jab asal mein koi darwaza khule/band ho (key/switch/rule/pending
-// — sab isi Set ko chhute hain). Plain Set jaisa hi vyavhaar hai.
 class OpenedDoorSet extends Set {
   constructor() {
     super();
@@ -235,17 +232,6 @@ function overlapsEntity(state, e) {
 
 // Door rects are static for a sim's lifetime (createSim deep-copies
 // the game; sim never adds/moves entities, only openedDoors changes),
-// so cache them on first use. Wave 29 Task 210: closedDoors used to
-// rescan every entity on every clamp call — with 34 enemies on a
-// dense bada map that was ~68 full scans per tick and most of the
-// ~0.7 ms/tick sim cost. Behaviour is identical (simHash-checked).
-// Wave 35 Task 236: checkEntities/processPendingDoorCloses read
-// state.game.entities live every tick, but this cache never did —
-// a door pushed into (or spliced out of) state.game.entities
-// mid-sim could be key-opened yet never block, or block forever
-// after removal. The O(1) ref+length check below rebuilds rects +
-// index on add/remove/reassign; in-place entity edits (move, type
-// flip, same-length swap) stay unsupported, as before.
 function doorRects(state) {
   const entities =
     state.game && Array.isArray(state.game.entities) ? state.game.entities : [];
@@ -255,9 +241,31 @@ function doorRects(state) {
     state._doorSrcLen !== entities.length
   ) {
     const ts = state.tileSize;
-    state._doorRects = entities
-      .filter((e) => e && e.type === 'door')
-      .map((e) => ({ id: e.id, x: e.x * ts, y: e.y * ts, w: ts, h: ts }));
+    const doors = entities.filter((e) => e && e.type === 'door');
+    state._doorRects = doors.map((e) => ({
+      id: e.id,
+      x: e.x * ts,
+      y: e.y * ts,
+      w: ts,
+      h: ts,
+    }));
+    state._doorSnapshot = doors.map((e) => ({
+      ref: e,
+      id: e.id,
+      x: e.x,
+      y: e.y,
+    }));
+    const liveIds = new Set(doors.map((e) => e.id));
+    if (state.openedDoors instanceof Set) {
+      for (const id of [...state.openedDoors]) {
+        if (!liveIds.has(id)) state.openedDoors.delete(id);
+      }
+    }
+    if (state._pendingDoorCloses instanceof Set) {
+      for (const id of [...state._pendingDoorCloses]) {
+        if (!liveIds.has(id)) state._pendingDoorCloses.delete(id);
+      }
+    }
     state._doorSrc = entities;
     state._doorSrcLen = entities.length;
     state._doorIndex = null;
@@ -265,25 +273,28 @@ function doorRects(state) {
   return state._doorRects;
 }
 
+function checkDoorEntitiesChanged(state) {
+  if (!state._doorRects || !state._doorSnapshot) return;
+  const entities =
+    state.game && Array.isArray(state.game.entities) ? state.game.entities : [];
+  let i = 0;
+  for (const e of entities) {
+    if (!e || e.type !== 'door') continue;
+    const snap = state._doorSnapshot[i++];
+    if (!snap || snap.ref !== e || snap.id !== e.id || snap.x !== e.x || snap.y !== e.y) {
+      state._doorRects = null;
+      state._doorIndex = null;
+      return;
+    }
+  }
+  if (i !== state._doorSnapshot.length) {
+    state._doorRects = null;
+    state._doorIndex = null;
+  }
+}
+
 // Task 234: rect cache akela cap (2000) par kaafi nahi tha —
 // closedDoors() har clamp par 999 darwaze filter karta tha, 999
-// enemy x 2 clamp/tick = ~81 ms/tick. Darwaze static hain, isliye
-// tile-cell index; clamp ko sirf paas wale band darwaze. Exact hai:
-// overlap wala darwaza covered cell share karta hai (far edge bina
-// -EPS, sub-EPS sliver bhi), extra candidates exact overlap check
-// se kat-te hain. Poora naap docs/ENTITIES-CAP-PLAYTEST.md mein.
-//
-// Wave 35 Task 236: editor ek tile par stack karne deta hai, to
-// 999 darwaze ek hi cell mein ho sakte hain — tab har query us
-// cell ke 999 darwaze scan karti thi (saare khule + 999 enemy
-// guzrein to ~550 ms/tick naapa). Ek hi geometry wale darwazon ka
-// blocking asar ek jaisa hai (koi ek band = rect band), isliye
-// index mein har geometry ka ek representative hai, ids ki list
-// ke saath; closedCount openedDoors ke version badalne par hi
-// dobara ginta hai. Query ab distinct geometries scan karti hai,
-// darwazon ki ginti nahi. (Fractional alag-alag geometry ek cell
-// mein stack karna ab bhi scan hai — editor integer tile rakhta
-// hai, ye sirf haath se banaye JSON se aata hai; doc mein note.)
 function doorIndex(state) {
   // doorRects pehle: entities add/remove hua to woh _doorIndex
   // null karke rects dobara banata hai (upar wala O(1) check).
@@ -334,10 +345,18 @@ function refreshDoorClosedCounts(state) {
   ) {
     return;
   }
+  // Rules ka plain-state raasta openedDoors ko Array rakh sakta
+  // hai; aisi state sim query tak aaye to crash nahi, count sahi.
+  const isOpen =
+    opened instanceof Set
+      ? (id) => opened.has(id)
+      : Array.isArray(opened)
+        ? (id) => opened.includes(id)
+        : () => false;
   for (const rep of state._doorReps || []) {
     let closed = 0;
     for (const id of rep.ids) {
-      if (!opened || !opened.has(id)) closed += 1;
+      if (!isOpen(id)) closed += 1;
     }
     rep.closedCount = closed;
   }
@@ -854,6 +873,9 @@ function stepOnce(state, input, dt) {
 
   state.tick += 1;
   state.elapsed += dt;
+  // Wave 36 Task 242: mid-sim door swap/in-place edit pakdo,
+  // movement queries se pehle (upar doorRects wala note).
+  checkDoorEntitiesChanged(state);
 
   const jumpPressed = jump && !p.jumpHeld;
   const jumpReleased = !jump && p.jumpHeld;

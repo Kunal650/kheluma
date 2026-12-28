@@ -1,16 +1,5 @@
 // Kheluma verification harness: asal-browser checks jo Node
 // tests sabit nahi kar sakte — IndexedDB save/load/delete,
-// service-worker, Cache Storage, manifest icons — saath mein
-// manual offline-reload checklist aur pilot phone-check (touch,
-// share, QR, export, Hindi readability, naapa low-end FPS,
-// airplane-mode reload).
-// Sach ke niyam: har check PASS, FAIL ya UNTESTED; kuch default
-// PASS nahi. Manual steps insaan ke device par tick karne tak
-// UNTESTED. Overall PASS sirf jab har check pass ho. IDB check
-// apni throwaway database ("kheluma-verify") use karta hai, user
-// ki asal "kheluma" projects database kabhi nahi.
-// Logic environment-injected hai (Node fakes); browser wiring
-// neeche sirf verify.html par chalta hai.
 
 export const PASS = 'PASS';
 export const FAIL = 'FAIL';
@@ -26,7 +15,6 @@ export const EXPECTED_CACHE_URLS = [
 
 // Checklist shown on verify.html. kind "auto" runs in code; kind "manual"
 // can only be confirmed by a person on the real device (airplane mode…).
-// Task 171 shell shrink: compact check rows, same objects out.
 const check = (id, kind, hi, en, group) => ({ id, kind, ...(group ? { group } : {}), hi, en });
 export const CHECKS = [
   check('idb', 'auto', 'IndexedDB: सेव → लोड → हटाओ (अलग जाँच-डेटाबेस में)', 'IndexedDB: save → load → delete (separate verify database)'),
@@ -38,7 +26,6 @@ export const CHECKS = [
   check('install-icon', 'manual', 'फ़ोन की पहली स्क्रीन पर ऐप लगाओ — आइकन गोल/चौकोर घेरे में कटा न हो', 'Install to home screen — icon is not clipped by the round/square mask'),
   // Pilot first session asal phone par: sab manual, insaan ke
   // karne tak UNTESTED. FPS item koi tick nahi karta — sirf device
-  // par asal rAF naap use PASS/FAIL bana sakta hai.
   check('pilot-touch-48', 'manual', 'टच बटन जाँच: खेल के बायाँ/दायाँ/कूदो बटन कम-से-कम 48px के हों, अँगूठे से बिना चूके दबें और पेज स्क्रॉल न हो', 'Touch tap test: left/right/jump buttons are at least 48px, thumb taps land first try, page does not scroll', 'pilot-first-session'),
   check('pilot-share-link', 'manual', 'शेयर-लिंक खोलो: शेयर किया लिंक (दूसरे टैब/फ़ोन में) खोलने पर वही गेम खुले और खेला जा सके', 'Share link opens: opening the shared link (other tab/phone) loads the same game, playable', 'pilot-first-session'),
   check('pilot-qr-scan', 'manual', 'QR स्कैन नोट: दूसरे फ़ोन के कैमरे से QR स्कैन करो — सही लिंक खुले (एक ही फ़ोन पर स्कैन नहीं होता, यह नोट लिखो)', 'QR scan note: scan the QR with another phone camera — the right link opens (note: same phone cannot scan itself)', 'pilot-first-session'),
@@ -49,7 +36,6 @@ export const CHECKS = [
 
 // Pilot first-session order (Task 42): the manual steps a pilot runs in
 // their first sitting, airplane-mode reload included. Derived, not a
-// second copy of the labels, so the two lists can never drift apart.
 export const PILOT_FIRST_SESSION_IDS = CHECKS
   .filter((c) => c.group === 'pilot-first-session')
   .map((c) => c.id);
@@ -96,8 +82,6 @@ export function checkTapTargets(sizes, minPx = MIN_TAP_TARGET_PX) {
 
 // Low-end FPS verdict thresholds. A cheap phone sustaining ~30 FPS
 // average with p95 frame <= 50 ms is playable for a 2D platformer;
-// smoother than ~50 FPS average / p95 <= 25 ms is labelled "smooth".
-// Fewer than minFrames frame deltas proves nothing: UNTESTED.
 export const FPS_THRESHOLDS = Object.freeze({
   minFrames: 30,
   passAvgFps: 30,

@@ -1,7 +1,5 @@
 // Kheluma signboard text cards + dialogue-lite: pure logic, safe
 // HTML strings, no DOM/deps, Hindi-first. Sim {type:'signboard',
-// id} emit karta hai; caller entity se card banakar dikhata hai,
-// dialogue done par game resume hota hai.
 
 import { tri, triTable } from './strings.js';
 
@@ -142,8 +140,6 @@ export function signboardCardHTML(card, lang) {
 
 // Board text likhna: naya board rakhte hi caller prompt karke
 // setSignboardText() se likhe. Dhyaan: placeEntity() deep COPY
-// deta hai — set hamesha editor.game.entities wali live entity par
-// karo, copy par nahi, warna text save/share nahi hoga.
 
 /** Naye board ke sandesh ki zyada-se-zyada lambai (display cap 280 alag hai). */
 export const MAX_SIGNBOARD_TEXT_CHARS = 120;
@@ -251,9 +247,6 @@ export function getSignboardText(entity, lang = 'hi') {
 
 // Rakhe board ka sandesh badalna: findSignboardAt() se board
 // dhoondho, SIGNBOARD_EDIT_LABELS prompt purane sandesh ke saath,
-// jawab editSignboardText() ko do. Sabse zaroori: findSignboardAt
-// live entity deta hai, COPY NAHI — placeEntity/entityAt copy
-// dete hain, unpar likha text save/share nahi hota.
 
 /** Board badalne ke label teeno bhasha mein: prompt(puranaText)
  * sawaal banata hai (caller purana text prompt default mein bhi

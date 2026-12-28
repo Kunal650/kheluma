@@ -214,7 +214,6 @@ export function boot(doc = document) {
     if (!draftBanner) return;
     // Task 237: boot par renderDraftBanner + applyLang dono bulate
     // the — wahi banner do baar render = aria-live duplicate (aur
-    // pageshow/wahi-bhasha par bhi). Wahi candidate+bhasha = chup.
     if (draftRenderedFor === draftCandidate && draftRenderedLang === lang) return;
     draftRenderedFor = draftCandidate; draftRenderedLang = lang;
     if (!draftCandidate.showBanner || !draftCandidate.draft) {
@@ -352,9 +351,20 @@ export function boot(doc = document) {
   el('zoom-out')?.addEventListener('click', () => zoomButton(zoomOut(zoom, null, zoomBounds())));
   el('zoom-reset')?.addEventListener('click', () => zoomButton(resetZoom()));
 
-  function showCard(html) {
+  // Task 241: khula card bhasha badalne par nayi bhasha mein.
+  // Har caller apna render(lang) deta hai (content/state closure
+  let openCard = null;
+  function wireCardDismiss() {
+    const dismiss = cardEl.querySelector('[data-dismiss], [data-action="dismiss-signboard"]');
+    dismiss?.addEventListener('click', () => hideCard());
+    return dismiss;
+  }
+  function showCard(html, open = null) {
     if (!cardEl) return false;
-    if (cardOpen && !cardEl.hidden && cardEl.innerHTML === html) return false; // Task 232
+    if (cardOpen && !cardEl.hidden && cardEl.innerHTML === html) {
+      if (open) openCard = open; // wahi card, naya state yaad rakho
+      return false; // Task 232
+    }
     const active = doc.activeElement;
     if (active && active !== doc.body && !cardEl.contains?.(active)) {
       cardReturnFocus = active;
@@ -362,12 +372,36 @@ export function boot(doc = document) {
     cardEl.innerHTML = html;
     cardEl.hidden = false;
     cardOpen = true;
-    const dismiss = cardEl.querySelector('[data-dismiss], [data-action="dismiss-signboard"]');
-    dismiss?.addEventListener('click', () => hideCard());
+    openCard = open;
+    const dismiss = wireCardDismiss();
     const focusTarget = dismiss
       ?? cardEl.querySelector('[data-action="next"], [data-action="finish"]');
     try { focusTarget?.focus?.(); } catch { /* focus na mile to card dikh to raha hai */ }
     return true; // Task 237: caller jaane card announce hua ya wahi tha
+  }
+  // Focus wala button pehchano taaki re-render ke baad wahi
+  // button focus le. Sirf apne data-action/data-dismiss button.
+  function cardFocusSelector(active) {
+    const action = active?.dataset?.action;
+    if (action) return `[data-action="${action}"]`;
+    if (active?.hasAttribute?.('data-dismiss')) return '[data-dismiss]';
+    return null;
+  }
+  function rerenderOpenCard() {
+    if (!cardOpen || !cardEl || cardEl.hidden || !openCard) return;
+    const html = openCard.render(lang);
+    if (!html || html === cardEl.innerHTML) return;
+    const active = doc.activeElement;
+    const focusSel = active && cardEl.contains?.(active)
+      ? cardFocusSelector(active) : null;
+    cardEl.innerHTML = html;
+    wireCardDismiss();
+    openCard.wire?.();
+    // Focus card ke bahar (bhasha select) hai to use chhuo mat,
+    // aur cardReturnFocus bhi wahi rahe jo kholne wala tha.
+    if (focusSel) {
+      try { cardEl.querySelector(focusSel)?.focus?.(); } catch { /* card dikh raha hai */ }
+    }
   }
   function renderTutorial() {
     const tut = el('tutorial');
@@ -384,6 +418,7 @@ export function boot(doc = document) {
   function hideCard(redraw = true) {
     if (cardEl) { cardEl.hidden = true; if (cardEl.innerHTML !== '') cardEl.innerHTML = ''; }
     cardOpen = false;
+    openCard = null; // Task 241: band card bhasha par na jage
     const back = cardReturnFocus;
     cardReturnFocus = null;
     if (back && back !== doc.body && back.isConnected !== false) {
@@ -400,8 +435,16 @@ export function boot(doc = document) {
     for (const ev of sim.events || []) {
       if (ev.type === 'signboard') {
         const entity = sim.game.entities.find((e) => e.id === ev.id);
-        const card = entity && createTextCard(entity, lang);
-        if (card) showCard(signboardCardHTML(card, lang));
+        if (entity) {
+          // Task 241: entity yaad rakho, bhasha badle to board
+          // ka doosri bhasha wala text aaye (na ho to fallback).
+          const render = (l) => {
+            const card = createTextCard(entity, l);
+            return card ? signboardCardHTML(card, l) : '';
+          };
+          const html = render(lang);
+          if (html) showCard(html, { render });
+        }
       }
       if (ev.type === 'enemyStomp') stomps += 1;
       const ruleEvent = EVENT_TO_RULE[ev.type];
@@ -419,11 +462,18 @@ export function boot(doc = document) {
       }
     }
     if (sim.pendingText) {
-      const text = lang === 'hi'
-        ? (sim.pendingText.textHi || sim.pendingText.textEn)
-        : (sim.pendingText.textEn || sim.pendingText.textHi);
-      if (text) showCard(signboardCardHTML({ id: 'rule-text', text, lang }, lang));
+      const pending = sim.pendingText;
       sim.pendingText = null;
+      // Task 241: dono bhasha ke sandesh yaad rakho, khula card
+      // bhasha badalne par doosra sandesh dikhaye.
+      const render = (l) => {
+        const text = l === 'hi'
+          ? (pending.textHi || pending.textEn)
+          : (pending.textEn || pending.textHi);
+        return text ? signboardCardHTML({ id: 'rule-text', text, lang: l }, l) : '';
+      };
+      const html = render(lang);
+      if (html) showCard(html, { render });
     }
     const types = new Set((sim.events || []).map((e) => e.type));
     for (const ev of sim.events || []) {
@@ -475,19 +525,24 @@ export function boot(doc = document) {
       try { ({ validateLevel } = await import('./validator.js')); }
       catch { setStatus(S.validateFailed); return; }
       const r = validateLevel(editor.game);
-      const lines = [
-        r.ok ? `✅ ${S.levelOk}` : `❌ ${S.levelBad}`,
-        ...r.errors.map((e) => `❌ ${lang === 'hi' ? e.messageHi : lang === 'hinglish' ? (e.messageHinglish || e.messageHi) : e.messageEn}`),
-        ...r.warnings.map((e) => `⚠️ ${lang === 'hi' ? e.messageHi : lang === 'hinglish' ? (e.messageHinglish || e.messageHi) : e.messageEn}`),
-      ];
+      // Task 241: result yaad rakho; bhasha badle to wahi result
+      // nayi bhasha mein (dobara jaanch nahi, result na badle).
+      const validateLines = (l) => {
+        const T = STRINGS[l];
+        return [
+          r.ok ? `✅ ${T.levelOk}` : `❌ ${T.levelBad}`,
+          ...r.errors.map((e) => `❌ ${l === 'hi' ? e.messageHi : l === 'hinglish' ? (e.messageHinglish || e.messageHi) : e.messageEn}`),
+          ...r.warnings.map((e) => `⚠️ ${l === 'hi' ? e.messageHi : l === 'hinglish' ? (e.messageHinglish || e.messageHi) : e.messageEn}`),
+        ];
+      };
+      const render = (l) => `<div class="text-card" role="dialog" aria-label="${escapeHTML(STRINGS[l].validate)}">` +
+        validateLines(l).map((line) => `<p>${escapeHTML(line)}</p>`).join('') +
+        `<button type="button" data-dismiss>${escapeHTML(STRINGS[l].ok)}</button></div>`;
+      const lines = validateLines(lang);
       const cardWasOpen = cardOpen && cardEl && !cardEl.hidden;
-      const cardWritten = showCard(`<div class="text-card" role="dialog" aria-label="${escapeHTML(S.validate)}">` +
-        lines.map((l) => `<p>${escapeHTML(l)}</p>`).join('') +
-        `<button type="button" data-dismiss>${escapeHTML(S.ok)}</button></div>`);
+      const cardWritten = showCard(render(lang), { render });
       // Task 237: card pehle se khula ho to status "jaanch ho rahi
       // hai" par atka na rahe. Wahi result (card chup) to result
-      // status mein ek baar; badla result card ne sunaya to status
-      // khaali saaf (duplicate nahi, stale bhi nahi).
       if (cardWasOpen) setStatus(cardWritten ? '' : lines[0]);
     } finally {
       validateRunning = false;
@@ -525,7 +580,6 @@ export function boot(doc = document) {
     queueAutosave();
     // Task 229: rule chhoote to status mein batao. Wave 35
     // Task 239: copy error-messages mein (kitne chhoote, kaaran,
-    // kya karein; baaki-game-theek wala jhootha daava hata).
     if (!pendingStatus) {
       pendingStatus = formatRulesImportNotice(result.warnings, lang);
     }
@@ -854,6 +908,7 @@ export function boot(doc = document) {
 
   const langSelect = doc.getElementById('lang');
   let lastAppliedLang = null;
+  let updatePrompt = null; // Task 241: khula update banner bhasha le
   function applyLang() {
     // Task 237: wahi bhasha dobara apply ho to dikhte aria-live
     // banner/prompt dobara render na hon (duplicate announcement).
@@ -891,6 +946,13 @@ export function boot(doc = document) {
     applyTabConflictWarning(tabBanner, tabConflict.state(), lang, editor.game.name);
     if (langChanged && winShareEl && !winShareEl.hidden) showWinSharePrompt();
     if (tutorialView && el('tutorial') && !el('tutorial').hidden) renderTutorial();
+    // Task 241: khula card/dialog (validate/help/signboard/rule
+    // sandesh/tour) nayi bhasha mein, content/state/focus bacha kar.
+    if (langChanged) rerenderOpenCard();
+    if (langChanged) updatePrompt?.setLang?.(lang);
+    if (langChanged && lastShareCard && el('share-card') && !el('share-card').hidden) {
+      setLiveText(el('share-card-caption'), shareCardCaption(lastShareCard.card));
+    }
     if (whenSelect && thenSelect) {
       const wv = whenSelect.value; const tv = thenSelect.value;
       whenSelect.innerHTML = RULE_EVENTS.map((e) =>
@@ -1015,6 +1077,7 @@ export function boot(doc = document) {
         banner.append(msg, now, later);
       },
     });
+    updatePrompt = update; // Task 241: applyLang ise nayi bhasha dega
     update.watch();
   }).catch(() => {});
   const installBtn = el('install');
@@ -1188,6 +1251,12 @@ export function boot(doc = document) {
       if (manual) manual.hidden = true;
     }
   }
+  // Task 241: caption ek jagah, taaki khula share-card panel
+  // bhasha badalne par wahi caption nayi bhasha mein bane.
+  function shareCardCaption(card) {
+    return `${card.name} • ${lang === 'en' ? card.theme.labelEn : card.theme.labelHi}` +
+      (card.linkText ? ` • ${card.linkText}` : '');
+  }
   async function showShareCard(link) {
     try {
       shareCardModule = await import('./share-card.js'); // Task 131: lazy
@@ -1200,8 +1269,7 @@ export function boot(doc = document) {
       const img = el('share-card-img');
       const caption = el('share-card-caption');
       if (img) { img.src = card.dataUrl; img.alt = S.shareCardAlt; }
-      setLiveText(caption, `${card.name} • ${lang === 'en' ? card.theme.labelEn : card.theme.labelHi}` +
-        (card.linkText ? ` • ${card.linkText}` : ''));
+      setLiveText(caption, shareCardCaption(card));
       const manual = el('share-card-manual');
       if (manual) manual.hidden = true;
       const copyInput = doc.getElementById('share-card-copy');
@@ -1401,8 +1469,9 @@ export function boot(doc = document) {
       });
       if (tour.shouldShow()) {
         tour.start();
-        const renderTour = () => {
-          showCard(tour.renderHTML());
+        // Task 241: khula tour bhasha badalne par wahi step nayi
+        // bhasha mein; wire() naye button par listener + highlight
+        const wireTour = () => {
           highlightTourTarget(doc, tour.current());
           cardEl?.querySelectorAll('[data-action]').forEach((b) => b.addEventListener('click', () => {
             const a = b.dataset.action;
@@ -1410,6 +1479,10 @@ export function boot(doc = document) {
             else if (a === 'skip') tour.skip(); else if (a === 'finish') tour.finish();
             if (tour.isActive) renderTour(); else { clearTourHighlight(doc); hideCard(); }
           }));
+        };
+        const render = (l) => { tour.setLang(l); return tour.renderHTML(); };
+        const renderTour = () => {
+          if (showCard(render(lang), { render, wire: wireTour })) wireTour();
         };
         renderTour();
       }
@@ -1440,7 +1513,12 @@ export function boot(doc = document) {
     }
     else if (it.type === 'undo') undo(editor);
     else if (it.type === 'redo') redo(editor);
-    else if (it.type === 'help') { showCard(`<div class="text-card" role="dialog" aria-label="${escapeHTML(S.helpSummary)}"><pre>${escapeHTML(editorKeysHelp(lang))}</pre><button type="button" data-dismiss>${escapeHTML(S.ok)}</button></div>`); return; }
+    else if (it.type === 'help') {
+      // Task 241: khuli keyboard-madad bhasha ke saath badle.
+      const render = (l) => `<div class="text-card" role="dialog" aria-label="${escapeHTML(STRINGS[l].helpSummary)}"><pre>${escapeHTML(editorKeysHelp(l))}</pre><button type="button" data-dismiss>${escapeHTML(STRINGS[l].ok)}</button></div>`;
+      showCard(render(lang), { render });
+      return;
+    }
     if (['paint','erase','fill','placeEntity','removeEntity','undo','redo'].includes(it.type)) queueAutosave();
     if (capStatus) pendingStatus = capStatus;
     else if (r.announcement) pendingStatus = r.announcement[lang] ?? r.announcement.hi ?? '';

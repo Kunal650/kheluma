@@ -1,17 +1,5 @@
 // Kheluma first-run onboarding tour: pure DOM-free core — steps +
 // state machine + seen-flag (injected storage) + escaped HTML
-// string renderer; app.js string mount karke button clicks
-// (data-action next|back|skip|finish) forward karta hai.
-// Tour asal UI samjhata hai (targets index.html ke ids, test check
-// karta hai), users/revenue ka koi daava nahi.
-// Storage adapter localStorage ya Map shaped, sab optional: bina
-// adapter seen flag sirf memory mein (reload par nahi bachta —
-// browser mein localStorage do). Adapter errors nigal liye jaate
-// hain: kharab store pehle maker ko editor se na roke.
-// reducedMotion:true par overlay data-reduced-motion + class leta
-// hai taaki CSS transitions band kare; core khud animate nahi karta.
-// highlightTourTarget/clearTourHighlight ekmatra DOM hissa hai
-// (injected document): step target par .tour-highlight + scroll.
 
 import { tri, triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 import { storageOps } from './storage.js'; // Task 171: shared adapter picker
@@ -21,7 +9,6 @@ export const ONBOARDING_LANGS = ["hi", "en", "hinglish"];
 
 // Targets are element ids in index.html (verified by test). Order follows
 // the pilot flow: welcome -> pick a template -> play/edit -> canvas ->
-// check the level -> share the link.
 const tourStep = (id, target, title, body) => Object.freeze({ id, target, title, body });
 export const ONBOARDING_STEPS = Object.freeze([
   tourStep("welcome", "#landing-title",
@@ -105,8 +92,8 @@ export function createOnboarding({
   if (!Array.isArray(steps) || steps.length === 0) {
     throw new TypeError("createOnboarding: steps must be a non-empty array");
   }
-  const language = normalizeOnboardingLang(lang);
-  const labels = ONBOARDING_LABELS[language];
+  let language = normalizeOnboardingLang(lang);
+  let labels = ONBOARDING_LABELS[language];
   const store = adaptStorage(storage);
   let memorySeen = null; // fallback when no adapter / adapter fails
   let status = "idle"; // idle | active | done | skipped
@@ -148,6 +135,15 @@ export function createOnboarding({
     },
     get reducedMotion() {
       return Boolean(reducedMotion);
+    },
+
+    /** Task 241: khula tour bhasha badalne par nayi bhasha mein.
+     * Step/status/seen wahi rehte hain, sirf labels badalte hain.
+     * Galat bhasha Hindi. Nayi bhasha return hoti hai. */
+    setLang(next) {
+      language = normalizeOnboardingLang(next);
+      labels = ONBOARDING_LABELS[language];
+      return language;
     },
     get isActive() {
       return status === "active";
@@ -298,9 +294,6 @@ export function renderOnboardingHTML(view, lang = "hi") {
 
 // Tour target highlight: har step render ke baad
 // highlightTourTarget(document, tour.current()), skip/finish/hide
-// par clearTourHighlight(document). Style coordinator ki
-// .tour-highlight CSS hai; yahan sirf class + scroll. Fake-DOM
-// friendly: har DOM chhoona guarded, throw kabhi nahi.
 
 export const TOUR_HIGHLIGHT_CLASS = "tour-highlight";
 
