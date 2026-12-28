@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>खेलुमा हिंदी सैंपल पैक — मुफ़्त | Kheluma: make 2D games in your browser</title>
+<meta name="description" content="Kheluma: make 2D games in your browser. Muft Hindi sample pack — 9 tiles, 10 sprites, 11 awaazein, 2 template level. Licence CC BY 4.0, credit do aur use karo.">
+<!--
+  Wave 13 Task 128: sample pack landing page (static).
+  Standalone file jaise pilot-pack.html / print-qr.html — inline CSS,
+  zero external refs, koi script nahi, file:// par bhi khulta hai.
+  Counts assets/sample-pack/ se sach hain; test/sample-pack-page.test.js
+  page ke data-count numbers ko asal files se mila kar check karta hai,
+  taaki pack badle aur page purana rahe to test fail ho.
+  Zip repo mein commit NAHI hai (build artifact hai), isliye page par
+  koi jhootha direct download link nahi — build ka sach tareeka likha hai.
+-->
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 20px 14px 48px;
+    font-family: system-ui, "Noto Sans Devanagari", "Mangal", sans-serif;
+    background: #f4f6f4; color: #14201a; line-height: 1.55; font-size: 16px;
+  }
+  .sheet {
+    max-width: 760px; margin: 0 auto; background: #fff;
+    border: 1px solid #cfd8cf; border-radius: 12px; padding: 26px 22px;
+  }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: 0 0 6px; }
+  h2 { font-size: 1.25rem; margin: 28px 0 8px; border-bottom: 2px solid #2e9e5b; padding-bottom: 4px; }
+  h3 { font-size: 1.05rem; margin: 18px 0 6px; }
+  p, li { margin: 6px 0; }
+  ul, ol { margin: 6px 0 10px; padding-left: 1.4em; }
+  .descriptor { font-weight: 700; margin: 2px 0 10px; }
+  .free {
+    display: inline-block; font-weight: 800; color: #fff; background: #2e9e5b;
+    border-radius: 999px; padding: 4px 14px; margin: 4px 0 8px;
+  }
+  .honest { border-left: 4px solid #b3541e; background: #fdf6ef; padding: 10px 14px; margin: 14px 0; }
+  .counts { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; padding: 0; list-style: none; }
+  .counts li {
+    flex: 1 1 130px; text-align: center; background: #eef6f0;
+    border: 1px solid #bcd8c4; border-radius: 10px; padding: 12px 6px; margin: 0;
+  }
+  .counts .num { display: block; font-size: 1.9rem; font-weight: 800; line-height: 1.1; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0 16px; font-size: .94rem; }
+  th, td { border: 1px solid #b9c6bb; padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #eef6f0; }
+  code {
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: .92em; background: #eef1ee; padding: 0 .3em; border-radius: 3px;
+    word-break: break-all;
+  }
+  pre {
+    background: #14201a; color: #e8f5ec; border-radius: 8px;
+    padding: 12px 14px; overflow-x: auto; font-size: .95rem;
+  }
+  pre code { background: transparent; color: inherit; padding: 0; word-break: normal; }
+  .credit {
+    border: 1.5px dashed #2e9e5b; border-radius: 8px; padding: 10px 14px;
+    margin: 12px 0; background: #fafdfb; word-break: break-word;
+  }
+  a { color: #1c6b3c; font-weight: 600; }
+  .small { font-size: .88rem; color: #3c4a41; }
+  .footer-note { border-top: 1px solid #cfd8cf; margin-top: 26px; padding-top: 10px; font-size: .9rem; }
+  @media (max-width: 480px) {
+    body { padding: 12px 8px 36px; }
+    .sheet { padding: 20px 14px; }
+    h1 { font-size: 1.5rem; }
+    .counts li { flex-basis: 42%; }
+  }
+</style>
+</head>
+<body>
+<main class="sheet">
+
+  <h1>खेलुमा हिंदी सैंपल पैक — मुफ़्त</h1>
+  <p class="descriptor">Kheluma: make 2D games in your browser</p>
+  <p><span class="free">₹0 — बिल्कुल मुफ़्त</span></p>
+  <p>अपने 2D गेम के लिए तैयार टाइल, स्प्राइट, आवाज़ें और दो पूरे लेवल —
+  सब हिंदी नामों के साथ, सब <strong>original</strong> (कोई copied art,
+  कोई copied sound, कोई copied level नहीं)। पैक छोटा है, लेकिन खेलुमा
+  में import करके तुरंत खेलने और बदलकर अपना गेम बनाने लायक पूरा है।</p>
+
+  <div class="honest">
+    <p><strong>सच वाली बात:</strong> खेलुमा अभी pilot stage में है —
+    users 0, revenue ₹0। यह pack मुफ़्त है और मुफ़्त ही रहेगा। यह
+    play-and-earn नहीं है और इससे कमाई का कोई वादा नहीं है।</p>
+  </div>
+
+  <h2>पैक में क्या है</h2>
+  <ul class="counts">
+    <li><span class="num" data-count="tiles">9</span>टाइल (SVG)</li>
+    <li><span class="num" data-count="sprites">10</span>स्प्राइट (SVG)</li>
+    <li><span class="num" data-count="sounds">11</span>आवाज़ें (synth)</li>
+    <li><span class="num" data-count="templates">2</span>टेम्पलेट लेवल</li>
+  </ul>
+  <p>कुल <span data-count="files">25</span> फ़ाइलें — ऊपर वाली चीज़ों के
+  साथ README, LICENSE और manifest भी। हर फ़ाइल text है (SVG / JSON),
+  इसलिए रंग, आकार और नाम बदलना आसान है।</p>
+
+  <h3>टाइल — <span data-count="tiles">9</span> (SVG, 32×32)</h3>
+  <p>नाम खेलुमा के tile id 1–9 से मिलते हैं:</p>
+  <ul>
+    <li><code>tile-mitti.svg</code> — मिट्टी (id 1)</li>
+    <li><code>tile-lakdi-platform.svg</code> — लकड़ी प्लेटफ़ॉर्म, one-way (id 2)</li>
+    <li><code>tile-ghaas.svg</code> — घास (id 3)</li>
+    <li><code>tile-patthar.svg</code> — पत्थर (id 4)</li>
+    <li><code>tile-eent.svg</code> — ईंट (id 5)</li>
+    <li><code>tile-neela.svg</code> — नीली (id 6)</li>
+    <li><code>tile-sunehra.svg</code> — सुनहरी (id 7)</li>
+    <li><code>tile-baingani.svg</code> — बैंगनी (id 8)</li>
+    <li><code>tile-firozi.svg</code> — फ़िरोज़ी (id 9)</li>
+  </ul>
+
+  <h3>स्प्राइट — <span data-count="sprites">10</span> (SVG, 64×64)</h3>
+  <ul>
+    <li><code>hero.svg</code> — खिलाड़ी</li>
+    <li><code>sikka-coin.svg</code> — सिक्का</li>
+    <li><code>chaabi-key.svg</code> — चाबी</li>
+    <li><code>darwaaza-door.svg</code> — दरवाज़ा</li>
+    <li><code>dushman-enemy.svg</code> — दुश्मन</li>
+    <li><code>jhanda-goal.svg</code> — मंज़िल झंडा</li>
+    <li><code>diya-checkpoint.svg</code> — दिया चेकपॉइंट</li>
+    <li><code>kaante-hazard.svg</code> — काँटे ख़तरा</li>
+    <li><code>board-signboard.svg</code> — संदेश बोर्ड</li>
+    <li><code>button-switch.svg</code> — बटन</li>
+  </ul>
+
+  <h3>आवाज़ें — <span data-count="sounds">11</span> (WebAudio synth पैरामीटर)</h3>
+  <p>कोई audio file नहीं है — <code>sounds/sounds.json</code> में सिर्फ़
+  synth पैरामीटर हैं (freq, dur, type, gain जैसे), और नाम खेलुमा की
+  अपनी आवाज़ों से बिल्कुल मिलते हैं:
+  <code>jump</code> (कूद), <code>coin</code> (सिक्का),
+  <code>door</code> (दरवाज़ा), <code>win</code> (जीत),
+  <code>lose</code> (हार), <code>tap</code> (टैप),
+  <code>hurt</code> (चोट), <code>checkpoint</code> (चेकपॉइंट),
+  <code>switch</code> (बटन), <code>key</code> (चाबी),
+  <code>stomp</code> (दुश्मन पर कूद)।</p>
+
+  <h3>टेम्पलेट लेवल — <span data-count="templates">2</span> (JSON)</h3>
+  <p>दोनों खेलुमा schema v1 के पूरे गेम हैं और level validator से PASS
+  हैं (कोई error नहीं, कुछ unreachable नहीं)। Import करो, खेलो, फिर
+  बदलकर अपना बनाओ:</p>
+  <ol>
+    <li><code>templates/gaon-ki-subah.json</code> — <strong>गाँव की सुबह (सैंपल)</strong>:
+    आसान लेवल, सिक्के, काँटे, लकड़ी platform,
+    चेकपॉइंट, गश्त वाला दुश्मन, 5 सिक्कों पर +1 जान का नियम।</li>
+    <li><code>templates/kuaan-ki-chaabi.json</code> — <strong>कुएँ की चाबी (सैंपल)</strong>:
+    ऊपर बालकनी से चाबी, फिर दरवाज़ा; चेकपॉइंट,
+    काँटे और समय-सीमा।</li>
+  </ol>
+
+  <h2>डाउनलोड / zip कैसे मिलेगा — सच तरीका</h2>
+  <p><strong>Zip फ़ाइल repo में commit नहीं है</strong> — वह build
+  artifact है, इसलिए इस page पर कोई direct zip download link नहीं है
+  (जो link काम न करे, वह यहाँ नहीं लगाते)। दो सच तरीके हैं:</p>
+  <ol>
+    <li><strong>फ़ोल्डर सीधे इस्तेमाल करो:</strong> pack की सारी फ़ाइलें
+    repo के <code>assets/sample-pack/</code> फ़ोल्डर में हैं —
+    <a href="assets/sample-pack/README.md">README पढ़ो</a>,
+    <a href="assets/sample-pack/LICENSE">LICENSE देखो</a>,
+    <a href="assets/sample-pack/manifest.json">manifest (फ़ाइलों की सूची)</a>,
+    या टेम्पलेट सीधे खोलो:
+    <a href="assets/sample-pack/templates/gaon-ki-subah.json">गाँव की सुबह</a>,
+    <a href="assets/sample-pack/templates/kuaan-ki-chaabi.json">कुएँ की चाबी</a>।</li>
+    <li><strong>Zip खुद बनाओ:</strong> repo download/clone करके, repo के
+    फ़ोल्डर में यह एक command चलाओ (Node चाहिए, कोई package install
+    नहीं करना):</li>
+  </ol>
+  <pre><code>node tools/build-sample-pack.mjs</code></pre>
+  <p>इससे उसी फ़ोल्डर में <code>kheluma-sample-pack.zip</code> बन
+  जाएगी — अंदर एक <code>kheluma-sample-pack/</code> फ़ोल्डर में pack की
+  सारी <span data-count="files">25</span> फ़ाइलें। चाहो तो output का नाम
+  भी दे सकते हो: <code>node tools/build-sample-pack.mjs mera-pack.zip</code>।
+  Phone पर Node नहीं है तो पहला तरीका (फ़ोल्डर) ही सही है — फ़ाइलें वही
+  हैं, zip सिर्फ़ उन्हें एक साथ बाँधता है।</p>
+
+  <h2>Licence — CC BY 4.0, सच शब्दों में</h2>
+  <p>इस pack के assets (SVG टाइल/स्प्राइट, sounds JSON, टेम्पलेट JSON,
+  README) <strong>Creative Commons Attribution 4.0 International
+  (CC BY 4.0)</strong> licence के तहत हैं। पूरा विवरण pack की
+  <a href="assets/sample-pack/LICENSE">LICENSE फ़ाइल</a> में है।</p>
+  <p><strong>तुम क्या कर सकते हो:</strong></p>
+  <ul>
+    <li><strong>बाँटना:</strong> assets को copy करके कहीं भी redistribute
+    करना — कमाई वाले काम में भी, जैसे अपने बेचे जाने वाले गेम के अंदर
+    लगाकर। Commercial use allowed है।</li>
+    <li><strong>बदलना:</strong> remix करना, रंग/आकार बदलना और उन पर नया
+    काम बनाना — कमाई के लिए भी।</li>
+  </ul>
+  <p><strong>शर्त सिर्फ़ इतनी है:</strong></p>
+  <ul>
+    <li><strong>Credit दो</strong> — नाम बताओ, licence का link दो
+    (पूरा link pack की LICENSE फ़ाइल में दिया है), और बदलाव किए हों तो
+    वह भी बताओ।</li>
+    <li><strong>कोई extra रोक नहीं</strong> लगानी जिससे दूसरों के
+    licence वाले हक़ रुकें।</li>
+  </ul>
+  <p>Credit के लिए यह line copy कर लो:</p>
+  <p class="credit"><code>Kheluma Hindi Sample Pack by Kunal Kumar Roshan and Kheluma contributors, CC BY 4.0</code></p>
+  <p class="small">ध्यान दो: खेलुमा का <strong>code</strong> इस pack का
+  हिस्सा नहीं है — code अलग से <strong>MIT</strong> licence के तहत है।
+  Pack का CC BY 4.0 और code का MIT, दोनों अलग-अलग हैं। Assets जैसे हैं
+  वैसे ही ("as is") दिए गए हैं, बिना किसी warranty के।</p>
+
+  <h2>कैसे इस्तेमाल करें</h2>
+  <ol>
+    <li>ऊपर के तरीके से फ़ोल्डर लो या zip बनाओ।</li>
+    <li>टेम्पलेट JSON खेलुमा में import करो, खेलो, बदलकर अपना गेम बनाओ।</li>
+    <li>SVG टाइल/स्प्राइट अपने गेम या page में लगाओ — रंग और आकार बदलना
+    भी ठीक है, बस credit दे दो।</li>
+    <li>आवाज़ के पैरामीटर WebAudio oscillator से बजाओ, या खेलुमा की
+    अपनी आवाज़ें ही रहने दो — नाम वही हैं।</li>
+  </ol>
+
+  <p class="footer-note">खेलुमा बनाओ यहाँ से:
+  <a href="index.html">खेलुमा — गेम बनाना शुरू करो</a>।
+  Pack की पूरी जानकारी: <a href="assets/sample-pack/README.md">sample pack README</a>।
+  <span class="small">यह page एक static file है — कोई account नहीं,
+  कोई tracking नहीं, बाहर से कुछ load नहीं होता।</span></p>
+
+</main>
+</body>
+</html>

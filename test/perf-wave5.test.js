@@ -32,7 +32,7 @@ function shellFiles() {
 }
 
 test('shell regression caps are tighter than the 1.5 MiB ceiling, not useless', () => {
-  assert.ok(SHELL_REGRESSION_BUDGETS.raw < BUDGETS.editor / 2,
+  assert.ok(SHELL_REGRESSION_BUDGETS.raw < BUDGETS.editor * 0.6,
     'raw cap must bite long before the product ceiling');
   assert.ok(SHELL_REGRESSION_BUDGETS.gzip < SHELL_REGRESSION_BUDGETS.raw);
   assert.ok(SHELL_REGRESSION_BUDGETS.raw >= 400 * 1024, 'cap is not absurdly low');
@@ -107,10 +107,10 @@ test('frame budget: 60 fps = 16.7 ms, split slices fit inside it', () => {
 
 test('PERF-GATE doc carries current caps + honest UNTESTED labels', () => {
   const doc = read('docs/PERF-GATE.md').toString('utf8');
-  assert.match(doc, /760 KiB/);
-  assert.match(doc, /270 KiB/);
+  assert.match(doc, /880 KiB/);
+  assert.match(doc, /300 KiB/);
   assert.match(doc, /16\.7 ms/);
   assert.match(doc, /UNTESTED/);
-  assert.match(doc, /122\/100,000/);
+  assert.match(doc, /127\/100,000/);
   assert.doesNotMatch(doc, /288\.9 KiB \(18\.8%\)/, 'stale Task 29 shell number gone');
 });

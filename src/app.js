@@ -32,6 +32,9 @@ import { applyLangTo } from './apply-lang.js';
 import { eraseAt, eraseLabel } from './erase-entity.js';
 import { removeRule, ruleSummary, ruleDeleteLabels, ruleDeleteConfirmText } from './rule-delete.js';
 import { formatError, formatErrors } from './error-messages.js';
+import { tutorialLevels } from './tutorial-levels.js';
+import { allHelpGrouped } from './help-overlay.js';
+import { thumbnailDataUrl, thumbnailFilename } from './thumbnail.js';
 import { createPanMode, togglePanMode, setPanMode, isPanMode, panBy as panZoomBy, pointerAction, shouldPan, panLabel, panHint } from './pan-mode.js';
 
 /** Demo level: monsoon gali — platforms, coins, key+door, enemy, goal. */
@@ -762,6 +765,40 @@ export function boot(doc = document) {
       card.appendChild(remixStartBtn);
       list.appendChild(card);
     }
+    // Wave 13 Task 126: 3 guided tutorial levels, same load path.
+    for (const lvl of tutorialLevels()) {
+      const card = doc.createElement('div');
+      card.className = 'template-card tutorial-card';
+      const name = lvl.name[lang] || lvl.name.hi;
+      const desc = (lvl.description && (lvl.description[lang] || lvl.description.hi)) || '';
+      card.innerHTML = `<strong>📖 ${escapeHTML(name)}</strong><p>${escapeHTML(desc)}</p>`;
+      const btn = doc.createElement('button');
+      btn.type = 'button'; btn.className = 'primary template-use-btn';
+      btn.dataset.action = 'tutorial-use';
+      btn.textContent = S.templateUse;
+      btn.setAttribute('aria-label', `${name} — ${S.templateUse}`);
+      btn.addEventListener('click', () => {
+        editor.game = lvl.game;
+        if (session.mode === 'play') { exitToEdit(session); modeBtn.textContent = S.play; hideCard(); }
+        renderRules(); queueAutosave(); draw();
+        const tut = doc.getElementById('tutorial');
+        if (tut) {
+          tut.hidden = false;
+          tut.innerHTML = `<strong>${escapeHTML(S.tutorial)} — ${escapeHTML(name)}</strong><ol>` +
+            lvl.steps.map((st) => `<li>${escapeHTML(st[lang] || st.hi)}</li>`).join('') + `</ol>`;
+        }
+      });
+      card.appendChild(btn);
+      list.appendChild(card);
+    }
+    // Wave 13 Task 127: Hindi help for every editor tool.
+    const helpEl = doc.getElementById('help-overlay');
+    if (helpEl) {
+      helpEl.innerHTML = allHelpGrouped(lang).map((g) =>
+        `<h3>${escapeHTML(g.title)}</h3><ul>` +
+        g.items.map((e) => `<li><strong>${escapeHTML(e.name)}</strong> — ${escapeHTML(e.what)} ${escapeHTML(e.how)}</li>`).join('') +
+        `</ul>`).join('');
+    }
   }
 
   // --- Share link + remix (Task 21) ---
@@ -783,6 +820,15 @@ export function boot(doc = document) {
       else { qrEl.hidden = true; status.textContent += ' ' + formatError(qr.error?.code, lang); }
     }
     sfx.play('tap');
+  });
+  // Wave 13 Task 129: share thumbnail PNG download.
+  doc.getElementById('thumbnail')?.addEventListener('click', () => {
+    const url = thumbnailDataUrl(editor.game, { size: 'share' });
+    if (!url) { status.textContent = 'Thumbnail nahi bana — phir try karo.'; return; }
+    const a = doc.createElement('a');
+    a.href = url; a.download = thumbnailFilename(editor.game, 'share');
+    doc.body.appendChild(a); a.click(); a.remove();
+    status.textContent = '🖼 Thumbnail download ho gaya — share ke saath lagao!';
   });
   remixBtn?.addEventListener('click', () => {
     if (!sharedGame) return;

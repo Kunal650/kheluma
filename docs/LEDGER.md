@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 122 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 127 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -261,3 +261,17 @@ coordinator, boss-check full suite re-run. Kuch bheja nahi.
 
 Honest limits: real phone UNTESTED, gate 0/10, users 0, revenue ₹0,
 cost ₹0. Ledger **122/100,000 PASS**.
+
+## Wave 13 — tutorial/help/sample/thumbnail/consent (Tasks 126-130 PASS)
+5 specialists + coordinator wiring, boss-check full suite re-run.
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 126 | Tutorial level series 3 guided levels | PASS | src/tutorial-levels.js validator 0 error, bot wins, Hindi steps/signboards; L3 moving-platform warning by design |
+| 127 | Editor help overlay Hindi har tool | PASS | src/help-overlay.js 40 tools hi/en/hinglish, index set-equality test |
+| 128 | Sample pack landing page | PASS | sample-pack.html counts assets se, CC BY 4.0 sach, zip commit nahi — build command sach |
+| 129 | Game thumbnail generator | PASS | src/thumbnail.js 1200x630/600x600 PNG, hostile naam sanitise, fake-ctx tests; asal PNG browser UNTESTED |
+| 130 | Pilot consent + notes template Hindi | PASS | docs/PILOT-CONSENT-NOTES-HINDI.md recording optional, guardian consent, privacy |
+
+Honest limits: real phone UNTESTED, pilot gate 0/10, users 0,
+revenue ₹0, cost ₹0. Ledger **127/100,000 PASS**.

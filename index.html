@@ -27,8 +27,8 @@
   <h1>खेलुमा <span>— ब्राउज़र में 2D गेम बनाओ</span></h1>
   <p class="descriptor">Kheluma: make 2D games in your browser · Apna khel banao, link se sabko khilao.</p>
   <!-- Honest board: numbers yahin hain, coordinator yahin se bump karta
-       hai (Ledger 122/100,000). Explainer line sirf matlab samjhati hai. -->
-  <p class="board">Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 122/100,000 PASS · Wave 1-12</p>
+       hai (Ledger 127/100,000). Explainer line sirf matlab samjhati hai. -->
+  <p class="board">Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 127/100,000 PASS · Wave 1-13</p>
   <p class="board-explainer" id="board-explainer">ऊपर वाली लाइन खेलुमा की सच्ची रिपोर्ट है — कितने यूज़र हैं, कितनी कमाई हुई, कितना काम हुआ। गेम बनाने या खेलने के लिए इसे पढ़ना ज़रूरी नहीं है।</p>
 </header>
 <main>
@@ -42,7 +42,7 @@
     </ul>
     <div id="first-visit" aria-label="3 kadam — 3 steps"></div>
     <p class="pilot"><strong id="pilot-title">पायलट</strong> <span id="pilot-body"></span> <span id="pilot-note"></span>
-    <a href="docs/CREATOR-GUIDE.md" id="guide-link">बनाने की गाइड</a> · <a href="docs/PILOT-SCORECARD.md">Pilot scorecard</a></p>
+    <a href="docs/CREATOR-GUIDE.md" id="guide-link">बनाने की गाइड</a> · <a href="sample-pack.html">मुफ़्त सैंपल पैक</a> · <a href="docs/PILOT-SCORECARD.md">Pilot scorecard</a></p>
   </section>
   <section class="templates" aria-label="Templates">
     <h2 id="templates-title">🎮 तैयार गेम</h2>
@@ -91,6 +91,7 @@
   <p id="palette-hint" aria-live="polite"></p>
   <details class="help-details" id="help-details">
     <summary id="help-summary">❓ मदद — कैसे खेलें, कैसे बनाएँ</summary>
+    <div id="help-overlay"></div>
     <p class="help" id="help-text">फ़ोन पर नीचे वाले बटन दबाओ। बनाओ मोड में गेम पर टैप करके टाइल या चीज़ रखो, फिर ▶ खेलो दबाओ। कीबोर्ड: ← → चलो, ↑ / Space कूदो। कीबोर्ड की पूरी मदद के लिए पहले गेम पर टैप या क्लिक करके उसे चुनो, फिर ? दबाओ — बिना चुने ? काम नहीं करेगा।</p>
   </details>
   <canvas id="game" width="1024" height="448" role="img" tabindex="0" aria-describedby="help-text" aria-label="गेम कैनवस — बनाओ मोड में टैप करके टाइल रखो, खेलो मोड में ← → चलो और ↑ कूदो · Game canvas — tap to place tiles in Edit mode; in Play mode use arrow keys to move and jump"></canvas>
@@ -110,6 +111,7 @@
     <input id="import-file" type="file" accept="application/json,.json" hidden aria-label="JSON फ़ाइल चुनो — Choose JSON file">
     <button id="share" type="button" aria-label="शेयर करो — Share">🔗 शेयर करो</button>
     <button id="remix" type="button" hidden aria-label="रीमिक्स करो — Remix, make your own copy">♻️ रीमिक्स करो — अपनी कॉपी बनाओ</button>
+    <button id="thumbnail" type="button" aria-label="Thumbnail banao — Make share thumbnail">🖼 Thumbnail</button>
     <button id="export-html" type="button" aria-label="HTML गेम निकालो — Export HTML game">⬇ HTML गेम निकालो</button>
     <input id="share-link" type="text" readonly hidden aria-label="साझा लिंक Share link">
     <div id="share-qr" role="img" aria-label="QR कोड — scan karke game khelo" hidden></div>

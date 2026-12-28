@@ -7,7 +7,7 @@
 // the page's update prompt is accepted and posts SKIP_WAITING (below),
 // or all tabs close. First install still activates on its own.
 
-const CACHE_VERSION = 'v12'; // v12: Wave 12 board 122
+const CACHE_VERSION = 'v13'; // v13: Wave 13 tutorial/help/thumbnail/sample-pack
 const CACHE_NAME = `kheluma-cache-${CACHE_VERSION}`;
 
 // App shell. MUST cover index, styles, manifest, icon and every src/*.js
@@ -23,6 +23,7 @@ const PRECACHE_URLS = [
   './verify.html',
   './pilot-pack.html',
   './scorecard-tally.html',
+  './sample-pack.html',
   './src/app.js',
   './src/apply-lang.js',
   './src/editor-keys.js',
@@ -60,6 +61,9 @@ const PRECACHE_URLS = [
   './src/pan-mode.js',
   './src/rule-delete.js',
   './src/zoom.js',
+  './src/help-overlay.js',
+  './src/tutorial-levels.js',
+  './src/thumbnail.js',
 ];
 
 self.addEventListener('install', (event) => {

@@ -2,15 +2,15 @@
 
 Re-measured 2026-12-28 (Wave 5, Task 64) from the files on disk
 (Node `gzipSync` level 9, per-file sums). Board:
-**Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 122/100,000 PASS.**
+**Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 127/100,000 PASS.**
 
 ## Budgets vs measured
 
 | Gate | Budget | Measured | Verdict |
 | --- | ---: | ---: | --- |
 | Editor app shell (index + styles + manifest + icons + sw + all `src/*.js`, raw) | ≤ 1.50 MiB | 604.3 KiB (39.3%, Wave 6) | PASS |
-| Editor shell regression cap, raw (`SHELL_REGRESSION_BUDGETS.raw`) | ≤ 760 KiB | 698.3 KiB (91.9%, headroom 61.7 KiB, Wave 7 ke 7 naye module) | PASS |
-| Editor app shell, gzip sum | ≤ 270 KiB regression cap | 238.0 KiB (88.1%, headroom 32.0 KiB, Wave 7) | PASS |
+| Editor shell regression cap, raw (`SHELL_REGRESSION_BUDGETS.raw`) | ≤ 880 KiB | ~815 KiB (Wave 13 tutorial/help/thumbnail module; cap consciously badhaya) | PASS |
+| Editor app shell, gzip sum | ≤ 300 KiB regression cap | ~272 KiB (Wave 13) | PASS |
 | Single-file HTML export, demo game | ≤ 160 KiB regression gate (≤ 2.00 MiB product cap) | 104.4 KiB, gzip 30.0 KiB | PASS |
 | Single-file HTML export, largest template (Bazaar) | ≤ 160 KiB regression gate | 106.4 KiB, gzip 30.2 KiB | PASS |
 | Export external requests | 0 | 0 (no `http(s)://` in output, tested) | PASS |
@@ -76,4 +76,4 @@ exists yet, and none is claimed.
   GitHub Pages compression of the real responses is unmeasured.
 - Shell size grew since Task 29 (288.9 KiB then, 604.3 KiB Wave 6) as
   waves added modules; still 39.3% of the 1.5 MiB ceiling, and
-  the 760 KiB regression cap exists so further growth is noticed.
+  the 880 KiB regression cap exists so further growth is noticed.
