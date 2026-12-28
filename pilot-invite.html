@@ -93,8 +93,13 @@
     @page { size: A4; margin: 10mm; }
     body { background: #fff; padding: 0; font-size: 10.5pt; }
     .no-print { display: none !important; }
+    /* Wave 35 Task 238: hari sheet border (3.4:1), side-col
+       (1.5:1), contact/safe/honest lakeer (2-2.6:1) aur hari
+       heading (6.5:1) print mein kaale/grey majboor; safe ki
+       pehchan moti border + heading se, rang se nahi. */
     .invite {
-      max-width: none; border-width: 2.5pt; border-radius: 0;
+      max-width: none; border-width: 2.5pt; border-color: #222;
+      border-radius: 0;
       padding: 5mm 6mm 4mm;
       break-inside: avoid; page-break-inside: avoid;
     }
@@ -105,7 +110,12 @@
     h2 { font-size: 13pt; }
     #qr-box { width: 46mm; max-width: none; }
     .printed-link { font-size: 9.5pt; }
-    .safe, .honest { background: #fff; font-size: 10.5pt; }
+    .kicker, h2 { color: #000; }
+    .side-col { border-color: #555; }
+    .contact { border-top-color: #555; }
+    .safe, .honest { background: #fff; font-size: 10.5pt; border-color: #555; }
+    .safe { border-width: 2.5pt; }
+    .footer { color: #222; }
     .footer { font-size: 9.5pt; }
   }
 </style>

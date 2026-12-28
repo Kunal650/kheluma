@@ -39,8 +39,10 @@ play-and-earn positioning (see §5).
 > **क्या-क्या है:**
 >
 > - हिन्दी-पहले एडिटर (English/Hinglish भी), टच और कीबोर्ड दोनों।
-> - तीन तैयार गेम — बारिश वाली गली (आसान), हवेली से भागो
->   (मध्यम), बाज़ार सिक्का-दौड़ (कठिन) — खेलो, बदलो, अपना बनाओ।
+> - छह तैयार गेम — बारिश वाली गली (आसान), स्कूल की छत (आसान),
+>   हवेली से भागो (मध्यम), मेले की रात (मध्यम), बाज़ार
+>   सिक्का-दौड़ (कठिन), पहाड़ी रास्ता (कठिन) — खेलो, बदलो,
+>   अपना बनाओ।
 > - टाइल रंगो, सिक्के/चाबी/दरवाज़ा/दुश्मन/चेकपॉइंट लगाओ, बोर्ड पर
 >   अपना संदेश लिखो।
 > - "जब / अगर / तो" नियम कार्ड — कोड लिखे बिना नियम बनाओ।
@@ -68,9 +70,10 @@ play-and-earn positioning (see §5).
 > **What's inside:**
 >
 > - Hindi-first editor (English/Hinglish too), touch and keyboard.
-> - Three ready templates — Monsoon Lane (easy), Escape the Haveli
->   (medium), Bazaar Coin Run (hard) — play them, change them, make
->   them yours.
+> - Six ready templates — Monsoon Lane (easy), School Rooftop
+>   (easy), Escape the Haveli (medium), Night at the Mela (medium),
+>   Bazaar Coin Run (hard), Mountain Path (hard) — play them,
+>   change them, make them yours.
 > - Paint tiles; place coins, keys, doors, enemies, checkpoints;
 >   write your own signboard messages.
 > - "Jab / Agar / Toh" (when / if / then) rule cards — rules without
@@ -144,7 +147,7 @@ Ban gaye (`docs/assets/`):
 **Jo abhi nahi ban paya (aur kyun):** editor ki poori screen (Hindi UI
 + palette), phone-width (360px) editor + touch buttons, rule-card
 builder, validator ("जाँचो") result, share link / HTML export screen,
-teenon templates ki gallery/list, aur cover image. Ye sab DOM HTML/CSS
+chhah templates ki gallery/list, aur cover image. Ye sab DOM HTML/CSS
 hain ya text maangte hain (thumbnail card ka naam/credit bhi) — Node
 rasterizer mein font nahi hai, isliye `fillText` jaan-boojh kar fail
 hota hai taaki text ke bina koi nakli "card" na bane. Ye shots asal

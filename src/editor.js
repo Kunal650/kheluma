@@ -1,18 +1,11 @@
 // Kheluma editor core: paint/erase/flood-fill 3 layers par,
 // entity palette, undo/redo. No deps, browser + Node.
-// Game JSON v1: {version:1, name, tileSize:32, width, height,
-// layers:{background,solid,foreground} (flat row-major ints),
-// entities:[{id,type,x,y,props?}] (x,y tile coords)}.
-// Tiles: 0 empty, 1 solid, 2 one-way, 3-9 variants.
-// ENTITY_TYPES ka source src/schema.js hai, yahan re-export.
 import { ENTITY_TYPES, THEME_IDS, MUSIC_IDS, MAX_ENTITIES } from './schema.js';
 
 export { ENTITY_TYPES };
 
 export const LAYERS = ['background', 'solid', 'foreground'];
 
-// Hindi-first palette (labelHi is what the UI shows by default).
-// Task 171 shell shrink: [type, labelHi, labelEn, variant?] rows.
 export const ENTITY_PALETTE = [
   ["start", "शुरुआत", "Start"],
   ["coin", "सिक्का", "Coin"],
@@ -78,14 +71,6 @@ function validTile(tile) {
   return Number.isInteger(tile) && tile >= 0 && tile <= 9;
 }
 
-// Diff-based undo (snapshots dense map par bahut bade the —
-// docs/BIG-MAP-PERF.md). Entry sirf badla hua hissa, "other side"
-// form: apply (undo ya redo) live/stored swap karta hai, ek entry
-// dono taraf, beech ke live edits (signboard text) samet. Kinds:
-// tile, fill (runs), entities (added/removed), resize/setting
-// (other-side copy). entry.game shared reference + identity guard:
-// app.js editor.game wholesale badle to undo apne game par laut-ta
-// hai. Record sirf jab mutation pakka ho; cap/redo-clear pehle jaisa.
 
 function recordEntry(editor, entry) {
   entry.game = editor.game;
@@ -173,8 +158,6 @@ export function fillTiles(editor, layer, x, y, tile) {
   const target = cells[y * width + x];
   if (target === tile) return 0;
 
-  // Collect the region first (iterative, visited bitmap) so the undo
-  // entry is recorded before any cell changes.
   const visited = new Uint8Array(width * height);
   const region = [];
   const stack = [y * width + x];
@@ -192,7 +175,6 @@ export function fillTiles(editor, layer, x, y, tile) {
   }
   if (region.length === 0) return 0;
 
-  // Run-length encode: whole-layer fill (768 cells) = one-run entry.
   region.sort((a, b) => a - b);
   const runs = [];
   for (const idx of region) {
@@ -204,8 +186,6 @@ export function fillTiles(editor, layer, x, y, tile) {
   return region.length;
 }
 
-// Deterministic, collision-free id: `<type>-N`, N = max existing N for that
-// type + 1, bumped until unused by any entity.
 function nextEntityId(game, type) {
   const used = new Set(game.entities.map((e) => e.id));
   let n = 1;
@@ -227,7 +207,6 @@ export function placeEntity(editor, type, x, y, props) {
   if (!ENTITY_TYPES.includes(type) || !inBounds(game, x, y)) return null;
   if (props !== undefined && !isPlainObject(props)) return null;
 
-  // Id computed against post-removal list (as before); starts keep indices.
   const removed = [];
   let baseEntities = game.entities;
   if (type === 'start') {
@@ -235,12 +214,6 @@ export function placeEntity(editor, type, x, y, props) {
     game.entities.forEach((e, i) => (e.type === 'start'
       ? removed.push({ index: i, entity: deepCopy(e) }) : baseEntities.push(e)));
   }
-  // Wave 32 Task 224 (memory-leak audit): schema cap editor par bhi.
-  // Pehle cap sirf validateGame mein tha — lambe session mein coin
-  // dabate rehne se entities bina ruke badhti (probe: 5000 place =
-  // 5002 entities, game TOO_MANY_ENTITIES invalid, autosave/draft
-  // fail). Start badalna net-count nahi badhata, isliye post-removal
-  // list par jaanch: cap par bhi naya start purane ki jagah aa sakta hai.
   if (baseEntities.length >= MAX_ENTITIES) return null;
   const entity = { id: nextEntityId({ entities: baseEntities }, type), type, x, y };
   if (props !== undefined) entity.props = deepCopy(props);
@@ -285,8 +258,6 @@ export function removeEntityAt(editor, x, y) {
   return false;
 }
 
-// Remove live entities matching `stored`, refreshing stored copy/
-// index from live first (signboard text after placing survives, as
 // with snapshots); resolve all, remove back-to-front, skip gone ones.
 function removeStoredEntities(game, stored) {
   if (!Array.isArray(game.entities)) return;

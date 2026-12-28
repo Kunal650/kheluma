@@ -246,8 +246,13 @@ test('worst mix 999 enemy + 999 door: door index banta hai, tick budget mein, ha
   stepSim(probe, { right: true });
   assert.equal(probe._doorRects.length, 999);
   assert.ok(probe._doorIndex instanceof Map, 'door cell index bana');
+  // Wave 35 Task 236: index mein har geometry ka ek representative
+  // hai (ids list ke saath), isliye ginti ids se hai — har darwaza
+  // apne 2x2 cells mein phir bhi maujood hai.
   let indexed = 0;
-  for (const cell of probe._doorIndex.values()) indexed += cell.length;
+  for (const cell of probe._doorIndex.values()) {
+    for (const rep of cell) indexed += rep.ids.length;
+  }
   assert.equal(indexed, 999 * 4);
 
   // Timing guard: min-of-2 batches, 150 ticks each. Fix se pehle

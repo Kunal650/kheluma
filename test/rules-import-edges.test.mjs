@@ -102,10 +102,12 @@ async function importViaUi(els, game) {
   input.fire('change', {});
   await settle();
 }
+// Wave 35 Task 239: notice ab kitne chhoote ye bhi bolta hai
+// (neeche 1 chhoota wala roop); "baaki game theek hai" hata.
 const NOTICE = {
-  hi: '⚠️ कुछ नियम नहीं आए — 100 से ज़्यादा या खराब नियम छूट गए, बाकी गेम ठीक है।',
-  en: '⚠️ Some rules did not come in — rules over 100 or broken rules were left out; the rest of the game is fine.',
-  hinglish: '⚠️ Kuch niyam nahi aaye — 100 se zyada ya kharab niyam chhoot gaye, baaki game theek hai.',
+  hi: '⚠️ 1 नियम नहीं आया — खराब, दोहरा या 100 की सीमा से बाहर का नियम छूट जाता है। नियमों की सूची देखकर ज़रूरी नियम फिर बनाओ।',
+  en: '⚠️ 1 rule did not come in — broken, duplicate, or over-the-100-limit rules are left out. Check the rules list and make any rules you still need again.',
+  hinglish: '⚠️ 1 niyam nahi aaya — kharab, dohra ya 100 ki seema se bahar ka niyam chhoot jaata hai. Niyamon ki list dekhkar zaroori niyam phir banao.',
 };
 
 // ------------------------------------------- galat type: rule entries
@@ -358,7 +360,10 @@ test('notice: rules galat type aur warnings-baadh par bhi aata hai', async () =>
   const en = bootFake({ lang: 'en' });
   await settle();
   await importViaUi(en.els, gameWith('junk'));
-  assert.equal(en.els.get('status').textContent, NOTICE.en, 'rules:"junk" par notice');
+  // Wave 35 Task 239: sankhya jaanna mumkin nahi, alag line.
+  assert.equal(en.els.get('status').textContent,
+    '⚠️ The rules did not come in — the rules in the file could not be read. Check the rules list and make any rules you still need again.',
+    'rules:"junk" par notice');
 
   const hg = bootFake({ lang: 'hinglish' });
   await settle();

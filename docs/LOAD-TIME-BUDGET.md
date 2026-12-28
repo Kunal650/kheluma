@@ -1,6 +1,6 @@
 # Kheluma — Editor Load-Time Budget (Wave 23, Task 176)
 
-Measured 2026-12-28 (Task 230 docs stale sweep mein dobara naapa; Task 220 sweep ke baad Wave 32 growth),
+Measured 2026-12-29 (Wave 35 Task 240 docs stale sweep mein dobara naapa; pehle Task 230 sweep),
 pehle Wave 23 Task 176) from the files on disk by
 `test/load-time-budget.test.mjs` (Node `gzipSync` level 9, per-file
 sums). This is a byte/request budget, **not** a device timing claim:
@@ -29,8 +29,8 @@ ke liye fetch hota hai, editor boot ke liye nahi).
 
 | Gate | Budget | Measured (2026-12-28) | Verdict |
 | --- | ---: | ---: | --- |
-| Initial load, raw | ≤ 650 KiB | 588,115 B (574.3 KiB) | PASS |
-| Initial load, gzip-sum | ≤ 216 KiB | 192,468 B (188.0 KiB) | PASS |
+| Initial load, raw | ≤ 650 KiB | 587,462 B (573.7 KiB) | PASS |
+| Initial load, gzip-sum | ≤ 216 KiB | 189,414 B (185.0 KiB) | PASS |
 | Initial requests (files) | ≤ 40 requests | 38 requests | PASS |
 | Import-graph depth | ≤ 8 edges | 7 edges | PASS |
 | External boot resources | 0 | 0 | PASS |
@@ -43,7 +43,7 @@ chupke se mat badhao.
 
 Boot set: `index.html` + `styles.css` + `manifest.webmanifest` +
 `icon.svg` + `icon-192.png` + 33 modules (`src/app.js` aur uske static
-imports). Sabse bade: `src/app.js` 71,451 B, `src/rules.js` 40,958 B,
+imports). Sabse bade: `src/app.js` 72,748 B, `src/rules.js` 39,674 B,
 `src/share.js` 31,505 B. Sabse lambi import chain (7 edges):
 `app → landing → share → transfer → schema → rules → signboard →
 strings` — ye boot waterfall ki sequential discovery depth hai, isliye
@@ -80,6 +80,6 @@ na ho (seedha `<script>` wiring wala hole bhi band).
 - Service worker precache ka background download (lazy modules samet)
   is budget mein nahi hai; pehli visit ke baad offline boot SW cache
   se hota hai, uski timing bhi UNTESTED hai.
-- Numbers 2026-12-28 ke snapshot hain; waves ke saath files badalti
+- Numbers 2026-12-29 ke snapshot hain; waves ke saath files badalti
   hain. Live number test diagnostic mein hai:
   `node --test test/load-time-budget.test.mjs`.

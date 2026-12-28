@@ -3,7 +3,7 @@
 > Kheluma: make 2D games in your browser
 > खेलुमा — ब्राउज़र में 2D गेम बनाओ
 
-Board: **Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 232/100,000 PASS**
+Board: **Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 237/100,000 PASS**
 
 Kheluma ek **maker tool** hai: tum apna 2D platformer game banate ho,
 link se doston ko khilate ho. Ye **play-and-earn nahi hai** — game
@@ -37,29 +37,35 @@ nahi. Editor muft hai, khata nahi banana, sab browser me chalta hai.
   The page opens in Edit mode on the demo level. Press **▶ खेलो** and
   play it first; tapping the canvas in Edit mode changes the demo.
 - Khelna: keyboard par **← →** chalo, **↑ / Space** koodo. Phone par
-  chalne-koodne ke bade button page ke **sabse neeche** hain — ▶ खेलो
-  dabane ke baad wahan tak scroll karo. Sikke lo, chabi se darwaza
-  kholo, manzil (goal) tak pahuncho.
+  chalne-koodne ke bade button canvas ke **seedha neeche** hain aur
+  खेलो mode mein screen ke neeche chipke rehte hain, taaki canvas aur
+  button ek screen par rahein (asal phone par fit abhi UNTESTED hai).
+  Sikke lo, chabi se darwaza kholo, manzil (goal) tak pahuncho.
   Move with **← →**, jump with **↑ / Space**. On a phone the touch
-  buttons are at the **very bottom** of the page — scroll down after
-  pressing Play. Collect coins, open the door with the key, reach the
-  goal.
+  buttons sit **right below the canvas** and stick to the bottom of
+  the screen in Play mode, so canvas and buttons share one screen
+  (fit on a real phone is still UNTESTED). Collect coins, open the
+  door with the key, reach the goal.
 - Wapas banane ke liye wahi button phir dabao (**✏️ बनाओ / Edit**).
   Press the same button again to return to editing.
 
 Hinglish: Page demo game ke saath khulta hai. Pehle Khelo dabakar khelo;
-phone ke button page ke sabse neeche hain, scroll karna padega.
+phone ke button canvas ke seedha neeche hain, scroll nahi karna padega.
 
 ## 2. Template chuno / Pick a template
 
 - Shuruaat ke liye khali page se behtar hai ek **template** lena —
-  ready-made level jisme zameen, sikke aur goal pehle se hain. Teen
-  template hain: **बारिश वाली गली** (easy), **हवेली से भागो** (medium),
-  **बाज़ार सिक्का-दौड़** (hard). Har card par samay ka andaaza bhi likha
-  hai — wo likha hua ESTIMATE hai, naapa hua samay nahi.
-  Start from a **template** instead of a blank page. There are three:
-  Monsoon Lane (easy), Escape the Haveli (medium), Bazaar Coin Run
-  (hard). The minutes on each card are a written estimate, not measured.
+  ready-made level jisme zameen, sikke aur goal pehle se hain. Chhah
+  template hain: **बारिश वाली गली** (easy), **स्कूल की छत** (easy),
+  **हवेली से भागो** (medium), **मेले की रात** (medium),
+  **बाज़ार सिक्का-दौड़** (hard), **पहाड़ी रास्ता** (hard). Har card par
+  samay ka andaaza bhi likha hai — wo likha hua ESTIMATE hai, naapa
+  hua samay nahi.
+  Start from a **template** instead of a blank page. There are six:
+  Monsoon Lane (easy), School Rooftop (easy), Escape the Haveli
+  (medium), Night at the Mela (medium), Bazaar Coin Run (hard),
+  Mountain Path (hard). The minutes on each card are a written
+  estimate, not measured.
 - Har card par do button hain. Pehli baar **पहला button** dabao —
   **📖 तैयार गेम गाइड के साथ शुरू करो**. Dusra button
   (**♻️ रीमिक्स करो — अपनी कॉपी बनाओ**) bhi apni copy banata hai, bas
@@ -74,14 +80,17 @@ phone ke button page ke sabse neeche hain, scroll karna padega.
   Picking a template opens its tutorial steps below the cards.
 - Apna kaam browser mein apne aap save hota hai (autosave); neeche
   **सेव हो गया** dikhta hai. **मेरे गेम** list se purana game wapas khol
-  sakte ho. Naya khaali game shuru karne ya game ka naam badalne ka
-  button abhi nahi hai — template ya demo se hi shuru karo.
+  sakte ho. Bilkul khaali game chahiye to **➕ नया गेम** dabao (naam
+  poochha jaayega, purana game pehle save ho jaata hai), aur khule
+  game ka naam **✏️ नाम बदलो** se badal sakte ho.
   Your work autosaves in the browser; reopen it from the **मेरे गेम**
-  (My games) list. There is no blank-new-game or rename button yet —
-  start from a template or the demo.
+  (My games) list. For a completely blank game press **➕ नया गेम**
+  (it asks for a name and saves the current game first), and rename
+  the open game with **✏️ नाम बदलो**.
 
-Hinglish: Teen taiyaar game hain, pehla sabse aasaan. Card ka pehla
+Hinglish: Chhah taiyaar game hain, pehla sabse aasaan. Card ka pehla
 button dabao, tutorial kadam follow karo, kaam apne aap save hota hai.
+Khaali game ke liye Naya Game button bhi hai.
 
 ## 3. Paint karo / Paint your level
 
@@ -99,12 +108,16 @@ tap/click karo. रंगो aur मिटाओ mein ungli/mouse **kheench** bh
   tap karo: **शुरुआत** (start — ek hi rehta hai, naya rakhne se purana
   hat jaata hai), **सिक्का** (coin), **चाबी** (key), **दरवाज़ा** (door),
   **चेकपॉइंट** (checkpoint), **मंज़िल** (goal), **ख़तरा** (hazard),
-  **दुश्मन** (enemy), **चलता प्लेटफ़ॉर्म** (moving platform), **बोर्ड**
-  (signboard), **बटन** (switch).
+  **दुश्मन** (enemy), **उड़ने वाला** (flyer), **बड़ा रक्षक** (guardian),
+  **चलता प्लेटफ़ॉर्म** (moving platform), **बोर्ड** (signboard),
+  **बटन** (switch).
 - Galti ho jaye to **↩ वापस (Undo)** / **↪ फिर से (Redo)** hai. Darne
-  ki baat nahi — kuch bhi bigaadna mushkil hai. Ek seema: rakhi hui
-  **चीज़ hatane ka touch button abhi nahi hai** (मिटाओ sirf tile mitata
-  hai); computer par keyboard se hat sakti hai — section 10 dekho.
+  ki baat nahi — kuch bhi bigaadna mushkil hai. Rakhi hui चीज़ hatani
+  ho to **मिटाओ** tool se usi चीज़ par tap karo — pehle चीज़ hategi,
+  tile baad mein. Sirf aakhri **शुरुआत** aur aakhri **मंज़िल** nahi
+  hategi (wajah screen par likhi aayegi); pehle nayi rakho, phir
+  purani hatao. Computer par keyboard se bhi hat sakti hai —
+  section 10 dekho.
 - Ek achha pehla level: shuruaat → kuch sikke → ek chhoti kood →
   chabi → darwaza → manzil. Bas. Chhota level jo pura ho sake, bade
   adhoore level se behtar hai.
@@ -115,9 +128,12 @@ the canvas: **रंगो** paints tiles (ईंट solid, प्लेटफ�
 **पीछे** background, **ज़मीन** the ground the player walks on, **आगे**
 foreground. **चीज़ रखो** places entities — start (only one; placing a
 new one replaces it), coin, key, door, checkpoint, goal, hazard,
-enemy, moving platform, signboard, switch. Undo/redo always has your
-back. One limit: there is no touch button to remove a placed entity
-yet; on a computer the keyboard can (section 10). A good first level
+enemy, flyer, guardian, moving platform, signboard, switch.
+Undo/redo always has your back. To remove a placed entity, tap it
+with the **मिटाओ** (Erase) tool — the entity goes first, the tile
+after. Only the last start and last goal are protected (the reason
+shows on screen); place a new one first, then erase the old. The
+keyboard can remove entities too (section 10). A good first level
 is small: start → coins → a small jump → key → door → goal.
 
 Hinglish: Pehle auzaar chuno, phir canvas par tap ya kheench kar tile
@@ -139,31 +155,39 @@ likhne ki zaroorat nahi, bas do cheezein chuno:
 - Neeche **preview line** mein rule seedhe shabdon mein dikhta hai,
   jaise "जब 3 sikke milein, तो 1 life badhe" — padhkar check karo ki
   wahi matlab hai jo tum chahte ho. Phir **नियम जोड़ो (Add rule)** dabao.
-- Ek seema: bana hua rule **hatane ya badalne ka button abhi nahi
-  hai**, isliye preview padhkar hi jodo.
+- Bana hua rule hatana ho to rule list mein uske saath wala
+  **हटाओ** button dabao (pehle poochha jaayega ki pakka hatana hai).
+  Rule ko seedha badalne ka button nahi hai — badalna ho to purana
+  hatao aur naya jodo, isliye preview padhkar hi jodo.
 
 Rules are tap-to-build cards below the canvas: pick **जब (when)** —
 coin/key/door/switch/checkpoint/enemy-stomp/timer-low/score/game-start
 — fill the **अगर (if)** condition boxes that appear (for example "if
 coins reach 3"), pick **तो (then)** — open/close door, add score/life,
 show a message, win/lose, play a sound — read the preview sentence,
-then press **नियम जोड़ो**. No code. One limit: a rule cannot be deleted
-or edited yet, so check the preview before adding.
+then press **नियम जोड़ो**. No code. To delete a rule, press its
+**हटाओ** button in the rule list (it asks first). There is no
+edit-in-place button — to change a rule, delete it and add a new
+one, so check the preview before adding.
 
 Hinglish: Jab chuno, Agar wali shart bharo, Toh chuno, preview line
-padho, phir Niyam Jodo dabao. Bana rule abhi hataya nahi ja sakta.
+padho, phir Niyam Jodo dabao. Bana rule Hatao button se hat sakta hai.
 
 Signboard (बोर्ड) par sandesh: **board rakhte hi text likh sakte ho** —
 palette se बोर्ड chuno, canvas par tap karo, "बोर्ड पर क्या लिखना है?"
 poochha jaayega. Sandesh likho (120 akshar tak) aur OK dabao; khelte
 samay wahi sandesh card mein dikhega. Khaali chhod do ya cancel kar do
-to board bina sandesh ke rahega. Template/demo ke board mein pehle se
-sandesh likha hai. Bade sandesh ke liye rule card ka **संदेश दिखाओ**
-bhi hai.
+to board bina sandesh ke rahega. Sandesh baad mein badalna ho to
+**बोर्ड** tool chune hue rakhe hue board par phir tap karo — purana
+sandesh dikhakar naya poochha jaayega. Template/demo ke board mein
+pehle se sandesh likha hai. Bade sandesh ke liye rule card ka
+**संदेश दिखाओ** bhi hai.
 Placing a signboard asks **"What should the board say?"** right away —
 type your message (up to 120 characters) and press OK; it pops up as a
 card while playing. Leave it blank or cancel for a board with no
-message. Template/demo signboards already carry a message.
+message. To change it later, tap the placed board again with the
+**बोर्ड** tool selected — it shows the old message and asks for the
+new one. Template/demo signboards already carry a message.
 Hinglish: Board rakhte hi "Board par kya likhna hai?" poochha
 jaayega — sandesh likho, OK dabao, khelte samay card mein dikhega.
 Khaali chhoda to board bina sandesh ke rahega.
@@ -181,10 +205,11 @@ Khaali chhoda to board bina sandesh ke rahega.
   reached. Errors (❌) and warnings (⚠️) are listed separately, in your
   chosen language.
 - Phir **▶ खेलो** dabakar khud pura level khelo, shuru se manzil tak.
-  Phone par touch button page ke sabse neeche hain. Jo kood tumhe
-  mushkil lage, khelne wale ko aur mushkil lagega — thoda aasan kar do.
+  Phone par touch button canvas ke seedha neeche chipke rehte hain.
+  Jo kood tumhe mushkil lage, khelne wale ko aur mushkil lagega —
+  thoda aasan kar do.
   Then play the whole level yourself, start to goal (phone touch
-  buttons are at the very bottom). If a jump feels hard for you, it
+  buttons stick right below the canvas). If a jump feels hard for you, it
   will feel harder for your players — soften it.
 - Awaaz pasand na aaye to upar **🔇 आवाज़ बंद करो** (mute) dabao;
   setting yaad rehti hai. Sound can be muted; the choice is remembered.
@@ -278,12 +303,12 @@ tabhi banti hai.
 ## 9. Bhasha, awaaz aur rang / Language, sound and colours
 
 - Upar wale dabbe se bhasha badlo: **हिन्दी / English / Hinglish**
-  (Roman Hindi). Chuni bhasha yaad rehti hai. Ek seema: kuch button
-  (रंगो, मिटाओ, परत, palette ke naam, feedback wala hissa) abhi Hindi
-  mein hi rehte hain, bhasha jo bhi chuno.
+  (Roman Hindi). Chuni bhasha yaad rehti hai, aur poori UI — tool,
+  parat, palette, rule, feedback, madad — chuni bhasha mein badal
+  jaati hai.
   Switch language at the top: **हिन्दी / English / Hinglish**; the
-  choice is remembered. One limit: some buttons (tools, layers,
-  palette names, the feedback section) stay in Hindi for now.
+  choice is remembered, and the whole UI — tools, layers, palette,
+  rules, feedback, help — switches to the chosen language.
 - **🔊/🔇 आवाज़** button se game ki awaazein (kood, sikka, darwaza,
   jeet) chalu/band hoti hain; setting yaad rehti hai.
   The sound button toggles game sounds (jump, coin, door, win); the
@@ -296,9 +321,9 @@ tabhi banti hai.
   for people who find red/green hard to tell apart, and remembers the
   choice. Note: colours inside the game canvas do not change.
 
-Hinglish: Bhasha upar se badlo — Hindi, English ya Hinglish. Kuch
-button abhi Hindi me hi rehte hain. Awaaz aur rang-pehchan wale button
-bhi upar hain, dono ki setting yaad rehti hai.
+Hinglish: Bhasha upar se badlo — Hindi, English ya Hinglish, poori
+UI badal jaati hai. Awaaz aur rang-pehchan wale button bhi upar hain,
+dono ki setting yaad rehti hai.
 
 ## 10. Keyboard se banao / Build with the keyboard
 
@@ -371,12 +396,13 @@ phone par rehti hai, kahin bheji nahi jaati.
   mein. 3D game, online multiplayer, ya bada RPG isse nahi banega.
   This makes single-player 2D platformers, one level at a time. No 3D,
   no online multiplayer, no big RPGs.
-- Kuch cheezein abhi nahi hain: naya khaali game/naam badalna, touch
-  se चीज़ hatana, bana rule hatana.
-  Upar har jagah sach likha hai jahan ye seema aati hai.
-  Some things do not exist yet: blank new game/rename, removing an
-  entity by touch, deleting a rule. Each is
-  stated honestly where it comes up above.
+- Ek seema ab bhi hai: bana rule seedha badalne (edit) ka button
+  nahi hai — hatao aur naya jodo. Naya khaali game, naam badalna,
+  touch se चीज़ hatana aur rule hatana — ye sab ab hai, upar likha hai.
+  One limit remains: there is no edit-in-place button for a rule —
+  delete it and add a new one. Blank new game, rename, removing an
+  entity by touch, and deleting a rule all exist now, as written
+  above.
 - Kaam tumhare browser mein save hota hai. Browser ka data saaf karne
   se game ja sakta hai — isliye tayyar game ka JSON/HTML export apne
   paas zaroor rakho. Work saves in your browser; clearing browser data
@@ -395,9 +421,9 @@ phone par rehti hai, kahin bheji nahi jaati.
   promise. Any future paid pack would only add extra templates/assets;
   the editor stays free and prices would be stated up front.
 
-Hinglish: Ye sirf 2D platformer banata hai. Kuch button abhi nahi hain,
-upar sach likha hai. Tayyar game ki file apne paas rakho, aur paisa
-milne ka koi vaada nahi hai.
+Hinglish: Ye sirf 2D platformer banata hai. Rule seedha badalne ka
+button nahi hai, baaki upar sach likha hai. Tayyar game ki file apne
+paas rakho, aur paisa milne ka koi vaada nahi hai.
 
 ## Pehle game ke liye checklist (samay ESTIMATE hai)
 

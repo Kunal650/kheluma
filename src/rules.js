@@ -1,12 +1,5 @@
 // Kheluma Jab/Agar/Toh rule cards + whitelist interpreter +
 // param form (definitions/defaults/targets, coerce/clamp, form
-// HTML, hinglish sentences; wiring app.js/index.html mein).
-// Rules game.rules mein: [{id, when:{event,...params},
-// then:{action,...params}}]. Pure logic, no DOM/deps, Hindi-first.
-// Dynamic code execution kahin nahi: events/actions whitelist se
-// match hokar haath ke branches se lagte hain. validateRules() gate
-// hai — schema v1 game.rules validate nahi karta, caller chalaye
-// (createRuleEngine khud chalakar invalid set fire nahi karta).
 
 import { escapeHTML } from './signboard.js';
 import { tri } from './strings.js';
@@ -15,14 +8,7 @@ export const MAX_RULES = 100;
 export const MAX_RULE_TEXT_CHARS = 280;
 export const RULE_SOUNDS = ['jump', 'coin', 'door', 'win', 'lose', 'tap'];
 
-// Catalogues: UI inse tap-to-add cards banata hai. Entry {id,
-// labelHi/En, phraseHi/En, params} + threshold par conditionHi/En;
-// phrases mein {param} placeholders. Param {name, type
-// 'int'|'id'|'text'|'sound', required, min?, max?, options?, labels}.
 
-// Task 171 shell shrink: compact catalogue rows, same objects out.
-// ruleEntry(id, labelHi, labelEn, phraseHi, phraseEn, params, condition?)
-// param(name, type, required, labelHi, labelEn, { min, max, options }?)
 const param = (name, type, required, labelHi, labelEn, extra = {}) =>
   ({ name, type, required, ...extra, labelHi, labelEn });
 const ruleEntry = (id, labelHi, labelEn, phraseHi, phraseEn, params, condition) => ({
@@ -54,10 +40,6 @@ export const RULE_ACTIONS = [
   ruleEntry("playSound", "आवाज़ बजाओ", "Play a sound", "आवाज़ बजे ({name})", "play the {name} sound", [param("name", "sound", true, "कौन-सी आवाज़", "Which sound", { options: RULE_SOUNDS })]),
 ];
 
-// Hinglish labels/phrases + param-form metadata catalogues mein
-// merged: labelHinglish, phrase/conditionHinglish, per-param
-// default/step, targetType/allowAny, maxLength. Defaults purane
-// tap-to-add defaults jaise hi — form wiring se behaviour same.
 const HINGLISH_ENTRIES = { // [label, phrase, condition?]
   coinCollected: ["Sikka mile", "sikka mile", "agar sikke {count} ya zyada hon"],
   keyCollected: ["Chaabi mile", "chaabi mile"],
@@ -113,9 +95,6 @@ export function normalizeRuleLang(lang) {
 const EVENT_BY_ID = new Map(RULE_EVENTS.map((entry) => [entry.id, entry]));
 const ACTION_BY_ID = new Map(RULE_ACTIONS.map((entry) => [entry.id, entry]));
 
-// Threshold-condition events playthrough mein ek baar fire hote
-// hain (reset() re-arm); baaki har matching event par.
-// coinCollected/enemyStomped count ho tabhi threshold hain.
 const ALWAYS_THRESHOLD = new Set(['timerBelow', 'scoreAtLeast']);
 const COUNT_THRESHOLD = new Set(['coinCollected', 'enemyStomped']);
 
@@ -124,13 +103,11 @@ function isThresholdRule(rule) {
   return COUNT_THRESHOLD.has(rule.when.event) && rule.when.count !== undefined;
 }
 
-// --- Validation (Task 16 gate) ---
 
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const DANGEROUS_STRING =
   /<\s*\/?\s*(script|iframe|object|embed|form|svg|math)\b|javascript\s*:|vbscript\s*:|data\s*:\s*text\/html|\bon(error|click|load|mouseover|mouseout|focus|blur|submit|toggle|animationstart|pointerdown|keydown)\s*=/i;
-// eslint-disable-next-line no-control-regex
 const CONTROL_CHARS = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F]/;
 
 function err(code, path, message) {
@@ -141,8 +118,6 @@ function isPlainObject(value) {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-// Deep scan for forbidden keys and dangerous strings anywhere in the
-// input, before any shape checks. Depth- and cycle-guarded.
 function scanDangerous(value, path, errors, seen, depth) {
   if (depth > 10) {
     errors.push(err('TOO_DEEP', path, 'rule data is nested too deeply'));
@@ -276,7 +251,6 @@ export function validateRules(rules) {
   return { ok: errors.length === 0, errors };
 }
 
-// --- Builder model (Task 15, pure and UI-agnostic) ---
 
 let draftCounter = 0;
 
@@ -341,15 +315,6 @@ export function nextRuleId(rules) {
   return `rule-${n}`;
 }
 
-// Param form: definitions, defaults, targets, coerce.
-// Wiring: when/then select badle to ruleParamFormHTML(side, id,
-// {lang, values:draft[side], entities}) render karo; box ke
-// input/change par collectRuleParams(...) -> updateRuleDraftParams
-// (draft, side, raw, {entities, lang}), preview = res.sentence,
-// errors/clamped dikhao. "Add rule" draftToRule(draft, id) hi hai;
-// defaultRuleParams purane hard-coded defaults ki jagah (same values).
-// setWhen/setThen raw rehte hain (compat); clamping sirf
-// coerceRuleParams/updateRuleDraftParams mein hai.
 
 function entryFor(kind, id) {
   if (kind === 'when' || kind === 'event') {
@@ -685,7 +650,6 @@ export function ruleParamFormHTML(kind, id, options = {}) {
   return `<div class="rule-params" data-rule-side="${found.side}">${fields.join('')}</div>`;
 }
 
-// --- Sentences and cards ---
 
 function fillPhrase(template, values) {
   return template
@@ -718,8 +682,6 @@ function sentenceParts(rule, lang) {
   const whenPhrase = fillPhrase(pick(eventEntry, 'phrase'), whenValues);
   const thenPhrase = fillPhrase(pick(actionEntry, 'phrase'), thenValues);
 
-  // The Agar clause appears when an optional threshold is set. Required
-  // thresholds (timerBelow/scoreAtLeast) are already inside the phrase.
   let agar = null;
   const condition = pick(eventEntry, 'condition');
   if (condition && COUNT_THRESHOLD.has(rule.when.event) && rule.when.count !== undefined) {
@@ -772,7 +734,6 @@ export function ruleCardHTML(rule, lang = 'hi') {
   );
 }
 
-// --- Interpreter (Task 16) ---
 
 function numberOr(value, fallback) {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
@@ -807,8 +768,24 @@ function ruleMatches(rule, context, simState) {
   }
 }
 
-// Whitelisted action sim state par lagao — sirf score, lives,
-// openedDoors, won, dead, pendingText, pendingSound chhute hain.
+function playerOverlapsDoor(simState, doorId) {
+  const p = simState.player;
+  const entities = simState.game && simState.game.entities;
+  if (!p || !Array.isArray(entities)) return false;
+  const door = entities.find((e) => e && e.id === doorId && e.type === 'door');
+  if (!door) return false;
+  const ts =
+    typeof simState.tileSize === 'number' && simState.tileSize > 0
+      ? simState.tileSize
+      : 32;
+  return (
+    p.x < door.x * ts + ts &&
+    p.x + p.w > door.x * ts &&
+    p.y < door.y * ts + ts &&
+    p.y + p.h > door.y * ts
+  );
+}
+
 function applyAction(rule, simState) {
   const then = rule.then;
   const applied = { ruleId: rule.id, action: then.action };
@@ -819,13 +796,30 @@ function applyAction(rule, simState) {
       else if (Array.isArray(simState.openedDoors)) {
         if (!simState.openedDoors.includes(then.doorId)) simState.openedDoors.push(then.doorId);
       } else simState.openedDoors = new Set([then.doorId]);
+      if (simState._pendingDoorCloses instanceof Set) {
+        simState._pendingDoorCloses.delete(then.doorId);
+      }
       break;
     }
     case 'closeDoor': {
       applied.doorId = then.doorId;
-      if (simState.openedDoors instanceof Set) simState.openedDoors.delete(then.doorId);
-      else if (Array.isArray(simState.openedDoors)) {
-        simState.openedDoors = simState.openedDoors.filter((id) => id !== then.doorId);
+      if (playerOverlapsDoor(simState, then.doorId)) {
+        if (simState.openedDoors instanceof Set) simState.openedDoors.add(then.doorId);
+        else if (Array.isArray(simState.openedDoors)) {
+          if (!simState.openedDoors.includes(then.doorId)) simState.openedDoors.push(then.doorId);
+        } else simState.openedDoors = new Set([then.doorId]);
+        if (!(simState._pendingDoorCloses instanceof Set)) {
+          simState._pendingDoorCloses = new Set();
+        }
+        simState._pendingDoorCloses.add(then.doorId);
+      } else {
+        if (simState.openedDoors instanceof Set) simState.openedDoors.delete(then.doorId);
+        else if (Array.isArray(simState.openedDoors)) {
+          simState.openedDoors = simState.openedDoors.filter((id) => id !== then.doorId);
+        }
+        if (simState._pendingDoorCloses instanceof Set) {
+          simState._pendingDoorCloses.delete(then.doorId);
+        }
       }
       break;
     }
@@ -865,8 +859,6 @@ function applyAction(rule, simState) {
 /* Build an interpreter for a rule set. (Wave 25 comment shrink; poori jaankari docs/ mein) */
 export function createRuleEngine(rules) {
   const check = validateRules(rules);
-  // Deep-copy validated rules so later mutation of the input cannot
-  // smuggle in unvalidated behaviour.
   const safeRules = check.ok ? JSON.parse(JSON.stringify(rules)) : [];
   const firedThresholdIds = new Set();
 

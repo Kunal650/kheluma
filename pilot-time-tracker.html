@@ -122,13 +122,44 @@
     body { background: #fff; padding: 0; font-size: 10pt; }
     .no-print { display: none !important; }
     .sheet {
-      max-width: none; border-width: 2.5pt; border-radius: 0;
-      padding: 4mm 5mm 3mm;
+      max-width: none; border-width: 2.5pt; border-color: #222;
+      border-radius: 0; padding: 4mm 5mm 3mm;
     }
-    .safe, .honest { background: #fff; }
-    textarea { border: 0; min-height: 0; }
-    .small { font-size: 9pt; }
-    .footer { font-size: 9pt; }
+    /* Wave 35 Task 238: box/safe/honest/codes/bar/input ki halki
+       lakeerein (1.5-3.4:1) aur hari/laal heading-verdict
+       (6.5:1) print mein kaale/grey majboor. Chuna hua code
+       sirf rang se nahi, moti kaali border se pehchana jayega.
+       Bar-fill kaala + print-color-adjust exact, taaki
+       background graphics band ho to bhi progress dikhe;
+       asal jaankari timer/status shabd mein bhi hai. Textarea
+       ki seema wapas (pehle border 0 tha — likhne ka khana
+       kagaz par dikhta hi nahi tha). */
+    .kicker, h2 { color: #000; }
+    .box { border-color: #555; overflow-wrap: break-word; }
+    .safe, .honest { background: #fff; border-color: #555; }
+    .safe { border-width: 2.5pt; }
+    .codes label { border-color: #555; }
+    .codes input { accent-color: #000; }
+    .codes label:has(input:checked) {
+      border-color: #000; border-width: 2.5pt; background: #fff;
+    }
+    .timer.over, .verdict.pass, .verdict.fail { color: #000; }
+    .bar { background: #fff; border-color: #555; }
+    .bar-fill, .bar-fill.over {
+      background: #000;
+      -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    }
+    button { border-color: #555; }
+    button.primary { background: #fff; color: #000; border-color: #000; }
+    button.danger { border-color: #555; color: #000; }
+    .milestone.done { background: #fff; }
+    input[type="text"] { border-color: #555; }
+    textarea {
+      border: 1pt solid #555; background: #fff; min-height: 0;
+    }
+    .small { font-size: 9pt; color: #222; }
+    .milestone .when { color: #222; }
+    .footer { font-size: 9pt; color: #222; }
   }
 </style>
 </head>

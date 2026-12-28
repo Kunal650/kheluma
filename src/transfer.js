@@ -1,30 +1,5 @@
 // Kheluma JSON export/import. Sanitised round-trip: export ->
 // import -> clean game ka canonical hash identical (editor.js).
-// Import hostile-input boundary hai. Policy: STRIP + WARN, merge
-// kabhi nahi.
-// - Size cap (MAX_JSON_BYTES) parse se PEHLE raw text par.
-// - Game scratch se fresh objects mein banta hai, sirf whitelisted
-//   keys; unknown keys STRIPPED_KEY warning ke saath drop.
-// - Dangerous keys (__proto__/constructor/prototype) har jagah
-//   HOSTILE_KEY warning ke saath drop; merging hota hi nahi, isliye
-//   prototype pollution construction se impossible (tested).
-// - Entity props: primitives, unke arrays, ek level nested plain
-//   object. Function/undefined/symbol/bigint, non-finite, gehri
-//   nesting, lambe strings drop/truncate + warning. Script-jaisi
-//   strings inert data hain, evaluate kabhi nahi; renderer escape
-//   kare (signboard text ke liye pehle se zaroori hai).
-// - rules: pehle MAX_RULES (100) sahi unique rules bachte hain;
-//   kharab/duplicate/non-object/non-array INVALID_RULE_DROPPED,
-//   usse zyada sahi hon to TRUNCATED warning; dangerous keys
-//   pehle drop. Rule-loss warning warnings-cap ki baadh mein bhi
-//   record hota hai taaki import notice kabhi chup na rahe.
-// - settings bounded depth tak recursively sanitised; name saaf
-//   (hidden/control out, grapheme-safe 80 code-point cap), kuch
-//   usable na bache to Hindi default, game phir bhi import hota hai.
-// - Sanitised result validateGame pass kare warna import fail,
-//   schema codes ke saath, game:null.
-// Export pehle validate karke sanitised form deta hai, isliye
-// exported file hamesha saaf re-import hoti hai.
 import { validateGame, MAX_JSON_BYTES, MAX_NAME_CHARS, cleanGameName } from './schema.js';
 import { validateRules } from './rules.js';
 
@@ -57,13 +32,6 @@ function isPlainObject(v) {
 }
 
 function warn(warnings, code, path, message) {
-  // Bounded report: hostile file ke hazaaron junk keys hazaaron
-  // warning objects na banayein; path/message bhi truncated.
-  // Task 231: rule-loss warning (INVALID_RULE_DROPPED, ya rules
-  // TRUNCATED) cap bharne ke baad bhi pehli baar zaroor record
-  // hota hai — warna junk keys ki baadh import notice ko daba
-  // deti thi aur rule chup-chaap chhoot jaata tha. Extra zyada
-  // se zyada 2 (ek har kind ka), report phir bhi bounded hai.
   const entry = {
     code,
     path: String(path ?? '').slice(0, 256),
@@ -71,14 +39,14 @@ function warn(warnings, code, path, message) {
   };
   if (warnings.length < MAX_SANITIZE_WARNINGS) {
     warnings.push(entry);
-    return;
+    return entry;
   }
   const ruleLoss = code === 'INVALID_RULE_DROPPED' ||
     (code === 'TRUNCATED' && entry.path === 'rules');
   if (ruleLoss && !warnings.some((w) => w.code === code &&
       (code !== 'TRUNCATED' || w.path === 'rules'))) {
     warnings.push(entry);
-    return;
+    return entry;
   }
   if (!warnings.some((w) => w.code === 'WARNINGS_TRUNCATED')) {
     warnings.push({
@@ -139,8 +107,6 @@ function sanitizeValue(value, depth, path, warnings) {
     }
     return { keep: true, value: sanitizeObject(value, depth, path, warnings) };
   }
-  // function, undefined, symbol, bigint, class instance handled above as
-  // plain only if object — anything else is not inert data.
   warn(warnings, 'DROPPED_VALUE', path, `${typeof value} value dropped`);
   return { keep: false };
 }
@@ -179,8 +145,6 @@ function sanitizeEntity(entity, index, warnings) {
   for (const key of ENTITY_KEYS) {
     if (!(key in entity)) continue;
     if (key === 'props') {
-      // Non-object props are passed through so validateGame rejects them
-      // with BAD_ENTITY_PROPS instead of silently fixing hostile input.
       out.props = isPlainObject(entity.props)
         ? sanitizeObject(entity.props, PROPS_DEPTH, `${path}.props`, warnings)
         : entity.props;
@@ -193,45 +157,43 @@ function sanitizeEntity(entity, index, warnings) {
 
 function sanitizeRules(rules, warnings) {
   if (!Array.isArray(rules)) {
-    // Task 231: INVALID_RULE_DROPPED hi do, DROPPED_VALUE nahi —
-    // import notice sirf rule-loss codes par aata hai, warna
-    // rules:"junk" wali file ke saare rule chup-chaap gayab the.
     warn(warnings, 'INVALID_RULE_DROPPED', 'rules', 'rules must be an array; dropped');
     return undefined;
   }
-  // Wave 33 Task 229: pehle kharab/duplicate chhoote hain, phir
-  // pehle MAX_RULES sahi unique bachte hain. Pehle ulta tha —
-  // 100 par kaatne ke baad invalid hataane se sahi 101st bhi
-  // jaata tha (99 bachte), aur duplicate id akela validate hokar
-  // nikal jaata tha phir poora import DUPLICATE_ID se girta tha.
   const out = [];
   const seenIds = new Set();
+  let dropped = 0;
+  let firstLoss = null;
+  const noteLoss = (entry) => { if (!firstLoss && entry) firstLoss = entry; };
   for (let i = 0; i < rules.length; i++) {
     if (out.length >= MAX_RULES) {
-      warn(warnings, 'TRUNCATED', 'rules', `rules truncated to ${MAX_RULES}`);
+      const left = rules.length - i;
+      dropped += left;
+      noteLoss(warn(warnings, 'TRUNCATED', 'rules',
+        `rules truncated to ${MAX_RULES}; ${left} rule(s) left out`));
       break;
     }
     const rule = rules[i];
     if (!isPlainObject(rule)) {
-      // Task 231: upar wala hi kaaran — null/string/array rule
-      // chhootne par bhi notice aana chahiye.
-      warn(warnings, 'INVALID_RULE_DROPPED', `rules[${i}]`, 'rule must be a plain object; dropped');
+      dropped++;
+      noteLoss(warn(warnings, 'INVALID_RULE_DROPPED', `rules[${i}]`, 'rule must be a plain object; dropped'));
       continue;
     }
     const clean = sanitizeObject(rule, DEEP_DEPTH, `rules[${i}]`, warnings);
-    // Whitelist gate (Task 16): a rule that is not a valid Jab/Agar/Toh
-    // card never survives import/export.
     if (!validateRules([clean]).ok) {
-      warn(warnings, 'INVALID_RULE_DROPPED', `rules[${i}]`, 'rule failed whitelist validation; dropped');
+      dropped++;
+      noteLoss(warn(warnings, 'INVALID_RULE_DROPPED', `rules[${i}]`, 'rule failed whitelist validation; dropped'));
       continue;
     }
     if (seenIds.has(clean.id)) {
-      warn(warnings, 'INVALID_RULE_DROPPED', `rules[${i}]`, 'duplicate rule id; dropped');
+      dropped++;
+      noteLoss(warn(warnings, 'INVALID_RULE_DROPPED', `rules[${i}]`, 'duplicate rule id; dropped'));
       continue;
     }
     seenIds.add(clean.id);
     out.push(clean);
   }
+  if (firstLoss && dropped > 0) firstLoss.count = dropped;
   return out;
 }
 
@@ -252,16 +214,11 @@ export function sanitizeGame(game) {
   }
 
   const out = {};
-  // Scalar contract fields pass through raw; validateGame judges them.
   for (const key of ['version', 'tileSize', 'width', 'height']) {
     if (key in game) out[key] = game[key];
   }
   if ('name' in game) {
     if (typeof game.name === 'string') {
-      // Naam saaf: control/bidi/tag nishan hatein, grapheme-safe
-      // cap (aadha emoji kabhi nahi), sirf chhupe nishan wala naam
-      // Hindi default paata hai — naam se poora import nahi rukta.
-      // Markup naam saaf text rehta hai, render escape karta hai.
       const cleaned = cleanGameName(game.name, MAX_NAME_CHARS);
       out.name = cleaned || 'मेरा गेम';
       if (out.name !== game.name) {
@@ -317,8 +274,6 @@ export function sanitizeGame(game) {
  * hyphens). Hindi-only naam par "kheluma-game.json" fallback;
  * asal Hindi naam file ke andar rehta hai. */
 export function gameFilename(name) {
-  // Only a real string, and only its head: a hostile name object with a
-  // throwing toString (or a mega-string) must not break/hang export.
   const slug = (typeof name === 'string' ? name.slice(0, 200) : '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
@@ -368,8 +323,6 @@ export function importGameJSON(text) {
       warnings: [],
     };
   }
-  // UTF-8 bytes >= code units: reject over-cap length before encoding
-  // (encoding a hostile mega-string would allocate a copy of it first).
   if (text.length > MAX_JSON_BYTES || byteLength(text) > MAX_JSON_BYTES) {
     return {
       ok: false,

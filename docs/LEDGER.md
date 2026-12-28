@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 232 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 237 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -568,3 +568,15 @@ Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/dow
 | 235 | Wave 32-33 retrospective | PASS | docs/RETROSPECTIVE-WAVE32-33.md ledger 217→227 sach, gate 0/10, deferred 104/106/107 barkarar, Captain650 sign-off pending sach, UNTESTED list; 12 tests |
 
 Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **232 / 100,000 PASS**.
+
+## Wave 35 — door index/HUD live text/print contrast/rules warning copy/docs stale sweep (Tasks 236-240 PASS)
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 236 | Door index test aur + fix | PASS | test/door-index-more.test.mjs 26 tests; 3 asal bug fix (stacked 999 darwaze cell scan ~550ms/tick — representative index se ~1.3–2.7ms/tick, simHash identical; rule closeDoor doorway pending-hold bypass; mid-sim door add/remove index ko nahi dikhta tha); docs/DOOR-INDEX-WAVE35.md, real phone UNTESTED |
+| 237 | HUD live text test aur + fix | PASS | test/hud-live-text-more.test.mjs 18 tests; 7 asal bug fix (draft banner duplicate announcement, validate stale status, space-only jeet/haar text chup, tutorial bhasha atka, wahi-bhasha re-render, export card guard gayab, setLiveText undefined); docs/HUD-LIVE-TEXT-WAVE35.md, real screen-reader UNTESTED |
+| 238 | Print contrast guard sab pages + fix | PASS | test/print-contrast-guard.test.mjs 48 tests; sab 13 pages print-effective rang naape — safed-on-rang gayab risk, print CSS gayab 3 jagah, halki lakeerein, rang-par-nirbhar jaankari fix sirf print CSS mein; docs/PRINT-CONTRAST-GUARD-WAVE35.md, asal print UNTESTED |
+| 239 | Rules warning Hindi copy + fix | PASS | test/rules-warning-copy.test.mjs 12 tests; 4 copy dikkat fix (jhootha "baaki game theek hai" hata, chhoote ki sankhya+kaaran+action teeno bhasha, cap copy mein 100 seema number, sankhya invent nahi); docs/RULES-WARNING-COPY-WAVE35.md, real phone UNTESTED |
+| 240 | Docs stale sweep + guard | PASS | CREATOR-GUIDE sabse bada stale (3→6 templates, naye button sach), ITCH draft + video script wahi daava fix, size daave disk-naap; test/docs-stale-sweep-wave35.test.mjs 6 tests; docs/DOCS-STALE-SWEEP-WAVE35.md. Coordinator: shell headroom pin bachane comment condense (headroom 53.3 KiB, cap nahi badhaya), size dobara naap initial 611.0 KiB total 866.7 KiB |
+
+Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **237 / 100,000 PASS**.

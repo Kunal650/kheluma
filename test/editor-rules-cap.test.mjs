@@ -294,7 +294,7 @@ test('FIXED C: import mein rule chhoote to status mein notice, saaf import par n
   input.fire('change', {});
   await settle();
   assert.equal(app.editor.game.rules.length, MAX_RULES, 'import 100 par kata');
-  assert.match(els.get('status').textContent, /कुछ नियम नहीं आए/,
+  assert.match(els.get('status').textContent, /1 नियम नहीं आया/,
     `chup-chaap loss nahi, notice dikhe: ${els.get('status').textContent}`);
 
   const clean = JSON.stringify(gameWith(2));
@@ -302,7 +302,7 @@ test('FIXED C: import mein rule chhoote to status mein notice, saaf import par n
   input.fire('change', {});
   await settle();
   assert.equal(app.editor.game.rules.length, 2);
-  assert.doesNotMatch(els.get('status').textContent, /कुछ नियम नहीं आए/);
+  assert.doesNotMatch(els.get('status').textContent, /नियम नहीं आ/);
 });
 
 // ------------------------------------------------------------ undo

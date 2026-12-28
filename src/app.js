@@ -25,7 +25,7 @@ import { paletteVisibility } from './palette-visibility.js';
 import { applyLangTo } from './apply-lang.js';
 import { eraseAt, eraseLabel } from './erase-entity.js';
 import { removeRule, ruleSummary, ruleDeleteLabels, ruleDeleteConfirmText } from './rule-delete.js';
-import { formatError, formatErrors } from './error-messages.js';
+import { formatError, formatErrors, formatRulesImportNotice } from './error-messages.js';
 import { createTutorialProgress, tutorialProgressLabels } from './tutorial-progress.js';
 import { createPanMode, togglePanMode, setPanMode, isPanMode, panBy as panZoomBy, pointerAction, shouldPan, panLabel, panHint } from './pan-mode.js';
 import { createDraftRecovery, draftRecoveryLabels } from './draft-recovery.js';
@@ -105,6 +105,7 @@ export function boot(doc = document) {
   try { tutorialStorage = doc.defaultView?.localStorage ?? null; } catch { /* privacy mode */ }
   const tutorialProgress = createTutorialProgress({ storage: tutorialStorage });
   let activeTutorialId = null;
+  let tutorialView = null; // Task 237: dikhta tutorial bhasha badalne par phir bane
   let tutorialWinRecorded = false; // one mark per play session
 
   el('touch').innerHTML = touchControlsHTML(lang);
@@ -113,7 +114,10 @@ export function boot(doc = document) {
 
   const status = el('status');
   // Task 232: aria-live text sirf badlaav par (draw har frame hai).
-  const setLiveText = (node, text) => { if (node && node.textContent !== text) node.textContent = text; };
+  const setLiveText = (node, text) => {
+    const value = text ?? ''; // Task 237: undefined "undefined" na sunaye
+    if (node && node.textContent !== value) node.textContent = value;
+  };
   const setStatus = (text) => setLiveText(status, text);
   const modeBtn = el('mode');
   const cardEl = el('card');
@@ -205,8 +209,14 @@ export function boot(doc = document) {
       : lang === 'hinglish' ? '⚠️ Save wali jagah nahi khuli — game sirf is baar ke liye rahega, backup download kar lo.'
       : '⚠️ सेव वाली जगह नहीं खुली — गेम सिर्फ़ इस बार के लिए रहेगा, बैकअप डाउनलोड कर लो।';
   }
+  let draftRenderedFor = null; let draftRenderedLang = null;
   function renderDraftBanner() {
     if (!draftBanner) return;
+    // Task 237: boot par renderDraftBanner + applyLang dono bulate
+    // the — wahi banner do baar render = aria-live duplicate (aur
+    // pageshow/wahi-bhasha par bhi). Wahi candidate+bhasha = chup.
+    if (draftRenderedFor === draftCandidate && draftRenderedLang === lang) return;
+    draftRenderedFor = draftCandidate; draftRenderedLang = lang;
     if (!draftCandidate.showBanner || !draftCandidate.draft) {
       draftBanner.hidden = true;
       draftBanner.innerHTML = '';
@@ -343,8 +353,8 @@ export function boot(doc = document) {
   el('zoom-reset')?.addEventListener('click', () => zoomButton(resetZoom()));
 
   function showCard(html) {
-    if (!cardEl) return;
-    if (cardOpen && !cardEl.hidden && cardEl.innerHTML === html) return; // Task 232
+    if (!cardEl) return false;
+    if (cardOpen && !cardEl.hidden && cardEl.innerHTML === html) return false; // Task 232
     const active = doc.activeElement;
     if (active && active !== doc.body && !cardEl.contains?.(active)) {
       cardReturnFocus = active;
@@ -357,6 +367,19 @@ export function boot(doc = document) {
     const focusTarget = dismiss
       ?? cardEl.querySelector('[data-action="next"], [data-action="finish"]');
     try { focusTarget?.focus?.(); } catch { /* focus na mile to card dikh to raha hai */ }
+    return true; // Task 237: caller jaane card announce hua ya wahi tha
+  }
+  function renderTutorial() {
+    const tut = el('tutorial');
+    if (!tut || !tutorialView) return;
+    tut.hidden = false;
+    const name = typeof tutorialView.name === 'string'
+      ? tutorialView.name : (tutorialView.name[lang] || tutorialView.name.hi);
+    const tutHtml = `<strong>${escapeHTML(S.tutorial)} — ${escapeHTML(name)}</strong><ol>` +
+      tutorialView.steps.map((st) => `<li>${escapeHTML(st[lang] || st.hi)}</li>`).join('') +
+      `</ol>` + (tutorialView.note
+        ? `<p>*${escapeHTML(tutorialView.note[lang] || tutorialView.note.hi)}</p>` : '');
+    if (tut.innerHTML !== tutHtml) tut.innerHTML = tutHtml;
   }
   function hideCard(redraw = true) {
     if (cardEl) { cardEl.hidden = true; if (cardEl.innerHTML !== '') cardEl.innerHTML = ''; }
@@ -457,9 +480,15 @@ export function boot(doc = document) {
         ...r.errors.map((e) => `❌ ${lang === 'hi' ? e.messageHi : lang === 'hinglish' ? (e.messageHinglish || e.messageHi) : e.messageEn}`),
         ...r.warnings.map((e) => `⚠️ ${lang === 'hi' ? e.messageHi : lang === 'hinglish' ? (e.messageHinglish || e.messageHi) : e.messageEn}`),
       ];
-      showCard(`<div class="text-card" role="dialog" aria-label="${escapeHTML(S.validate)}">` +
+      const cardWasOpen = cardOpen && cardEl && !cardEl.hidden;
+      const cardWritten = showCard(`<div class="text-card" role="dialog" aria-label="${escapeHTML(S.validate)}">` +
         lines.map((l) => `<p>${escapeHTML(l)}</p>`).join('') +
         `<button type="button" data-dismiss>${escapeHTML(S.ok)}</button></div>`);
+      // Task 237: card pehle se khula ho to status "jaanch ho rahi
+      // hai" par atka na rahe. Wahi result (card chup) to result
+      // status mein ek baar; badla result card ne sunaya to status
+      // khaali saaf (duplicate nahi, stale bhi nahi).
+      if (cardWasOpen) setStatus(cardWritten ? '' : lines[0]);
     } finally {
       validateRunning = false;
       validateBtn.disabled = false;
@@ -494,14 +523,11 @@ export function boot(doc = document) {
     adoptGame(result.game);
     renderRules();
     queueAutosave();
-    // Task 229: rule chhoote to status mein batao.
-    if (!pendingStatus && result.warnings?.some((w) =>
-      (w.code === 'TRUNCATED' && w.path === 'rules') || w.code === 'INVALID_RULE_DROPPED')) {
-      pendingStatus = lang === 'en'
-        ? '⚠️ Some rules did not come in — rules over 100 or broken rules were left out; the rest of the game is fine.'
-        : lang === 'hinglish'
-          ? '⚠️ Kuch niyam nahi aaye — 100 se zyada ya kharab niyam chhoot gaye, baaki game theek hai.'
-          : '⚠️ कुछ नियम नहीं आए — 100 से ज़्यादा या खराब नियम छूट गए, बाकी गेम ठीक है।';
+    // Task 229: rule chhoote to status mein batao. Wave 35
+    // Task 239: copy error-messages mein (kitne chhoote, kaaran,
+    // kya karein; baaki-game-theek wala jhootha daava hata).
+    if (!pendingStatus) {
+      pendingStatus = formatRulesImportNotice(result.warnings, lang);
     }
     draw();
   });
@@ -827,7 +853,12 @@ export function boot(doc = document) {
   });
 
   const langSelect = doc.getElementById('lang');
+  let lastAppliedLang = null;
   function applyLang() {
+    // Task 237: wahi bhasha dobara apply ho to dikhte aria-live
+    // banner/prompt dobara render na hon (duplicate announcement).
+    const langChanged = lang !== lastAppliedLang;
+    lastAppliedLang = lang;
     S = STRINGS[lang];
     if (doc.documentElement) doc.documentElement.lang = lang === 'hinglish' ? 'hi-Latn' : lang;
     const setText = (id, text) => { const node = el(id); if (node && text) node.textContent = text; };
@@ -853,12 +884,13 @@ export function boot(doc = document) {
     const ng = NEW_GAME_LABELS[lang] ?? NEW_GAME_LABELS.hi;
     setText('new-game', ng.newGameButton); setText('rename-game', ng.renameButton);
     applyPalette(); syncPan(); syncCb(); renderDraftBanner();
-    if (backupBanner && !backupBanner.hidden) maybeBackupReminder(backupTrigger, true);
+    if (langChanged && backupBanner && !backupBanner.hidden) maybeBackupReminder(backupTrigger, true);
     renderShareNotice(el('share-notice'), lang, 'creator', doc);
     const pn = el('landing-share-notice');
     if (pn && !pn.hidden) renderShareNotice(pn, lang, 'player', doc);
     applyTabConflictWarning(tabBanner, tabConflict.state(), lang, editor.game.name);
-    if (winShareEl && !winShareEl.hidden) showWinSharePrompt();
+    if (langChanged && winShareEl && !winShareEl.hidden) showWinSharePrompt();
+    if (tutorialView && el('tutorial') && !el('tutorial').hidden) renderTutorial();
     if (whenSelect && thenSelect) {
       const wv = whenSelect.value; const tv = thenSelect.value;
       whenSelect.innerHTML = RULE_EVENTS.map((e) =>
@@ -1050,14 +1082,8 @@ export function boot(doc = document) {
         adoptGame(game);
         if (session.mode === 'play') { exitToEdit(session); modeBtn.textContent = S.play; hideCard(false); }
         renderRules(); queueAutosave(); draw();
-        const tut = el('tutorial');
-        if (tut) {
-          tut.hidden = false;
-          const tutHtml = `<strong>${escapeHTML(S.tutorial)} — ${escapeHTML(name)}</strong><ol>` +
-            tpl.tutorialSteps.map((s) => `<li>${escapeHTML(s[lang] || s.hi)}</li>`).join('') +
-            `</ol><p>*${escapeHTML(tpl.tutorialEstimateNote[lang] || tpl.tutorialEstimateNote.hi)}</p>`;
-          if (tut.innerHTML !== tutHtml) tut.innerHTML = tutHtml;
-        }
+        tutorialView = { name: tpl.name, steps: tpl.tutorialSteps, note: tpl.tutorialEstimateNote };
+        renderTutorial();
       });
       card.appendChild(btn);
       const remixStartBtn = doc.createElement('button');
@@ -1117,13 +1143,8 @@ export function boot(doc = document) {
         activeTutorialId = lvl.id;
         if (session.mode === 'play') { exitToEdit(session); modeBtn.textContent = S.play; hideCard(false); }
         renderRules(); queueAutosave(); draw();
-        const tut = el('tutorial');
-        if (tut) {
-          tut.hidden = false;
-          const tutHtml = `<strong>${escapeHTML(S.tutorial)} — ${escapeHTML(name)}</strong><ol>` +
-            lvl.steps.map((st) => `<li>${escapeHTML(st[lang] || st.hi)}</li>`).join('') + `</ol>`;
-          if (tut.innerHTML !== tutHtml) tut.innerHTML = tutHtml;
-        }
+        tutorialView = { name: lvl.name, steps: lvl.steps, note: null };
+        renderTutorial();
       });
       card.appendChild(btn);
       list.appendChild(card);

@@ -66,9 +66,32 @@
   .small { font-size: .9rem; color: #333; }
   code { font-family: ui-monospace, monospace; font-size: .92em; background: #eeeeea; padding: 0 .3em; border-radius: 3px; }
   @media print {
-    body { background: #fff; padding: 0; }
+    /* Wave 35 Task 238: pehle @page hi nahi tha, bar ki lakeer
+       #bbb (1.9:1) thi, bar-fill sirf background rang tha
+       (background graphics band = progress gayab) aur met/pass
+       hara text 5.1:1 tha. Ab @page hai, lakeer grey, fill
+       kaala + print-color-adjust exact (ginti/status shabd
+       mein bhi hai), text kaala, checkbox pen ke layak 5mm
+       kaali border wala. Asal print UNTESTED hai. */
+    @page { size: A4; margin: 12mm; }
+    body { background: #fff; padding: 0; font-size: 11pt; }
     .sheet { border: none; max-width: none; padding: 0; }
     button { display: none; }
+    .board, .honest, .summary { background: #fff; }
+    .honest { border-left-color: #555; }
+    .bar { background: #fff; border-color: #555; }
+    .bar-fill, .bar-fill.met {
+      background: #000;
+      -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    }
+    .status.met, .summary .big.pass { color: #000; }
+    code { background: #fff; }
+    .phone-check input[type="checkbox"] {
+      -webkit-appearance: none; appearance: none;
+      width: 5mm; height: 5mm;
+      border: 1.5pt solid #000; border-radius: 2pt; background: #fff;
+    }
+    .phone-check input[type="checkbox"]:checked { background: #000; }
   }
 </style>
 </head>

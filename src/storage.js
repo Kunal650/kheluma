@@ -1,20 +1,5 @@
 // Kheluma project storage: IndexedDB autosave + project list,
 // Node-testable, no deps. Backends: "indexeddb" (browser, reload
-// par bachta hai; Node tests minimal fake use karte hain — asal
-// browser behaviour manual check baaki) aur "memory" Map fallback
-// (private mode/open fail; shared backing Map reload simulate karta
-// hai). store.backend hamesha asal backend bolta hai — IndexedDB
-// fail ho to memory fallback aur caller warn kare ki kaam reload
-// par nahi bachega, chupke se pretend kabhi nahi.
-// MAX_PROJECTS (50) se zyada naya project PROJECT_LIMIT se reject,
-// kuch chupke se evict nahi hota; updates hamesha chalte hain.
-// Ek corrupt record list/app nahi girata: list mein visible
-// {id,name:CORRUPT_PROJECT_NAME,updatedAt,corrupt:true} placeholder
-// (deletable), loadProject null, metadata-corrupt par valid game se
-// recovery, rename CORRUPT_PROJECT throw, corrupt id par save =
-// repair. Quota/write fail named error (Hindi error.hi) throw karta
-// hai, autosaver edit pending rakhta hai — failed save fake nahi.
-// Readwrite transaction completion tak await (quota abort report ho).
 import { validateGame, gameNameProblem, MAX_NAME_CHARS } from './schema.js';
 import { tri } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
@@ -64,8 +49,6 @@ function deepCopy(value) {
     try {
       return structuredClone(value);
     } catch {
-      // Uncloneable values (functions etc. in a corrupt/hand-made
-      // record): fall through to the JSON copy, which drops them.
     }
   }
   return JSON.parse(JSON.stringify(value));
@@ -131,8 +114,6 @@ function classifyRecord(record, key) {
     if (!validateGame(record.game).ok) {
       return { ok: false, id: fallbackId, updatedAt };
     }
-    // Record naam schema jaanch se bache: UTF-16 lambai ginne se
-    // emoji wala sahi naam gayab / chhupe nishan wala dikh jaata tha.
     const name =
       gameNameProblem(record.name) === null ? record.name : record.game.name;
     return {
@@ -174,7 +155,6 @@ export function createProjectStore({
     return Number.isFinite(ms) ? ms : Date.now();
   };
 
-  // ---- IndexedDB plumbing (minimal API surface, fakeable in tests) ----
   function openDb() {
     if (!dbPromise) {
       dbPromise = new Promise((resolve, reject) => {
@@ -200,9 +180,6 @@ export function createProjectStore({
         };
         request.onsuccess = () => {
           const db = request.result;
-          // Another tab upgrading/deleting the DB: close our handle
-          // and forget it, so the next op reopens instead of failing
-          // forever on a dead connection.
           try {
             db.onversionchange = () => {
               try {
@@ -214,13 +191,9 @@ export function createProjectStore({
           resolve(db);
         };
         request.onerror = () => reject(request.error || new Error('IndexedDB open failed'));
-        // Blocked (doosra tab DB pakde hai): reject karo warna
-        // promise kabhi settle nahi, har save/list hang. Caller
-        // memory fallback par jaata hai, app chalta rehta hai.
         request.onblocked = () =>
           reject(new Error('IndexedDB open blocked by another tab'));
       }).catch((e) => {
-        // Private mode / blocked / quota: fall back honestly to memory.
         backend = 'memory';
         dbPromise = null;
         throw e;
@@ -266,8 +239,6 @@ export function createProjectStore({
           tx.addEventListener('error', () =>
             reject(tx.error || new Error('IndexedDB transaction failed'))
           );
-          // Request already finished before listeners attached (some
-          // fakes fire synchronously): completion may never come.
           if (requestDone && tx.readyState === 'done') resolve(requestResult);
         }
       });
@@ -291,10 +262,6 @@ export function createProjectStore({
     return { tx, request: run(store) };
   };
 
-  // Record layer: dono backend par ek interface. IndexedDB open
-  // fail/object store missing par backend "memory" flip + retry;
-  // asal op failure (quota) named error throw — saves chupke se
-  // session-only memory mein nahi jaate.
   async function withBackend(idbOp, memoryOp) {
     if (backend === 'indexeddb') {
       try {
@@ -332,7 +299,6 @@ export function createProjectStore({
   const allEntries = (limit = MAX_LISTED_PROJECTS) =>
     withBackend(
       async () => {
-        // count param: planted hazaaron records memory mein na aayein.
         const records = await idbRequest((db) =>
           req(db, 'readonly', (s) => s.getAll(null, limit))
         );
@@ -376,7 +342,6 @@ export function createProjectStore({
       }
     );
 
-  // ---- Public API ----
   const store = {
     /** Backend actually in use: "indexeddb" | "memory". */
     get backend() {
@@ -473,7 +438,6 @@ export function createProjectStore({
       if (!c.ok) {
         throw namedError('CORRUPT_PROJECT', 'renameProject: project record is corrupt');
       }
-      // Fresh record: also repairs any corrupt metadata on the way.
       const repaired = {
         id,
         name,
@@ -522,10 +486,6 @@ export function createAutosaver(
   let inFlight = null;
   let flightToken = null; // { cancelled } of the running save
   let lastError = null;
-  // Identity epoch: reset/id-switch ke baad purani in-flight save
-  // complete ho to nayi identity ko na chhue — warna purani save
-  // ki id naye game par lagkar agla edit purana project mita deta,
-  // fail hui purani save pending bankar nayi id par save ho jaati.
   let epoch = 0;
 
   function clearTimer() {
@@ -553,8 +513,6 @@ export function createAutosaver(
     /** Queue `game` for saving after `delayMs` of quiet. Latest edit wins. */
     schedule(game, { id } = {}) {
       if (id !== undefined) {
-        // Kharab id (khaali/bahut lambi) par BAD_ID pending-forever ki
-        // jagah naya project bane — kaam bachta hai, duplicate chalega.
         const nextId = usableProjectId(id);
         if (nextId !== projectId) { projectId = nextId; epoch += 1; }
       }
@@ -572,9 +530,6 @@ export function createAutosaver(
     async flush() {
       clearTimer();
       if (inFlight) {
-        // Save chalte hue naya edit pending ho to flight ke baad
-        // woh khud save hota hai (chain), fail ho tab bhi — warna
-        // "सेव हो गया" dikhta par aakhri edit save hi nahi hota tha.
         if (pendingGame === null) return inFlight;
         const chain = () => saver.flush();
         return inFlight.then(chain, chain);
@@ -592,8 +547,6 @@ export function createAutosaver(
             game,
             saveId ? { id: saveId } : {}
           );
-          // Identity badal gayi ho (reset/id-switch) to purani save
-          // ki id/lastError naye game par mat lagao.
           if (epoch === saveEpoch) {
             projectId = result.id;
             lastError = null;
@@ -602,8 +555,6 @@ export function createAutosaver(
         } catch (e) {
           if (epoch === saveEpoch) {
             lastError = e;
-            // Keep the edit pending for retry, unless a newer edit
-            // replaced it or cancel() ne use chhod diya tha.
             if (pendingGame === null && !token.cancelled) pendingGame = game;
           }
           throw e;

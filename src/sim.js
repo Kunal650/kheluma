@@ -32,6 +32,35 @@ function num(value, fallback) {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }
 
+// Wave 35 Task 236: openedDoors ek versioned Set hai taaki door
+// index ke per-geometry closed-count sirf tab dobara gine jaayein
+// jab asal mein koi darwaza khule/band ho (key/switch/rule/pending
+// — sab isi Set ko chhute hain). Plain Set jaisa hi vyavhaar hai.
+class OpenedDoorSet extends Set {
+  constructor() {
+    super();
+    this.version = 0;
+  }
+  add(value) {
+    if (!this.has(value)) {
+      super.add(value);
+      this.version += 1;
+    }
+    return this;
+  }
+  delete(value) {
+    const removed = super.delete(value);
+    if (removed) this.version += 1;
+    return removed;
+  }
+  clear() {
+    if (this.size > 0) {
+      super.clear();
+      this.version += 1;
+    }
+  }
+}
+
 function propsOf(entity) {
   return entity && entity.props && typeof entity.props === 'object' ? entity.props : {};
 }
@@ -158,7 +187,7 @@ export function createSim(game) {
     checkpointId: null,
     respawnPoint: { x: spawn.x, y: spawn.y },
     keys: new Set(),
-    openedDoors: new Set(),
+    openedDoors: new OpenedDoorSet(),
     activeSwitches: new Set(),
     enemies,
     platforms,
@@ -210,13 +239,28 @@ function overlapsEntity(state, e) {
 // rescan every entity on every clamp call — with 34 enemies on a
 // dense bada map that was ~68 full scans per tick and most of the
 // ~0.7 ms/tick sim cost. Behaviour is identical (simHash-checked).
+// Wave 35 Task 236: checkEntities/processPendingDoorCloses read
+// state.game.entities live every tick, but this cache never did —
+// a door pushed into (or spliced out of) state.game.entities
+// mid-sim could be key-opened yet never block, or block forever
+// after removal. The O(1) ref+length check below rebuilds rects +
+// index on add/remove/reassign; in-place entity edits (move, type
+// flip, same-length swap) stay unsupported, as before.
 function doorRects(state) {
-  if (!state._doorRects) {
+  const entities =
+    state.game && Array.isArray(state.game.entities) ? state.game.entities : [];
+  if (
+    !state._doorRects ||
+    state._doorSrc !== entities ||
+    state._doorSrcLen !== entities.length
+  ) {
     const ts = state.tileSize;
-    const entities = (state.game && state.game.entities) || [];
     state._doorRects = entities
       .filter((e) => e && e.type === 'door')
       .map((e) => ({ id: e.id, x: e.x * ts, y: e.y * ts, w: ts, h: ts }));
+    state._doorSrc = entities;
+    state._doorSrcLen = entities.length;
+    state._doorIndex = null;
   }
   return state._doorRects;
 }
@@ -228,11 +272,37 @@ function doorRects(state) {
 // overlap wala darwaza covered cell share karta hai (far edge bina
 // -EPS, sub-EPS sliver bhi), extra candidates exact overlap check
 // se kat-te hain. Poora naap docs/ENTITIES-CAP-PLAYTEST.md mein.
+//
+// Wave 35 Task 236: editor ek tile par stack karne deta hai, to
+// 999 darwaze ek hi cell mein ho sakte hain — tab har query us
+// cell ke 999 darwaze scan karti thi (saare khule + 999 enemy
+// guzrein to ~550 ms/tick naapa). Ek hi geometry wale darwazon ka
+// blocking asar ek jaisa hai (koi ek band = rect band), isliye
+// index mein har geometry ka ek representative hai, ids ki list
+// ke saath; closedCount openedDoors ke version badalne par hi
+// dobara ginta hai. Query ab distinct geometries scan karti hai,
+// darwazon ki ginti nahi. (Fractional alag-alag geometry ek cell
+// mein stack karna ab bhi scan hai — editor integer tile rakhta
+// hai, ye sirf haath se banaye JSON se aata hai; doc mein note.)
 function doorIndex(state) {
+  // doorRects pehle: entities add/remove hua to woh _doorIndex
+  // null karke rects dobara banata hai (upar wala O(1) check).
+  const rects = doorRects(state);
   if (!state._doorIndex) {
     const ts = state.tileSize;
     const byCell = new Map();
-    for (const rect of doorRects(state)) {
+    const reps = [];
+    const repByGeometry = new Map();
+    for (const rect of rects) {
+      const geoKey = `${rect.x},${rect.y},${rect.w},${rect.h}`;
+      let rep = repByGeometry.get(geoKey);
+      if (rep) {
+        rep.ids.push(rect.id);
+        continue;
+      }
+      rep = { id: rect.id, ids: [rect.id], x: rect.x, y: rect.y, w: rect.w, h: rect.h, closedCount: 1 };
+      repByGeometry.set(geoKey, rep);
+      reps.push(rep);
       const cx1 = Math.floor((rect.x + rect.w) / ts);
       const cy1 = Math.floor((rect.y + rect.h) / ts);
       for (let cy = Math.floor(rect.y / ts); cy <= cy1; cy++) {
@@ -241,18 +311,44 @@ function doorIndex(state) {
           const key = cx * 8192 + cy;
           let cell = byCell.get(key);
           if (!cell) byCell.set(key, (cell = []));
-          cell.push(rect);
+          cell.push(rep);
         }
       }
     }
     state._doorIndex = byCell;
+    state._doorReps = reps;
+    state._doorCountsRef = null;
+    state._doorCountsVersion = -1;
   }
   return state._doorIndex;
+}
+
+function refreshDoorClosedCounts(state) {
+  const opened = state.openedDoors;
+  const version =
+    opened && typeof opened.version === 'number' ? opened.version : null;
+  if (
+    version !== null &&
+    state._doorCountsRef === opened &&
+    state._doorCountsVersion === version
+  ) {
+    return;
+  }
+  for (const rep of state._doorReps || []) {
+    let closed = 0;
+    for (const id of rep.ids) {
+      if (!opened || !opened.has(id)) closed += 1;
+    }
+    rep.closedCount = closed;
+  }
+  state._doorCountsRef = opened;
+  state._doorCountsVersion = version;
 }
 
 function closedDoorsNear(state, x, y, w, h) {
   const byCell = doorIndex(state);
   if (byCell.size === 0) return [];
+  refreshDoorClosedCounts(state);
   const ts = state.tileSize;
   const x1 = Math.floor((x + w) / ts);
   const y1 = Math.floor((y + h) / ts);
@@ -264,7 +360,7 @@ function closedDoorsNear(state, x, y, w, h) {
       const cell = byCell.get(tx * 8192 + ty);
       if (!cell) continue;
       for (const door of cell) {
-        if (door._q === seq || state.openedDoors.has(door.id)) continue;
+        if (door._q === seq || door.closedCount === 0) continue;
         door._q = seq;
         out.push(door);
       }
@@ -881,14 +977,18 @@ export function hudText(state, defaults = {}) {
   const settings = (state && state.game && state.game.settings) || {};
   const hud = settings.hud && typeof settings.hud === 'object' ? settings.hud : {};
   const parts = [];
+  // Task 237: space-only label khaali jaisa — default par giro,
+  // warna HUD announcement mein label gayab sunega.
+  const label = (v, fallback) =>
+    (typeof v === 'string' && v.trim() ? v : fallback);
   if (hud.showScore !== false) {
-    parts.push(`${hud.scoreLabel || defaults.score || 'सिक्के'}: ${state.score}`);
+    parts.push(`${label(hud.scoreLabel, defaults.score || 'सिक्के')}: ${state.score}`);
   }
   if (hud.showLives !== false) {
-    parts.push(`${hud.livesLabel || '❤️'} ${state.lives == null ? 3 : state.lives}`);
+    parts.push(`${label(hud.livesLabel, '❤️')} ${state.lives == null ? 3 : state.lives}`);
   }
   if (hud.showTimer !== false && state.timeLeft !== null && state.timeLeft !== undefined) {
-    parts.push(`${hud.timerLabel || '⏱'} ${Math.ceil(state.timeLeft)}`);
+    parts.push(`${label(hud.timerLabel, '⏱')} ${Math.ceil(state.timeLeft)}`);
   }
   return parts.join(' · ');
 }
@@ -896,7 +996,10 @@ export function hudText(state, defaults = {}) {
 export function endTextFor(state, defaults = {}) {
   const settings = (state && state.game && state.game.settings) || {};
   const end = settings.endText && typeof settings.endText === 'object' ? settings.endText : {};
-  if (state.won) return end.win || defaults.won || '🎉 मंज़िल मिल गई!';
-  if (state.dead) return end.lose || defaults.dead || '💥 ओह! फिर कोशिश करो';
+  // Task 237: space-only custom text jeet/haar ko chup na kare.
+  const pick = (v, fallback) =>
+    (typeof v === 'string' && v.trim() ? v : fallback);
+  if (state.won) return pick(end.win, defaults.won || '🎉 मंज़िल मिल गई!');
+  if (state.dead) return pick(end.lose, defaults.dead || '💥 ओह! फिर कोशिश करो');
   return null;
 }

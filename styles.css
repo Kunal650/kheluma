@@ -300,3 +300,73 @@ body.cb-safe .help-details > summary, body.cb-safe .feedback-details > summary {
 /* Range slider bhi 48px floor par (pehle browser-default chhota tha). */
 input[type="range"] { min-height: 48px; min-width: 48px; accent-color: #207a44; }
 body.cb-safe input[type="range"] { accent-color: var(--cb-blue); }
+
+/* Wave 35 Task 238 print contrast guard (index.html + verify.html):
+   pehle print CSS tha hi nahi — cream background, halki lakeerein
+   (1.4-3.5:1) aur safed-on-hara primary button (background
+   graphics band ho to text gayab) seedha kagaz par ja rahe the.
+   Ab print mein sab kaale/grey/safed hai; touch controls, skip
+   link, loading skeleton aur QR overlay kagaz par nahi chhapte
+   (QR khud chhapta hai). cb-safe selectors alag se override hain
+   kyunki unki specificity zyada hai. Asal print UNTESTED hai —
+   docs/PRINT-CONTRAST-GUARD-WAVE35.md. */
+@media print {
+  @page { size: A4; margin: 10mm; }
+  body { background: #fff; color: #000; }
+  header, main, footer { max-width: none; }
+  .board, .board-explainer, footer, #save-status, .template-meta { opacity: 1; }
+  a { color: #000; }
+  .group { border-left-color: #555; }
+  button, select { border-color: #555; background: #fff; color: #000; }
+  button.on { background: #fff; }
+  button.primary { background: #fff; color: #000; border-color: #000; }
+  canvas#game { background: #fff; border-color: #555; }
+  .touch-btn { background: #fff; }
+  .text-card, .signboard-card, .tutorial, .landing, #share-card,
+  #draft-banner, #tab-conflict-banner, #backup-banner, #win-share {
+    background: #fff; border-color: #555;
+  }
+  .tutorial-card--done { background: #fff; border-color: #555; }
+  .tutorial-done, .verify-pass, .verify-fail,
+  #save-status[data-status="error"] { color: #000; }
+  .template-card { border-color: #555; }
+  #share-link, #share-card-copy { border-color: #555; }
+  .feedback input[type="text"], .rules input[type="text"],
+  .rules input[type="number"] { border-color: #555; background: #fff; }
+  .help-details > summary, .feedback-details > summary {
+    border-color: #555; background: #fff;
+  }
+  .first-visit-action, .template-card .template-remix-btn { background: #fff; }
+  .skeleton-block { background: #fff; }
+  .tour-highlight { outline-color: #555; }
+  input[type="range"] { accent-color: #000; }
+  body.playing #touch { background: #fff; border-top-color: #555; }
+  .skip-link, #touch, #loading-skeleton, #share-qr-overlay {
+    display: none !important;
+  }
+  body.cb-safe button { border-color: #555; background: #fff; color: #000; }
+  body.cb-safe button.on { background: #fff; }
+  body.cb-safe button.primary {
+    background: #fff; color: #000; border-color: #000;
+  }
+  body.cb-safe select, body.cb-safe #share-link { border-color: #555; }
+  body.cb-safe .group { border-left-color: #555; }
+  body.cb-safe .landing { border-color: #555; background: #fff; }
+  body.cb-safe .template-card { border-color: #555; }
+  body.cb-safe .text-card, body.cb-safe .signboard-card,
+  body.cb-safe .tutorial { border-color: #555; background: #fff; }
+  body.cb-safe .tutorial-card--done { border-color: #555; background: #fff; }
+  body.cb-safe .touch-btn { background: #fff; }
+  body.cb-safe canvas#game { border-color: #555; background: #fff; }
+  body.cb-safe a { color: #000; }
+  body.cb-safe .verify-pass, body.cb-safe .verify-fail { color: #000; }
+  body.cb-safe .skeleton-block { background: #fff; }
+  body.cb-safe .template-card .template-remix-btn { background: #fff; }
+  body.cb-safe .help-details > summary,
+  body.cb-safe .feedback-details > summary {
+    border-color: #555; background: #fff; color: #000;
+  }
+  body.cb-safe.playing #touch { background: #fff; border-top-color: #555; }
+  body.cb-safe .tour-highlight { outline-color: #555; }
+  body.cb-safe input[type="range"] { accent-color: #000; }
+}

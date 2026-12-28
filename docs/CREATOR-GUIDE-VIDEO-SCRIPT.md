@@ -50,13 +50,14 @@
 
 ### Scene 2 — Template chuno (estimate ~45 second)
 
-- **Screen action:** Template list khulti hai — बारिश वाली गली
-  (आसान), हवेली से भागो (मध्यम), बाज़ार सिक्का-दौड़ (कठिन).
-  Har naam par ek pal rukna, phir बारिश वाली गली ki remix copy
-  kholni hai.
+- **Screen action:** Template list khulti hai — chhah template:
+  बारिश वाली गली (आसान), स्कूल की छत (आसान), हवेली से भागो
+  (मध्यम), मेले की रात (मध्यम), बाज़ार सिक्का-दौड़ (कठिन),
+  पहाड़ी रास्ता (कठिन). Har naam par ek pal rukna, phir बारिश
+  वाली गली ki remix copy kholni hai.
 - **Narration outline (Hindi):**
-  - "शुरुआत खाली पेज से मत करो। तीन तैयार गेम हैं — गली,
-    हवेली, और बाज़ार।"
+  - "शुरुआत खाली पेज से मत करो। छह तैयार गेम हैं — गली, छत,
+    हवेली, मेला, बाज़ार, और पहाड़ी रास्ता।"
   - "पहले गेम के लिए बारिश वाली गली सबसे आसान है। इसकी एक कॉपी
     खोलो — असली तैयार गेम वैसा का वैसा रहेगा, तुम्हारी कॉपी
     तुम्हारी होगी।"

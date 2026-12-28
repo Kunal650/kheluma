@@ -90,6 +90,27 @@
     .sheet { padding: 5mm 4mm 4mm; }
     .row button { flex-basis: 100%; }
   }
+  /* Wave 35 Task 238: is page par print CSS tha hi nahi — halki
+     lakeerein (1.5-3.4:1), hari heading (6.5:1) aur safed-on-hara
+     primary button (background graphics band ho to text gayab)
+     seedha kagaz par ja rahe the. Ab data/status kagaz par
+     kaale/grey mein chhapta hai; screen ke action (bhasha, button,
+     file chunna) print mein chhupe hain. Asal print UNTESTED. */
+  @media print {
+    @page { size: A4; margin: 10mm; }
+    body { background: #fff; padding: 0; font-size: 10.5pt; }
+    .sheet {
+      max-width: none; border-width: 2.5pt; border-color: #222;
+      border-radius: 0; padding: 4mm 5mm;
+    }
+    .kicker, h2 { color: #000; }
+    .box { border-color: #555; overflow-wrap: break-word; }
+    .safe, .honest { background: #fff; border-color: #555; }
+    .safe { border-width: 2.5pt; }
+    .langs, .row, input[type="file"] { display: none !important; }
+    #status.error { color: #000; }
+    .small, .footer { color: #222; }
+  }
 </style>
 </head>
 <body>

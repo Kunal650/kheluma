@@ -70,6 +70,36 @@
     h1 { font-size: 1.5rem; }
     .counts li { flex-basis: 42%; }
   }
+  /* Wave 35 Task 238: is page par bhi print CSS nahi tha. Sabse
+     badi dikkat: pre gehre background par halka text tha —
+     background graphics band ho to command kagaz par safed-on-
+     safed gayab. .free badge bhi safed-on-hara tha. Table/counts
+     lakeerein 1.5-1.8:1 thi. Ab sab kaale/grey, pre lapet kar
+     (wrap) chhapta hai, page se bahar nahi nikalta. Asal print
+     UNTESTED hai. */
+  @media print {
+    @page { size: A4; margin: 12mm; }
+    body { background: #fff; padding: 0; font-size: 11pt; }
+    .sheet { max-width: none; border: none; border-radius: 0; padding: 0; }
+    h2 { border-bottom-color: #555; }
+    .free {
+      background: #fff; color: #000; border: 1.5pt solid #000;
+    }
+    .honest { background: #fff; border-left-color: #555; }
+    .counts li { background: #fff; border-color: #555; }
+    th, td { border-color: #555; overflow-wrap: break-word; }
+    th { background: #fff; }
+    code { background: #fff; }
+    pre {
+      background: #fff; color: #000; border: 1pt solid #555;
+      overflow: visible; white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    .credit { background: #fff; border-color: #555; }
+    a { color: #000; }
+    .small { color: #222; }
+    .footer-note { border-top-color: #555; }
+  }
 </style>
 </head>
 <body>

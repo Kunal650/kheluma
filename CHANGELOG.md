@@ -9,11 +9,14 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 232/100,000 PASS
-(Waves 1–34; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 237/100,000 PASS
+(Waves 1–35; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 35 — door index/HUD live text/print contrast/rules warning copy/docs sweep (tasks 236–240 PASS, 2026-12-28)
+- Door index gehri jaanch mein 3 bug fix (stacked 999 darwaze ~550ms/tick se ~2ms/tick, hash identical; rule closeDoor doorway pending-hold; mid-sim door add/remove); HUD live text jaanch mein 7 bug fix (duplicate announcement, validate stale, space-only jeet/haar chup — real screen-reader UNTESTED); print contrast guard sab 13 pages — safed-on-rang gayab risk aur halki lakeerein print CSS mein fix (asal print UNTESTED); rules warning copy — jhootha daava hata, sankhya+kaaran+action teeno bhasha; docs stale sweep — CREATOR-GUIDE 3→6 templates sach, size disk-naap. Shell headroom comment condense se 53.3 KiB, cap nahi badhaya. Real phone UNTESTED. Users 0, revenue ₹0.
 
 ### Wave 34 — rules import kinare/HUD aria-live/checklist B&W/entities cap playtest/retrospective (tasks 231–235 PASS, 2026-12-28)
 - Rules import kinare jaanch mein 3 bug fix (rule chup-chaap chhootta tha, notice nahi aata tha; warnings-cap mein rule-loss warning gum ho jaata tha); editor HUD aria-live har frame likhta tha — ab sirf badlaav par, keyboard/validate duplicate band (real screen-reader UNTESTED); checklist B&W print sim — day/score print CSS fix, tick-box 16pt, contrast majboor (asal print UNTESTED); entities cap playtest — 999 enemy + 999 door sim bahut slow tha, door index se ~10x fast, vyavhaar identical; Wave 32–33 retrospective gate 0/10 sach. Size dobara naap initial 614.1 KiB, total 869.2 KiB, cap nahi badhaya. Real phone UNTESTED. Users 0, revenue ₹0.

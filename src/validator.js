@@ -68,7 +68,10 @@ export const VALIDATOR_MESSAGES = Object.freeze({
   TOO_LARGE: msg("गेम बहुत बड़ा हो गया है — कुछ चीज़ें हटाकर उसे छोटा करो।", "The game is too big — remove some things to make it smaller.", "Game bahut bada ho gaya hai — kuch cheezein hataakar use chhota karo."),
   BAD_JSON: msg("फ़ाइल पढ़ी नहीं जा रही — सही गेम फ़ाइल चुनो।", "The file could not be read — choose a valid game file.", "File padhi nahi ja rahi — sahi game file chuno."),
   NOT_ARRAY: msg("नियमों की जानकारी गलत है — नियम हटाकर फिर बनाओ।", "The rules could not be read — remove the rules and make them again.", "Niyamon ki jaankari galat hai — niyam hataakar phir banao."),
-  TOO_MANY_RULES: msg("बहुत ज़्यादा नियम हैं — कुछ नियम हटाओ।", "There are too many rules — remove some rules.", "Bahut zyada niyam hain — kuch niyam hatao."),
+  // Wave 35 Task 239: error-messages wali hi line, seema number
+  // (100 = MAX_RULES) ke saath; dono table ek jaise rehna
+  // test/rules-warning-copy.test.mjs pin karta hai.
+  TOO_MANY_RULES: msg("एक गेम में ज़्यादा से ज़्यादा 100 नियम रह सकते हैं — कुछ नियम हटाओ, फिर नया नियम जोड़ो।", "A game can hold at most 100 rules — remove some rules, then add the new one.", "Ek game me zyada se zyada 100 niyam reh sakte hain — kuch niyam hatao, phir naya niyam jodo."),
   BAD_RULE: msg("एक नियम गलत है — उसे हटाकर फिर बनाओ।", "One rule is wrong — remove it and make it again.", "Ek niyam galat hai — use hataakar phir banao."),
   UNKNOWN_KEY: msg("नियम में एक अनजान हिस्सा है — वह हिस्सा हटाओ।", "A rule has an unknown part — remove that part.", "Niyam me ek anjaan hissa hai — woh hissa hatao."),
   BAD_ID: msg("नियम की नाम-पहचान गलत है — नाम में सिर्फ़ अक्षर, अंक, - या _ रखो।", "A rule name ID is wrong — use only letters, numbers, - or _ in the name.", "Niyam ki naam-pehchan galat hai — naam me sirf akshar, ank, - ya _ rakho."),

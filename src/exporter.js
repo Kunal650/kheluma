@@ -1035,12 +1035,17 @@ function khelumaExportBootstrap(exportLang) {
   var cardOpen = false;
 
   function hideCard() {
-    if (cardEl) { cardEl.hidden = true; cardEl.innerHTML = ''; }
+    // Task 237: khaali card baar-baar saaf na karo (restart spam
+    // aria-live region mein khaali write karta tha).
+    if (cardEl) { cardEl.hidden = true; if (cardEl.innerHTML !== '') cardEl.innerHTML = ''; }
     cardOpen = false;
   }
   function showCard(html) {
     if (!cardEl) return;
-    cardEl.innerHTML = localizeChrome(html);
+    var localized = localizeChrome(html);
+    // Task 237: wahi card dobara na likho (app Task 232 jaisa guard).
+    if (cardOpen && !cardEl.hidden && cardEl.innerHTML === localized) return;
+    cardEl.innerHTML = localized;
     cardEl.hidden = false;
     cardOpen = true;
     var btn = cardEl.querySelector('[data-dismiss], [data-action="dismiss-signboard"]');

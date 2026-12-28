@@ -100,8 +100,14 @@
     @page { size: A4; margin: 10mm; }
     body { background: #fff; padding: 0; }
     .no-print { display: none !important; }
+    /* Wave 35 Task 238 print contrast guard: screen ke halke rang
+       (hari border 3.4:1, step border 1.5:1, dashed 2.6:1) B&W
+       print mein gayab jaise hote; step number safed-on-hara tha —
+       background graphics band ho to number hi gayab. Ab sab
+       kaale/grey majboor. Asal print UNTESTED hai. */
     .poster {
-      max-width: none; border-width: 2.5pt; border-radius: 0;
+      max-width: none; border-width: 2.5pt; border-color: #222;
+      border-radius: 0;
       padding: 6mm 6mm 4mm;
       break-inside: avoid; page-break-inside: avoid;
     }
@@ -113,7 +119,13 @@
     .scan-line { font-size: 15pt; }
     .printed-link { font-size: 12pt; }
     .steps li { font-size: 12pt; }
-    .honest { font-size: 11pt; background: #fff; }
+    .kicker, .what strong { color: #000; }
+    .steps li { border-color: #555; min-width: 0; overflow-wrap: break-word; }
+    .steps .num {
+      background: #fff; color: #000; border: 1.5pt solid #000;
+    }
+    .honest { font-size: 11pt; background: #fff; border-color: #555; }
+    .footer { color: #222; }
     .footer { font-size: 10pt; }
   }
 </style>
