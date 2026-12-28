@@ -107,7 +107,13 @@ test('79: skeleton CSS — hidden wins, shimmer, reduced-motion safe', () => {
 });
 
 test('71+79: no external resources added', () => {
-  assert.doesNotMatch(html, /https?:\/\//, 'no external URL in index.html');
+  // Task 143: canonical/OG/JSON-LD metadata URLs resource nahi hain
+  // (browser fetch nahi karta) — sirf ye 4 allowed, baaki banned.
+  const withoutMetaUrls = html.replace(
+    /https:\/\/(?:kunal650\.github\.io\/kheluma\/(?:icon-512\.png)?|schema\.org|opensource\.org\/licenses\/MIT)/g,
+    '',
+  );
+  assert.doesNotMatch(withoutMetaUrls, /https?:\/\//, 'no external URL in index.html');
   assert.doesNotMatch(css, /https?:\/\//, 'no external URL in styles.css');
   assert.doesNotMatch(css, /url\(/, 'no CSS url() fetches');
   assert.doesNotMatch(html, /(?:src|href)="\//, 'no root-absolute resources');

@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 137 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 142 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -303,3 +303,17 @@ revenue ₹0, cost ₹0. Ledger **137/100,000 PASS**.
 
 Honest limits: real phone + real screen-reader UNTESTED, pilot gate 0/10,
 users 0, revenue ₹0, cost ₹0. Ledger **137/100,000 PASS**.
+
+## Wave 16 — jam demo/screenshots/SEO/tab warning/share notice (Tasks 141-145 PASS)
+5 specialists, boss-check full suite re-run 970/970. Jam submission/public post nahi, itch page create nahi.
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 141 | BYOG jam demo game taiyaari | PASS | tools/jam-demo.mjs theme-agnostic, validator 0 error/0 warning, bot wins, share/export round-trip; submission nahi |
+| 142 | itch draft asal screenshots | PASS | tools/make-screenshots.mjs software rasterizer + asal renderer/sim, 5 PNG docs/assets; DOM/phone shots honest pending |
+| 143 | Hindi landing SEO/meta | PASS | meta/OG/Twitter/JSON-LD sach claims: early prototype, users 0, revenue ₹0, phone test baaki; koi fake rating nahi |
+| 144 | Do-tab autosave conflict warning | PASS | src/tab-conflict.js BroadcastChannel + storage fallback, Hindi banner wired; real browser do-tab UNTESTED |
+| 145 | Share link expiry notice UI | PASS | src/share-notice.js hi/en/hinglish creator+player, share se pehle + landing par wired |
+
+Honest limits: real phone + real browser do-tab UNTESTED, pilot gate 0/10,
+users 0, revenue ₹0, cost ₹0. Ledger **142/100,000 PASS**.

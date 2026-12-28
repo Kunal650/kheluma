@@ -1,18 +1,5 @@
 // Kheluma game thumbnail generator (Wave 13, Task 129; QR Task 133) —
 // share ke liye canvas PNG card: level ka chhota preview
-// (tiles/entities ke rang), game ka naam, chhota Kheluma credit, aur
-// opts.shareUrl diya ho to share link ka QR code card par hi (apne
-// qr.js encoder se, offline). Vanilla JS, no dependencies.
-//
-// Pure-ish: drawThumbnail() sirf diye gaye ctx par draw karta hai —
-// browser canvas ho ya Node test ka fake ctx. Fake-ctx-friendly subset
-// hi use hota hai: fillRect, beginPath, arc, fill, moveTo, lineTo,
-// closePath, fillText + fillStyle/font/textAlign/textBaseline assignment.
-// measureText/roundRect/gradient ki zaroorat nahi.
-//
-// Hostile game JSON safe hai: naam sanitise + length cap, dimensions /
-// tile scan / entity scan sab capped, empty ya kharab game par crash
-// nahi — fallback naam ke saath khaali preview banta hai.
 import { TILE_COLORS, themeFor } from "./renderer.js";
 import { encodeQR } from "./qr.js";
 
@@ -52,9 +39,6 @@ const MAX_ENTITIES_SCANNED = 2000;
 const MAX_ENTITIES_DRAWN = 500;
 const FONT_STACK = '"Noto Sans Devanagari", system-ui, sans-serif';
 
-// Control chars, bidi override/isolate (naam ulta dikha kar dhokha),
-// zero-width space/BOM hataye jate hain. ZWJ/ZWNJ (U+200C/U+200D)
-// rakhe jate hain — Hindi conjuncts ke liye zaroori hain.
 const HOSTILE_CHARS = /[\u0000-\u001f\u007f-\u009f\u200b\u202a-\u202e\u2066-\u2069\ufeff]/g;
 
 /**
@@ -127,8 +111,6 @@ function triangle(ctx, color, x1, y1, x2, y2, x3, y3) {
   ctx.fill();
 }
 
-// Entity ke chhote rang-birange nishaan (renderer ke rangon se milte).
-// (x, y) tile ka top-left preview pixels mein, ts tile ka size.
 function drawEntityMark(ctx, entity, x, y, ts) {
   const cx = x + ts / 2;
   const cy = y + ts / 2;
@@ -210,8 +192,6 @@ function planThumbnailQr(shareUrl, width, height) {
   }
   const totalModules = encoded.size + QR_QUIET_MODULES * 2;
   const landscape = width > height;
-  // Panel ki had: landscape mein chaudaai ka 50% tak (preview bache),
-  // portrait mein unchaai ka 62% tak; label + kinare ghata kar.
   const maxBox = landscape
     ? Math.min(Math.floor(width * 0.5) - 32, height - 64)
     : Math.min(width - 32, Math.floor(height * 0.62) - 56);
@@ -258,7 +238,6 @@ function drawThumbnailQr(ctx, plan, width, height) {
   const panelX = plan.landscape ? width - plan.panelW : 0;
   const panelY = plan.landscape ? 0 : height - plan.panelH;
   rect(ctx, "#241a12", panelX, panelY, plan.panelW, plan.panelH);
-  // Sunehri divider preview aur QR panel ke beech.
   if (plan.landscape) {
     rect(ctx, "#f2c230", panelX, 0, Math.max(4, height * 0.008), height);
   } else {
@@ -268,8 +247,6 @@ function drawThumbnailQr(ctx, plan, width, height) {
   const y = plan.landscape
     ? Math.round((height - (qrPx + 12 + labelFontPx)) / 2)
     : panelY + 14;
-  // Safed dabba quiet zone samet; modules pure kaale — zyada se zyada
-  // contrast, koi rang/gradient nahi jo scan bigade.
   rect(ctx, "#ffffff", x, y, qrPx, qrPx);
   ctx.fillStyle = "#000000";
   for (let row = 0; row < encoded.size; row++) {
@@ -327,15 +304,12 @@ export function drawThumbnail(ctx, game, opts = {}) {
   const name = sanitizeThumbnailName(opts?.title ?? game?.name);
   const theme = themeFor(game);
   const square = height >= width;
-  // QR bane to preview/naam ko panel ke bagal wali jagah milti hai;
-  // na bane to purana poora-card layout bilkul waisa hi rehta hai.
   const qrPlan = planThumbnailQr(opts?.shareUrl, width, height);
   const contentW = qrPlan.drawn && qrPlan.landscape ? width - qrPlan.panelW : width;
   const contentH = qrPlan.drawn && !qrPlan.landscape ? height - qrPlan.panelH : height;
   const bandH = Math.round(contentH * (square ? 0.27 : 0.24));
   const previewH = contentH - bandH;
 
-  // --- preview: theme aasmaan, sooraj, door ki silhouettes --------------
   rect(ctx, theme.sky, 0, 0, width, height);
   circle(ctx, theme.sun, contentW - contentW * 0.09, previewH * 0.16, Math.min(contentW, height) * 0.045);
   const base = previewH * 0.94;
@@ -345,7 +319,6 @@ export function drawThumbnail(ctx, game, opts = {}) {
     rect(ctx, i % 2 ? theme.near : theme.far, i * bw - bw * 0.2, base - bh, bw * 0.85, bh);
   }
 
-  // --- level preview: poora level fit, bada level sample ----------------
   const rawW = Number.isFinite(game?.width) && game.width > 0 ? Math.floor(game.width) : 20;
   const rawH = Number.isFinite(game?.height) && game.height > 0 ? Math.floor(game.height) : 12;
   const stride = Math.max(
@@ -390,7 +363,6 @@ export function drawThumbnail(ctx, game, opts = {}) {
   drawLayer(layers.solid, (id) => TILE_COLORS[id] || "#999999", 0);
   drawLayer(layers.foreground, (id) => TILE_COLORS[id] || "#999999", ts * 0.22);
 
-  // Khaali level bhi khaali na lage: neeche zameen ki patti.
   if (tilesDrawn === 0) {
     rect(ctx, theme.ground, 0, previewH - Math.max(10, ts), contentW, Math.max(10, ts));
   }
@@ -413,7 +385,6 @@ export function drawThumbnail(ctx, game, opts = {}) {
     entitiesDrawn++;
   }
 
-  // --- neeche band: naam + credit ---------------------------------------
   rect(ctx, "#241a12", 0, previewH, contentW, bandH);
   rect(ctx, "#f2c230", 0, previewH, contentW, Math.max(4, height * 0.008));
 
@@ -425,8 +396,6 @@ export function drawThumbnail(ctx, game, opts = {}) {
   );
   let creditFontPx = square ? 20 : 22;
   if (qrPlan.drawn) {
-    // QR panel ke saath jagah kam hai — naam/credit andaz-width se
-    // content hisse ke andar rakho (measureText fake-ctx par nahi hai).
     fontPx = Math.max(
       18,
       Math.min(fontPx, Math.floor((contentW - 32) / (nameChars * 0.62)))
@@ -449,7 +418,6 @@ export function drawThumbnail(ctx, game, opts = {}) {
   ctx.font = `400 ${creditFontPx}px ${FONT_STACK}`;
   ctx.fillText(THUMBNAIL_CREDIT, contentW / 2, previewH + bandH * 0.76);
 
-  // --- QR panel (sabse upar, preview ke bagal/neeche) --------------------
   const qr = qrPlan.drawn
     ? drawThumbnailQr(ctx, qrPlan, width, height)
     : qrPlan;

@@ -1,22 +1,5 @@
 // Kheluma pilot feedback form logic — Wave 3 Task 50.
 //
-// Local-only pilot feedback: rating 1-5, kya asaan tha, kya mushkil tha,
-// phone model (optional), dobara aaoge haan/na.
-//
-// Design:
-//   - Pure functions only. This module never talks to a server and holds
-//     no state of its own; the summary is plain text the creator/tutor
-//     can copy and paste wherever they choose.
-//   - Storage is the caller's choice: pass any adapter object with
-//     getItem/setItem/removeItem (or get/set/delete) to save/load/clear.
-//     With no adapter, nothing is saved and that is reported honestly.
-//   - Own label tables (hi / en / hinglish) live here, not in strings.js,
-//     so this module can be dropped in without touching the UI strings.
-//   - Validation rejects bad input instead of silently fixing it:
-//     a rating outside 1-5 or an over-long answer is an error the form
-//     can show, never a quietly truncated value.
-//
-// Vanilla JS, no dependencies, browser + Node compatible.
 
 export const FEEDBACK_VERSION = 1;
 export const FEEDBACK_STORAGE_KEY = 'kheluma-pilot-feedback';
@@ -28,7 +11,6 @@ export const MAX_PHONE_CHARS = 60;
 export const DEFAULT_FEEDBACK_LANG = 'hi';
 export const FEEDBACK_LANGS = ['hi', 'en', 'hinglish'];
 
-// Label tables. All three MUST carry identical key sets (tested).
 export const FEEDBACK_LABELS = {
   hi: {
     title: 'खेलुमा पायलट — तुम्हारी राय',
@@ -113,8 +95,6 @@ export function escapeHtml(value) {
     .replaceAll("'", '&#39;');
 }
 
-// Strip control characters (keeping \n and \t) so pasted text cannot
-// smuggle terminal escapes or invisible junk into the summary.
 function cleanText(value) {
   return value
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
@@ -242,10 +222,6 @@ export function buildFeedbackSummary(input, lang = DEFAULT_FEEDBACK_LANG) {
   return lines.join('\n');
 }
 
-// --- Optional storage adapter -------------------------------------------------
-// An adapter is any object with getItem/setItem/removeItem, or with
-// get/set/delete (a Map works). No adapter -> nothing is persisted and
-// the caller is told so; this module never reaches for a global store.
 
 function adapterOps(storage) {
   if (!storage || typeof storage !== 'object') return null;

@@ -4,7 +4,48 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>खेलुमा — ब्राउज़र में 2D गेम बनाओ | Kheluma: make 2D games in your browser</title>
-<meta name="description" content="Kheluma: make 2D games in your browser. No-code Hindi-first 2D platformer maker, offline, free and open source.">
+<!-- Wave 16 Task 143: SEO/social meta, sach claims only. Ek hi
+     description meta/OG/Twitter/JSON-LD mein (drift nahi): free,
+     Hindi-first, open source, early prototype/pilot stage, aur
+     honest board se match karte numbers. Koi jhootha daava nahi.
+     test/seo-meta.test.js isey lock karta hai. -->
+<meta name="description" content="खेलुमा — ब्राउज़र में मुफ़्त 2D प्लेटफ़ॉर्मर गेम बनाओ, कोडिंग के बिना। अभी early prototype (pilot stage) है — users 0, revenue ₹0, real-phone test बाकी है। Hindi-first, open source, ऑफ़लाइन भी चलता है, खाता नहीं चाहिए। Kheluma: make 2D games in your browser.">
+<link rel="canonical" href="https://kunal650.github.io/kheluma/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kheluma">
+<meta property="og:locale" content="hi_IN">
+<meta property="og:title" content="खेलुमा — ब्राउज़र में 2D गेम बनाओ | Kheluma: make 2D games in your browser">
+<meta property="og:description" content="खेलुमा — ब्राउज़र में मुफ़्त 2D प्लेटफ़ॉर्मर गेम बनाओ, कोडिंग के बिना। अभी early prototype (pilot stage) है — users 0, revenue ₹0, real-phone test बाकी है। Hindi-first, open source, ऑफ़लाइन भी चलता है, खाता नहीं चाहिए। Kheluma: make 2D games in your browser.">
+<meta property="og:url" content="https://kunal650.github.io/kheluma/">
+<meta property="og:image" content="https://kunal650.github.io/kheluma/icon-512.png">
+<meta property="og:image:alt" content="खेलुमा का आइकन — Kheluma icon">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="खेलुमा — ब्राउज़र में 2D गेम बनाओ | Kheluma: make 2D games in your browser">
+<meta name="twitter:description" content="खेलुमा — ब्राउज़र में मुफ़्त 2D प्लेटफ़ॉर्मर गेम बनाओ, कोडिंग के बिना। अभी early prototype (pilot stage) है — users 0, revenue ₹0, real-phone test बाकी है। Hindi-first, open source, ऑफ़लाइन भी चलता है, खाता नहीं चाहिए। Kheluma: make 2D games in your browser.">
+<meta name="twitter:image" content="https://kunal650.github.io/kheluma/icon-512.png">
+<meta name="twitter:image:alt" content="खेलुमा का आइकन — Kheluma icon">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Kheluma: make 2D games in your browser",
+  "alternateName": "खेलुमा",
+  "url": "https://kunal650.github.io/kheluma/",
+  "description": "खेलुमा — ब्राउज़र में मुफ़्त 2D प्लेटफ़ॉर्मर गेम बनाओ, कोडिंग के बिना। अभी early prototype (pilot stage) है — users 0, revenue ₹0, real-phone test बाकी है। Hindi-first, open source, ऑफ़लाइन भी चलता है, खाता नहीं चाहिए। Kheluma: make 2D games in your browser.",
+  "applicationCategory": "GameApplication",
+  "operatingSystem": "Web browser",
+  "browserRequirements": "Requires JavaScript",
+  "inLanguage": ["hi", "hi-Latn", "en"],
+  "isAccessibleForFree": true,
+  "image": "https://kunal650.github.io/kheluma/icon-512.png",
+  "license": "https://opensource.org/licenses/MIT",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "INR"
+  }
+}
+</script>
 <link rel="stylesheet" href="styles.css">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#2e9e5b">
@@ -27,14 +68,15 @@
   <h1>खेलुमा <span>— ब्राउज़र में 2D गेम बनाओ</span></h1>
   <p class="descriptor">Kheluma: make 2D games in your browser · Apna khel banao, link se sabko khilao.</p>
   <!-- Honest board: numbers yahin hain, coordinator yahin se bump karta
-       hai (Ledger 137/100,000). Explainer line sirf matlab samjhati hai. -->
-  <p class="board">Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 137/100,000 PASS · Wave 1-15</p>
+       hai (Ledger 142/100,000). Explainer line sirf matlab samjhati hai. -->
+  <p class="board">Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 142/100,000 PASS · Wave 1-16</p>
   <p class="board-explainer" id="board-explainer">ऊपर वाली लाइन खेलुमा की सच्ची रिपोर्ट है — कितने यूज़र हैं, कितनी कमाई हुई, कितना काम हुआ। गेम बनाने या खेलने के लिए इसे पढ़ना ज़रूरी नहीं है।</p>
 </header>
 <main>
   <!-- Task 134: crash ke baad adhura kaam wapas laane ka banner.
        app.js bharta hai (Hindi pehle); saaf exit par hidden rehta hai. -->
   <div id="draft-banner" hidden role="status" aria-live="polite"></div>
+  <div id="tab-conflict-banner" hidden role="status" aria-live="polite"></div>
   <section class="landing" aria-label="Kheluma">
     <h2 id="landing-title">अपना 2D गेम बनाओ, लिंक से सबको खिलाओ</h2>
     <p id="landing-subtitle">कोडिंग नहीं चाहिए। फ़ोन पर ही टाइल रखो, नियम बनाओ, खेलो और दोस्तों को भेजो।</p>
@@ -44,6 +86,7 @@
       <li id="landing-noaccount">खाता बनाने की ज़रूरत नहीं</li>
     </ul>
     <div id="first-visit" role="group" aria-label="3 कदम — 3 steps"></div>
+    <div id="landing-share-notice" hidden></div>
     <p class="pilot"><strong id="pilot-title">पायलट</strong> <span id="pilot-body"></span> <span id="pilot-note"></span>
     <a href="docs/CREATOR-GUIDE.md" id="guide-link">बनाने की गाइड</a> · <a href="sample-pack.html">मुफ़्त सैंपल पैक</a> · <a href="docs/PILOT-SCORECARD.md">Pilot scorecard</a></p>
   </section>
@@ -118,6 +161,7 @@
     <button id="export-html" type="button" aria-label="HTML गेम निकालो — Export HTML game">⬇ HTML गेम निकालो</button>
     <input id="share-link" type="text" readonly hidden aria-label="शेयर लिंक Share link">
     <div id="share-qr" role="img" aria-label="QR कोड — स्कैन करके गेम खेलो" hidden></div>
+    <div id="share-notice"></div>
     <select id="projects" aria-label="मेरे गेम My games"></select>
     <span id="save-status" role="status" aria-live="polite"></span>
   </div>

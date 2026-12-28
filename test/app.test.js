@@ -41,7 +41,13 @@ test('index.html wires canvas, touch, Hindi-first, descriptor, no external URLs'
   assert.match(html, /Kheluma: make 2D games in your browser/);
   assert.match(html, /खेलुमा/);
   assert.match(html, /src\/app\.js/);
-  assert.doesNotMatch(html, /https?:\/\//);
+  // Task 143: canonical/OG/JSON-LD metadata URLs browser fetch nahi
+  // karta — sirf ye 4 allowed hain, baaki har external URL banned.
+  const withoutMetaUrls = html.replace(
+    /https:\/\/(?:kunal650\.github\.io\/kheluma\/(?:icon-512\.png)?|schema\.org|opensource\.org\/licenses\/MIT)/g,
+    '',
+  );
+  assert.doesNotMatch(withoutMetaUrls, /https?:\/\//);
   const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
   assert.match(css, /min-height:\s*48px/);
   assert.match(css, /touch-action:\s*none/);

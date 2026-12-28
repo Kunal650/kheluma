@@ -33,6 +33,8 @@ import { tutorialLevels } from './tutorial-levels.js';
 import { createTutorialProgress, tutorialProgressLabels } from './tutorial-progress.js';
 import { createPanMode, togglePanMode, setPanMode, isPanMode, panBy as panZoomBy, pointerAction, shouldPan, panLabel, panHint } from './pan-mode.js';
 import { createDraftRecovery, draftRecoveryLabels } from './draft-recovery.js';
+import { renderShareNotice } from './share-notice.js';
+import { createTabConflict, applyTabConflictWarning } from './tab-conflict.js';
 // Task 131 shell shrink: qr/feedback/thumbnail/exporter/help-overlay
 // kam-use modules hain (sirf apne button/details par chahiye) — static
 // import ki jagah handler ke andar dynamic import() se lazy load hote
@@ -151,6 +153,13 @@ export function boot(doc = document) {
   try { localStore = doc.defaultView?.localStorage ?? null; } catch { /* file:// */ }
   const recovery = createDraftRecovery({ storage: localStore });
   let draftCandidate = recovery.begin();
+  // Task 144: do tab mein wahi game khula ho to warning (autosave rukta nahi).
+  const tabBanner = doc.getElementById('tab-conflict-banner');
+  const tabConflict = createTabConflict({
+    storage: localStore, storageEvents: doc.defaultView,
+    onConflictChange: (st) => applyTabConflictWarning(tabBanner, st, lang, editor.game.name),
+  });
+  tabConflict.start();
   const draftBanner = doc.getElementById('draft-banner');
   let autosaveInFlight = 0;
   function queueAutosave(projectId) {
@@ -163,7 +172,7 @@ export function boot(doc = document) {
     else autosaver.schedule(editor.game);
     autosaveInFlight += 1;
     autosaver.flush().then((r) => {
-      if (r?.id) recovery.noteDraft(editor.game, { projectId: r.id });
+      if (r?.id) { recovery.noteDraft(editor.game, { projectId: r.id }); tabConflict.setProject(r.id); }
       saveIndicator.saved(r?.updatedAt);
       refreshProjects();
     }).catch((err) => saveIndicator.error(err))
@@ -217,10 +226,11 @@ export function boot(doc = document) {
     const hasUnsaved = autosaver.pending || autosaveInFlight > 0 || !!autosaver.lastError;
     if (hasUnsaved) autosaver.flush().catch(() => { /* draft local mein hai */ });
     recovery.markCleanExit({ hasUnsaved });
+    tabConflict.stop();
   });
   // bfcache se wapas aaye to session phir "open" + heartbeat dobara.
   doc.defaultView?.addEventListener('pageshow', (ev) => {
-    if (ev.persisted) recovery.begin();
+    if (ev.persisted) { recovery.begin(); tabConflict.start(); }
   });
   projectSelect?.addEventListener('change', async () => {
     const id = projectSelect.value;
@@ -228,6 +238,7 @@ export function boot(doc = document) {
     const game = await store.loadProject(id);
     if (game && validateGame(game).ok) {
       editor.game = game; activeTutorialId = null;
+      tabConflict.setProject(id);
       recovery.noteDraft(editor.game, { projectId: id });
       renderRules();
       draw();
@@ -658,6 +669,10 @@ export function boot(doc = document) {
     const ng = NEW_GAME_LABELS[lang] ?? NEW_GAME_LABELS.hi;
     setText('new-game', ng.newGameButton); setText('rename-game', ng.renameButton);
     applyPalette(); syncPan(); syncCb(); renderDraftBanner();
+    renderShareNotice(doc.getElementById('share-notice'), lang, 'creator', doc);
+    const pn = doc.getElementById('landing-share-notice');
+    if (pn && !pn.hidden) renderShareNotice(pn, lang, 'player', doc);
+    applyTabConflictWarning(tabBanner, tabConflict.state(), lang, editor.game.name);
     // Rule option labels bhasha ke saath, chuni value bacha kar
     if (whenSelect && thenSelect) {
       const wv = whenSelect.value; const tv = thenSelect.value;
@@ -1061,6 +1076,8 @@ export function boot(doc = document) {
     editor.game = JSON.parse(JSON.stringify(landing.game)); activeTutorialId = null;
     renderRules();
     if (remixBtn) { remixBtn.hidden = false; remixBtn.textContent = landingStrings(lang).remix || S.remix; }
+    const pn2 = doc.getElementById('landing-share-notice');
+    if (pn2) { renderShareNotice(pn2, lang, 'player', doc); pn2.hidden = false; }
     enterPlayMode();
   } else if (decision.mode === 'invalid') {
     status.textContent = '⚠️ ' + (landingStrings(lang).invalidBody || 'Link kharab hai');

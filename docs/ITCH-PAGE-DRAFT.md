@@ -93,35 +93,64 @@ play-and-earn positioning (see §5).
 Open source: MIT licence. Code is public on GitHub
 (github.com/Kunal650/kheluma).
 
-## 4. Screenshots list — abhi liye nahi gaye
+## 4. Screenshots — canvas scenes ban gaye, UI shots baaki hain
 
-**Saaf baat: neeche wale screenshots abhi liye nahi gaye hain.** Ye
-sirf capture list hai, launch decision ke baad ki taiyaari ke liye.
-Koi screenshot abhi exist nahi karta, isliye page par kuch lagaya bhi
-nahi ja sakta. Har shot asal build se lena hoga — mockup ya purani
-tasveer nahi chalegi.
+**Saaf baat: neeche wale 5 PNG asal render hain, mockup nahi.** Ye
+`node tools/make-screenshots.mjs` se bante hain: asal
+`src/renderer.js` ka `drawGame()` Node mein chalta hai, browser canvas
+ki jagah script ka chhota software rasterizer hai (Node mein canvas
+package nahi hai, aur koi dependency nahi jodi gayi). Gameplay shots
+mein asal `src/sim.js` fixed scripted input se 120 tick chala hai
+(right dabaye hue, tick 100–111 jump), isliye har baar bilkul wahi PNG
+banta hai. Output game-pixel ka 2x hai (DPR=2 jaisa), 2x2 supersample
+ke saath.
 
-Capture karna hai (jab launch approve ho):
+Ban gaye (`docs/assets/`):
 
-1. **Editor — Monsoon Gali template khula hua**, Hindi UI dikhta hua
-   (desktop width).
-2. **Play mode — wahi level khelte hue**, sikke aur goal frame mein.
-3. **Phone width (360px) editor + touch buttons** — ye shot asal
-   phone par lena hoga; real-phone test abhi UNTESTED hai, isliye ye
-   shot us test ke baad hi sach hoga.
-4. **Rule card builder** — ek "जब 5 सिक्के मिलें, तो 1 life बढ़े"
-   wala rule banta hua.
-5. **Validator result** — ek level par "जाँचो" ka Hindi result
-   (pass wala, aur ho sake to ek fix-hint wala bhi).
-6. **Share link / HTML export screen** — link banta hua (asli link
-   ka private hissa blur/crop karke).
-7. **Teenon templates ki gallery/list** — naam aur difficulty ke saath.
-8. **Cover image** — alag se banana hoga; abhi bana nahi hai. Kisi
-   asli vyakti ki photo cover par nahi jayegi.
+1. `editor-monsoon-gali.png` (2304x896, 30,167 bytes) — बारिश वाली
+   गली ka poora level editor-mode canvas mein (start marker dikhta
+   hai, player nahi). **Ismein editor ki palette/buttons nahi hain** —
+   wo DOM UI hai, Node mein render nahi hoti; caption mein "editor
+   canvas" hi likhna hoga, "editor screen" nahi.
+   Alt (Hindi): बारिश वाली गली टेम्पलेट का पूरा लेवल एडिटर कैनवस में —
+   सिक्के, काँटे, दुश्मन, चेकपॉइंट और मंज़िल का झंडा।
+   Alt (English): The whole Monsoon Lane template level in the editor
+   canvas — coins, spikes, an enemy, a checkpoint and the goal flag.
+2. `gameplay-monsoon-gali.png` (1920x896, 24,482 bytes) — wahi level
+   khelte hue, player jump ke beech hawa mein, 2 sikke liye hue.
+   Alt (Hindi): बारिश वाली गली खेलते हुए — खिलाड़ी छलाँग के बीच हवा
+   में, सिक्के और दुश्मन फ्रेम में।
+   Alt (English): Playing Monsoon Lane — the player mid-jump, with
+   coins and an enemy in frame.
+3. `gameplay-haveli-escape.png` (1920x896, 33,321 bytes) — हवेली से
+   भागो, chaabi aur darwaza frame mein.
+   Alt (Hindi): हवेली से भागो खेलते हुए — बालकनी पर चाबी, आगे
+   दरवाज़ा और दुश्मन।
+   Alt (English): Playing Escape the Haveli — the key on the balcony,
+   the door and an enemy ahead.
+4. `gameplay-bazaar-coin-run.png` (1920x896, 26,337 bytes) — बाज़ार
+   सिक्का-दौड़, mela theme (raat, jhoola/ferris wheel).
+   Alt (Hindi): बाज़ार सिक्का-दौड़ खेलते हुए — मेले की रात, झूला और
+   सिक्कों की कतार।
+   Alt (English): Playing Bazaar Coin Run — a fairground night with a
+   ferris wheel and rows of coins.
+5. `gameplay-pahadi-rasta.png` (1920x896, 19,924 bytes) — पहाड़ी
+   रास्ता, pahad theme.
+   Alt (Hindi): पहाड़ी रास्ता खेलते हुए — बर्फ़ वाली चोटियाँ, सिक्के
+   और चलता प्लेटफ़ॉर्म।
+   Alt (English): Playing Pahadi Rasta — snow-capped peaks, coins and
+   a moving platform.
 
-Har screenshot ke saath alt-text Hindi + English mein likhna hoga
-(accessibility ke liye), aur caption mein ye nahi likhna hai jo shot
-mein dikh nahi raha.
+**Jo abhi nahi ban paya (aur kyun):** editor ki poori screen (Hindi UI
++ palette), phone-width (360px) editor + touch buttons, rule-card
+builder, validator ("जाँचो") result, share link / HTML export screen,
+teenon templates ki gallery/list, aur cover image. Ye sab DOM HTML/CSS
+hain ya text maangte hain (thumbnail card ka naam/credit bhi) — Node
+rasterizer mein font nahi hai, isliye `fillText` jaan-boojh kar fail
+hota hai taaki text ke bina koi nakli "card" na bane. Ye shots asal
+browser se lene honge, aur phone wala shot real-phone test ke baad hi
+sach hoga (wo test abhi UNTESTED hai). Caption mein ye nahi likhna hai
+jo shot mein dikh nahi raha.
 
 ## 5. Tags (draft suggestions)
 
