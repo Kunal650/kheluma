@@ -1,16 +1,13 @@
-// Kheluma single-file HTML export (Tasks 22/33/51). Player lang
-// follows lang param (hi/en/hinglish); runtime minified at export.
-// buildExportHtml(game, runtimeSources) -> ONE .html, plays
+// Kheluma single-file HTML export: buildExportHtml(game, sources)
+// -> ONE .html jo offline chalta hai; player lang hi/en/hinglish,
+// runtime export par minify + shrink hota hai.
 import { validateGame } from './schema.js';
 import { sanitizeGame, gameFilename } from './transfer.js';
 import { escapeHTML } from './signboard.js';
 
 export const EXPORT_MAX_BYTES = 2 * 1024 * 1024;
-/**
- * Hard cap on total runtime source (css + jsModules) accepted for
- * minification. The real player runtime is ~150 KB; anything near
- * this cap is not a Kheluma runtime and must not hang the exporter.
- */
+/** Runtime source (css + jsModules) ki hard cap — isse bada
+ * input Kheluma runtime nahi, exporter hang nahi hona chahiye. */
 export const EXPORT_MAX_RUNTIME_CHARS = 8 * 1024 * 1024;
 
 /** Languages the exported player UI can speak. Hindi is the fallback. */
@@ -277,11 +274,8 @@ function escapeJsonForScript(json) {
     .replace(/\u2029/g, '\\u2029');
 }
 
-/**
- * Neutralise script/style breakout sequences inside inlined sources.
- * '<\/script' inside a JS string/regex/comment means exactly '</script',
- * so behaviour is unchanged; in CSS strings '\/' is an escaped '/'.
- */
+/** Inlined source mein script/style breakout neutralise karo;
+ * '<\/script' ka matlab wahi '</script' hai, behaviour same. */
 function escapeInlineJs(source) {
   return source.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
 }
@@ -563,13 +557,9 @@ function minifyJs(source) {
   return out;
 }
 
-/**
- * Conservative CSS minifier: comments out, whitespace collapsed,
- * spaces around { } ; , > ~ and after ':' dropped, last ';' before
- * '}' dropped.
- * Strings and url(...) are copied verbatim; spaces around + / -
- * (calc) and before '(' (@media ... and (...)) are kept.
- */
+/** Conservative CSS minifier: comments/extra whitespace out,
+ * strings + url(...) verbatim, calc ke + / - aur @media '(' se
+ * pehle ka space barkarar. */
 function minifyCss(source) {
   const src = String(source);
   let out = '';
@@ -621,15 +611,13 @@ function minifyCss(source) {
   return out.trim();
 }
 
-// --- Wave 30 Task 211: export runtime shrink (docs/EXPORT-RUNTIME-SHRINK-WAVE30.md)
-// Demo export was 146,626 B (143.2 KiB, ~15 KiB from the 160 KiB
-// gate) with editor-only code riding along. Export-only passes,
-// behaviour unchanged, demo ~91 KiB: (1) declaration-only module
-// the player never reaches is not inlined (schema; statements
-// always run). (2) Declarations unreachable from kept roots
-// dropped. (3) strings ROWS slimmed to PLAYER_STRING_KEYS when no
-// inlined module imports STRINGS/t/etc.
-// Bootstrap must keep M.<mod>.<name> form. Player STRINGS keys:
+// Export runtime shrink (docs/EXPORT-RUNTIME-SHRINK-WAVE30.md):
+// (1) player jo declaration-only module kabhi nahi pahunchta woh
+// inline nahi (schema; statement wala module hamesha chalta hai),
+// (2) kept roots se unreachable declarations drop, (3) strings
+// ROWS PLAYER_STRING_KEYS tak slim jab koi module STRINGS/t import
+// na kare. Bootstrap M.<mod>.<name> form mein hi rahe — aliasing
+// ya M[name] aaya to dead-code galat kat sakta hai.
 const PLAYER_STRING_KEYS = ['score', 'won', 'dead', 'restart', 'sound'];
 const DEPTH_DELTA = { '{': [1, 0, 0], '}': [-1, 0, 0], '(': [0, 1, 0],
   ')': [0, -1, 0], '[': [0, 0, 1], ']': [0, 0, -1] };
@@ -1171,25 +1159,17 @@ export function exportFilename(game) {
 }
 
 /**
- * Build a single-file playable HTML export.
- *   buildExportHtml(game, { css, jsModules: { name: source, ... } }, { lang })
- * `lang` ('hi' | 'en' | 'hinglish', default/fallback 'hi') sets the
- * exported player's UI language: static chrome, HUD, touch labels,
- * signboard/rule cards (game text picks textEn for 'en', else textHi).
- * It may also be passed as runtimeSources.lang, or as a bare string
- * third argument; the options argument wins. Coordinator wiring:
- * pass the editor's current lang, e.g. buildExportHtml(game, sources,
- * { lang }) — and show sizeReport[lang] (hinglish included).
- * Returns { ok, html, bytes, overCap, lang, sizeReport: {hi,en,hinglish},
- *           externalRequests, filename, errors, warnings }.
- * - `bytes` is the UTF-8 byte length of `html`; `sizeReport` is a
- *   ready-to-show hi/en/hinglish line (size vs 2 MiB cap, 0 external requests,
- *   offline). Over-cap exports return ok:true, overCap:true + warning.
- * - Invalid game / missing or unsupported runtime / external-loading
- *   constructs return ok:false, html:null, named error codes:
- *   schema codes, EXPORT_MISSING_RUNTIME, EXPORT_UNSUPPORTED_SOURCE,
- *   EXPORT_EXTERNAL_REF, EXPORT_CYCLE.
- * - The embedded game is the sanitised form (transfer.js).
+ * Single-file playable HTML export banao.
+ * buildExportHtml(game, {css, jsModules:{name:source}}, {lang})
+ * lang hi|en|hinglish (default/fallback hi; runtimeSources.lang ya
+ * bare string bhi chalega, options jeet-ta hai). Returns {ok, html,
+ * bytes, overCap, lang, sizeReport:{hi,en,hinglish},
+ * externalRequests, filename, errors, warnings}. Over-cap par bhi
+ * ok:true + overCap:true + warning. Invalid game / missing ya
+ * unsupported runtime / external ref par ok:false, html:null, named
+ * codes (schema codes, EXPORT_MISSING_RUNTIME,
+ * EXPORT_UNSUPPORTED_SOURCE, EXPORT_EXTERNAL_REF, EXPORT_CYCLE).
+ * Embedded game sanitised form hai (transfer.js).
  */
 export function buildExportHtml(game, runtimeSources = {}, options = {}) {
   const filename = exportFilename(game);
@@ -1309,9 +1289,8 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
     });
   }
 
-  // Wave 30 Task 211: inline only what the player reaches, minus
-  // dead declarations (see shrinkRuntime). External-ref and
-  // URL-text scans above still cover every provided module.
+  // Sirf player-reachable inline karo; external-ref/URL scans
+  // phir bhi har provided module par chalte hain.
   const shrunk = shrinkRuntime(transformed);
   const moduleCode = ordered
     .filter((name) => shrunk.has(name))

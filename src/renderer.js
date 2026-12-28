@@ -1,10 +1,8 @@
-// Kheluma — Canvas renderer (Wave 1, Tasks 4+6).
-// Vanilla JS ES module, no dependencies, offline.
-// Draws a Game JSON v1 map + sim state with viewport culling and a
-// parallax background layer. Only a small, fake-ctx-friendly subset of
-// the Canvas2D API is used: fillRect, beginPath, arc, fill, moveTo,
-// lineTo, closePath, save, restore, translate, fillStyle assignment
-// (font/fillText are guarded and currently unused — shapes, not labels).
+// Kheluma canvas renderer: Game JSON v1 map + sim state, viewport
+// culling + parallax background. No deps, offline. Canvas2D ka
+// chhota fake-ctx-friendly hissa hi use hota hai (fillRect, path,
+// arc, save/restore/translate, fillStyle; font/fillText guarded,
+// abhi unused — shapes hain, labels nahi).
 
 export const TILE_COLORS = {
   0: "rgba(0,0,0,0)", // empty
@@ -35,10 +33,9 @@ const BG_TILE_COLORS = {
 const SKY_COLOR = "#aee7ff";
 const PARALLAX_FACTOR = 0.5;
 
-// Wave 9 Task 101: 4 original background themes (settings.theme).
-// Pure shapes/colours drawn in code — no external art. Default gali
-// keeps the original sky so old games look unchanged.
-// Task 171 shell shrink: theme(labelHi, labelEn, sky, far, near, sun, ground).
+// 4 background themes (settings.theme): pure shapes/colours code
+// mein, bahari art nahi. Default gali purana sky rakhta hai taaki
+// purane game waise hi dikhein.
 const theme = (labelHi, labelEn, sky, far, near, sun, ground) =>
   ({ labelHi, labelEn, sky, far, near, sun, ground });
 export const THEMES = {
@@ -175,10 +172,10 @@ export function visibleTileRange(camera, viewport, tileSize, game) {
   };
 }
 
-// Total non-empty tiles per layer array, cached so tilesCulled stats do
-// not need a full-map scan every frame. Keyed by array identity + length;
-// an editor that mutates tiles in place should pass opts.freshStats or a
-// new game object for exact stats (drawing itself is always exact).
+// Per-layer non-empty tile kul cached (har frame full-map scan na
+// ho), array identity + length par keyed; in-place mutate karne
+// wala editor opts.freshStats ya naya game de exact stats ke liye
+// (drawing hamesha exact hai).
 const nonEmptyCache = new WeakMap();
 function nonEmptyCount(layer, fresh) {
   if (!Array.isArray(layer)) return 0;
@@ -368,13 +365,9 @@ function drawPlayer(ctx, simState, camera, tileSize) {
   circle(ctx, "#222222", eyeX + p.facing * 2, eyeY, Math.max(1.5, p.w * 0.08));
 }
 
-/**
- * Draw one frame. Returns { tilesDrawn, tilesCulled, entitiesDrawn } where
- * tilesDrawn counts non-empty tiles actually drawn (all layers) and
- * tilesCulled counts non-empty tiles skipped by viewport culling, so
- * tilesDrawn + tilesCulled = total non-empty tiles in the game.
- * opts: { edit?: boolean, camera?: {x,y}, freshStats?: boolean }
- */
+/** Ek frame draw karo: {tilesDrawn,tilesCulled,entitiesDrawn} —
+ * drawn + culled = kul non-empty tiles. opts {edit,camera,
+ * freshStats}. */
 export function drawGame(ctx, game, simState, viewport, opts = {}) {
   const tileSize = game?.tileSize || 32;
   const vw = viewport?.w || 0;
@@ -437,9 +430,9 @@ export function drawGame(ctx, game, simState, viewport, opts = {}) {
       ? collectedRaw
       : new Set(Array.isArray(collectedRaw) ? collectedRaw : []);
   let entitiesDrawn = 0;
-  // Runtime state (Tasks 11-13): collected keys vanish, opened doors are
-  // drawn ajar (skipped), dead enemies vanish, enemies/platforms draw at
-  // their simulated pixel positions instead of their editor tile.
+  // Runtime state: collected keys gayab, khule darwaze ajar
+  // (skip), mare dushman gayab, dushman/platform simulated pixel
+  // position par (editor tile par nahi).
   const collectedKeys = simState?.collectedKeys instanceof Set ? simState.collectedKeys : null;
   const openedDoors = simState?.openedDoors instanceof Set ? simState.openedDoors : null;
   const runtimeById = new Map();

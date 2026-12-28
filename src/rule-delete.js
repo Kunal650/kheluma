@@ -1,15 +1,10 @@
-// Kheluma rule delete/edit — Wave 7 Task 85 (NOVICE-AUDIT F11:
-// rule add/list tha, delete/edit nahi). Pure logic, no DOM, only
-// src/rules.js dep (ruleSentence reuse, no duplicate sentences).
-// Rules live in game.rules: [{id, when:{event,...}, then:{action,...}}]
-// Wired in app.js renderRules with one delegated click listener
-// (list re-renders each time) + confirm(ruleDeleteConfirmText).
-// Confirm zaroori hai: rules editor undo stack mein nahi hain
-// (editor.js rules snapshot nahi karta). removeRule hataaya rule
-// `removed` mein deta hai — chaaho to "वापस लाओ" se usi index
-// par wapas daal sakte ho. Edit: बदलो draft ko rule se bharta
-// hai, save par replaceRule(game, index, draft); id na diya ho
-// to purana id bana rehta hai.
+// Kheluma rule delete/edit: pure logic, no DOM, sirf rules.js dep
+// (ruleSentence reuse). Rules game.rules mein hain; wiring app.js
+// renderRules mein delegated click + confirm se.
+// Confirm zaroori hai: rules editor undo stack mein nahi hain.
+// removeRule hataaya rule removed mein deta hai ("वापस लाओ" se
+// usi index par wapas). Edit draft rule se bharta hai, save par
+// replaceRule; id na diya ho to purana id bana rehta hai.
 
 import { ruleSentence, validateRules, normalizeRuleLang } from './rules.js';
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
@@ -61,15 +56,11 @@ function checkGameAndIndex(game, index) {
   return { rules };
 }
 
-/**
- * game.rules[index] hatao. Baaki rules ka order bana rehta hai; game.rules
- * nayi array se badal jaata hai (purani array chhui nahi jaati).
- * Returns { ok, removed?, errors } — kabhi throw nahi karta: galat
- * game/index, frozen game, hostile getter sab { ok: false, errors }
- * ban jaate hain aur game vaisa ka vaisa rehta hai.
- * Jaanboojh kar validateRules nahi chalaya jaata: galat/toota rule hi
- * hatana hai, use validation rokna F11 ko wapas la dega.
- */
+/** game.rules[index] hatao: baaki order bana rehta hai, nayi
+ * array lagti hai (purani achhooti). {ok,removed?,errors}, throw
+ * kabhi nahi — galat/frozen/hostile sab ok:false, game waisa hi.
+ * validateRules jaanboojh kar nahi chalta: toota rule hi hatana
+ * hai, validation use rokna dikkat wapas la dega. */
 export function removeRule(game, index) {
   try {
     const check = checkGameAndIndex(game, index);
@@ -86,16 +77,12 @@ export function removeRule(game, index) {
   }
 }
 
-/**
- * game.rules[index] ko newRule se badlo (edit ka raasta), validation ke
- * saath. newRule mein id na ho to purane rule ka id bana rehta hai, taaki
- * edit par id na badle; id diya ho to wo chalega agar sahi aur baaki
- * rules se takraata na ho. Sirf naya rule validate hota hai (validateRules
- * se) + duplicate-id jaanch — baaki rules mein pehle se galti ho to bhi
- * ek rule theek karna rukta nahi. Galti par game bilkul nahi badalta.
- * Returns { ok, replaced?, rule?, errors } — kabhi throw nahi.
- * `replaced` purana rule hai, `rule` store hua (copy) naya rule.
- */
+/** game.rules[index] newRule se badlo, validation ke saath. Id
+ * na ho to purana bana rehta hai; diya id sahi aur bina takraav
+ * ho to chalta hai. Sirf naya rule validate hota hai + duplicate
+ * jaanch — baaki rules ki purani galti ek rule theek karna nahi
+ * rokti. Galti par game bilkul nahi badalta. {ok,replaced?,rule?,
+ * errors}, throw kabhi nahi. */
 export function replaceRule(game, index, newRule) {
   try {
     const check = checkGameAndIndex(game, index);
@@ -146,15 +133,10 @@ export function replaceRule(game, index, newRule) {
 const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const MAX_SUMMARY_CHARS = 320;
 
-/**
- * Ek line ki summary list mein dikhane ke liye, jaise
- * 'जब सिक्का मिले, अगर सिक्के 3 या ज़्यादा हों, तो 1 जान मिले'.
- * Asal sentence rules.js ke ruleSentence se aata hai (reuse, duplicate
- * nahi). Rule samajh na aaye (unknown event/action, toota/hostile data)
- * to khaali line ki jagah 'नियम (समझ नहीं आया)' jaisa fallback milta hai —
- * taaki galat rule list mein dikhe aur हटाओ dab sake; id sahi-shakal ka
- * ho to wo bhi jud jaata hai. Kabhi throw nahi, hamesha ek line.
- */
+/** List ke liye ek-line summary (sentence rules.js ruleSentence
+ * se, reuse). Samajh na aaye to 'नियम (समझ नहीं आया)' fallback —
+ * galat rule list mein dikhe aur हटाओ dab sake. Hamesha ek line,
+ * throw kabhi nahi. */
 export function ruleSummary(rule, lang = 'hi') {
   const labels = ruleDeleteLabels(lang);
   try {

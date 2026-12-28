@@ -1,18 +1,16 @@
-// Kheluma verification harness — Wave 2 Task 32 + Wave 3 Task 42.
-// Real-browser checks that Node tests cannot prove: IndexedDB
-// save/load/delete, service-worker registration, Cache Storage contents,
-// manifest icons — plus a manual offline-reload checklist (Hindi/English)
-// and the pilot first-session phone-check (touch, share, QR, export,
-// Hindi readability, measured low-end FPS, airplane-mode reload).
-//
-// Honesty rules:
-//  - Every check reports PASS, FAIL or UNTESTED. Nothing defaults to PASS.
-//  - Manual steps stay UNTESTED until a human ticks them on the device.
-//  - Overall is PASS only when every check (auto + manual) passed.
-//  - The IDB check uses its OWN throwaway database ("kheluma-verify"),
-//    never the user's real "kheluma" projects database.
-// Logic is environment-injected so Node tests can drive it with fakes;
-// the browser wiring at the bottom only runs on verify.html.
+// Kheluma verification harness: asal-browser checks jo Node
+// tests sabit nahi kar sakte — IndexedDB save/load/delete,
+// service-worker, Cache Storage, manifest icons — saath mein
+// manual offline-reload checklist aur pilot phone-check (touch,
+// share, QR, export, Hindi readability, naapa low-end FPS,
+// airplane-mode reload).
+// Sach ke niyam: har check PASS, FAIL ya UNTESTED; kuch default
+// PASS nahi. Manual steps insaan ke device par tick karne tak
+// UNTESTED. Overall PASS sirf jab har check pass ho. IDB check
+// apni throwaway database ("kheluma-verify") use karta hai, user
+// ki asal "kheluma" projects database kabhi nahi.
+// Logic environment-injected hai (Node fakes); browser wiring
+// neeche sirf verify.html par chalta hai.
 
 export const PASS = 'PASS';
 export const FAIL = 'FAIL';
@@ -38,10 +36,9 @@ export const CHECKS = [
   check('offline-reload', 'manual', 'हवाई-जहाज़ मोड: पहले ऑनलाइन एक बार खोलो, फिर हवाई-जहाज़ मोड चालू करके पेज फिर खोलो (रीलोड) — खेलुमा खुलना चाहिए', 'Airplane mode: open once online first, then turn airplane mode on and reload — Kheluma should still open', 'pilot-first-session'),
   check('offline-save', 'manual', 'ऑफ़लाइन गेम बनाकर सेव करो, पेज बंद करके फिर खोलो — गेम मिलना चाहिए', 'Make + save a game offline, close and reopen — the game is still there'),
   check('install-icon', 'manual', 'फ़ोन की पहली स्क्रीन पर ऐप लगाओ — आइकन गोल/चौकोर घेरे में कटा न हो', 'Install to home screen — icon is not clipped by the round/square mask'),
-  // Wave 3 Task 42: pilot first session on a real phone. All manual —
-  // they stay UNTESTED until a person does them on that phone. The FPS
-  // item is ticked by nobody: only a real rAF measurement on the device
-  // (button on verify.html) may turn it PASS/FAIL.
+  // Pilot first session asal phone par: sab manual, insaan ke
+  // karne tak UNTESTED. FPS item koi tick nahi karta — sirf device
+  // par asal rAF naap use PASS/FAIL bana sakta hai.
   check('pilot-touch-48', 'manual', 'टच बटन जाँच: खेल के बायाँ/दायाँ/कूदो बटन कम-से-कम 48px के हों, अँगूठे से बिना चूके दबें और पेज स्क्रॉल न हो', 'Touch tap test: left/right/jump buttons are at least 48px, thumb taps land first try, page does not scroll', 'pilot-first-session'),
   check('pilot-share-link', 'manual', 'शेयर-लिंक खोलो: शेयर किया लिंक (दूसरे टैब/फ़ोन में) खोलने पर वही गेम खुले और खेला जा सके', 'Share link opens: opening the shared link (other tab/phone) loads the same game, playable', 'pilot-first-session'),
   check('pilot-qr-scan', 'manual', 'QR स्कैन नोट: दूसरे फ़ोन के कैमरे से QR स्कैन करो — सही लिंक खुले (एक ही फ़ोन पर स्कैन नहीं होता, यह नोट लिखो)', 'QR scan note: scan the QR with another phone camera — the right link opens (note: same phone cannot scan itself)', 'pilot-first-session'),
@@ -110,15 +107,11 @@ export const FPS_THRESHOLDS = Object.freeze({
   jankMs: 1000 / 30, // slower than two 60 Hz frames
 });
 
-/**
- * Pure frame-time measurement from requestAnimationFrame timestamps
- * (ms, e.g. performance.now() values). Non-finite stamps and
- * non-positive deltas (duplicate/backwards stamps) are dropped and
- * counted, never averaged in. Returns avg/p95 frame time + FPS and an
- * honest verdict: UNTESTED below minFrames, else PASS/FAIL by
- * FPS_THRESHOLDS. No clock is read here — callers pass real stamps, so
- * Node tests cannot fake a device PASS into existence.
- */
+/** rAF timestamps se frame-time naap (pure): non-finite stamps
+ * aur non-positive deltas drop + gine jaate hain, average mein
+ * nahi. avg/p95 + FPS aur sachha verdict: minFrames se neeche
+ * UNTESTED, warna FPS_THRESHOLDS se PASS/FAIL. Ghadi yahan nahi
+ * padhi jaati — Node test device PASS fake nahi kar sakta. */
 export function measureFrameTimes(timestamps, thresholds = FPS_THRESHOLDS) {
   const t = { ...FPS_THRESHOLDS, ...(thresholds ?? {}) };
   const stamps = (Array.isArray(timestamps) ? timestamps : [])

@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 212 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 217 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -520,3 +520,15 @@ Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/dow
 | 215 | Wave 28-29 retrospective | PASS | docs/RETROSPECTIVE-WAVE28-29.md gate 0/10 sach, deferred 104/106/107 barkarar, Captain650 sign-off pending sach, UNTESTED list; 12 tests |
 
 Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **212 / 100,000 PASS**.
+
+## Wave 31 — shell headroom/pinch-pan/export play sim/phone checklist/docs sweep (Tasks 216-220 PASS)
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 216 | Shell headroom wapas | PASS | comment condense 35 shell files, code lines identical verify; total 899.8→858.8 KiB headroom 20.2→61.2 KiB, initial 640.1→608.8, cap nahi badhaya, headroom pin 20→50 KiB; real phone UNTESTED |
+| 217 | Pinch/pan test aur + fix | PASS | test/pinch-pan-more.test.mjs 16 tests; 4 asal bug fix (pan-mode 2→1 dead ungli, startDist 0/tiny zoom kudna, NaN/Infinity pointer, pinch beech zoom-button/resize snap-back); real phone UNTESTED |
+| 218 | Export khel asal play sim | PASS | test/export-play-sim.test.mjs 10 tests; 6/6 templates export andar ka sim bot se jeet tak, verbatim replay HUD jeet, external requests 0, haar/door/touch verify; docs/EXPORT-PLAY-SIM.md, real phone/browser UNTESTED |
+| 219 | Pilot din phone checklist Hindi | PASS | docs/PILOT-DAY-PHONE-CHECKLIST-HINDI.md 10 jaanchen PASS/FAIL/UNTESTED table ke saath, gate 0/10 sach; guard test 12 tests; asal phone UNTESTED |
+| 220 | Docs stale sweep | PASS | pilot-pack.html ledger 117→212, README/PERF-GATE/LOAD-TIME/OFFLINE/RELEASE size daave current naap par, docs-numbers guard html sweep + size pins; historical nahi chhua |
+
+Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **217 / 100,000 PASS**.

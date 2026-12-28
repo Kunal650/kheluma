@@ -2,13 +2,20 @@
 // Wave 27, Task 200: dobara sweep — RELEASE-CHECKLIST mein ledger 192 ke
 // saath "(Waves 1–25)" stale mila (guard wave-range pakadta hi nahi tha),
 // 1–26 fix + neeche wave-range aur 4-digit full-suite-count guard joda.
+// Task 220: teesri sweep — md docs ke ledger/tests/wave daave current
+// mile (coordinator 212 tak le aaya tha), par pilot-pack.html mein
+// 117/100,000 (guard sirf .md dekhta tha) aur shell/export size daave
+// stale mile (README 288.9/~103 KiB, PERF-GATE ~854/638.1/899.9 KiB,
+// LOAD-TIME 594.3 KiB/37 requests, OFFLINE ~104 KiB, RELEASE "headroom
+// patla"). Sab fix + neeche html sweep aur size-pin guard joda.
 //
 // Current sach (coordinator board update par yahan bhi badlo — ledger,
-// tests aur CURRENT_WAVE teeno; saath mein docs ke 197/Waves 1–27 daave):
-//   ledger 202/100,000 PASS (Waves 1–27), tests 1454/1454,
+// tests aur CURRENT_WAVE teeno; saath mein docs ke 212/Waves 1–31 daave
+// aur neeche size pins):
+//   ledger 217/100,000 PASS (Waves 1–31), tests 1680/1680,
 //   users 0, revenue ₹0, cost ₹0.
 // BOARD.md/README.md mein ledger+users+revenue chhapa hai; tests count
-// wahan chhapa NAHI hai (sweep mein verify hua), isliye 1454 ka pin
+// wahan chhapa NAHI hai (sweep mein verify hua), isliye 1680 ka pin
 // yahan CURRENT_TESTS constant mein hai aur neeche guard hai ki koi
 // current doc usse alag test-count daava na kare.
 //
@@ -29,11 +36,12 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => readFileSync(join(root, rel), "utf8");
 
-const CURRENT_LEDGER = 212;
-const CURRENT_TESTS = 1640;
-const CURRENT_WAVE = 30;
+const CURRENT_LEDGER = 217;
+const CURRENT_TESTS = 1680;
+const CURRENT_WAVE = 31;
 
-// Task 185 mein fix ki gayi files: purana stale number -> ab 192.
+// Task 185 mein fix ki gayi files: purana stale number -> 192 (coordinator
+// baad mein 212 tak le aaya; neeche check current pin se hota hai).
 const FIXED_FILES = [
   "docs/CREATOR-GUIDE.md", // 117 -> 192
   "docs/FOLLOW-UP-TIMING-PLAN.md", // 117 -> 192
@@ -46,7 +54,7 @@ const FIXED_FILES = [
   "docs/RESERVE-OUTREACH-PACK.md", // 132 -> 192
   "docs/RELEASE-CHECKLIST.md", // 100 -> 192; Wave 27 Task 200: Waves 1–25 -> 1–26
 ];
-const STALE_LEDGER = [90, 100, 117, 132];
+const STALE_LEDGER = [90, 100, 117, 132, 182, 192, 197, 202, 207, 212];
 
 // Historical allowlist: file -> us samay ke sahi ledger numbers.
 const HISTORICAL_LEDGER = {
@@ -79,7 +87,7 @@ const HISTORICAL_TEST_COUNTS = new Set([
 ]);
 
 // Historical "Waves 1–N" range daave: file -> us samay ke sahi N.
-// Current daava sirf Waves 1–27 ho sakta hai (Task 200 mein yahi fisla tha).
+// Current daava sirf Waves 1–31 ho sakta hai (Task 200 mein yahi fisla tha).
 const HISTORICAL_WAVE_RANGES = {
   "docs/LEDGER.md": null, // wave progression, coordinator-owned
   "CHANGELOG.md": new Set([3, 8]), // 0.1.0 draft Waves 1–3, Wave 1–8 retrospective entry
@@ -109,7 +117,7 @@ const docFiles = [
   "CHANGELOG.md",
 ];
 
-test("BOARD/README current numbers pin: 212/100,000, users 0, ₹0", () => {
+test("BOARD/README current numbers pin: 217/100,000, users 0, ₹0", () => {
   for (const rel of ["docs/BOARD.md", "README.md"]) {
     const text = read(rel);
     assert.ok(
@@ -122,9 +130,9 @@ test("BOARD/README current numbers pin: 212/100,000, users 0, ₹0", () => {
   }
 });
 
-test("current tests pin 1640 hai (docs mein chhapa nahi, daava bhi alag nahi)", () => {
-  assert.equal(CURRENT_TESTS, 1640);
-  // "N/N tests|pass" ya "tests N/N" form ka current daava sirf 1454 ho sakta hai.
+test("current tests pin 1680 hai (docs mein chhapa nahi, daava bhi alag nahi)", () => {
+  assert.equal(CURRENT_TESTS, 1680);
+  // "N/N tests|pass" ya "tests N/N" form ka current daava sirf 1680 ho sakta hai.
   const claim = /\b(\d{3,4})\/(\d{3,4})\s+(?:tests?\s+)?pass\b|\btests?\s+(\d{3,4})\/(\d{3,4})\b/gi;
   for (const rel of docFiles) {
     if (HISTORICAL_TEST_COUNTS.has(rel)) continue;
@@ -191,6 +199,57 @@ test("saare docs sweep: N/100,000 aur Waves 1–N ya current hai ya historical a
         `${rel} mein stale wave-range daava: ${m[0]} ` +
           `(current Waves 1–${CURRENT_WAVE}; historical hai to allowlist mein wajah ke saath daalo)`,
       );
+    }
+  }
+});
+
+test("root html board lines bhi current hain (Task 220: pilot-pack 117 fisla tha)", () => {
+  const htmlFiles = readdirSync(root).filter((f) => f.endsWith(".html"));
+  assert.ok(htmlFiles.length >= 10, `html files mile: ${htmlFiles.length}`);
+  for (const rel of htmlFiles) {
+    for (const m of read(rel).matchAll(/\b(\d+)\s*\/\s*100,000\b/g)) {
+      assert.equal(
+        Number(m[1]),
+        CURRENT_LEDGER,
+        `${rel} mein stale ledger daava: ${m[0]} (current ${CURRENT_LEDGER})`,
+      );
+    }
+  }
+});
+
+// Task 220 size pins: shell/export ke current measured daave. Size
+// badle to coordinator yahan aur docs dono mein naya naap likhe —
+// purana number current bolkar chhapa na rahe.
+const SIZE_PINS = {
+  "docs/PERF-GATE.md": {
+    must: ["608.8 KiB", "858.8 KiB", "89.2 KiB", "91.3 KiB"],
+    stale: ["638.1 KiB", "899.9 KiB", "~854 KiB"],
+  },
+  "README.md": {
+    must: ["608.8 KiB", "858.8 KiB", "89.2 KiB"],
+    stale: ["288.9 KiB", "~103 KiB"],
+  },
+  "docs/LOAD-TIME-BUDGET.md": {
+    must: ["585,275 B (571.6 KiB)", "38 requests"],
+    stale: ["608,567 B", "594.3 KiB", "37 requests"],
+  },
+  "docs/OFFLINE-INSTALL-HINDI.md": {
+    must: ["लगभग 89 KiB"],
+    stale: ["लगभग 104 KiB"],
+  },
+  "docs/RELEASE-CHECKLIST.md": {
+    must: ["headroom ~69 KiB"],
+    stale: ["headroom patla"],
+  },
+};
+test("shell/export size daave current pins par hain (Task 220)", () => {
+  for (const [rel, pin] of Object.entries(SIZE_PINS)) {
+    const text = read(rel);
+    for (const s of pin.must) {
+      assert.ok(text.includes(s), `${rel} mein current size pin "${s}" nahi hai`);
+    }
+    for (const s of pin.stale) {
+      assert.ok(!text.includes(s), `${rel} mein stale size daava "${s}" ab bhi hai`);
     }
   }
 });

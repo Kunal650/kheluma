@@ -1,42 +1,20 @@
-// Kheluma error messages — Wave 7, Task 86 (NOVICE-AUDIT F12).
-//
-// Problem: app.js status line par raw error codes dikhata tha
-// ('⚠️ ' + errors.map((e) => e.code).join(', ')) — pehli baar aaya
-// creator "START_COUNT, BAD_PARAM" padhkar kuch nahi samajhta.
-// Ye module har us asal code ko, jo status tak pahunch sakta hai,
-// ek-line samjhaya message deta hai: kya galat hai + kya karein,
-// Hindi (default), English aur Hinglish mein.
-//
-// Pure module: no DOM, no imports, no Date/random. Coordinator
-// app.js mein wiring karega (formatError / formatErrors use karke).
-//
-// Codes kahan se aaye (grep, 2026-12-28 — koi code invent nahi):
-//   schema.js   validateGame — play (app.js enterPlayMode), JSON
-//               export/import, share link, HTML export sab yahi
-//               errors status par dikhate hain.
-//   rules.js    validateRules (schema ke through) + rule builder
-//               (updateRuleDraftParams / draftToRule).
-//   transfer.js TOO_LARGE / BAD_JSON (baaki schema codes).
-//   share.js    encodeShareLink + decodeShareHash (landing invalid).
-//   landing.js  parseLandingHash / landingRemix errors.
-//   qr.js       qrToSVG failure (app.js share handler).
-//   exporter.js buildExportHtml failures (baaki schema codes).
-//   storage.js  namedError codes (save indicator / autosave).
-//   remix.js    startRemix thrown codes (app.js abhi chup-chaap
-//               catch karta hai; message ready hai jab dikhana ho).
-//
-// Jaan-boojhkar NAHI liye (pehle se Hindi message hai):
-//   validator.js ke apne codes (messageHi/messageEn/messageHinglish),
-//   signboard.js ke SIGNBOARD_* (messageHi/...), feedback.js ke
-//   field codes (localized message), transfer/exporter warnings
-//   (status par dikhte hi nahi; EXPORT_OVER_CAP ka sizeReport
-//   pehle se teeno bhasha mein hai).
-//
-// Schema/rules/storage codes ki wording validator.js
-// VALIDATOR_MESSAGES aur storage.js STORAGE_ERROR_MESSAGES se
-// milti-julti rakhi hai taaki creator ko har jagah ek hi baat
-// sunai de. BAD_ID dono jagah aata hai (rule naam / project
-// pehchan), isliye uski line dono par chalti hai.
+// Kheluma error messages: status line par raw codes
+// ("START_COUNT, BAD_PARAM") pehle creator ko kuch nahi
+// samjhate the. Ye module har asal code ko jo status tak pahunch
+// sakta hai ek-line samjhaya message deta hai (kya galat + kya
+// karein), Hindi default, English, Hinglish. Pure: no DOM/
+// imports/Date/random; wiring app.js formatError/formatErrors se.
+// Codes asal jagah se liye hain, invent nahi: schema validateGame,
+// rules validateRules + builder, transfer TOO_LARGE/BAD_JSON,
+// share encode/decode, landing, qr, exporter, storage namedError,
+// remix thrown codes.
+// Jaanboojh kar NAHI liye (pehle se Hindi message hai): validator
+// codes, signboard SIGNBOARD_*, feedback field codes, transfer/
+// exporter warnings (status par dikhte nahi; EXPORT_OVER_CAP ka
+// sizeReport teeno bhasha mein hai).
+// Wording validator VALIDATOR_MESSAGES / storage
+// STORAGE_ERROR_MESSAGES jaisi rakhi hai; BAD_ID dono jagah aata
+// hai isliye uski line dono par chalti hai.
 
 const msg = (hi, en, hinglish) => Object.freeze({ hi, en, hinglish });
 
@@ -126,10 +104,9 @@ export const ERROR_MESSAGES = Object.freeze({
   REMIX_VALIDATION_FAILED: msg('रीमिक्स बन नहीं पाया — दूसरा तैयार गेम चुनकर कोशिश करो।', 'The remix could not be made — try another ready-made game.', 'Remix ban nahi paaya — doosra taiyaar game chuno aur koshish karo.'),
 });
 
-// Unknown code par bhi pehle samjhaya line; code sirf chhota sa
-// peeche judta hai (debugging ke liye), woh bhi tab jab code
-// surakshit aakaar ka ho — hostile/lamba/markup wala code kabhi
-// vaapas nahi chhapta.
+// Unknown code par bhi pehle samjhaya line; code peeche chhota
+// sa tabhi judta hai jab surakshit aakaar ka ho — hostile/lamba/
+// markup wala code kabhi wapas nahi chhapta.
 const FALLBACK = msg(
   'कुछ गड़बड़ हो गई — एक बार फिर कोशिश करो।',
   'Something went wrong — try once more.',
@@ -160,13 +137,9 @@ export function formatError(code, lang = 'hi') {
   return `⚠️ ${errorMessage(code, lang)}`;
 }
 
-/**
- * Errors ki list ([{ code }, ...] ya code strings) ek status line
- * mein: duplicate code ek baar, messages ' ' se jude. Khaali/galat
- * list par fallback wali ek line, taaki status kabhi khaali
- * "⚠️ " na dikhaye. app.js ke saare '⚠️ ' + codes.join(', ')
- * wale sthan isi se badle ja sakte hain.
- */
+/** Errors list ([{code}] ya code strings) ek status line mein:
+ * duplicate code ek baar, messages jude hue. Khaali/galat list
+ * par fallback line — status kabhi khaali "⚠️ " na dikhaye. */
 export function formatErrors(errors, lang = 'hi') {
   const seen = new Set();
   const lines = [];

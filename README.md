@@ -21,7 +21,7 @@ players or creators.
 | Users | 0 |
 | Revenue | ₹0 |
 | Cost | ₹0 |
-| Ledger | 212/100,000 PASS (Wave 1-30; 104/106/107 deferred, not counted) |
+| Ledger | 217/100,000 PASS (Wave 1-31; 104/106/107 deferred, not counted) |
 
 Zeros are shown on purpose. The code is public on GitHub, but the product
 is not launched for the public yet, no one has paid for anything, and no
@@ -148,8 +148,8 @@ before commercial launch.
 - Autosave + project list (IndexedDB in browser; real-browser persistence
   still needs a manual check), sanitised JSON export/import round-trip.
 - Share links (game compressed into the URL hash; opening one plays the
-  game and offers a remix copy), single-file HTML export (~103 KiB for the
-  demo after Wave 4 minify, zero external requests, plays offline; regression gate ≤160 KiB), PWA manifest + service
+  game and offers a remix copy), single-file HTML export (89.2 KiB for the
+  demo after Wave 30 runtime shrink, zero external requests, plays offline; regression gate ≤160 KiB), PWA manifest + service
   worker, Hindi/English/Hinglish UI, 3 validator-passed templates with
   tutorials (Monsoon Gali, Haveli escape, Bazaar coin-run), WebAudio synth
   SFX with mute, landing + pilot pack (creator guide + scorecard).
@@ -170,8 +170,8 @@ before commercial launch.
   sirf entity tool par, poori UI bhasha badalti hai, erase se entity,
   rule delete, Hindi error messages; pilot reserve drafts + reply
   playbook taiyaar (bheje nahi).
-- Performance/accessibility gate measured: editor shell 288.9 KiB raw /
-  96.9 KiB gzip (budget 1.5 MiB), all contrast pairs AA — see
+- Performance/accessibility gate measured: initial editor shell 608.8 KiB raw /
+  207.2 KiB gzip-sum, total incl. lazy 858.8 KiB (920 KiB cap), all contrast pairs AA — see
   `docs/PERF-GATE.md`.
 - Not yet proven: real low-end phone test (FPS, airplane-mode reload,
   IndexedDB persistence in a real browser), install prompt on Chrome
@@ -214,73 +214,6 @@ Tests use Node's built-in test runner (`node:test`). No dependencies.
 - [`docs/OFFLINE-INSTALL-HINDI.md`](docs/OFFLINE-INSTALL-HINDI.md) — Hindi offline install guide (Android Chrome + iOS Safari, airplane-mode test; real phone UNTESTED)
 - [`docs/PILOT-SCORECARD.md`](docs/PILOT-SCORECARD.md) — founding-pilot scorecard
 - [`docs/PERF-GATE.md`](docs/PERF-GATE.md) — measured performance/accessibility gate
-
-- [`docs/PILOT-SCORECARD.md`](docs/PILOT-SCORECARD.md) — founding-pilot scorecard
-- [`docs/PERF-GATE.md`](docs/PERF-GATE.md) — measured performance/accessibility gate
-- [`docs/OFFLINE-INSTALL-HINDI.md`](docs/OFFLINE-INSTALL-HINDI.md) — Hindi offline install guide (Android Chrome + iOS Safari, airplane-mode test; real phone UNTESTED)
-- [`docs/DEMO-VIDEO.md`](docs/DEMO-VIDEO.md) — demo video note (animated render, motion gate; file repo ke bahar)
-- [`poster.html`](poster.html) — pilot 1-page Hindi poster, A4 printable
-
-## Licence
-
-MIT — see [`LICENSE`](LICENSE). Copyright (c) 2026 Kunal Kumar Roshan and
-Kheluma contributors.
-
-## Honest limits / ईमानदार सीमाएँ
-
-Prototype (Wave 1-30, 212 tasks; multi-level/power-ups/magnet deferred by pilot gate), not a finished product:
-
-- **No real low-end phone test yet**: FPS, airplane-mode PWA reload,
-  real-browser IndexedDB, QR scan/print and install prompt are unverified on
-  hardware (verify.html harness exists to measure). Evidence is unit
-  tests (1640) and local checks.
-- **Pilot in progress**: Wave A tutor + Wave B community outreach sent,
-  replies awaited, users 0, revenue ₹0. No checkout, no pack for sale;
-  paid-pack spec and itch.io page are drafts only, pricing is a plan.
-- Share links/QR have no expiry or revocation (no server, by design).
-- Validator is a physics approximation, not a proof.
-- Export minifier is heuristic (probe-tested); demo export now
-  ~89 KiB vs 160 KiB gate (Wave 30 Task 211 runtime shrink).
-
-## Run locally / अपने कंप्यूटर पर चलाओ
-
-No install, no dependencies, no build step.
-
-Option A — just open the file:
-
-```sh
-# open index.html in your browser (double-click works too)
-```
-
-Option B — tiny local server (recommended, so ES modules load cleanly):
-
-```sh
-cd repo
-python3 -m http.server 8000
-# then visit http://localhost:8000
-```
-
-## Test / टेस्ट चलाओ
-
-```sh
-node --test
-```
-
-Tests use Node's built-in test runner (`node:test`). No dependencies.
-
-## Docs / दस्तावेज़
-
-- [`docs/PROJECT.md`](docs/PROJECT.md) — project charter
-- [`docs/LEDGER.md`](docs/LEDGER.md) — the 100,000-task ledger
-- [`docs/IDEA-LOCK.md`](docs/IDEA-LOCK.md) — idea lock and pilot gate
-- [`docs/WAVE1-PLAN.md`](docs/WAVE1-PLAN.md) — Wave 1 build plan
-- [`docs/BOARD.md`](docs/BOARD.md) — honest board and pilot gate summary
-- [`docs/CREATOR-GUIDE.md`](docs/CREATOR-GUIDE.md) — Hindi/English/Hinglish creator guide
-- [`docs/PILOT-SCORECARD.md`](docs/PILOT-SCORECARD.md) — founding-pilot scorecard
-- [`docs/PERF-GATE.md`](docs/PERF-GATE.md) — measured performance/accessibility gate
-- [`docs/OFFLINE-INSTALL-HINDI.md`](docs/OFFLINE-INSTALL-HINDI.md) — Hindi offline install guide (Android Chrome + iOS Safari, airplane-mode test; real phone UNTESTED)
-- [`docs/DEMO-VIDEO.md`](docs/DEMO-VIDEO.md) — demo video note (animated render, motion gate; file repo ke bahar)
-- [`poster.html`](poster.html) — pilot 1-page Hindi poster, A4 printable
 
 ## Licence
 

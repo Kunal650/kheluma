@@ -3,7 +3,7 @@
 > Kheluma: make 2D games in your browser
 > खेलुमा — ब्राउज़र में 2D गेम बनाओ
 
-Board: **Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 212/100,000 PASS**
+Board: **Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 217/100,000 PASS**
 
 Kheluma ek **maker tool** hai: tum apna 2D platformer game banate ho,
 link se doston ko khilate ho. Ye **play-and-earn nahi hai** — game

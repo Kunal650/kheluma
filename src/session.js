@@ -1,20 +1,12 @@
-// Kheluma edit/play session — Wave 1 Task 10 (edit ⇄ play toggle).
-// Vanilla JS, no dependencies.
-//
-// The session owns the edit-mode game (source of truth). Entering play
-// builds a FRESH sim from a deep copy, so anything that happens in play
-// (coins collected, enemies stomped, death) can never mutate the edit
-// game. Exiting to edit discards the sim; re-entering play starts clean —
-// a coin collected in play is back, score is 0.
-//
-// Sim contract (src/sim.js, built by another specialist):
-//   createSim(game) -> state, stepSim(state, input, dt), simHash(state)
-//   state has player, collected (Set or array), score, dead, won.
-//
-// sim.js may not exist yet during parallel Wave 1 work, so it is loaded
-// with a guarded dynamic import instead of a static one: when the file
-// lands it is picked up automatically; until then callers/tests inject a
-// factory via createSession(game, simFactory, stepFn?).
+// Kheluma edit/play session, no deps. Session edit-mode game ka
+// malik hai (source of truth): play mein deep copy se FRESH sim
+// banta hai, play ki koi cheez (coin, dushman, maut) edit game ko
+// mutate nahi kar sakti. Edit par wapas sim discard; phir play
+// saaf shuru (coin wapas, score 0).
+// Sim contract: createSim(game), stepSim(state,input,dt),
+// simHash(state); state mein player, collected, score, dead, won.
+// sim.js guarded dynamic import se aata hai; caller/test factory
+// inject kar sakta hai: createSession(game, simFactory, stepFn?).
 
 let defaultCreateSim = null;
 let defaultStepSim = null;
@@ -38,17 +30,10 @@ function deepCopy(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
-/**
- * Create a session in edit mode around a deep copy of `game`.
- *
- * @param {object} game  Game JSON v1.
- * @param {Function|{createSim:Function, stepSim?:Function}} [simFactory]
- *        Optional injected sim factory (tests / pre-sim.js). A bare
- *        function is treated as createSim; an object may carry both
- *        createSim and stepSim. Defaults to createSim from ./sim.js.
- * @param {Function} [stepFn]  Optional injected stepSim(state, input, dt).
- * @returns {{mode:'edit', game:object, sim:null}}
- */
+/** Edit mode session game ki deep copy par. simFactory function
+ * (createSim) ya {createSim,stepSim} object; default ./sim.js ka
+ * createSim. stepFn optional injected stepSim. {mode:'edit',
+ * game, sim:null} milta hai. */
 export function createSession(game, simFactory, stepFn) {
   if (game === null || typeof game !== 'object' || Array.isArray(game)) {
     throw new TypeError('createSession: game must be an object');

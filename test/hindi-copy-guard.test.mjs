@@ -77,7 +77,9 @@ const HI_ONLY_LOCKS = new Map([
 // Copy marker hai par export se entry nahi milti: thumbnail ka
 // FALLBACK_THEME label renderer THEMES ki copy hai aur export nahi
 // hota. Marker ginati lock hai — wahan nayi copy judegi to fail.
-const STATIC_COPY_LOCKS = new Map([['thumbnail', 25]]);
+// Task 216 comment shrink mein thumbnail ke ek comment se labelHi
+// mention gaya (asal copy/code same), isliye lock 25 -> 24.
+const STATIC_COPY_LOCKS = new Map([['thumbnail', 24]]);
 
 const entries = []; // { where, hi, en, hinglish } string ya function
 const tables = []; // { where, keys: { hi, en, hinglish } }

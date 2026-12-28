@@ -1,13 +1,11 @@
-// Kheluma PWA helpers — Task 23 + Wave 3 Task 48 (update prompt).
-// Vanilla JS, no dependencies.
-// registerServiceWorker(): guarded (feature-detect + https/localhost),
-// never throws. createInstallPrompt(): captures beforeinstallprompt so
-// the UI can offer "ऐप लगाओ" (strings.install) at a good moment.
-// Update flow (Task 48): detect a waiting worker, prompt in
-// Hindi/English/Hinglish, post SKIP_WAITING only on accept, reload at
-// most once on controllerchange. sw.js no longer skipWaiting()s on
-// install, so an update really waits for the user's answer.
-// All accept injected fakes for Node tests; defaults are browser globals.
+// Kheluma PWA helpers, no deps. registerServiceWorker guarded
+// (feature-detect + https/localhost), throw kabhi nahi.
+// createInstallPrompt beforeinstallprompt pakadta hai taaki UI
+// sahi waqt par "ऐप लगाओ" dikhaye. Update flow: waiting worker
+// pakdo, hi/en/hinglish prompt, accept par hi SKIP_WAITING,
+// controllerchange par zyada se zyada ek reload. sw.js install
+// par skipWaiting nahi karta — update asal mein jawab ka intezaar
+// karta hai. Sab injected fakes lete hain (Node test).
 
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
@@ -44,17 +42,10 @@ export async function registerServiceWorker(options = {}) {
   }
 }
 
-/**
- * Capture the browser install prompt.
- *   const install = createInstallPrompt(window, { onChange: (can) => ... });
- *   install.canInstall()          -> boolean
- *   await install.promptInstall() -> { ok: true, outcome: 'accepted'|'dismissed' }
- *                                    | { ok: false, reason: 'unavailable'|'error', error? }
- *   install.dispose()             -> remove listeners
- * Listens for 'beforeinstallprompt' (preventDefault + stash) and
- * 'appinstalled' (clear stash). Safe in Node / unsupported browsers:
- * a target without addEventListener yields canInstall() === false.
- */
+/** Install prompt pakdo: canInstall(), promptInstall() ->
+ * {ok:true,outcome} | {ok:false,reason}, dispose().
+ * beforeinstallprompt stash, appinstalled par saaf. Node/
+ * unsupported par canInstall() false, surakshit. */
 export function createInstallPrompt(target = globalThis, { onChange } = {}) {
   let deferred = null;
   const notify = () => { try { onChange?.(deferred !== null); } catch { /* UI callback must not break capture */ } };
@@ -95,12 +86,10 @@ export function createInstallPrompt(target = globalThis, { onChange } = {}) {
 }
 export const captureInstallPrompt = createInstallPrompt;
 
-// ---- Update prompt flow (Wave 3 Task 48) ----------------------------------
-// Pure/testable pieces first (strings, detection, state machine, message
-// builder, reload guard), then createUpdatePrompt() wiring them to a
-// registration + serviceWorker container with injected fakes for tests.
-// Strings live here, not strings.js: the update prompt must work even if
-// the app bundle that carries strings.js is the stale cached one.
+// Update prompt flow: pure pieces pehle (strings, detection,
+// state machine, message, reload guard), phir createUpdatePrompt
+// wiring. Strings yahin hain, strings.js mein nahi: update prompt
+// stale cached bundle ke saath bhi kaam kare.
 
 export const UPDATE_PROMPT_STRINGS = triTable({
   title: ["नया अपडेट तैयार है", "Update ready", "Naya update taiyaar hai"],
@@ -129,13 +118,9 @@ export function isSkipWaitingMessage(message) {
     && message.type === SKIP_WAITING_MESSAGE.type;
 }
 
-/**
- * Is there a waiting worker that is really an UPDATE? Pass the current
- * controller (navigator.serviceWorker.controller): a waiting worker
- * with no controller is a first install, not an update, and must not
- * prompt. Omit controller to treat any waiting worker as an update.
- * Returns { hasUpdate, worker, reason } — never throws.
- */
+/** Waiting worker asal UPDATE hai? Controller na ho to woh first
+ * install hai, prompt nahi hona chahiye. {hasUpdate,worker,
+ * reason}, throw kabhi nahi. */
 export function detectWaitingWorker(registration, controller) {
   if (!registration || typeof registration !== 'object') {
     return { hasUpdate: false, worker: null, reason: 'no-registration' };
@@ -148,11 +133,10 @@ export function detectWaitingWorker(registration, controller) {
   return { hasUpdate: true, worker, reason: 'waiting-worker' };
 }
 
-// Prompt state machine: idle -> update-available -> dismissed/accepted.
-// A dismissed prompt may be offered again when a NEW update arrives
-// (dismissed + update-available); accepted is terminal until reset, so
-// a double-tap or stray event can never re-prompt mid-reload. Invalid
-// transitions are no-ops returning the SAME state object.
+// Prompt state machine: idle -> update-available ->
+// dismissed/accepted. Dismissed naye update par phir aa sakta
+// hai; accepted terminal hai (double-tap reload ke beech phir
+// prompt na laaye). Invalid transition no-op, wahi state object.
 export const UPDATE_STATES = Object.freeze(
   ['idle', 'update-available', 'dismissed', 'accepted']);
 export const initialUpdateState = () => ({ status: 'idle' });
@@ -173,13 +157,9 @@ export function transitionUpdateState(state, event) {
   return next ? { status: next } : (state?.status === from ? state : { status: from });
 }
 
-/**
- * Reload-at-most-once guard for controllerchange (which can fire more
- * than once, and a reload loop on a low-end phone is a brick-feeling
- * bug). tryReload() runs reloadFn the first time only and returns
- * whether it did; the flag is set BEFORE calling, so even a throwing
- * reloadFn cannot be retried into a loop.
- */
+/** controllerchange par reload-at-most-once guard (reload loop
+ * kamzor phone par brick jaisa lagta hai). Flag call se PEHLE
+ * set hota hai — throwing reloadFn bhi loop nahi bana sakta. */
 export function createReloadOnceGuard(reloadFn) {
   let reloaded = false;
   return {
@@ -205,18 +185,10 @@ export function requestSkipWaiting(worker) {
   }
 }
 
-/**
- * Wire the update prompt to a registration.
- *   const update = createUpdatePrompt({ registration, serviceWorker,
- *     lang, onChange: (state, strings) => ..., reload: () => location.reload() });
- *   update.check()               -> detect an already-waiting worker
- *   update.watch()               -> also catch updatefound + controllerchange
- *   update.accept() / dismiss()  -> answer the prompt
- *   update.state() / strings()   -> current machine state / localised copy
- *   update.dispose()
- * Reload happens only after accept() AND controllerchange, once.
- * Safe with missing/fake registration or container (Node tests).
- */
+/** Update prompt registration se jodo: check()/watch()/accept()/
+ * dismiss()/state()/strings()/dispose(). Reload sirf accept +
+ * controllerchange ke baad, ek baar. Missing/fake registration
+ * par bhi surakshit. */
 export function createUpdatePrompt(options = {}) {
   const registration = options.registration ?? null;
   const container = options.serviceWorker

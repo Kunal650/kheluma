@@ -1,20 +1,12 @@
-// Kheluma undo/redo button state + autosave indicator — Wave 6 Task 77.
-// Pure module: no DOM access except the tiny apply* helpers, which only
-// write to element-shaped objects handed in by the caller (so they are
-// testable with fakes). Vanilla JS, no dependencies, browser + Node.
-//
-// Why: the editor (src/editor.js) exposes NO canUndo/canRedo — an editor
-// is { game, undoStack, redoStack } and undo()/redo() return false when
-// their stack is empty. So button state is derived from stack lengths
-// (a canUndo/canRedo boolean-or-function is also honoured if a future
-// editor adds one). The toolbar buttons in index.html (#undo/#redo) were
-// always enabled, even with nothing to undo.
-//
-// F14 fix: the save-status text must NEVER name the storage backend.
-// app.js used to render `${S.saved} (${store.backend})` — i.e. a child
-// saw "सेव हो गया (indexeddb)". Every string below is backend-free, and
-// autosaveIndicator() ignores any backend/indexeddb/memory field passed
-// in, so the leak cannot come back through this module.
+// Kheluma undo/redo button state + autosave indicator. Pure
+// module; apply* helpers sirf caller ke diye element-shaped
+// objects par likhte hain (fake se testable). No deps.
+// Editor canUndo/canRedo nahi deta — button state stack lambai se
+// banta hai (boolean/function flag aaye to woh bhi maana jaata hai).
+// Save-status text storage backend ka naam KABHI nahi lega
+// (baccha "सेव हो गया (indexeddb)" na dekhe): saari strings
+// backend-free hain, autosaveIndicator backend field ignore karta
+// hai, leak is module se wapas nahi aa sakta.
 
 import { tri } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
@@ -50,15 +42,10 @@ function stackLength(value) {
   return null;
 }
 
-/**
- * Read one direction's availability from any history shape:
- *   editor object        { undoStack: [...], redoStack: [...] }  (today)
- *   explicit flag        { canUndo: true } / { canUndo: () => true }
- *   counts               { undoCount: 2 } / { redoCount: 0 }
- *   past/future stacks   { past: [...], future: [...] }
- * Anything unrecognised (null, {}, junk) means "nothing to undo/redo" —
- * the safe default is a disabled button, never a crash.
- */
+/** Ek direction ki availability kisi bhi history shape se:
+ * {undoStack,redoStack}, {canUndo:bool|fn}, {undoCount},
+ * {past,future}. Na pehchana jaaye to "kuch nahi" — safe default
+ * disabled button hai, crash kabhi nahi. */
 function directionAvailable(history, kind) {
   if (!history || typeof history !== 'object') return false;
   const flag = kind === 'undo' ? history.canUndo : history.canRedo;
@@ -166,12 +153,8 @@ function toTimeMs(value) {
   return NaN;
 }
 
-/**
- * Human saved-time: '3:42 PM' (local clock, same in every lang so digits
- * stay familiar). With `now` (ms/Date) supplied, recent saves read
- * relative: 'अभी-अभी' / '5 मिनट पहले' (en: 'just now' / '5 min ago',
- * hinglish: 'abhi-abhi' / '5 minute pehle'). Invalid input → ''.
- */
+/** Saved-time insaani roop mein: '3:42 PM', now diya ho to
+ * relative ('अभी-अभी'/'5 मिनट पहले' aadi). Galat input par ''. */
 export function formatSavedTime(savedAt, lang = 'hi', now) {
   const ms = toTimeMs(savedAt);
   if (!Number.isFinite(ms)) return '';
@@ -447,12 +430,9 @@ export function applyHistoryButtons(buttons, history, lang = 'hi') {
   return states;
 }
 
-/**
- * Write an indicator onto the #save-status element: textContent swap,
- * data-status for styling, hidden while idle. Accepts a state string,
- * a state object, or a ready indicator from autosaveIndicator().
- * Returns the indicator, or null when there is no element.
- */
+/** Indicator #save-status par likho: textContent, data-status,
+ * idle par hidden. State string/object/ready indicator chalega.
+ * Indicator milta hai, element na ho to null. */
 export function applySaveIndicator(element, state, lang = 'hi', options = {}) {
   if (!element || typeof element !== 'object') return null;
   const indicator =

@@ -1,39 +1,26 @@
-// Kheluma project storage — Wave 1 Task 19. IndexedDB autosave
-// + project list, testable in Node. Vanilla JS, no dependencies.
-// Backends: "indexeddb" (browser, only one surviving reload;
-// Node tests use a minimal fake of the exact API surface — logic
-// proven, real-browser behaviour still needs manual check) and
-// "memory" Map fallback (Node/tests/private modes/open failure;
-// shared `backing` Map simulates reload in tests).
-// Honesty: store.backend always reports actual backend; IndexedDB
-// open failure falls back to memory and backend says so — callers
-// warn work will not survive reload, never silently pretend.
-// Cap MAX_PROJECTS (50): NEW project beyond cap rejected with
-// PROJECT_LIMIT, nothing silently evicted (child's game never
-// deleted behind their back); updates always work.
-// Error recovery (Task 69): one corrupt record never takes the
-// list/app down. listProjects returns corrupt ones as visible
-// {id, name:CORRUPT_PROJECT_NAME, updatedAt, corrupt:true}
-// placeholders (deletable, others usable); loadProject returns
-// null for corrupt (like missing); corrupt metadata with valid
-// game recovered from game; delete works on corrupt,
-// renameProject throws CORRUPT_PROJECT, saving over corrupt id
-// repairs it. Missing object store -> memory fallback. Quota/
-// write failures throw named errors with Hindi error.hi and the
-// autosaver keeps the edit pending — failed save never faked.
-// Readwrite transactions awaited to completion where supported,
-// so quota abort after request success is reported, not lost.
+// Kheluma project storage: IndexedDB autosave + project list,
+// Node-testable, no deps. Backends: "indexeddb" (browser, reload
+// par bachta hai; Node tests minimal fake use karte hain — asal
+// browser behaviour manual check baaki) aur "memory" Map fallback
+// (private mode/open fail; shared backing Map reload simulate karta
+// hai). store.backend hamesha asal backend bolta hai — IndexedDB
+// fail ho to memory fallback aur caller warn kare ki kaam reload
+// par nahi bachega, chupke se pretend kabhi nahi.
+// MAX_PROJECTS (50) se zyada naya project PROJECT_LIMIT se reject,
+// kuch chupke se evict nahi hota; updates hamesha chalte hain.
+// Ek corrupt record list/app nahi girata: list mein visible
+// {id,name:CORRUPT_PROJECT_NAME,updatedAt,corrupt:true} placeholder
+// (deletable), loadProject null, metadata-corrupt par valid game se
+// recovery, rename CORRUPT_PROJECT throw, corrupt id par save =
+// repair. Quota/write fail named error (Hindi error.hi) throw karta
+// hai, autosaver edit pending rakhta hai — failed save fake nahi.
+// Readwrite transaction completion tak await (quota abort report ho).
 import { validateGame, gameNameProblem, MAX_NAME_CHARS } from './schema.js';
 import { tri } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
-/**
- * Task 171: shared storage-adapter picker (was copied in onboarding,
- * tutorial-progress, draft-recovery, tab-conflict). Accepts a
- * localStorage-shaped { getItem, setItem, removeItem } or Map-shaped
- * { get, set, delete } store; returns raw { get, set, remove } ops
- * (any may be null), or null for a non-object. Callers keep their own
- * fallback/wrapping semantics.
- */
+/** Shared storage-adapter picker: localStorage-shaped ya
+ * Map-shaped store se raw {get,set,remove} ops (koi null ho sakta
+ * hai), non-object par null. Fallback semantics caller ki. */
 export function storageOps(storage) {
   if (!storage || typeof storage !== 'object') return null;
   const pick = (...names) => {
@@ -107,12 +94,9 @@ function namedError(code, message, extra = {}) {
   return e;
 }
 
-/**
- * Wrap a raw IndexedDB/platform failure as a named storage error with
- * a Hindi message. Quota gets its own code (user action: delete old
- * projects); everything else is STORAGE_UNAVAILABLE. The original
- * error is preserved on .cause.
- */
+/** IndexedDB/platform failure ko named storage error banao
+ * (Hindi message): quota ka alag code, baaki STORAGE_UNAVAILABLE,
+ * asal error .cause par. */
 function wrapStorageError(e) {
   if (e && e.name === 'KhelumaStorageError') return e;
   const code =
@@ -134,13 +118,9 @@ function saneUpdatedAt(value) {
     : 0;
 }
 
-/**
- * Classify one stored record. Valid: plain object whose `game` passes
- * schema validation; metadata is recovered from the game when the
- * record's own name/updatedAt are corrupt. Anything else is corrupt:
- * { ok:false, id, updatedAt } with whatever id could be salvaged (the
- * storage key wins — it is what delete/load address). Never throws.
- */
+/** Ek stored record classify karo: game schema-valid ho to valid
+ * (metadata game se recover), warna corrupt {ok:false,id,
+ * updatedAt} — storage key jeet-ti hai. Throw kabhi nahi. */
 function classifyRecord(record, key) {
   const fallbackId = usableProjectId(key) ?? usableProjectId(record?.id);
   try {
@@ -151,10 +131,8 @@ function classifyRecord(record, key) {
     if (!validateGame(record.game).ok) {
       return { ok: false, id: fallbackId, updatedAt };
     }
-    // Record naam schema jaanch se hi bache (Task 199): pehle UTF-16
-    // lambai ginne se 41+ emoji wala sahi naam list se gayab hokar
-    // game naam aa jaata tha, aur chhupe nishan wala record naam
-    // list mein dikh jaata tha.
+    // Record naam schema jaanch se bache: UTF-16 lambai ginne se
+    // emoji wala sahi naam gayab / chhupe nishan wala dikh jaata tha.
     const name =
       gameNameProblem(record.name) === null ? record.name : record.game.name;
     return {
@@ -236,9 +214,9 @@ export function createProjectStore({
           resolve(db);
         };
         request.onerror = () => reject(request.error || new Error('IndexedDB open failed'));
-        // Blocked (another tab holds the DB): without this the promise
-        // never settles and every save/list hangs forever. Reject so
-        // the caller falls back to memory and the app keeps working.
+        // Blocked (doosra tab DB pakde hai): reject karo warna
+        // promise kabhi settle nahi, har save/list hang. Caller
+        // memory fallback par jaata hai, app chalta rehta hai.
         request.onblocked = () =>
           reject(new Error('IndexedDB open blocked by another tab'));
       }).catch((e) => {
@@ -313,11 +291,10 @@ export function createProjectStore({
     return { tx, request: run(store) };
   };
 
-  // ---- Record layer: one interface over both backends ----
-  // If IndexedDB open fails (or the object store is missing), backend
-  // flips to "memory" and the op retries there so the app keeps
-  // working. Real op failures (quota etc.) throw named errors instead
-  // of silently diverting saves into session-only memory.
+  // Record layer: dono backend par ek interface. IndexedDB open
+  // fail/object store missing par backend "memory" flip + retry;
+  // asal op failure (quota) named error throw — saves chupke se
+  // session-only memory mein nahi jaate.
   async function withBackend(idbOp, memoryOp) {
     if (backend === 'indexeddb') {
       try {
@@ -406,15 +383,11 @@ export function createProjectStore({
       return backend;
     },
 
-    /**
-     * Save a game. Without `id`, creates a new project; with `id`, updates
-     * that project (creating it under that id if it does not exist yet;
-     * saving over a corrupt record's id repairs it).
-     * Returns { id, name, updatedAt }.
-     * Throws KhelumaStorageError (with .hi/.en/.hinglish messages) code
-     * INVALID_GAME (with .errors from validateGame), BAD_ID,
-     * PROJECT_LIMIT, QUOTA_EXCEEDED, or STORAGE_UNAVAILABLE.
-     */
+    /** Game save karo: bina id naya project, id ke saath update
+     * (corrupt id par save = repair). {id,name,updatedAt} milta hai.
+     * Throws KhelumaStorageError (.hi/.en/.hinglish): INVALID_GAME
+     * (.errors samet), BAD_ID, PROJECT_LIMIT, QUOTA_EXCEEDED,
+     * STORAGE_UNAVAILABLE. */
     async saveProject(game, { id } = {}) {
       const { ok, errors } = validateGame(game);
       if (!ok) {
@@ -450,13 +423,10 @@ export function createProjectStore({
       return { id: record.id, name: record.name, updatedAt: record.updatedAt };
     },
 
-    /**
-     * [{ id, name, updatedAt }] newest first (ties broken by id).
-     * Corrupt records appear as { id, name: CORRUPT_PROJECT_NAME,
-     * updatedAt, corrupt: true } so the user can see/delete them;
-     * they never hide or break the valid projects. Records with no
-     * usable id at all are skipped (nothing can address them).
-     */
+    /** [{id,name,updatedAt}] newest first. Corrupt records
+     * {id,name:CORRUPT_PROJECT_NAME,updatedAt,corrupt:true} bankar
+     * dikhte hain (delete ho sakein), valid ko kabhi nahi rokte.
+     * Bina usable id wale skip. */
     async listProjects() {
       const entries = await allEntries();
       const list = [];
@@ -474,12 +444,9 @@ export function createProjectStore({
       );
     },
 
-    /**
-     * Deep copy of the stored game, or null if there is no such
-     * project OR the record is corrupt (the app stays on the current
-     * game instead of crashing on a broken one). Metadata-corrupt
-     * records with a valid game load normally.
-     */
+    /** Stored game ki deep copy, ya null (project nahi ya record
+     * corrupt — app current game par rehta hai, crash nahi).
+     * Metadata-corrupt + valid game normal load hota hai. */
     async loadProject(id) {
       if (!usableProjectId(id)) return null;
       const { exists, record } = await getEntry(id);
@@ -488,15 +455,10 @@ export function createProjectStore({
       return c.ok ? deepCopy(c.game) : null;
     },
 
-    /**
-     * Rename a project (also updates the stored game's name and updatedAt,
-     * so it moves to the top of the list). Returns { id, name, updatedAt },
-     * or null if there is no such project. Throws BAD_NAME for an empty,
-     * over-long, or hidden-character name (Task 199: pehle bidi/akela
-     * surrogate/ZWJ-only naam save hokar poora project corrupt dikhta
-     * tha — load null, list mein ⚠️), CORRUPT_PROJECT (Hindi message
-     * on .hi) when the record is damaged beyond a rename.
-     */
+    /** Rename (game ka naam + updatedAt bhi, list mein upar).
+     * {id,name,updatedAt} ya null (project nahi). Throws BAD_NAME
+     * (khaali/lamba/chhupe-nishan wala naam — aisa naam save hokar
+     * poora project corrupt dikhta tha), CORRUPT_PROJECT. */
     async renameProject(id, name) {
       if (gameNameProblem(name) !== null) {
         throw namedError(
@@ -560,12 +522,10 @@ export function createAutosaver(
   let inFlight = null;
   let flightToken = null; // { cancelled } of the running save
   let lastError = null;
-  // Wave 26 Task 192: identity epoch. reset()/id-switch ke baad purani
-  // in-flight save complete ho to woh nayi identity ko chhue nahi —
-  // warna Wave 25 wala overwrite race se wapas aa jaata tha (purani
-  // save ki id naye game par lag jaati, agla edit purana project
-  // mita deta; fail hui purani save pending bankar nayi id par
-  // save ho jaati thi).
+  // Identity epoch: reset/id-switch ke baad purani in-flight save
+  // complete ho to nayi identity ko na chhue — warna purani save
+  // ki id naye game par lagkar agla edit purana project mita deta,
+  // fail hui purani save pending bankar nayi id par save ho jaati.
   let epoch = 0;
 
   function clearTimer() {
@@ -606,20 +566,15 @@ export function createAutosaver(
       }, delayMs);
     },
 
-    /**
-     * Save the pending game now. Returns the saveProject result, or null
-     * when nothing is pending. Concurrent flushes share one save. On
-     * failure the game remains pending and the error is rethrown.
-     */
+    /** Pending game abhi save karo: saveProject result, ya null
+     * (kuch pending nahi). Concurrent flush ek save share karte
+     * hain; fail par game pending rehta hai, error rethrow. */
     async flush() {
       clearTimer();
       if (inFlight) {
-        // Wave 26 Task 192: save chalte hue naya edit pending ho to
-        // sirf purani promise lautane se naya edit latka rehta tha
-        // (flush ne uska debounce timer bhi saaf kar diya tha) —
-        // "सेव हो गया" dikhta, par aakhri edit save hi nahi hota tha
-        // jab tak agla edit/pagehide na aaye. Ab flight ke baad
-        // pending edit khud save hota hai (chain), fail ho tab bhi.
+        // Save chalte hue naya edit pending ho to flight ke baad
+        // woh khud save hota hai (chain), fail ho tab bhi — warna
+        // "सेव हो गया" dikhta par aakhri edit save hi nahi hota tha.
         if (pendingGame === null) return inFlight;
         const chain = () => saver.flush();
         return inFlight.then(chain, chain);
@@ -659,11 +614,9 @@ export function createAutosaver(
       return inFlight;
     },
 
-    /** Wave 25 Task 187: naya game adopt karne par purani id chhodo
-     * (warna autosave purane project ko overwrite kar deta tha).
-     * Wave 26: epoch badhta hai taaki chalti purani save nayi
-     * identity na bigaade; purana lastError bhi saaf (warna pagehide
-     * bina wajah "unsaved" samajhkar banner laata tha). */
+    /** Naya game adopt: purani id chhodo (warna autosave purana
+     * project overwrite kare), epoch badhao (chalti purani save
+     * nayi identity na bigaade), purana lastError saaf. */
     reset(newId = null) {
       clearTimer(); pendingGame = null;
       projectId = usableProjectId(newId); lastError = null; epoch += 1;

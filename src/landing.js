@@ -12,13 +12,9 @@ import { cleanGameName } from './schema.js';
 export const LANDING_MODES = Object.freeze(['play', 'edit', 'invalid']);
 export const LANDING_LANGS = Object.freeze(['hi', 'en', 'hinglish']);
 
-/**
- * Hard cap on the whole hash string, checked before decoding. The share
- * payload itself is capped at MAX_SHARE_PAYLOAD_CHARS by share.js; the
- * extra room here covers the '#g=' prefix plus small params such as
- * '&lang=hinglish&mode=play'. Anything longer is rejected outright
- * with SHARE_TOO_LARGE, reusing the share cap instead of inventing one.
- */
+/** Poore hash string ki hard cap, decode se pehle. Payload cap
+ * share.js ki hai; yahan '#g=' + chhote params ki jagah extra.
+ * Zyada lamba SHARE_TOO_LARGE se reject. */
 export const LANDING_MAX_HASH_CHARS = MAX_SHARE_PAYLOAD_CHARS + 1024;
 
 export const LANDING_STRINGS = triTable({
@@ -62,22 +58,14 @@ function result({ mode, game = null, errors = [], warnings = [], lang, requested
 }
 
 /**
- * Parse a location hash (also accepts a full URL containing one, a
- * bare 'g=g1....', or the bare 'g1....' payload — same forms as
- * decodeShareHash) into a landing mode.
- *
- * Returns { mode, ok, game, error, errors, warnings, lang,
- * requestedMode, editRequiresRemix } and never throws:
- *   mode 'play'    — valid share link; `game` is the sanitised game.
- *   mode 'edit'    — no share payload; normal editor landing, game null.
- *   mode 'invalid' — share-looking/hostile input; game null, error.code
- *                    is a named code (SHARE_* from share.js, or
- *                    LANDING_BAD_INPUT / LANDING_DUPLICATE_GAME here).
- *
- * Options: { lang } — the player's stored language wins when valid;
- * otherwise a `lang=` hash param is used; otherwise Hindi.
- * A `mode=play|edit` hash param is reported as requestedMode but never
- * overrides the play-first rule for a shared game.
+ * Location hash (poora URL, 'g=g1....' ya bare payload bhi) ko
+ * landing mode mein parse karo. {mode,ok,game,error,errors,
+ * warnings,lang,requestedMode,editRequiresRemix}, throw kabhi
+ * nahi: 'play' valid share (game sanitised), 'edit' payload nahi
+ * (normal editor), 'invalid' share-jaisa/hostile (named code).
+ * Options {lang}: stored lang jeet-ti hai, warna lang= param,
+ * warna Hindi. mode= param requestedMode mein report hota hai,
+ * shared game ke play-first niyam ko kabhi nahi badalta.
  */
 export function parseLandingHash(hash, options = {}) {
   const opts = options && typeof options === 'object' ? options : {};
@@ -229,20 +217,12 @@ function isParsedLanding(value) {
 }
 
 /**
- * Turn a hash (or a parseLandingHash result) into the UI decision:
- * which screen first, which buttons exist, and what the primary
- * action is. Pure data — the caller renders it.
- *
- *   play:    screen 'play', autoPlay true, actions ['play', 'remix'],
- *            remix button shown, NO direct edit button
- *            (canEditDirectly false, editVia 'remix').
- *   edit:    screen 'edit', actions ['edit'], canEditDirectly true.
- *   invalid: screen 'error', actions ['make-own'], no game to play or
- *            remix; error code + localised strings explain the link.
- *
- * `title` is the shared game's (sanitised) name in play mode, else the
- * localised landing title. Options: { lang } as in parseLandingHash;
- * when a parsed result is passed, options.lang still wins if valid.
+ * Hash/parse result ko UI faisle mein badlo (pure data, caller
+ * render kare): play = screen 'play', autoPlay, actions
+ * ['play','remix'], direct edit NAHI (editVia 'remix'); edit =
+ * screen 'edit', canEditDirectly; invalid = screen 'error',
+ * actions ['make-own'], code + localised strings wajah batayein.
+ * title play mein shared game ka sanitised naam, warna localised.
  */
 export function landingDecision(hashOrParsed, options = {}) {
   const opts = options && typeof options === 'object' ? options : {};
@@ -309,16 +289,10 @@ export function landingDecision(hashOrParsed, options = {}) {
   };
 }
 
-/**
- * The only edit path for a shared game: a remix copy the visitor owns.
- * Accepts a hash or parseLandingHash result. On success returns
- * { ok: true, mode: 'edit', game: remixCopy, errors: [] } — the copy
- * has a fresh id and remix name suffix (share.js remixCopy), and
- * mutating it never touches the shared original. For edit/invalid
- * landings there is no shared game to remix, so it returns ok:false
- * with LANDING_NO_SHARED_GAME instead of inventing one.
- * Options: { lang, idGen } forwarded to remixCopy.
- */
+/** Shared game ka ekmatra edit rasta: visitor ki apni remix copy
+ * (fresh id + suffix, asal original kabhi nahi chhuta). Edit/
+ * invalid landing par ok:false LANDING_NO_SHARED_GAME — game
+ * invent nahi hota. Options {lang,idGen} remixCopy ko jaate hain. */
 export function landingRemix(hashOrParsed, options = {}) {
   const opts = options && typeof options === 'object' ? options : {};
   const parsed = isParsedLanding(hashOrParsed)
@@ -371,14 +345,8 @@ const FIRST_VISIT_LABELS = Object.freeze({
   ]),
 });
 
-/**
- * The 3 first-visit steps for `lang` (unknown lang -> Hindi).
- * Returns a fresh array of fresh objects on every call:
- *   [{ step: 1, action: 'template', label, text },
- *    { step: 2, action: 'play',     label, text },
- *    { step: 3, action: 'remix',    label, text }]
- * `text` mirrors `label` for callers that render plain text.
- */
+/** Pehli visit ke 3 steps lang mein (unknown -> Hindi), fresh
+ * objects har baar: template -> play -> remix. */
 export function firstVisitSteps(lang) {
   const language = normalizeLandingLang(lang);
   return FIRST_VISIT_LABELS[language].map((label, i) => ({
@@ -407,15 +375,9 @@ function clearChildren(el) {
   } catch { /* best-effort; appending still works */ }
 }
 
-/**
- * Render the 3-tap first-visit path into `el`, replacing whatever was
- * there. `doc` is optional: el.ownerDocument, then the global document,
- * are used when it is omitted (pass a fake document in tests).
- * Buttons carry data-action="template|play|remix" for coordinator
- * wiring; labels are set via textContent only.
- * Returns the created <ol>, or false when there is no usable element /
- * document — never throws.
- */
+/** 3-tap first-visit path el mein render karo (doc optional,
+ * test mein fake do). Buttons data-action template|play|remix,
+ * labels textContent se. Created <ol> ya false, throw kabhi nahi. */
 export function renderFirstVisit(el, lang, doc) {
   if (!el || typeof el !== 'object' || typeof el.appendChild !== 'function') {
     return false;

@@ -1,38 +1,23 @@
-// Kheluma draft recovery — Task 134 (crash ke baad adhura kaam wapas).
-//
-// Dikkat: autosave IndexedDB mein jaata hai (storage.js), par page dobara
-// khulne par editor demo game se shuru hota hai. Agar pichla session crash
-// / phone band / tab kill se khatam hua, to maker ko pata hi nahi chalta
-// ki uska adhura kaam kahin bacha hai ya nahi.
-//
-// Hal (sab local, koi network nahi):
-//   - Har edit par game ki ek copy localStorage mein draft ke roop mein
-//     turant (synchronous) likhi jaati hai — IndexedDB autosave se pehle,
-//     taaki save ke beech crash ho to bhi aakhri edit bacha rahe.
-//   - Session flag local mein rehta hai: session shuru = {state:"open",
-//     heartbeatAt}, heartbeat har kuch second mein timestamp taaza karta
-//     hai, aur saaf band hone par (pagehide, jab kuch unsaved na ho)
-//     {state:"clean"} likha jaata hai.
-//   - Agle open par: pichla flag "open" (saaf band nahi hua) + sahi draft
-//     hai to Hindi banner — "wapas lao" ya "chhod do". Saaf exit par
-//     banner kabhi nahi; purana draft usi waqt hata diya jaata hai taaki
-//     baad ke kisi crash mein purana kaam galti se wapas na aaye.
-//   - Band hote waqt kuch unsaved ho (autosave pending/failed/chal raha
-//     ho) to saaf-exit wala nishan NAHI lagta — agle open par banner
-//     aayega, kyunki woh kaam sach mein bachaana hai.
-//
-// Seema (sach, daava nahi): do tab ek saath khule hon to aakhri likhne
-// wala tab flag/draft ka malik banta hai; doosra tab khulne par pehle tab
-// ko crash samajh kar banner dikha sakta hai (chhod do dabane se sirf
-// draft copy hategi, "मेरे गेम" wala save nahi). localStorage band/quota
-// full ho to sab chup-chaap band ho jaata hai — editor chalta rehta hai,
-// bas recovery nahi milti. Draft kabhi "मेरे गेम" ki jagah nahi leta;
-// wapas laane par woh aam autosave se wahan save hota hai.
-//
-// Pure logic + injected storage adapter (onboarding.js jaisa contract):
-//   { getItem(k), setItem(k, v), removeItem(k) }  (localStorage-shaped), ya
-//   { get(k), set(k, v), delete(k)/remove(k) }    (Map-shaped).
-// Adapter ki har galti nigal li jaati hai: recovery kabhi editor na roke.
+// Kheluma draft recovery (crash ke baad adhura kaam wapas).
+// Dikkat: autosave IndexedDB mein hai, par page dobara khulne par
+// editor demo se shuru hota hai — crash/tab-kill ke baad maker ko
+// pata nahi chalta adhura kaam bacha hai ya nahi.
+// Hal (sab local, network nahi): har edit par game ki copy
+// localStorage draft mein turant synchronous likhi jaati hai
+// (IndexedDB autosave se pehle). Session flag {state:"open",
+// heartbeatAt} heartbeat se taaza hota hai; saaf band (pagehide,
+// kuch unsaved na ho) par {state:"clean"}. Agle open par flag
+// "open" + sahi draft ho to Hindi banner ("wapas lao"/"chhod do");
+// saaf exit par banner kabhi nahi aur purana draft hata diya jaata
+// hai. Band hote waqt unsaved ho to clean nishan NAHI lagta.
+// Seema (sach): do tab ek saath hon to aakhri likhne wala malik;
+// doosra tab pehle ko crash samajh banner dikha sakta hai ("chhod
+// do" sirf draft copy hatata hai, "मेरे गेम" save nahi).
+// localStorage band/quota full ho to recovery chup-chaap band,
+// editor chalta rehta hai. Draft "मेरे गेम" ki jagah kabhi nahi
+// leta; wapas laane par aam autosave se save hota hai.
+// Pure logic + injected storage adapter (localStorage ya Map
+// shaped); adapter ki har galti nigal li jaati hai.
 
 import { validateGame, MAX_JSON_BYTES } from "./schema.js";
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
@@ -118,16 +103,9 @@ export function parseDraft(raw) {
   };
 }
 
-/**
- * Banner dikhana hai ya nahi — shudh flag logic, koi storage nahi.
- *   flag "open"  + sahi draft -> banner (crash-draft)
- *   flag missing + sahi draft -> banner (unknown-exit-draft: flag kharab/
- *     hata hua ho sakta hai; kaam bachana banner dikhane se sasta hai,
- *     chhodna hamesha ek tap hai)
- *   flag "clean"              -> kabhi nahi (clean-exit), draft ho tab bhi
- *   draft nahi/kharab         -> kabhi nahi (no-draft)
- * `draft` parseDraft() ka result (ya null) hai.
- */
+/** Banner faisla (shudh flag logic): flag "open"/missing + sahi
+ * draft -> banner; flag "clean" -> kabhi nahi; draft nahi/kharab
+ * -> kabhi nahi. draft parseDraft() ka result (ya null) hai. */
 export function decideRecovery({ flag = null, draft = null } = {}) {
   if (flag?.state === "clean") return { showBanner: false, reason: "clean-exit" };
   if (!draft) return { showBanner: false, reason: "no-draft" };
@@ -174,19 +152,10 @@ function defaultSessionId(nowMs) {
     .slice(2, 10)}`;
 }
 
-/**
- * Ek page-session ki recovery.
- *
- *   const recovery = createDraftRecovery({ storage: localStorage });
- *   const candidate = recovery.begin();   // pichla session jaancho,
- *                                         // is session ko "open" mark karo
- *   if (candidate.showBanner) { ...banner, candidate.draft.game... }
- *   recovery.noteDraft(editor.game, { projectId });  // har edit par
- *   recovery.markCleanExit({ hasUnsaved });          // pagehide par
- *   recovery.discardDraft();                         // "chhod do"
- *
- * Timers injectable hain (setIntervalFn/clearIntervalFn) tests ke liye.
- */
+/** Ek page-session ki recovery: begin() pichla session jaanchkar
+ * is session ko "open" mark karta hai; noteDraft(game,{projectId})
+ * har edit par; markCleanExit({hasUnsaved}) pagehide par;
+ * discardDraft() "chhod do" par. Timers injectable (test). */
 export function createDraftRecovery({
   storage,
   now = () => Date.now(),
@@ -238,20 +207,14 @@ export function createDraftRecovery({
       return candidate;
     },
 
-    /**
-     * Pichla session jaancho, phir is session ko "open" mark karke
-     * heartbeat shuru karo. Banner na dikhana ho to bacha hua purana/
-     * kharab draft hata diya jaata hai (saaf exit ka draft baad ke crash
-     * mein wapas nahi aana chahiye). Banner dikhana ho to draft tab tak
-     * rehta hai jab tak maker wapas laaye ya chhode — beech mein phir
-     * crash ho to agle open par banner phir aayega.
-     */
+    /** Pichla session jaancho, is session "open" mark + heartbeat.
+     * Banner na ho to purana/kharab draft hata do; banner ho to
+     * draft maker ke faisle tak rehta hai (phir crash ho to banner
+     * phir aayega). */
     begin() {
-      // Wave 26 Task 192: bfcache se wapas (pageshow persisted) par
-      // begin() dobara chalta hai. Wahi session hai — pichla faisla
-      // (banner candidate) waisa hi rakho, sirf heartbeat/flag taaza
-      // karo. Dobara jaanchne se apna hi draft "crash draft" bankar
-      // banner laata ya saaf-exit par draft ud jaata tha.
+      // bfcache se wapas par begin() dobara: wahi session, pichla
+      // faisla waisa hi rakho, sirf heartbeat/flag taaza karo —
+      // dobara jaanch apne draft ko crash draft bana deti thi.
       if (active) {
         recovery.heartbeat();
         stopHeartbeat();
@@ -303,13 +266,10 @@ export function createDraftRecovery({
      * nahi, woh boolean mein milta hai (quota par false).
      */
     noteDraft(game, { projectId = null } = {}) {
-      // Wave 26 Task 192: banner ka faisla baaki ho (crash draft
-      // surakshit hai) to naya edit use overwrite na kare — pehle
-      // maker "wapas lao / chhod do" chune. Warna banner dikhte hue
-      // ek paint crash wale kaam ko mita deta tha, aur phir
-      // "chhod do" naye edit ka draft bhi uda deta tha. Naya kaam
-      // is beech IndexedDB autosave se bachta hai; draft copy
-      // faisle ke baad phir likhi jaati hai.
+      // Banner faisla baaki ho to naya edit crash draft overwrite
+      // na kare (pehle "wapas lao/chhod do" chune) — warna ek paint
+      // crash wala kaam mita deta. Naya kaam is beech IndexedDB
+      // autosave se bachta hai.
       if (candidate.showBanner) return false;
       if (!validateGame(game).ok) return false;
       let text;
@@ -356,10 +316,8 @@ export function createDraftRecovery({
      */
     markCleanExit({ hasUnsaved = false } = {}) {
       stopHeartbeat();
-      // Unsaved ho to session "active" rehta hai: bfcache se wapas
-      // aane par begin() wahi candidate lautayega, apne draft ko
-      // crash draft nahi banayega. Saaf exit par active khatam —
-      // agla begin() sach mein naya session jaanchega.
+      // Unsaved ho to session "active" rehta hai (bfcache wapas
+      // par wahi candidate); saaf exit par active khatam.
       if (hasUnsaved) return false;
       const current = parseSessionFlag(store.get(SESSION_FLAG_KEY));
       if (current && current.sessionId !== ownSessionId && current.state === "open") {

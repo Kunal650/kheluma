@@ -46,11 +46,8 @@ export function feedbackLabels(lang) {
   return FEEDBACK_LABELS[normalizeFeedbackLang(lang)];
 }
 
-/**
- * Escape a value for safe insertion into HTML text/attribute content.
- * Feedback is user-typed, so anything rendered back into a page must go
- * through this first. Non-strings are stringified; null/undefined -> ''.
- */
+/** HTML text/attribute ke liye escape — user-typed feedback
+ * page mein wapas jaane se pehle isse guzre. null/undefined -> ''. */
 export function escapeHtml(value) {
   if (value === null || value === undefined) return '';
   return String(value)
@@ -81,19 +78,11 @@ function normalizeReturnAgain(value) {
 }
 
 /**
- * Validate raw feedback input.
- *
- * Input fields:
- *   rating      required, whole number 1-5 (strings are rejected)
- *   easy        optional text, at most MAX_EASY_CHARS after trimming
- *   hard        optional text, at most MAX_HARD_CHARS after trimming
- *   phoneModel  optional text, at most MAX_PHONE_CHARS after trimming
- *   returnAgain required, boolean or haan/na/yes/no (case-insensitive)
- *
- * Returns { ok, errors, value } where errors is a list of
- * { field, code, message } (message in `lang`) and value is the cleaned
- * feedback { rating, easy, hard, phoneModel, returnAgain } when ok,
- * otherwise null. Unknown extra fields are ignored, never carried over.
+ * Raw feedback validate karo: rating zaroori whole number 1-5
+ * (string reject), easy/hard/phoneModel optional text (trim ke
+ * baad cap), returnAgain zaroori boolean ya haan/na/yes/no.
+ * Returns {ok, errors:[{field,code,message}], value} — value saaf
+ * feedback jab ok, warna null. Unknown fields ignore hote hain.
  */
 export function validateFeedback(input, lang = DEFAULT_FEEDBACK_LANG) {
   const labels = feedbackLabels(lang);
@@ -167,12 +156,9 @@ function invalidError(errors) {
   return err;
 }
 
-/**
- * Build the copy-to-clipboard plain-text summary (Hindi labels by
- * default). Throws a KhelumaFeedbackError (with .errors) on invalid
- * input — an invalid form must never produce a summary that looks fine.
- * The optional phone model line is omitted entirely when not given.
- */
+/** Copy-to-clipboard plain-text summary (Hindi labels default).
+ * Invalid input par KhelumaFeedbackError throw — galat form ka
+ * summary sahi jaisa kabhi nahi banta. Phone line na ho to gayab. */
 export function buildFeedbackSummary(input, lang = DEFAULT_FEEDBACK_LANG) {
   const labels = feedbackLabels(lang);
   const { ok, errors, value } = validateFeedback(input, lang);
@@ -220,11 +206,8 @@ function adapterOps(storage) {
   return null;
 }
 
-/**
- * Save valid feedback through `storage`. Returns { saved, reason? }.
- * Throws on invalid feedback (same error as buildFeedbackSummary).
- * `nowIso` is injectable for tests; defaults to the current time.
- */
+/** Valid feedback storage se save karo: {saved, reason?}.
+ * Invalid par throw. nowIso test ke liye injectable. */
 export function saveFeedback(input, storage = null, nowIso = null) {
   const { ok, errors, value } = validateFeedback(input);
   if (!ok) throw invalidError(errors);
@@ -239,12 +222,8 @@ export function saveFeedback(input, storage = null, nowIso = null) {
   return { saved: true, key: FEEDBACK_STORAGE_KEY };
 }
 
-/**
- * Load previously saved feedback through `storage`.
- * Returns the cleaned feedback object, or null when there is no adapter,
- * nothing saved, or the saved record is unreadable/invalid — a corrupt
- * record is reported as "nothing saved", never half-trusted.
- */
+/** Saved feedback load karo, ya null (adapter nahi / kuch save
+ * nahi / record kharab) — kharab record aadha trust kabhi nahi. */
 export function loadFeedback(storage = null) {
   const ops = adapterOps(storage);
   if (!ops) return null;

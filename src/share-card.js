@@ -1,16 +1,10 @@
-// Kheluma share card flow — Wave 18 Task 153 + Wave 19 Task 158.
-// Editor mein share karte waqt game ke naam se card image apne aap
-// banti hai: drawing src/thumbnail.js (Wave 13 Task 129 + QR Task 133)
-// ki hi hai — yahan duplicate canvas code nahi hai. Ye module sirf
-// card ko taiyaar karke dene, PNG file banane, native share sheet se
-// tasveer bhejne aur na ho to download karwane ka kaam karta hai.
-// Task 158: phone par native share + download dono fail ho jaayein
-// to game link clipboard par copy hota hai, aur clipboard bhi fail
-// ho to caller haath se copy karne wala dabba dikhata hai (manual).
-// Schema/export par koi asar nahi: card sirf tasveer hai, game JSON
-// mein kuch nahi judta aur export runtime mein ye module nahi jaata.
-// Vanilla JS, no dependencies, browser + Node compatible (test ke
-// liye navigator / File / download injectable hain).
+// Kheluma share card flow: share par game naam se card image apne
+// aap banti hai (drawing thumbnail.js ki, duplicate canvas nahi).
+// Ye module card taiyaar karna, PNG File, native share sheet, na
+// ho to download, phir clipboard copy, phir manual-copy dabba —
+// ye silsila sambhalta hai. Card sirf tasveer hai: game JSON/schema/
+// export runtime mein kuch nahi judta. navigator/File/download
+// injectable hain (test).
 import { thumbnailCard } from './thumbnail.js';
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
@@ -28,13 +22,9 @@ function cardLang(lang) {
   return lang === 'en' || lang === 'hinglish' ? lang : 'hi';
 }
 
-/**
- * Game se share card taiyaar karo (thumbnail.js reuse).
- * opts: { shareUrl, size = 'share', title, createCanvas }.
- * Returns { ok, dataUrl, filename, name, theme, linkText, qr } —
- * ok tabhi jab PNG dataUrl bana; canvas na mile to ok:false aur
- * qr.reason 'no-canvas', kabhi throw nahi.
- */
+/** Share card taiyaar karo (thumbnail.js reuse). opts {shareUrl,
+ * size='share', title, createCanvas}. {ok,dataUrl,filename,name,
+ * theme,linkText,qr}; canvas na mile to ok:false, throw kabhi nahi. */
 export function buildShareCard(game, opts = {}) {
   const card = thumbnailCard(game, { size: 'share', ...opts });
   return { ok: typeof card.dataUrl === 'string' && card.dataUrl.length > 0, ...card };
@@ -102,24 +92,15 @@ export function downloadShareCard(doc, card) {
 }
 
 /**
- * Card tasveer sabse aasan tareeke se bhejo:
- *   1) navigator.share({ files }) — phone ki share sheet (WhatsApp…)
- *   2) download callback — tasveer utar jaaye, haath se bhejo
- *   3) copy-link (Task 158) — dono fail ho to game link clipboard par
- *   4) manual — clipboard bhi fail ho to caller haath se copy karne
- *      wala dabba dikhaye (result.manualCopy true, result.url link)
- * User sheet band kar de (AbortError) to 'cancelled', chupchaap
- * download/copy nahi hota. Kabhi throw nahi; { method, message,
- * url, manualCopy } milta hai, message chuni bhasha mein (hi
- * default). Card hi na bane tab bhi link copy/manual tak jaata hai
- * — dost ko kam se kam khelne ka link to mile.
- *
- * clipboard injectable hai test ke liye: function(url) ya
- * { writeText(url) }; na diya ho to navigator.clipboard use hota
- * hai. Link text ke saath jaata hai (files ke saath url alag se
- * dene par kuch apps poora share rok dete hain), isliye dost ko
- * tasveer aur khelne ka link dono milte hain. Click handler se
- * seedha bulao taaki browser user gesture maane.
+ * Card sabse aasan tareeke se bhejo: 1) navigator.share({files})
+ * 2) download 3) game link clipboard copy 4) manual (caller copy
+ * dabba dikhaye, result.manualCopy true). User sheet band kare
+ * (AbortError) to 'cancelled' — chupchaap download/copy nahi.
+ * Throw kabhi nahi; {method,message,url,manualCopy}, message chuni
+ * bhasha mein. Card na bane tab bhi link copy/manual tak jaata hai.
+ * clipboard injectable; link text ke saath jaata hai (files ke
+ * saath alag url kuch apps rok dete hain). Click handler se seedha
+ * bulao taaki browser user gesture maane.
  */
 export async function shareCardFlow(input = {}) {
   const opts = input && typeof input === 'object' ? input : {};

@@ -1,17 +1,17 @@
 # Kheluma — Performance / Accessibility Gate (Tasks 29, 64, 65, 131)
 
-Re-measured 2026-12-28 (Task 131 shell shrink) from the files on disk
+Re-measured 2026-12-28 (Task 220 docs stale sweep; pehle Task 131 shell shrink) from the files on disk
 (Node `gzipSync` level 9, per-file sums). Board:
-**Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 212/100,000 PASS.**
+**Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 217/100,000 PASS.**
 
 ## Budgets vs measured
 
 | Gate | Budget | Measured | Verdict |
 | --- | ---: | ---: | --- |
-| Editor app shell total (index + styles + manifest + icons + sw + all `src/*.js`, raw) | ≤ 1.50 MiB | ~854 KiB (Task 131) | PASS |
-| Initial shell regression cap, raw (`SHELL_REGRESSION_BUDGETS.raw`; total minus lazy modules) | ≤ 700 KiB | 638.1 KiB (Wave 24; Task 171 lazy split ke baad) | PASS |
-| Initial shell, gzip sum | ≤ 245 KiB regression cap | 218.8 KiB (Wave 24) | PASS |
-| Total shell incl. lazy (`SHELL_TOTAL_RAW_BUDGET`) | ≤ 920 KiB (Wave 18 boss decision) | 899.8 KiB (headroom 20.2 KiB, Wave 30 Task 211 exporter shrink code ke baad; cap nahi badhaya) | PASS |
+| Editor app shell total (index + styles + manifest + icons + sw + `src/*.js` minus pilot-page modules, raw) | ≤ 1.50 MiB | 858.8 KiB (Task 216 re-measure) | PASS |
+| Initial shell regression cap, raw (`SHELL_REGRESSION_BUDGETS.raw`; total minus lazy modules) | ≤ 700 KiB | 608.8 KiB (Task 216 re-measure; Task 171 lazy split ke baad) | PASS |
+| Initial shell, gzip sum | ≤ 245 KiB regression cap | 207.2 KiB (Task 216 re-measure) | PASS |
+| Total shell incl. lazy (`SHELL_TOTAL_RAW_BUDGET`) | ≤ 920 KiB (Wave 18 boss decision) | 858.8 KiB (headroom 61.2 KiB, Wave 31 Task 216 comment shrink ke baad; cap nahi badhaya) | PASS |
 | Single-file HTML export, demo game | ≤ 160 KiB regression gate (≤ 2.00 MiB product cap) | 89.2 KiB (Wave 30 Task 211 runtime shrink; pehle 143.2 KiB — docs/EXPORT-RUNTIME-SHRINK-WAVE30.md) | PASS |
 | Single-file HTML export, largest template (pahadi-rasta) | ≤ 160 KiB regression gate | 91.3 KiB (Wave 30 Task 211 runtime shrink) | PASS |
 | Export external requests | 0 | 0 (no `http(s)://` in output, tested) | PASS |
@@ -22,14 +22,14 @@ Shell detail (Task 131): kam-use modules `exporter`, `feedback`,
 `help-overlay`, `qr`, `thumbnail` (`LAZY_SHELL_MODULES` in
 `tools/perf.js`) `src/app.js` mein static import nahi hote — apne button
 ya band help-details par dynamic `import()` se lazy load hote hain,
-isliye initial shell (page khulte hi load/parse) 638.1 KiB raw /
-218.8 KiB gzip-sum hai, 700 KiB cap ke neeche (Task 171 re-tighten). Lazy modules service
+isliye initial shell (page khulte hi load/parse) 608.8 KiB raw /
+207.2 KiB gzip-sum hai, 700 KiB cap ke neeche (Task 171 re-tighten). Lazy modules service
 worker precache mein rehte hain taaki offline bhi milein; load fail ho
-to handler Hindi status dikhata hai. Total (initial + lazy) 899.9 KiB
+to handler Hindi status dikhata hai. Total (initial + lazy) 858.8 KiB
 par 920 KiB cap hai (Wave 18), taaki growth lazy mein chhup na sake. Largest
-initial-shell files: `src/validator.js` 64.3 KiB, `src/app.js`
-~57 KiB, `src/rules.js` 44.8 KiB, `src/templates.js` 35.4 KiB,
-`src/sim.js` 34.3 KiB. The regression caps in `tools/perf.js`
+initial-shell files: `src/app.js` 70.4 KiB, `src/rules.js`
+39.2 KiB, `src/share.js` 30.8 KiB, `src/strings.js` 27.2 KiB,
+`src/sim.js` 26.5 KiB (validator/templates ab lazy hain). The regression caps in `tools/perf.js`
 (`SHELL_REGRESSION_BUDGETS` + `SHELL_TOTAL_RAW_BUDGET`) are enforced
 by `test/perf-wave5.test.js` against the files on disk on every test
 run (lazy wiring test samet: static import wapas aaya to fail),
@@ -84,8 +84,8 @@ exists yet, and none is claimed.
 - Gzip figures are per-file sums, not a served bundle measurement;
   GitHub Pages compression of the real responses is unmeasured.
 - Shell size grew since Task 29 (288.9 KiB then, ~816 KiB Wave 13) as
-  waves added modules; Task 171 lazy split + shrink se initial shell 638.1 KiB
-  (700 KiB cap ke neeche) hai, lekin total 899.9 KiB ab bhi bada hai —
+  waves added modules; Task 171 lazy split + shrink se initial shell 608.8 KiB
+  (700 KiB cap ke neeche) hai, lekin total 858.8 KiB ab bhi bada hai —
   920 KiB total cap aur 700 KiB initial cap dono growth ko notice
   karne ke liye hain. Lazy load ka asal phone par fayda (parse time)
   UNTESTED hai; sirf byte size measured hai.

@@ -1,37 +1,27 @@
-// Kheluma JSON export/import — Wave 1 Task 20.
-// Sanitised round-trip: export -> import -> identical canonical hash for
-// any clean game (see gameHash in editor.js).
-//
-// Import is the hostile-input boundary. Policy: STRIP + WARN, never merge.
-//   - Size cap (MAX_JSON_BYTES) is checked on the raw text BEFORE parsing.
-//   - The sanitised game is rebuilt from scratch into fresh objects, copying
-//     only whitelisted keys. Unknown top-level / entity / layer keys are
-//     dropped with a STRIPPED_KEY warning.
-//   - Dangerous keys (__proto__, constructor, prototype) are dropped
-//     wherever they appear, with a HOSTILE_KEY warning. Because nothing is
-//     ever assigned through a dangerous key and no object merging happens,
-//     prototype pollution is impossible by construction (tested).
-//   - Entity props: primitives, arrays of primitives, or one level of
-//     nested plain object. Functions/undefined/symbols/bigints, non-finite
-//     numbers, deeper nesting and over-long strings are dropped/truncated
-//     with warnings. Script-looking strings (e.g. "<script>...") are inert
-//     data here: they are kept as plain strings, never evaluated; renderers
-//     must escape them as text (they already must for any signboard text).
-//   - rules (optional Jab/Agar/Toh cards): array capped at 100, each rule
-//     must pass the Task 16 whitelist (validateRules) or it is dropped with
-//     an INVALID_RULE_DROPPED warning; dangerous keys dropped first.
-//   - settings: recursively sanitised plain object to a bounded depth.
-//   - name cleaned (hidden/control chars out, grapheme-safe 80
-//     code-point cap), truncated/cleaned with a warning; a name with
-//     nothing usable left gets the Hindi default, game still imports.
-//   - The sanitised result must then pass validateGame; if it does not,
-//     import fails with the schema error codes and game: null.
-//
-// Export validates first, then exports the sanitised form (with warnings),
-// so an exported file always re-imports cleanly. For a clean game the
-// sanitiser strips nothing and the round-trip hash is identical.
-//
-// Vanilla JS, no dependencies, browser + Node compatible.
+// Kheluma JSON export/import. Sanitised round-trip: export ->
+// import -> clean game ka canonical hash identical (editor.js).
+// Import hostile-input boundary hai. Policy: STRIP + WARN, merge
+// kabhi nahi.
+// - Size cap (MAX_JSON_BYTES) parse se PEHLE raw text par.
+// - Game scratch se fresh objects mein banta hai, sirf whitelisted
+//   keys; unknown keys STRIPPED_KEY warning ke saath drop.
+// - Dangerous keys (__proto__/constructor/prototype) har jagah
+//   HOSTILE_KEY warning ke saath drop; merging hota hi nahi, isliye
+//   prototype pollution construction se impossible (tested).
+// - Entity props: primitives, unke arrays, ek level nested plain
+//   object. Function/undefined/symbol/bigint, non-finite, gehri
+//   nesting, lambe strings drop/truncate + warning. Script-jaisi
+//   strings inert data hain, evaluate kabhi nahi; renderer escape
+//   kare (signboard text ke liye pehle se zaroori hai).
+// - rules: array cap 100, har rule whitelist (validateRules) pass
+//   kare warna INVALID_RULE_DROPPED; dangerous keys pehle drop.
+// - settings bounded depth tak recursively sanitised; name saaf
+//   (hidden/control out, grapheme-safe 80 code-point cap), kuch
+//   usable na bache to Hindi default, game phir bhi import hota hai.
+// - Sanitised result validateGame pass kare warna import fail,
+//   schema codes ke saath, game:null.
+// Export pehle validate karke sanitised form deta hai, isliye
+// exported file hamesha saaf re-import hoti hai.
 import { validateGame, MAX_JSON_BYTES, MAX_NAME_CHARS, cleanGameName } from './schema.js';
 import { validateRules } from './rules.js';
 
@@ -63,9 +53,8 @@ function isPlainObject(v) {
 }
 
 function warn(warnings, code, path, message) {
-  // Bounded report: a hostile file with tens of thousands of junk keys
-  // must not amplify into tens of thousands of warning objects. Path /
-  // message are truncated for the same reason (hostile key names).
+  // Bounded report: hostile file ke hazaaron junk keys hazaaron
+  // warning objects na banayein; path/message bhi truncated.
   if (warnings.length < MAX_SANITIZE_WARNINGS) {
     warnings.push({
       code,
@@ -211,13 +200,10 @@ function sanitizeRules(rules, warnings) {
   return out;
 }
 
-/**
- * Rebuild `game` from whitelisted keys only, sanitising props/rules/
- * settings. Absent optional keys (settings, rules, entity props) stay
- * absent, so a clean game sanitises to an identical game (same hash).
- * Returns { game, warnings }. Non-object input returns { game: input } so
- * validateGame can report the real error.
- */
+/** Game whitelisted keys se dobara banao (props/rules/settings
+ * sanitised). Absent optional keys absent rehte hain, clean game
+ * identical banta hai (same hash). {game,warnings}; non-object
+ * input waisa hi wapas taaki validateGame asal error bole. */
 export function sanitizeGame(game) {
   const warnings = [];
   if (!isPlainObject(game)) return { game, warnings };
@@ -237,12 +223,10 @@ export function sanitizeGame(game) {
   }
   if ('name' in game) {
     if (typeof game.name === 'string') {
-      // Naam saaf karo (Task 194): control/bidi/tag nishan hatein,
-      // khaali jagah sameti jaye, grapheme-safe cap lage (aadha
-      // emoji/akshar kabhi nahi). Sirf khaali/chhupe nishan wala
-      // naam Hindi default paata hai — naam ki wajah se poora game
-      // import par nahi rukta. Markup wala naam ("<script>…") saaf
-      // text hi rehta hai; render par escapeHTML/textContent hai.
+      // Naam saaf: control/bidi/tag nishan hatein, grapheme-safe
+      // cap (aadha emoji kabhi nahi), sirf chhupe nishan wala naam
+      // Hindi default paata hai — naam se poora import nahi rukta.
+      // Markup naam saaf text rehta hai, render escape karta hai.
       const cleaned = cleanGameName(game.name, MAX_NAME_CHARS);
       out.name = cleaned || 'मेरा गेम';
       if (out.name !== game.name) {
@@ -294,13 +278,9 @@ export function sanitizeGame(game) {
   return { game: out, warnings };
 }
 
-/**
- * Safe download filename from a game name: lowercase ASCII letters, digits
- * and hyphens. A Hindi-only (or otherwise non-ASCII) name leaves nothing
- * safe, so it falls back to "kheluma-game.json" rather than producing an
- * empty or mangled filename. The game's real Hindi name stays inside the
- * file; only the filename is ASCII.
- */
+/** Game naam se safe download filename (lowercase ASCII, digits,
+ * hyphens). Hindi-only naam par "kheluma-game.json" fallback;
+ * asal Hindi naam file ke andar rehta hai. */
 export function gameFilename(name) {
   // Only a real string, and only its head: a hostile name object with a
   // throwing toString (or a mega-string) must not break/hang export.
@@ -340,13 +320,10 @@ export function exportGameJSON(game) {
   return { ok: true, text, filename, errors: [], warnings };
 }
 
-/**
- * Import game JSON text (untrusted). Size cap is enforced BEFORE parsing.
- * Returns { ok, game, errors, warnings } — game is null when ok is false.
- * Error codes: TOO_LARGE, BAD_JSON, or validateGame schema codes.
- * Warnings report everything the sanitiser stripped/dropped/truncated,
- * including HOSTILE_KEY for __proto__/constructor/prototype attempts.
- */
+/** Game JSON text import karo (untrusted; size cap parse se
+ * pehle). {ok,game,errors,warnings}, ok false par game null.
+ * Codes: TOO_LARGE, BAD_JSON, schema codes. Warnings mein
+ * HOSTILE_KEY samet sab strip/drop/truncate report hota hai. */
 export function importGameJSON(text) {
   if (typeof text !== 'string') {
     return {

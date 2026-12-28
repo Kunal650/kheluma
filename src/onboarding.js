@@ -1,31 +1,17 @@
-// Kheluma first-run onboarding tour — Wave 3 Task 43 (pilot support).
-// Pure, DOM-free core: steps + state machine + seen-flag persistence via
-// an injected storage adapter + an HTML-string renderer (escaped), so
-// app.js only has to mount the string and forward button clicks
-// (data-action="next|back|skip|finish"). Testable in Node as-is.
-//
-// Honesty: the tour explains the real UI (targets are ids that exist in
-// index.html — a test checks this). It promises nothing about users or
-// revenue; the honest board (Users 0, ₹0) stays where it is.
-//
-// Storage adapter contract (injected, all optional):
-//   { getItem(k), setItem(k, v), removeItem(k) }  (localStorage-shaped), or
-//   { get(k), set(k, v), delete(k)/remove(k) }    (Map-shaped).
-// With no adapter the seen flag lives in memory only (per tour instance)
-// and will NOT survive reload — pass localStorage in the browser.
-// Adapter errors (privacy mode, quota) are swallowed: a broken store
-// must never block a first-time maker from the editor.
-//
-// Reduced motion: pass reducedMotion:true (or detect it with
-// prefersReducedMotion(matchMedia)) and the rendered overlay carries
-// data-reduced-motion="true" + class "onboarding--reduced-motion" so CSS
-// can kill transitions; the core itself never animates anything.
-//
-// Wave 6 Task 73 (audit F2): highlightTourTarget()/clearTourHighlight()
-// below are the one DOM-touching part — they take an injected document,
-// mark the current step's target with .tour-highlight (CSS owned by the
-// coordinator) and scroll it into view, so "ye button" is actually
-// visible instead of described from a card below the canvas.
+// Kheluma first-run onboarding tour: pure DOM-free core — steps +
+// state machine + seen-flag (injected storage) + escaped HTML
+// string renderer; app.js string mount karke button clicks
+// (data-action next|back|skip|finish) forward karta hai.
+// Tour asal UI samjhata hai (targets index.html ke ids, test check
+// karta hai), users/revenue ka koi daava nahi.
+// Storage adapter localStorage ya Map shaped, sab optional: bina
+// adapter seen flag sirf memory mein (reload par nahi bachta —
+// browser mein localStorage do). Adapter errors nigal liye jaate
+// hain: kharab store pehle maker ko editor se na roke.
+// reducedMotion:true par overlay data-reduced-motion + class leta
+// hai taaki CSS transitions band kare; core khud animate nahi karta.
+// highlightTourTarget/clearTourHighlight ekmatra DOM hissa hai
+// (injected document): step target par .tour-highlight + scroll.
 
 import { tri, triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 import { storageOps } from './storage.js'; // Task 171: shared adapter picker
@@ -104,18 +90,11 @@ function adaptStorage(storage) {
   return !ops || (!ops.get && !ops.set) ? null : ops;
 }
 
-/**
- * Create a first-run tour.
- *
- * Options: { storage, lang = 'hi', reducedMotion = false,
- *            steps = ONBOARDING_STEPS, seenKey = ONBOARDING_SEEN_KEY }
- *
- * State machine: status 'idle' -> start() -> 'active' -> finish() ->
- * 'done' | skip() -> 'skipped'. next() on the last step finishes;
- * back() on the first step stays. finish()/skip() persist the seen
- * flag ('finished' / 'skipped') so shouldShow() is false next visit;
- * start({ force: true }) replays anyway (e.g. a "tour again" button).
- */
+/** First-run tour banao. Options {storage, lang='hi',
+ * reducedMotion=false, steps, seenKey}. State: idle -> start()
+ * active -> finish() done | skip() skipped; last step par next()
+ * finish, first par back() wahi. finish/skip seen flag persist
+ * karte hain; start({force:true}) dobara chalata hai. */
 export function createOnboarding({
   storage,
   lang = "hi",
@@ -285,13 +264,9 @@ export function createOnboarding({
   return tour;
 }
 
-/**
- * Render one step view model (from tour.current()) to an overlay HTML
- * string. All interpolated text is escaped. Buttons carry data-action
- * attributes for the host page to wire; aria-labels come from the
- * view's localised labels. Reduced motion is exposed as a data
- * attribute + class so CSS can disable transitions.
- */
+/** Step view model ko overlay HTML string mein render karo:
+ * saara text escaped, buttons par data-action, aria-labels
+ * localised, reduced motion data attribute + class se. */
 export function renderOnboardingHTML(view, lang = "hi") {
   if (!view || typeof view !== "object") return "";
   const language = normalizeOnboardingLang(lang);
@@ -321,17 +296,11 @@ export function renderOnboardingHTML(view, lang = "hi") {
   ].join("");
 }
 
-// --- Wave 6 Task 73: tour target highlight (audit F2) -----------------------
-//
-// Coordinator wiring: after rendering each tour step, call
-//   highlightTourTarget(document, tour.current())
-// and on skip/finish/hide call clearTourHighlight(document).
-// The visual style is the coordinator's `.tour-highlight` CSS class;
-// this code only adds/removes that class and scrolls.
-//
-// Fake-DOM friendly: only querySelectorAll/querySelector/getElementById,
-// classList (or className) and scrollIntoView are touched, each guarded,
-// so a missing document/target/method never throws.
+// Tour target highlight: har step render ke baad
+// highlightTourTarget(document, tour.current()), skip/finish/hide
+// par clearTourHighlight(document). Style coordinator ki
+// .tour-highlight CSS hai; yahan sirf class + scroll. Fake-DOM
+// friendly: har DOM chhoona guarded, throw kabhi nahi.
 
 export const TOUR_HIGHLIGHT_CLASS = "tour-highlight";
 
@@ -393,15 +362,9 @@ export function clearTourHighlight(doc) {
   return cleared;
 }
 
-/**
- * Resolve a step to its target selector string. Accepts the shapes the
- * tour already produces — a step from ONBOARDING_STEPS or the view model
- * from tour.current(), both `{ target: "#template-list" }` (the same
- * value renderOnboardingHTML emits as data-target) — plus a bare
- * selector/id string, or an object carrying selector/targetId/elementId.
- * Note step.id ("templates") is the step's own name, NOT an element id,
- * so it is deliberately never used as a target.
- */
+/** Step se target selector: step/view model {target:"#id"}, bare
+ * selector/id string, ya {selector|targetId|elementId}. step.id
+ * step ka naam hai, element id NAHI — target kabhi nahi banta. */
 function tourTargetSelector(step) {
   if (typeof step === "string") return step.trim() || null;
   if (!step || typeof step !== "object") return null;
@@ -447,20 +410,11 @@ function findTourTarget(doc, step) {
   return bySelector(selector);
 }
 
-/**
- * Highlight the current tour step's target: clear any previous
- * `.tour-highlight`, add it to the step's target element, and scroll
- * that element to the centre of the screen. Scroll behaviour is
- * reduced-motion aware: 'auto' (instant) when the user prefers reduced
- * motion, 'smooth' otherwise. Detection order: options.reducedMotion
- * (boolean), options.matchMedia, then doc.defaultView.matchMedia.
- * Pass options.scroll === false to highlight without scrolling.
- *
- * Returns true when the target element was found (and highlighted),
- * false when the document/step/target is missing — never throws, and
- * the previous highlight is cleared either way so a stale ring never
- * points at the wrong control.
- */
+/** Current step target highlight karo: purana highlight saaf,
+ * target par class + centre scroll (reduced-motion par 'auto',
+ * warna 'smooth'; options.reducedMotion/matchMedia/doc se pata).
+ * options.scroll===false par bina scroll. Target mile to true,
+ * warna false — throw kabhi nahi, purana ring hamesha saaf. */
 export function highlightTourTarget(doc, step, options = {}) {
   if (!doc || typeof doc !== "object") return false;
   const opts = options && typeof options === "object" ? options : {};

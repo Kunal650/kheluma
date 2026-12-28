@@ -1,28 +1,15 @@
-// Kheluma editor zoom + playtest toggle — Wave 6, Tasks 72 + 78.
-// Pure module: no DOM, no dependencies, browser + Node compatible.
-// Coordinator (app.js) wires buttons / pinch / drag; this file only maths.
-//
-// Why (docs/NOVICE-AUDIT.md F3): canvas 1024x448, edit camera fixed at
-// {x:0,y:0}, poora level ek saath. 360px phone par 32-tile chauda level
-// matlab ek tile karib 11px — sahi jagah tap karna mushkil. Zoom 3x par
-// wahi tile karib 34px ki ho jaati hai (tileScreenSize se naapa gaya hai,
-// test mein). Real phone par ye abhi UNTESTED hai.
-//
-// Model:
-//   zoom state = { scale, panX, panY }
-//   - scale: 1..3. 1 = poora level view mein (aaj ka behaviour).
-//   - panX/panY: visible window ka top-left, WORLD pixels mein
-//     (level pixel space: tile (tx,ty) ka top-left = tx*tileSize).
-//     Ye renderer ke camera {x,y} jaisa hi hai: camera = {x:panX,y:panY}.
-//   - Canvas-internal pixel (cx,cy) <-> world (wx,wy):
-//       cx = (wx - panX) * scale      wx = panX + cx / scale
-//     View ka world-size = viewW/scale x viewH/scale (zoomViewport).
-//     Renderer wiring: ctx.setTransform(scale,0,0,scale,0,0) karke
-//     drawGame ko viewport=zoomViewport(zoom,canvas.width,canvas.height)
-//     aur opts.camera=zoomCamera(zoom) do; frame ke baad transform reset.
-//
-// Saare function PURE hain: naya state object return karte hain, input
-// mutate nahi karte. Coordinator: `zoom = zoomIn(zoom, center, bounds)`.
+// Kheluma editor zoom + playtest toggle. Pure module, no DOM/deps;
+// coordinator (app.js) buttons/pinch/drag wire karta hai, yahan
+// sirf maths hai. Kyun: 360px phone par 32-tile level matlab tile
+// ~11px, tap mushkil; zoom 3x par ~34px (tileScreenSize, test mein
+// naapa). Real phone par UNTESTED hai.
+// Model: {scale:1..3, panX, panY} — pan visible window ka top-left
+// WORLD pixels mein (renderer camera jaisa: camera={x:panX,y:panY}).
+// cx=(wx-panX)*scale, wx=panX+cx/scale; view world-size
+// viewW/scale x viewH/scale (zoomViewport). Renderer: setTransform
+// (scale,0,0,scale,0,0) + drawGame(viewport, camera=zoomCamera),
+// frame ke baad transform reset.
+// Saare function PURE: naya state, input mutate nahi.
 
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
@@ -111,14 +98,10 @@ export function zoomViewport(zoom, viewW, viewH) {
   return visibleWorldSize(zoom, viewW, viewH);
 }
 
-/**
- * Scale badlo (clamp 1..3), center point ko screen par wahi rakho.
- * center = {x,y} canvas-internal pixels mein (CSS rect se convert karke
- * do, ya pinch midpoint ko pehle canvas px mein badlo). center na do to
- * bounds.viewW/viewH ka beech liya jaata hai; wo bhi na ho to pan waisa
- * hi rehta hai (top-left ke around zoom). bounds do to pan clamp bhi hota hai.
- * NaN scale -> current scale hi rehta hai.
- */
+/** Scale badlo (clamp 1..3), center screen par wahi rakho.
+ * center canvas-internal px mein; na do to view ka beech, woh bhi
+ * na ho to pan waisa hi. bounds do to pan clamp. NaN scale par
+ * current scale rehta hai. */
 export function setScale(zoom, scale, center = null, bounds = null) {
   const z = sanitize(zoom);
   const next = Number.isFinite(scale) ? clampScale(scale) : z.scale;
@@ -211,16 +194,12 @@ function pointXY(p) {
   return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
 }
 
-/**
- * Client (screen) point -> world pixels.
- * point = {x,y} ya {clientX,clientY}; rect = canvas.getBoundingClientRect();
- * view = CANVAS-internal pixel size ({w,h} = canvas.width/height).
- * Wave 29 Task 208: pehle yahan level pixel size jaata tha — bada
- * (48x16) / chhota (20x12) level par drag dikhai dene wale tile se
- * alag tile rangta tha, kyunki renderer canvas par draw karta hai,
- * level ko canvas par stretch nahi karta. Galat rect/view/point par
- * null — coordinator tap ignore kare, crash nahi.
- */
+/** Client point -> world pixels. point {x,y}|{clientX,clientY},
+ * rect canvas bounding rect, view CANVAS-internal size
+ * (canvas.width/height — level size nahi: renderer canvas par
+ * draw karta hai, level stretch nahi karta; galat size par drag
+ * dikhai dene wale tile se alag tile rangta tha). Galat input par
+ * null, crash nahi. */
 export function screenToWorld(zoom, point, rect, view) {
   const p = pointXY(point);
   const lv = normalizeView(view);
@@ -245,12 +224,9 @@ export function worldToScreen(zoom, world, rect, view) {
   };
 }
 
-/**
- * Client point ke neeche wala tile {x,y} (tile coords, floor).
- * app.js ke canvasTile ka zoom-aware badal. Level ke bahar ke tile bhi
- * waise hi return hote hain (editor paintTile khud bounds check karta
- * hai); galat rect/view/point par null.
- */
+/** Client point ke neeche wala tile {x,y}. Level ke bahar ke
+ * tile bhi waise hi milte hain (paintTile bounds check karta hai);
+ * galat rect/view/point par null. */
 export function tileAtScreen(zoom, point, rect, view, tileSize = 32) {
   const w = screenToWorld(zoom, point, rect, view);
   if (!w) return null;
@@ -285,36 +261,27 @@ export function pinchRatio(startDistance, currentDistance) {
   return currentDistance / startDistance;
 }
 
-/**
- * Pinch gesture lagao: nayi scale = gesture-shuru wali scale x ratio
- * (clamp 1..3), center (canvas-internal px) screen par sthir.
- * Coordinator gesture shuru par startScale + startDistance yaad rakhe,
- * har move par applyPinch(zoom, startScale, pinchRatio(start, now), center, bounds).
- */
+/** Pinch lagao: scale = startScale x ratio (clamp 1..3), center
+ * (canvas px) sthir. Coordinator startScale+startDistance yaad
+ * rakhe, har move par applyPinch bulaye. */
 export function applyPinch(zoom, startScale, ratio, center = null, bounds = null) {
   const base = Number.isFinite(startScale) ? startScale : sanitize(zoom).scale;
   const r = Number.isFinite(ratio) && ratio > 0 ? ratio : 1;
   return setScale(zoom, base * r, center, bounds);
 }
 
-/**
- * Ek tile screen (CSS px) par kitni badi dikhegi:
- *   tileScreenSize(canvasCssWidth, tilesAcross, scale)
- * 360px phone, 32 tile: 1x par 11.25px (audit F3 ki ~11px wali dikkat),
- * 3x par 33.75px — ungli se tap karne layak. Galat input par 0.
- */
+/** Ek tile screen (CSS px) par kitni badi: 360px/32 tile par 1x
+ * = 11.25px, 3x = 33.75px. Galat input par 0. */
 export function tileScreenSize(canvasCssWidth, tilesAcross, scale = 1) {
   if (!Number.isFinite(canvasCssWidth) || canvasCssWidth <= 0) return 0;
   if (!Number.isFinite(tilesAcross) || tilesAcross <= 0) return 0;
   return (canvasCssWidth / tilesAcross) * clampScale(scale);
 }
 
-// ---------------------------------------------------------------------------
-// Task 78: playtest one-tap toggle (edit <-> play).
-// Ek hi button: edit mein "▶ खेलकर देखो", play mein "✏️ वापस बनाओ".
-// Touch controls sirf play mein dikhen (shouldShowTouch) taaki edit mein
-// canvas ke neeche jagah bache aur galti se khel na shuru ho.
-// ---------------------------------------------------------------------------
+// Playtest one-tap toggle (edit <-> play): ek button, edit mein
+// "▶ खेलकर देखो", play mein "✏️ वापस बनाओ". Touch controls sirf
+// play mein (shouldShowTouch) — edit mein jagah bache, galti se
+// khel shuru na ho.
 
 export const PLAYTEST_LABELS = triTable({
   play: ["▶ खेलकर देखो", "▶ Try playing", "▶ Khelkar dekho"],
@@ -357,11 +324,8 @@ export function isEditMode(stateOrMode) {
   return modeOf(stateOrMode) === 'edit';
 }
 
-/**
- * Button ka label current mode ke hisaab se (jo tap karne se HOGA):
- * edit mein '▶ खेलकर देखो', play mein '✏️ वापस बनाओ'.
- * state {mode} ya mode string; lang hi/en/hinglish, galat lang -> Hindi.
- */
+/** Button label jo tap karne se HOGA uske hisaab se. state
+ * {mode} ya mode string; galat lang -> Hindi. */
 export function playtestLabel(stateOrMode, lang = 'hi') {
   const labels = PLAYTEST_LABELS[lang] || PLAYTEST_LABELS.hi;
   return modeOf(stateOrMode) === 'edit' ? labels.play : labels.edit;

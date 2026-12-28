@@ -14,8 +14,8 @@ released only when the gates below actually pass and boss/co-boss review
 marks the release PASS. Pending items are labelled PENDING on purpose.
 
 Current honest state (verify fresh before any release — do not copy this
-line blindly): users 0, revenue ₹0, cost ₹0, ledger 212/100,000 PASS
-(Waves 1–30). See [`BOARD.md`](BOARD.md) and [`LEDGER.md`](LEDGER.md).
+line blindly): users 0, revenue ₹0, cost ₹0, ledger 217/100,000 PASS
+(Waves 1–31). See [`BOARD.md`](BOARD.md) and [`LEDGER.md`](LEDGER.md).
 
 ## 1. Scope aur naam / Scope and name
 
@@ -39,8 +39,9 @@ line blindly): users 0, revenue ₹0, cost ₹0, ledger 212/100,000 PASS
 ## 3. Export gate / एक्सपोर्ट गेट
 
 - [ ] Demo game ka single-file HTML export ≤160 KiB
-- [ ] Teeno templates (Monsoon Gali, Haveli escape, Bazaar coin-run) ka
-      export bhi ≤160 KiB — headroom patla hai, asal size naap kar likho
+- [ ] Chhah templates (Monsoon Gali, Haveli escape, Bazaar coin-run,
+      School ki Chhat, Mela ki Raat, Pahadi Rasta) ka export bhi ≤160 KiB
+      — Wave 30 shrink ke baad headroom ~69 KiB hai, asal size naap kar likho
 - [ ] Export mein zero external requests (koi `http(s)://` reference nahi)
 - [ ] Export ki hui file offline khul kar khelti hai (fake-DOM test ke
       alawa, ho sake to asal browser mein bhi check)

@@ -1,27 +1,14 @@
-// Kheluma template remix one-tap start — Wave 3 Task 44 (pilot support).
-// "Ek tap, apna version": startRemix(templateId) hands back a deep-copied
-// game JSON the maker can immediately edit/save/share, without ever
-// mutating the catalogue template. listRemixStarters() is the metadata
-// a picker UI needs (hi/en), copied so callers cannot mutate templates.
-//
-// Relationship to existing APIs (read before writing this):
-//   - templates.js templateCopy(id) already deep-copies + stamps a fresh
-//     `<id>-remix-<n>` id; we build on it, then apply this task's title
-//     suffix + author clearing + validator gate.
-//   - share.js remixCopy() is for remixing a *shared* game (suffix
-//     ' (रीमिक्स)' / ' (Remix)'); transfer.js sanitizeGame() strips
-//     unknown top-level keys (id/author) on export/share, so the local
-//     id/author set here never leak into shared/exported games.
-//   - validator.js validateLevel() is the solvability gate: a remix
-//     must introduce no new validator errors versus its template.
-//
-// Title suffix: Hindi ' (मेरा वर्शन)', Hinglish ' (mera version)',
-// English ' (Remix)'. Schema name cap is 80 chars; the base name is
-// trimmed so the suffix always fits whole.
-// Author is cleared to '' — the remix is the new maker's to claim, the
-// template author's name must not ride along. (Schema v1 templates carry
-// no author field today; clearing is explicit so it stays true if one
-// is added.)
+// Kheluma template remix one-tap start: startRemix(templateId)
+// deep-copied game deta hai jo turant edit/save/share ho sake;
+// catalogue template kabhi mutate nahi hota. listRemixStarters()
+// picker metadata (hi/en/hinglish, copies) deta hai.
+// templates.js templateCopy() par banta hai (+ title suffix, author
+// clear, validator gate). share.js remixCopy() shared game ke liye
+// hai; transfer.js sanitizeGame() id/author share/export se hata
+// deta hai, isliye local id/author bahar leak nahi hote.
+// Title suffix hi ' (मेरा वर्शन)' / hinglish ' (mera version)' /
+// en ' (Remix)', 80-char cap ke andar poora fit. Author '' —
+// template author ka naam saath nahi jaana chahiye.
 
 import { TEMPLATES, getTemplate, templateCopy } from "./templates.js";
 import { validateLevel } from "./validator.js";
@@ -46,12 +33,8 @@ function unknownTemplateError(templateId) {
   return e;
 }
 
-/**
- * Metadata for every remix starter (one per template), hi/en/hinglish.
- * Returns fresh objects each call — mutating them cannot touch the
- * catalogue. `id` and `templateId` are the same value, for whichever
- * the caller (picker UI / startRemix) prefers.
- */
+/** Har remix starter ki metadata (hi/en/hinglish), fresh objects
+ * har baar; id aur templateId ek hi value. */
 export function listRemixStarters() {
   return TEMPLATES.map((t) => ({
     id: t.id,
@@ -79,20 +62,12 @@ export function isRemixStarter(templateId) {
 }
 
 /**
- * One-tap remix start: deep-copied game JSON for `templateId` with
- *   - a fresh local project `id` (differs from the template id and from
- *     every other remix; inject `idGen`/`newId` to choose it),
- *   - title (`name`) suffixed ' (मेरा वर्शन)' (lang 'hi', default),
- *     ' (mera version)' ('hinglish') or ' (Remix)' ('en'), within the 80-char cap,
- *   - `author` cleared to '',
- *   - no new validator errors versus the template (validateLevel gate;
- *     pass validate:false only if the caller validates itself).
- * The catalogue template is never mutated. Editing the returned game
- * cannot affect the template or other remixes (deep copy).
- *
- * Throws KhelumaRemixError code UNKNOWN_TEMPLATE for an unknown id,
- * and code REMIX_VALIDATION_FAILED if the copy somehow fails the
- * validator gate (defensive; templates are validator-clean today).
+ * One-tap remix: deep-copied game, fresh local id (idGen/newId
+ * injectable), title suffix lang ke hisaab se (80-char cap ke
+ * andar), author '', template ke muqable koi naya validator error
+ * nahi (validate:false sirf jab caller khud validate kare).
+ * Catalogue kabhi mutate nahi hota.
+ * Throws KhelumaRemixError: UNKNOWN_TEMPLATE / REMIX_VALIDATION_FAILED.
  */
 export function startRemix(templateId, { lang = "hi", idGen, newId, validate = true } = {}) {
   const template = getTemplate(templateId);

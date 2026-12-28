@@ -1,15 +1,10 @@
-// Kheluma editor core — Wave 1 Tasks 7-9
-// Paint / erase / flood-fill on 3 layers, entity palette, undo/redo.
-// Vanilla JS, no dependencies, browser + Node compatible.
-//
-// Game JSON v1 contract:
-//   { version:1, name, tileSize:32, width, height,
-//     layers:{ background, solid, foreground },  // flat row-major int arrays
-//     entities:[{ id, type, x, y, props? }] }     // x,y are tile coords
+// Kheluma editor core: paint/erase/flood-fill 3 layers par,
+// entity palette, undo/redo. No deps, browser + Node.
+// Game JSON v1: {version:1, name, tileSize:32, width, height,
+// layers:{background,solid,foreground} (flat row-major ints),
+// entities:[{id,type,x,y,props?}] (x,y tile coords)}.
 // Tiles: 0 empty, 1 solid, 2 one-way, 3-9 variants.
-//
-// ENTITY_TYPES single source of truth is src/schema.js; re-exported here
-// for editor consumers.
+// ENTITY_TYPES ka source src/schema.js hai, yahan re-export.
 import { ENTITY_TYPES, THEME_IDS, MUSIC_IDS } from './schema.js';
 
 export { ENTITY_TYPES };
@@ -47,12 +42,9 @@ function isPlainObject(v) {
   return v !== null && typeof v === 'object' && !Array.isArray(v);
 }
 
-/**
- * Create an editor around a deep copy of `game`.
- * The caller's game object is never mutated.
- * Missing layers/entities structures are filled in so editing never crashes;
- * a valid v1 game is preserved exactly.
- */
+/** Editor game ki deep copy par banta hai; caller ka game kabhi
+ * mutate nahi. Missing layers/entities bhar diye jaate hain taaki
+ * editing crash na kare; valid v1 game exact bachta hai. */
 export function createEditor(game) {
   if (!isPlainObject(game)) throw new TypeError('createEditor: game must be an object');
   const copy = deepCopy(game);
@@ -86,19 +78,14 @@ function validTile(tile) {
   return Number.isInteger(tile) && tile >= 0 && tile <= 9;
 }
 
-// Diff-based undo (Wave 21 Task 167; snapshots ~72 KiB/paint dense
-// 48x16, ~70 MiB at cap — BIG-MAP-PERF). Entry = only what changed,
-// "other side" form: applying (undo OR redo) swaps live/stored, one
-// entry both ways, capturing live edits since (signboard text).
-// Kinds: tile {layer,idx,state}, fill {layer,runs,state}, entities
-// {added,removed:[{index,entity}]}, resize/setting {state: other-side
-// copy — resize is rare, not drag-paint; setting is small}.
-// entry.game is a SHARED reference (same live object for all entries
-// of a game, retaining nothing extra) + identity guard: app.js swaps
-// editor.game wholesale (load/import) without clearing stacks, so
-// undo returns to its own game (snapshots also jumped back). Entry
-// shape internal; stack lengths + undo()/redo() returns unchanged.
-// Recorded only when mutation is certain; cap/redo-clear as before.
+// Diff-based undo (snapshots dense map par bahut bade the —
+// docs/BIG-MAP-PERF.md). Entry sirf badla hua hissa, "other side"
+// form: apply (undo ya redo) live/stored swap karta hai, ek entry
+// dono taraf, beech ke live edits (signboard text) samet. Kinds:
+// tile, fill (runs), entities (added/removed), resize/setting
+// (other-side copy). entry.game shared reference + identity guard:
+// app.js editor.game wholesale badle to undo apne game par laut-ta
+// hai. Record sirf jab mutation pakka ho; cap/redo-clear pehle jaisa.
 
 function recordEntry(editor, entry) {
   entry.game = editor.game;
@@ -133,14 +120,10 @@ export function eraseTile(editor, layer, x, y) {
   return paintTile(editor, layer, x, y, 0);
 }
 
-/**
- * Wave 28 Task 203: drag line ke saare tile (Bresenham, dono sire
- * samet). Tez ungli-drag mein pointermove har tile par nahi aata,
- * isliye sirf event wala tile rangne se beech mein khaali gap reh
- * jaata tha — coordinator pichhle tile se naye tile tak ye line
- * rangta/mitaata hai. Galat/hostile coords par [] (crash nahi);
- * bahut lambi line par bhi cap, taaki kharab input loop na phansaaye.
- */
+/** Drag line ke saare tile (Bresenham, dono sire samet): tez
+ * drag mein pointermove har tile par nahi aata, sirf event tile
+ * rangne se gap reh jaata tha. Galat coords par []; lambi line
+ * par cap (kharab input loop na phansaaye). */
 export function tileLine(x0, y0, x1, y1) {
   if (![x0, y0, x1, y1].every(Number.isInteger)) return [];
   const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0);
@@ -157,16 +140,10 @@ export function tileLine(x0, y0, x1, y1) {
   }
 }
 
-/**
- * Wave 29 Task 208: tileLine, par map ke aas-paas clip karke.
- * Drag kinare se bahut bahar jaaye (pointer capture mein mouse dusri
- * screen tak) to seedhi tileLine cap par sirf aakhri tile deti thi —
- * kinare tak ke tile gap reh jaate the, wapas aane par bhi. Yahan
- * segment pehle map-box (ek tile margin samet) se kata jaata hai
- * (Liang-Barsky), phir Bresenham: kinare tak poori line, bahar ka
- * hissa kata, tedhi line par bhi galat tile nahi. Poora segment
- * bahar ho to []; galat/hostile input par bhi [] (crash nahi).
- */
+/** tileLine map ke aas-paas clip karke (Liang-Barsky, ek tile
+ * margin): drag kinare se bahut bahar jaaye to bhi kinare tak
+ * poori line, bahar ka hissa kata. Poora segment bahar/galat
+ * input par [] (crash nahi). */
 export function tileLineInBounds(x0, y0, x1, y1, width, height) {
   if (![x0, y0, x1, y1, width, height].every(Number.isInteger)
     || width <= 0 || height <= 0) return [];
@@ -185,12 +162,9 @@ export function tileLineInBounds(x0, y0, x1, y1, width, height) {
     Math.round(x0 + dx * t1), Math.round(y0 + dy * t1));
 }
 
-/**
- * Flood fill the 4-connected region of same-valued tiles containing (x, y)
- * with `tile`. Bounded: never leaves the map, never crosses a different
- * tile value, visits each cell at most once. Returns the changed count
- * (0 for out-of-bounds / bad layer/tile / region already that tile).
- */
+/** (x,y) wale same-value region ko 4-connected flood fill karo.
+ * Map se bahar/different value par kabhi nahi, har cell ek baar.
+ * Changed count milta hai (no-op par 0). */
 export function fillTiles(editor, layer, x, y, tile) {
   const { game } = editor;
   if (!validLayer(layer) || !validTile(tile) || !inBounds(game, x, y)) return 0;
@@ -245,13 +219,9 @@ function nextEntityId(game, type) {
   return `${type}-${n}`;
 }
 
-/**
- * Place an entity at tile (x, y). Returns a copy of the placed entity,
- * or null for a no-op (unknown type, out of bounds, bad props).
- * `start` is unique: placing a new start removes every previous start,
- * so exactly one start exists afterwards.
- * Other types may stack on a tile (e.g. a coin over a checkpoint).
- */
+/** Entity tile (x,y) par rakho: placed copy, ya null (unknown
+ * type/bahar/bad props). start unique hai — naya start purane
+ * saare hatata hai. Baaki types ek tile par stack ho sakte hain. */
 export function placeEntity(editor, type, x, y, props) {
   const { game } = editor;
   if (!ENTITY_TYPES.includes(type) || !inBounds(game, x, y)) return null;
@@ -382,9 +352,8 @@ export function clearHistory(editor) {
 }
 function stepHistory(editor, from, to, direction) {
   const entry = from[from.length - 1];
-  // Wave 25 Task 187: game wholesale badal gaya ho (import/load) to
-  // purani history usi purane game ki hai — undo use wapas laakar
-  // naya game mita deta tha. History saaf, undo kuch nahi karta.
+  // Game wholesale badal gaya ho (import/load) to purani history
+  // saaf — undo purana game wapas laakar naya nahi mitayega.
   if (entry?.game && entry.game !== editor.game) { clearHistory(editor); return false; }
   if (isPlainObject(entry) && 'tile fill entities resize setting'.split(' ').includes(entry.kind)) {
     from.pop(); applyEntry(editor, entry, direction); to.push(entry); return true;

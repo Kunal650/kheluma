@@ -1,6 +1,7 @@
 # Kheluma — Editor Load-Time Budget (Wave 23, Task 176)
 
-Measured 2026-12-28 from the files on disk by
+Measured 2026-12-28 (Task 220 docs stale sweep mein dobara naapa;
+pehle Wave 23 Task 176) from the files on disk by
 `test/load-time-budget.test.mjs` (Node `gzipSync` level 9, per-file
 sums). This is a byte/request budget, **not** a device timing claim:
 real-phone load time is **UNTESTED** (neeche "Honest limits").
@@ -28,9 +29,9 @@ ke liye fetch hota hai, editor boot ke liye nahi).
 
 | Gate | Budget | Measured (2026-12-28) | Verdict |
 | --- | ---: | ---: | --- |
-| Initial load, raw | ≤ 650 KiB | 608,567 B (594.3 KiB) | PASS |
-| Initial load, gzip-sum | ≤ 216 KiB | 202,149 B (197.4 KiB) | PASS |
-| Initial requests (files) | ≤ 40 requests | 37 requests | PASS |
+| Initial load, raw | ≤ 650 KiB | 585,275 B (571.6 KiB) | PASS |
+| Initial load, gzip-sum | ≤ 216 KiB | 191,468 B (187.0 KiB) | PASS |
+| Initial requests (files) | ≤ 40 requests | 38 requests | PASS |
 | Import-graph depth | ≤ 8 edges | 7 edges | PASS |
 | External boot resources | 0 | 0 | PASS |
 | Lazy modules in boot graph | 0 | 0 of 11 | PASS |
@@ -41,9 +42,9 @@ budget re-tighten karo, growth ho to lazy-load/shrink karo, budget
 chupke se mat badhao.
 
 Boot set: `index.html` + `styles.css` + `manifest.webmanifest` +
-`icon.svg` + `icon-192.png` + 32 modules (`src/app.js` aur uske static
-imports). Sabse bade: `src/app.js` 66,392 B, `src/rules.js` 44,113 B,
-`src/sim.js` 35,174 B. Sabse lambi import chain (7 edges):
+`icon.svg` + `icon-192.png` + 33 modules (`src/app.js` aur uske static
+imports). Sabse bade: `src/app.js` 72,079 B, `src/rules.js` 40,163 B,
+`src/share.js` 31,505 B. Sabse lambi import chain (7 edges):
 `app → landing → share → transfer → schema → rules → signboard →
 strings` — ye boot waterfall ki sequential discovery depth hai, isliye
 budget mein hai.

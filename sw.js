@@ -1,13 +1,13 @@
-// Kheluma service worker — Task 23 (PWA offline) + Wave 3 Task 48.
-// Versioned cache: bump CACHE_VERSION on every app-shell change so old
-// caches are cleaned up on activate. Cache-first for the app shell,
-// network fallback + runtime cache for other same-origin GETs.
-// No external URLs: everything precached is same-origin and relative.
-// Update flow: install does NOT skipWaiting — a new worker waits until
-// the page's update prompt is accepted and posts SKIP_WAITING (below),
-// or all tabs close. First install still activates on its own.
+// Kheluma service worker (PWA offline). Versioned cache: har
+// app-shell badlav par CACHE_VERSION bump karo taaki purane cache
+// activate par saaf hon. Shell cache-first, baaki same-origin GET
+// network fallback + runtime cache. Bahari URL nahi: sab precache
+// same-origin relative hai.
+// Update: install skipWaiting NAHI karta — naya worker page ke
+// update prompt accept + SKIP_WAITING (neeche) ya saare tab band
+// hone ka intezaar karta hai. Pehla install khud activate hota hai.
 
-const CACHE_VERSION = 'v32'; // v32: Wave 30 (Tasks 211-215) board 212
+const CACHE_VERSION = 'v33'; // v33: Wave 31 (Tasks 216-220) board 217
 const CACHE_NAME = `kheluma-cache-${CACHE_VERSION}`;
 
 // App shell. MUST cover index, styles, manifest, icon and every src/*.js

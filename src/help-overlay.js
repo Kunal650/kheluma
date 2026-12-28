@@ -1,22 +1,10 @@
-// Kheluma editor help overlay — Wave 13 Task 127. Pure data + helpers,
-// no DOM: the coordinator renders the overlay from allHelp(lang) /
-// helpFor(toolId, lang) and wires the open/close buttons itself.
-//
-// Tool list is the REAL editor surface in index.html, nothing invented:
-//   - #toolbar-editor buttons/selects/slider (mode … pan-toggle),
-//   - [data-tool] paint/erase/fill/entity, [data-layer]
-//     background/solid/foreground (ids layer-*), [data-tile] 1/2/3
-//     (ids tile-*),
-//   - #toolbar-file controls (new-game … projects; the hidden
-//     #import-file / #share-link inputs are plumbing, not tools),
-//   - the rules builder selects + #rule-add.
-// test/help-overlay.test.js parses index.html and fails if a control
-// appears there without a help entry here (or vice versa).
-//
-// Every entry: name + what (1 line) + how (1 line) in Hindi
-// (Devanagari, default), English and Hinglish (Roman Hindi) — the
-// three languages src/strings.js carries; language normalisation is
-// shared with it so an unknown language falls back to Hindi.
+// Kheluma editor help overlay: pure data + helpers, no DOM —
+// coordinator allHelp(lang)/helpFor(toolId,lang) se render karta
+// hai. Tool list index.html ki asal editor surface hai, kuch
+// invented nahi (hidden import/share inputs plumbing hain, tool
+// nahi); test/help-overlay.test.js index.html parse karke dono
+// taraf match fail karta hai. Har entry name+what+how hi/en/
+// hinglish mein; unknown lang Hindi par fallback.
 
 import { normalizeLang , tri } from './strings.js';
 
@@ -284,12 +272,9 @@ export const HELP_FALLBACK = Object.freeze({
   }),
 });
 
-/**
- * Help for one tool in one language. Always returns a fresh object
- * { id, requestedId, group, lang, name, what, how, known } and never
- * throws: an unknown tool (or a non-string id) gets the safe fallback
- * with known:false, an unknown language falls back to Hindi.
- */
+/** Ek tool ki help ek bhasha mein: fresh {id,requestedId,group,
+ * lang,name,what,how,known}, throw kabhi nahi; unknown tool par
+ * known:false fallback, unknown lang Hindi. */
 export function helpFor(toolId, lang = 'hi') {
   const l = normalizeHelpLang(lang);
   const requestedId = typeof toolId === 'string' || typeof toolId === 'number'
@@ -320,22 +305,15 @@ export function allHelpGrouped(lang = 'hi') {
     .filter((section) => section.items.length > 0);
 }
 
-/**
- * Which of the given tool ids have NO help entry (aliases count as
- * covered). The coordinator can pass the ids it finds in the DOM;
- * a non-array argument proves nothing covered, so all ids come back.
- */
+/** Diye ids mein se kin ki help entry nahi (aliases covered);
+ * non-array par saare ids wapas. */
 export function missingHelp(toolIds) {
   if (!Array.isArray(toolIds)) return [...HELP_TOOLS];
   return toolIds.filter((id) => !hasHelp(id)).map((id) => String(id));
 }
 
-/**
- * Completeness check over a help table (array of entries like
- * HELP_ENTRIES, or an id->entry map). Returns a list of problems
- * [{ id, lang, field }] — empty when every entry has a group and a
- * non-empty name/what/how in all three languages.
- */
+/** Help table completeness: problems [{id,lang,field}] list,
+ * khaali jab har entry ke group + teeno bhasha name/what/how hon. */
 export function validateHelp(entries = HELP_ENTRIES) {
   const list = Array.isArray(entries)
     ? entries

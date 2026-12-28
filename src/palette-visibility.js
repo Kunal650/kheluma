@@ -1,18 +1,11 @@
-// Kheluma entity-palette visibility — Wave 7 Task 82 (NOVICE-AUDIT F8).
-// Pure logic only: no DOM access, no dependencies, browser + Node.
-// Coordinator (src/app.js / index.html) owns the actual toggling.
-//
-// F8: the entity palette (#palette, 11 buttons) was always open under
-// the toolbar, even while painting, so a first-time maker faced ~27
-// buttons before the canvas and could stall on "shuru kahan se karun".
-// Fix: the palette shows only for the "चीज़ रखो" (entity) tool; for
-// every other tool it hides and a one-line hint points back to that
-// button, so hiding never becomes a dead end.
-//
-// Tool ids are the REAL ones from index.html [data-tool] buttons and
-// src/app.js (`let tool = 'paint'`, canvas branches paint/erase/fill/
-// entity) — nothing invented here. Labels match src/strings.js exactly
-// (paint/erase/fill/entity keys in hi/en/hinglish).
+// Kheluma entity-palette visibility: pure logic, no DOM/deps;
+// toggling coordinator (app.js/index.html) karta hai.
+// Palette hamesha khuli thi — pehla maker canvas se pehle ~27
+// button dekh kar atak jaata tha. Ab palette sirf "चीज़ रखो"
+// (entity) tool par dikhti hai; baaki tool par chhupati hai aur
+// ek-line hint usi button ki taraf ishara karta hai (dead end nahi).
+// Tool ids index.html [data-tool] ke asal ids hain; labels
+// strings.js se exact match.
 
 import { tri } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
@@ -35,11 +28,9 @@ export const TOOL_LABELS = Object.freeze({
   entity: tri('चीज़ रखो', 'Place', 'Cheez rakho'),
 });
 
-// Hints. The hidden hint names the actual button text (चीज़ रखो) in every
-// language: audit F9 means toolbar labels stay Hindi even after switching
-// language, so an English-only hint saying "tap Place" would point at a
-// button the novice cannot find. Naming चीज़ रखो (+ translation) always
-// matches what is on screen today and stays correct if F9 is fixed.
+// Hidden hint har bhasha mein asal button text (चीज़ रखो) naam
+// leta hai: toolbar labels bhasha badalne par bhi Hindi rehte
+// hain, English-only "tap Place" woh button nahi dikhayega.
 export const PALETTE_HINTS = Object.freeze({
   hidden: tri('चीज़ रखने के लिए चीज़ रखो दबाओ', 'To place a thing, tap चीज़ रखो (Place)', 'Cheez rakhne ke liye चीज़ रखो (Cheez rakho) dabao'),
   visible: tri('चीज़ चुनो, फिर गेम पर टैप करो', 'Pick a thing, then tap the game', 'Cheez chuno, phir game par tap karo'),
@@ -52,15 +43,10 @@ export function normalizePaletteLang(lang) {
   return lang === 'en' || lang === 'hinglish' ? lang : 'hi';
 }
 
-/**
- * Normalise a tool value to a known tool id, or null.
- * Only real strings count: objects with a friendly toString, arrays,
- * numbers, booleans, Symbols, null/undefined are all unknown (hostile
- * or buggy state must never smuggle itself in as 'entity'). Surrounding
- * space and letter case are forgiven (' Entity ' -> 'entity') because
- * that can only come from a human/coordinator typo, not from app.js,
- * which always sets the exact data-tool value.
- */
+/** Tool value ko known id mein normalise karo, ya null. Sirf
+ * asal strings — friendly toString wale objects/arrays/numbers/
+ * Symbols unknown hain (hostile state 'entity' bankar na ghuse).
+ * Space/case maaf hai (' Entity ' -> 'entity'). */
 export function normalizeTool(tool) {
   if (typeof tool !== 'string') return null;
   const id = tool.trim().toLowerCase();
@@ -72,36 +58,19 @@ export function isKnownTool(tool) {
   return normalizeTool(tool) !== null;
 }
 
-/**
- * Should the entity palette be visible for this tool?
- * True ONLY for 'entity'. paint/erase/fill -> false (that is the F8 fix).
- *
- * Unknown/null/hostile -> false, deliberately: an unknown tool means the
- * state is already broken, and showing 11 extra buttons would recreate
- * the F8 clutter without fixing anything. Hiding is safe for the novice
- * because paletteVisibility() pairs it with the hint "चीज़ रखने के लिए
- * चीज़ रखो दबाओ" — one tap on that known button sets tool='entity' and
- * the palette comes back. So the recovery path is always on screen and
- * the novice is never stuck; the palette is one named tap away.
- */
+/** Palette dikhe? Sirf 'entity' par true. Unknown/hostile par
+ * false jaanboojh kar: tooti state mein 11 button aur dikhana
+ * clutter wapas laayega; hint "चीज़ रखो दबाओ" recovery rasta
+ * hamesha screen par rakhta hai, novice atak-ta nahi. */
 export function shouldShowPalette(tool) {
   return normalizeTool(tool) === ENTITY_TOOL;
 }
 
-/**
- * Full visibility decision for the coordinator to apply:
- *   paletteVisibility(tool, lang = 'hi')
- *   -> { tool, known, visible, hidden, ariaHidden, hint, hints, lang }
- *
- * `tool` is the normalised id (null when unknown), `hidden` mirrors the
- * element.hidden property, `ariaHidden` mirrors aria-hidden="true/false"
- * (stringify it when setting the attribute), `hint` is the one line to
- * show next to the toolbar in `lang`, and `hints` carries all three
- * languages for a language switch without recomputing. When visible the
- * hint tells the next step (pick a thing, tap canvas); when hidden it
- * points at the चीज़ रखो button. The hint element must live OUTSIDE
- * #palette, otherwise hiding the palette would hide the way back.
- */
+/** Coordinator ke liye poora faisla: paletteVisibility(tool,
+ * lang) -> {tool,known,visible,hidden,ariaHidden,hint,hints,
+ * lang}. hint lang mein ek line, hints teeno bhasha. Hint element
+ * #palette ke BAHAR rahe, warna palette chhupne se rasta bhi
+ * chhup jayega. */
 export function paletteVisibility(tool, lang = 'hi') {
   const l = normalizePaletteLang(lang);
   const id = normalizeTool(tool);

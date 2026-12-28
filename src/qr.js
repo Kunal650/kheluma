@@ -1,36 +1,15 @@
-// Kheluma share QR — Wave 2 Task 37.
-// QR Code encoder written from scratch for offline share links:
-// byte mode only, error-correction level M only, versions 1-40
-// auto-fit (smallest version that holds the payload), SVG string
-// render. No dependencies, no external service, no network — the
-// code is generated entirely on the creator's device, so it works
-// offline and the share link never leaves the phone to make a QR.
-//
-// Capacity honesty: byte mode at EC level M tops out at version 40
-// with 2,331 payload bytes. A share link longer than that cannot be
-// a single QR code at level M; encodeQR() then returns a named
-// error (QR_TOO_LARGE) instead of silently truncating. Typical
-// small-game share links fit easily; very large levels should use
-// the copy-link / file export path instead. Non-ASCII text costs
-// its UTF-8 byte length (e.g. Devanagari = 3 bytes per character).
-//
-// API (all pure, deterministic, browser + Node):
-//   encodeQR(text)      -> { ok:true, version, size, mask, modules }
-//                          modules[y][x] is true for a dark module.
-//                          or { ok:false, error:{code,message,...} }
-//   qrToSVG(text, opts) -> { ok:true, svg, version, size, mask }
-//                          or the same error shape.
-//   qrCapacityBytes(v)  -> max payload bytes at version v (EC M).
-//   QR_MAX_PAYLOAD_BYTES = 2331 (version 40, EC M).
-//   qrDisplayPlan(...)  -> chhoti screen par inline/fullscreen
-//                          module size ka hisaab (Task 191).
-//   wireShareQrZoom(..) -> tap-to-zoom bada QR view ki wiring.
-//
-// Implementation follows the QR specification structure: mode +
-// length + data bitstream, terminator/padding, Reed-Solomon error
-// correction over GF(256) with primitive polynomial 0x11D, block
-// interleaving, function patterns, mask evaluation by the four
-// penalty rules, BCH format/version information.
+// Kheluma share QR — from-scratch encoder, byte mode, EC level M,
+// versions 1-40 auto-fit, SVG render. No deps/network: QR banta hai
+// device par hi, share link phone se bahar nahi jaata (offline ok).
+// Capacity: v40/M par max 2,331 payload bytes; zyada lamba link
+// QR_TOO_LARGE error deta hai, chupke se truncate kabhi nahi —
+// bade level ke liye copy-link/file export. Non-ASCII = UTF-8 bytes.
+// API (pure, deterministic): encodeQR(text) -> {ok,version,size,
+// mask,modules} | {ok:false,error}; qrToSVG(text,opts) -> {ok,svg,
+// ...}; qrCapacityBytes(v); QR_MAX_PAYLOAD_BYTES=2331;
+// qrDisplayPlan/wireShareQrZoom: chhoti screen size + tap-zoom wiring.
+// Impl: bitstream, Reed-Solomon GF(256)/0x11D, interleaving, function
+// patterns, 4 mask penalty rules, BCH format/version info.
 
 // EC level M tables, indexed by version (index 0 unused).
 // Error-correction codewords per block:
@@ -66,12 +45,9 @@ export function qrModulePx(displayPx, size) {
   return displayPx / (size + QR_QUIET_ZONE_MODULES * 2);
 }
 
-/**
- * Chhoti screen par QR kitna bada dikhega — styles.css niyamo ka
- * pure hisaab (Task 191). Inline: container poora (edge-to-edge,
- * cap 560); fullscreen: min(vw, vh-chrome). Galat input = 0.
- * Asal scan isse sabit NAHI (UNTESTED, docs/SHARE-QR-SMALL-SCREEN.md).
- */
+/** Chhoti screen par QR size ka pure hisaab (styles.css niyam):
+ * inline container cap 560, fullscreen min(vw, vh-chrome); galat
+ * input = 0. Asal scan UNTESTED (docs/SHARE-QR-SMALL-SCREEN.md). */
 export function qrDisplayPlan({ size, containerWidth, viewportWidth, viewportHeight } = {}) {
   const inlinePx = Number.isFinite(containerWidth) && containerWidth > 0
     ? Math.min(containerWidth, QR_INLINE_MAX_PX)
@@ -504,13 +480,9 @@ class QrMatrix {
   }
 }
 
-// ------------------------------------------------------------ public API
-/**
- * Encode `text` as a QR code (byte mode, EC level M, smallest
- * version that fits). Returns { ok:true, version, size, mask,
- * modules, payloadBytes } or { ok:false, error } with code
- * QR_EMPTY or QR_TOO_LARGE. Never truncates silently.
- */
+/** Encode text (byte mode, EC M, smallest fitting version):
+ * {ok:true,version,size,mask,modules,payloadBytes} ya
+ * {ok:false,error} code QR_EMPTY/QR_TOO_LARGE. Truncate kabhi nahi. */
 export function encodeQR(text) {
   if (typeof text !== 'string' || text.length === 0) {
     return {
@@ -570,15 +542,9 @@ export function encodeQR(text) {
   };
 }
 
-/**
- * Render `text` as a standalone SVG string (quiet zone included).
- * opts: { scale = 8 (px per module), border = 4 (modules),
- *         dark = '#000000', light = '#ffffff',
- *         label = 'QR code' (screen-reader name, escaped),
- *         decorative = false (true: aria-hidden, jab bahar wala
- *         element pehle se labelled ho — do baar announce na ho) }
- * Colours are inserted verbatim — pass only trusted literals.
- */
+/** Standalone SVG string (quiet zone samet). opts: scale=8,
+ * border=4, dark/light, label (escaped), decorative (aria-hidden).
+ * Colours verbatim jaate hain — sirf trusted literals do. */
 export function qrToSVG(text, opts = {}) {
   const encoded = encodeQR(text);
   if (!encoded.ok) return encoded;
@@ -615,13 +581,9 @@ export function qrToSVG(text, opts = {}) {
 // Share baar-baar dab sakta hai: ek overlay par listener ek hi baar.
 const wiredQrOverlays = new WeakSet();
 
-/**
- * Bada QR view jodo: QR tap / zoom button -> safed fullscreen
- * overlay; band button / khaali hisse par tap / Escape -> band.
- * Focus khulne par band-button, band hone par zoom button par.
- * zoomButton/overlay na mile to null (share kabhi nahi rukta).
- * Returns { open, close, isOpen }.
- */
+/** Bada QR view: tap/zoom -> fullscreen overlay; band button,
+ * khaali tap ya Escape -> band; focus dono taraf sambhala jaata
+ * hai. zoomButton/overlay na mile to null. {open,close,isOpen}. */
 export function wireShareQrZoom({ qrEl, zoomButton, overlay, closeButton, doc } = {}) {
   if (!zoomButton || !overlay) return null;
   const isOpen = () => overlay.hidden === false;

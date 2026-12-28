@@ -9,11 +9,14 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 212/100,000 PASS
-(Waves 1–30; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 217/100,000 PASS
+(Waves 1–31; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 31 — shell headroom/pinch-pan/export play sim/phone checklist/docs sweep (tasks 216–220 PASS, 2026-12-28)
+- Shell headroom wapas: comment condense se total 899.8 → 858.8 KiB (headroom 61.2 KiB), code identical, cap nahi badhaya; pinch/pan gehri jaanch mein 4 asal bug fix; export khel asal play sim — 6/6 templates jeet tak, external requests 0; pilot din phone checklist Hindi (10 jaanchen, UNTESTED sach); docs stale sweep + size pins. Real phone UNTESTED. Users 0, revenue ₹0.
 
 ### Wave 30 — export shrink/canvas tile/backup naam/Hindi guard/retrospective (tasks 211–215 PASS, 2026-12-28)
 - Export runtime shrink: demo export 146,626 → 91,363 B (−37.7%), 160 KiB gate headroom ~15 → ~69 KiB, behaviour trace byte-identical, size budget pin (real phone UNTESTED); canvas tile coverage mein 3 asal bug fix (border mapping, resize par atka pan, pinch center drift); pilot backup file naam Hindi mein samjhaya page par, restore naam par nirbhar nahi — content jaanch, purana/badla naam bhi chalta hai (asal phone download UNTESTED); Hindi copy guard auto-discovery 679 entries tak badha, mutation proof, asal copy fix; Wave 28–29 retrospective gate 0/10 sach. Users 0, revenue ₹0.

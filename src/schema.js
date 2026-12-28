@@ -1,9 +1,8 @@
-// Kheluma game schema v1 — validation, creation, serialization.
-// Vanilla JS, no dependencies. Shared contract for all Wave 1 modules.
-// Wave 5 Task 63 hardening: validateGame never throws (hostile getters /
-// proxies included), error lists are capped, entity ids are length-capped,
-// and error path/message strings are truncated so a hostile id/type/key
-// cannot amplify into a megabyte-sized error report.
+// Kheluma game schema v1: validation, creation, serialization.
+// No deps; saare modules ka shared contract. validateGame throw
+// kabhi nahi karta (hostile getters/proxies samet), error list
+// capped hai, entity ids length-capped, error path/message
+// truncated — hostile id/type/key error report ko phula nahi sakta.
 import { validateRules, MAX_RULES } from "./rules.js";
 
 export const SCHEMA_VERSION = 1;
@@ -43,18 +42,15 @@ const MAX_ENTITIES = 2000;
 /** Naam cap code points mein (UTF-16 units nahi: 80 emoji = 80). */
 export const MAX_NAME_CHARS = 80;
 
-// Mana chhupe nishan (Task 194): control, bidi override/isolate,
-// zero-width space, word joiner, BOM, tag/noncharacter aadi.
-// ZWNJ/ZWJ NAHI: Hindi conjunct (क्‍ष) + family emoji inhi se bante
-// hain — pehle ye space ban kar naam tod dete the.
+// Mana chhupe nishan: control, bidi, zero-width space, word
+// joiner, BOM, tag/noncharacter. ZWNJ/ZWJ NAHI: Hindi conjunct
+// (क्‍ष) + family emoji inhi se bante hain.
 // eslint-disable-next-line no-control-regex
 const NAME_HIDDEN_CHARS = /[\u0000-\u001F\u007F-\u009F\u00AD\u034F\u061C\u180E\u200B\u200E\u200F\u202A-\u202E\u2060-\u2064\u2066-\u206F\uFEFF\uFFF9-\uFFFC\uFDD0-\uFDEF\uFFFE\uFFFF]|\u{E0001}|[\u{E0020}-\u{E007F}]/gu;
 
-// Task 199 apvaad: England/Scotland/Wales ke subdivision jhande
-// tag-sequence se bante hain (🏴 + tag akshar + cancel tag) — ye
-// teen poori, sahi sequence dikhne wale jhande hain, chhupa spoof
-// nahi. Sirf ye teen exact sequence bachein; akela/kata tag nishan
-// ab bhi mana hai (upar wala regex).
+// Apvaad: England/Scotland/Wales subdivision jhande tag-sequence
+// se bante hain — sirf ye teen exact sequence bachein; akela/kata
+// tag nishan ab bhi mana hai.
 const SUBDIVISION_FLAGS = [
   "\u{1F3F4}\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}", // England
   "\u{1F3F4}\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}", // Scotland
@@ -160,12 +156,10 @@ export function gameNameProblem(name) {
 }
 /** Entity ids are `<type>-N` in the editor; 128 is generous headroom. */
 export const MAX_ENTITY_ID_CHARS = 128;
-/**
- * Cap on reported validation errors. No truncation-marker code yet:
- * a new code needs hi/en/hinglish entries in validator.js
- * VALIDATOR_MESSAGES first (coordinator follow-up), otherwise the
- * Hindi validator would show a code with no beginner message.
- */
+/** Reported validation errors ki cap. Truncation-marker code
+ * abhi nahi: naya code pehle validator.js VALIDATOR_MESSAGES
+ * mein hi/en/hinglish maangta hai, warna Hindi mein bina message
+ * wala code dikhega. */
 export const MAX_VALIDATION_ERRORS = 100;
 const MAX_ERROR_TEXT_CHARS = 256;
 
@@ -183,12 +177,9 @@ function isPlainObject(v) {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
-/**
- * Validate a game object against schema v1.
- * Returns { ok, errors: [{ code, path, message }] } — never throws,
- * even for hostile objects (throwing getters, proxies, circular refs).
- * At most MAX_VALIDATION_ERRORS errors are reported.
- */
+/** Game schema v1 ke khilaf validate karo: {ok, errors:[{code,
+ * path,message}]}, throw kabhi nahi (throwing getters, proxies,
+ * circular refs samet). Zyada se zyada MAX_VALIDATION_ERRORS. */
 export function validateGame(game) {
   try {
     return validateGameInner(game);
@@ -401,10 +392,9 @@ function validateGameInner(game) {
     for (const e of rv.errors) pushErr(err(e.code, e.path, e.message));
   }
 
-  // Serialized size cap (Task 195): already-invalid game par poora
-  // JSON.stringify nahi — vishaal naam/props planted record se CPU/
-  // memory amplification hota tha. Props/settings ke string kul
-  // lambai pehle gin lo (early bail); tabhi stringify, woh bounded hai.
+  // Serialized size cap: invalid game par poora stringify nahi
+  // (vishaal naam/props se CPU/memory amplification hota tha).
+  // Props/settings string lambai pehle gino (early bail).
   if (errors.length === 0) {
     let textChars = 0;
     const stack = [game.settings, ...(Array.isArray(game.entities) ? game.entities.map((e) => e?.props) : [])];

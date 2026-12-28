@@ -1,18 +1,12 @@
-// Kheluma naya khaali game + naam badalna — Wave 7 Task 81 (NOVICE-AUDIT F6).
-// Pure logic: no DOM, koi bahari dependency nahi (sirf schema ke constants,
-// taaki version/tileSize kabhi schema se alag na ho). Hindi-first comments.
-//
-// F6 ki dikkat: strings.js mein `newGame` label tha par UI mein naya khaali
-// game shuru karne ya game ka naam badalne ka raasta nahi tha — shuruaat
-// hamesha demo level ya template se hoti thi, aur demo par galti se tap =
-// demo badal gaya (autosave). Ye module woh logic deta hai; button/prompt
-// ki wiring coordinator app.js/index.html mein karega.
-//
-// Sachi seema (jhootha daava nahi): ye module sirf ek ALAG naya game object
-// banata hai. Purana game "मेरे गेम" (projects) mein safe rahega ya nahi,
-// ye coordinator ki wiring par hai — use naya game kholne se PEHLE chalu
-// game ko project ke roop mein save karna hoga. Isiliye confirm label mein
-// sirf wahi likha hai jo yahan se sach hai: naya game alag banta hai.
+// Kheluma naya khaali game + naam badalna. Pure logic, no DOM;
+// sirf schema constants (version/tileSize schema se alag na hon).
+// Dikkat: naya khaali game/naam badalne ka raasta nahi tha —
+// shuruaat demo/template se hoti thi, demo par galti se tap =
+// demo badal gaya (autosave). Button/prompt wiring app.js mein.
+// Seema (sach): ye module sirf ALAG naya game object banata hai.
+// Purana game "मेरे गेम" mein safe rahe, ye coordinator wiring par
+// hai — naya kholne se PEHLE chalu game save karna hoga. Confirm
+// label mein sirf wahi hai jo yahan se sach hai.
 
 import { SCHEMA_VERSION, TILE_SIZE, TILE, cleanGameName } from "./schema.js";
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
@@ -34,22 +28,16 @@ export const BLANK_GAME_HEIGHT = 14;
 // game id par bhi rakhi hai, taaki storage/project id hamesha chhota rahe.
 const MAX_GAME_ID_CHARS = 128;
 
-// Game id ke liye control/zero-width/bidi characters hata diye jaate
-// hain (id mein ZWJ/ZWNJ ki koi jagah nahi). Naam ki safai schema.js
-// cleanGameName karta hai — wahan ZWJ/ZWNJ bache rehte hain, kyunki
-// Hindi conjunct (क्‍ष) aur family emoji unhi se bante hain (Task 194:
-// pehle naam mein ye space ban kar akshar/emoji tod dete the).
+// Game id se control/zero-width/bidi hatao (id mein ZWJ/ZWNJ ki
+// jagah nahi). Naam safai schema cleanGameName karta hai — wahan
+// ZWJ/ZWNJ bachte hain (Hindi conjunct + family emoji).
 // eslint-disable-next-line no-control-regex
 const INVISIBLE_CHARS = /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
 
-/**
- * Naam saaf karo: sirf string chalegi, control/chhupe nishan hatega,
- * beech ki zyada khaali jagah ek space banegi, kinare trim honge, aur
- * naam MAX_GAME_NAME_CHARS (60) code points par grapheme-safe katega
- * (क्ष/family emoji/flag beech se nahi katega). Devanagari, Hinglish,
- * mixed script aur emoji jaise ke taise. Kuch kaam ka na bache to ""
- * lautata hai. Kabhi throw nahi karta.
- */
+/** Naam saaf karo: string hi chalegi, control/chhupe nishan
+ * hatein, zyada jagah ek space, trim, MAX_GAME_NAME_CHARS (60)
+ * code points par grapheme-safe cap (क्ष/emoji beech se na kate).
+ * Kuch usable na bache to "". Throw kabhi nahi. */
 export function sanitizeGameName(name) {
   return cleanGameName(name, MAX_GAME_NAME_CHARS);
 }
@@ -70,21 +58,12 @@ function sanitizeGameId(id) {
   return id.replace(INVISIBLE_CHARS, "").trim().slice(0, MAX_GAME_ID_CHARS);
 }
 
-/**
- * Naya khaali, turant khela ja sakne wala platformer game banao.
- *
- * - Neeche zameen ki ek patti (solid floor row), baayein player spawn
- *   (start), daayein manzil (goal/flag) — validateGame PASS karta hai aur
- *   seedha chal kar manzil tak pahuncha ja sakta hai.
- * - `name` sanitise hota hai; khaali/galat naam par Hindi default naam
- *   (DEFAULT_GAME_NAME) lagta hai.
- * - `options.id` doge to wahi id (sanitise karke) lagegi, warna unique-ish
- *   id banti hai.
- * - Har call par bilkul fresh deep object milta hai — layers/entities kisi
- *   dusre game se shared nahi hote, ek ko badalne se dusra nahi badlega.
- * Kabhi throw nahi karta, hostile input (null, number, object…) par bhi
- * ek valid blank game lautata hai.
- */
+/** Naya khaali, turant khelne layak game: neeche solid floor,
+ * baayein start, daayein goal — validateGame PASS, seedha chal
+ * kar manzil milti hai. Naam sanitise, khaali/galat par Hindi
+ * default; options.id sanitise karke lagta hai warna unique-ish
+ * id. Har call fresh deep object (shared layers/entities nahi).
+ * Hostile input par bhi valid blank game, throw kabhi nahi. */
 export function createBlankGame(name, options = {}) {
   const width = BLANK_GAME_WIDTH;
   const height = BLANK_GAME_HEIGHT;
@@ -135,20 +114,12 @@ function renameError(code, message, labelKey) {
   };
 }
 
-/**
- * Game ka naam badlo (game object par hi naya naam lag jaata hai).
- * Lautata hai { ok, name, errors }:
- * - ok=true: `name` sanitise kiya hua naya naam hai, errors khaali hai.
- * - ok=false: naam nahi badla; `name` purana naam hai (padh sakte to),
- *   errors mein { code, message, messageHi, messageEn, messageHinglish }
- *   hai — code: BAD_GAME (game object nahi), EMPTY_NAME (naam khaali/
- *   sirf-space/sirf chhupe nishan reh gaya), RENAME_FAILED (frozen/
- *   hostile game par naam likha nahi ja saka).
- * Naam sanitise + 60-char cap createBlankGame jaisa hi hai, par yahan
- * khaali naam par default NAHI lagta — khaali naam ek galti hai, taaki
- * galti se prompt khaali chhodne par purana naam chupchaap na ude.
- * Kabhi throw nahi karta (frozen object, throwing getter sab sambhala hai).
- */
+/** Game ka naam badlo (usi object par). {ok,name,errors}: ok par
+ * name sanitise kiya naya naam; ok false par naam nahi badla,
+ * errors [{code,message,messageHi/En/Hinglish}] code BAD_GAME /
+ * EMPTY_NAME / RENAME_FAILED. Khaali naam par default NAHI lagta
+ * (galti se prompt khaali chhodne par purana naam na ude).
+ * Frozen/hostile game par bhi throw kabhi nahi. */
 export function renameGame(game, name) {
   let oldName = "";
   try {
@@ -189,13 +160,10 @@ export function renameGame(game, name) {
   return { ok: true, name: clean, errors: [] };
 }
 
-/**
- * UI labels — hi / en / hinglish, teeno mein ek jaise keys.
- * confirmNewGame mein jaanboojh kar "purana game safe rahega" NAHI likha:
- * woh coordinator ki save-pehle wiring par nirbhar hai (upar ki seema
- * dekho). Yahan se jo sach hai wahi hai — naya game alag banta hai.
- * newGameButton strings.js ke `newGame` label jaisa hi rakha hai.
- */
+/** UI labels hi/en/hinglish. confirmNewGame mein "purana game
+ * safe rahega" jaanboojh kar NAHI — woh coordinator ki
+ * save-pehle wiring par hai; yahan sach sirf itna hai ki naya
+ * game alag banta hai. */
 export const NEW_GAME_LABELS = triTable({
   newGameButton: ["➕ नया गेम", "➕ New game", "➕ Naya game"],
   namePrompt: ["नए गेम का नाम लिखो", "Write a name for your new game", "Naye game ka naam likho"],

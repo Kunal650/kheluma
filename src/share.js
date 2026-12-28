@@ -2,23 +2,15 @@ import { validateGame, MAX_JSON_BYTES, MAX_NAME_CHARS, cleanGameName } from './s
 import { sanitizeGame, importGameJSON } from './transfer.js';
 import { tri, triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
-/**
- * Long-link warning thresholds (Task 178) — measured limits, and
- * the warning never blocks sharing. Tier 1 (QR): byte-mode QR at
- * EC level M holds at most 2,331 payload bytes even at version 40
- * (qr.js QR_MAX_PAYLOAD_BYTES; duplicated here because qr.js is
- * lazy-loaded — a test pins the two equal). Past this, no single
- * QR code can carry the link.
- */
+/** Long-link warning tier 1 (QR): byte-mode QR EC M par max
+ * 2,331 payload bytes (qr.js QR_MAX_PAYLOAD_BYTES; yahan duplicate
+ * kyunki qr.js lazy hai — test dono barabar pin karta hai). Isse
+ * zyada par ek QR link nahi le ja sakta. Warning share rokta nahi. */
 export const SHARE_QR_LIMIT_BYTES = 2331;
-/**
- * Tier 2 (very long): ~8 KB is the common per-field limit a pasted
- * link travels through (Apache LimitRequestFieldSize default 8190
- * bytes, nginx large_client_header_buffers default 8k); chat and
- * link-preview apps increasingly truncate/refuse URLs past it.
- * The #fragment is not sent to the origin — the risk is apps
- * mangling the link. Warn past this many chars, still return it.
- */
+/** Tier 2 (very long): ~8 KB aam per-field limit hai jisse link
+ * guzarta hai (Apache/nginx defaults); chat/preview apps isse
+ * lambe URL kaat/mana kar dete hain. #fragment origin ko jaata
+ * nahi — khatra apps ka link bigaadna hai. Warn karo, link do. */
 export const SHARE_URL_CAP = 8000;
 /**
  * Hard cap on the base64url payload length, checked before decoding.
@@ -153,14 +145,10 @@ function lzHash(bytes, i) {
   return (v * 2654435761 >>> 0) >> (32 - LZ_HASH_BITS);
 }
 
-/**
- * LZ77 tokenise with hash chains + one-step lazy matching (Task 182):
- * when the match starting one byte later is longer, emit a literal
- * first — greedy parsing alone left ~3% on the table. Deterministic:
- * same input, same tokens, on every engine. Tokens are
- * { lit: byte } or { len, offset }; `maxMatch` caps match length
- * (258 for the Huffman alphabet, unbounded for the byte format).
- */
+/** LZ77 tokenise hash chains + one-step lazy matching: ek byte
+ * baad wala match lamba ho to pehle literal — greedy ~3% chhod
+ * deta tha. Deterministic. Tokens {lit} ya {len,offset};
+ * maxMatch match lambai cap karta hai. */
 function lzTokenise(bytes, maxMatch = Infinity, maxOffset = LZ_WINDOW) {
   const n = bytes.length;
   const tokens = [];
@@ -321,12 +309,9 @@ function dictSubstitute(jsonText) {
   return out;
 }
 
-/**
- * Inverse of dictSubstitute, with an expansion cap: a crafted frame
- * of nothing but token bytes would otherwise expand ~22x past the
- * JSON size cap. Returns null when expansion exceeds `maxChars`.
- * Single left-to-right pass; expanded text is never rescanned.
- */
+/** dictSubstitute ka ulta, expansion cap ke saath: token bytes
+ * wala crafted frame JSON cap se ~22x phool sakta tha. maxChars
+ * se zyada par null. Ek left-to-right pass, rescan kabhi nahi. */
 function dictExpand(text, maxChars) {
   let out = '';
   let start = 0;
@@ -353,13 +338,10 @@ const HUFF_END_SYMBOL = 256;
 const HUFF_MAX_MATCH = 258;
 const HUFF_MAX_OFFSET = 32768; // offset alphabet ceiling (24577 + 2^13 - 1)
 
-/**
- * Canonical codes from code lengths. Returns { lengths, codes,
- * counts, symbols } (symbols sorted by length then symbol, for the
- * bit-by-bit decoder), or null if the lengths are not a complete
- * prefix code (Kraft sum != 1) — a broken static table then simply
- * disables the Huffman candidate instead of emitting bad links.
- */
+/** Code lengths se canonical codes: {lengths,codes,counts,
+ * symbols}, ya null jab complete prefix code na ho (Kraft != 1)
+ * — tooti table Huffman candidate band kar deti hai, galat link
+ * nahi banta. */
 function buildHuffman(lengthsHex) {
   const lengths = [...lengthsHex].map((c) => parseInt(c, 16));
   const maxLen = Math.max(...lengths);
@@ -458,13 +440,10 @@ function huffmanCompress(tokens) {
   return Uint8Array.from(out);
 }
 
-/**
- * Inverse of huffmanCompress into exactly `expectedLength` bytes.
- * Hostile-input safe: output preallocated at the capped length,
- * every read bounds-checked, match offset/length validated before
- * copying, end symbol required, no trailing bytes, zero padding.
- * Returns null on any inconsistency.
- */
+/** huffmanCompress ka ulta, exact expectedLength bytes mein.
+ * Hostile-safe: output capped length par preallocated, har read
+ * bounds-checked, offset/length copy se pehle validated, end
+ * symbol zaroori, trailing bytes nahi. Gadbad par null. */
 function huffmanDecompress(payload, expectedLength) {
   const tables = getHuffmanTables();
   if (!tables) return null;
@@ -554,12 +533,9 @@ function buildFrame(version, method, original, payload) {
   return frame;
 }
 
-/**
- * Encode JSON text as the smallest frame candidate (Task 182):
- * v1 raw/LZ77 over plain bytes (pre-182 format, still emitted when
- * it wins) and v2 raw/LZ77/Huffman over dictionary-substituted
- * bytes. Ties prefer the older version, so links only ever shrink.
- */
+/** JSON text sabse chhote frame candidate mein encode karo: v1
+ * raw/LZ77 plain bytes, v2 raw/LZ77/Huffman dictionary bytes par.
+ * Tie par purana version — link sirf chhote hote hain. */
 function encodeFrame(jsonText, jsonBytes) {
   const candidates = [
     buildFrame(FRAME_VERSION_V1, METHOD_RAW, jsonBytes, jsonBytes),
@@ -584,12 +560,10 @@ function encodeFrame(jsonText, jsonBytes) {
   return best;
 }
 
-/**
- * Returns { bytes, dictionary } or { error } — caps enforced before
- * decompression. `bytes` is plain JSON bytes for v1 frames and
- * dictionary-substituted bytes for v2 (caller expands, with cap).
- * Both generations decode forever: old shared links keep working.
- */
+/** {bytes,dictionary} ya {error}; caps decompression se pehle.
+ * v1 par plain JSON bytes, v2 par dictionary bytes (caller cap
+ * ke saath expand kare). Dono generation hamesha decode hote hain
+ * — purane shared link chalte rehte hain. */
 function decodeFrame(frame) {
   if (frame.length < 4) return { error: err('SHARE_CORRUPT', 'share payload too short') };
   const version = frame[1];
@@ -642,14 +616,10 @@ function decodeFrame(frame) {
   return { bytes, dictionary: version === FRAME_VERSION_V2 };
 }
 
-/**
- * Length warning for a finished share `url` (Task 178), or null
- * when short enough for everything. Pure, never throws.
- * { level:'qr'|'long', chars, bytes, hi, en, hinglish } — 'qr'
- * past SHARE_QR_LIMIT_BYTES (no QR fits), 'long' past
- * SHARE_URL_CAP (apps may truncate too). Texts carry the length
- * + HTML-file advice in 3 languages; callers still share as-is.
- */
+/** Taiyaar share url ki lambai warning, ya null. Pure, throw
+ * kabhi nahi. {level:'qr'|'long',chars,bytes,hi,en,hinglish} —
+ * 'qr' QR limit ke paar, 'long' SHARE_URL_CAP ke paar. Caller
+ * phir bhi share karta hai. */
 export function shareLinkLengthWarning(url) {
   if (typeof url !== 'string' || url.length === 0) return null;
   const chars = url.length;
@@ -748,14 +718,10 @@ function extractPayload(input) {
   return s; // bare payload, e.g. 'g1....'
 }
 
-/**
- * Decode a share hash (accepts '#g=g1....', a full URL containing it,
- * 'g=g1....', or the bare 'g1....' payload).
- * Returns { ok, game, errors, warnings } mirroring importGameJSON():
- * `game` is the sanitised, schema-valid game, or null when ok is false.
- * Hostile/oversize/corrupt input is rejected with named error codes;
- * size caps are enforced before decoding/decompressing.
- */
+/** Share hash decode karo ('#g=g1....', poora URL, 'g=g1....'
+ * ya bare payload). {ok,game,errors,warnings} importGameJSON
+ * jaisa; game sanitised schema-valid ya null. Hostile/oversize/
+ * corrupt named codes se reject; caps decode se pehle. */
 export function decodeShareHash(input) {
   const fail = (errors, warnings = []) => ({ ok: false, game: null, errors, warnings });
   if (typeof input !== 'string' || input.length === 0) {

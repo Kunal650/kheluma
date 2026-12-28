@@ -1,30 +1,22 @@
-// Kheluma erase-entity — Wave 7 Task 84 (NOVICE-AUDIT F10 fix, pure logic).
-// मिटाओ (erase) tool touch se entity bhi hataye: phone par rakhi hui चीज़
-// (sikka/dushman/board) hatane ka touch raasta nahi tha, sirf keyboard
-// Shift+E tha. Ye module sirf FAISLA karta hai ki ek erase-tap par kya
-// hatega — game ko mutate NAHI karta, DOM chhuta nahi. Coordinator
-// (app.js) faisle ko editor.js ke maujooda functions se lagu karega:
-//   removed:'entity' -> removeEntityAt(editor, x, y)   (undo snapshot banta hai)
-//   removed:'tile'   -> eraseTile(editor, layer, x, y) (maujooda kaam, undo ke saath)
-//   removed:null     -> kuch mat karo; blocked ho to ERASE_LABELS wali wajah dikhao
-// Mutate yahan isliye nahi karte: editor.js mein har mutation se pehle
-// recordUndo() snapshot leta hai, aur wo private hai. Yahan seedha
-// game.entities badal dene se undo toot jaata. Faisla pure rakhne se
-// undo/autosave ka maujooda raasta bilkul waisa hi rehta hai.
+// Kheluma erase-entity: मिटाओ tool touch se entity bhi hataye
+// (pehle sirf keyboard Shift+E tha). Ye module sirf FAISLA karta
+// hai ki erase-tap par kya hatega — game mutate NAHI karta, DOM
+// nahi chhuta. Coordinator faisla editor.js functions se lagaye:
+// entity -> removeEntityAt (undo banta hai), tile -> eraseTile,
+// null -> kuch nahi (blocked ho to ERASE_LABELS wajah dikhao).
+// Mutate yahan isliye nahi: editor har mutation se pehle private
+// recordUndo() leta hai; seedha entities badalne se undo toot-ta.
+// Faisla pure rakhne se undo/autosave rasta waisa hi rehta hai.
 
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
-/**
- * Jin entity types ki aakhri copy hatana roka jaata hai.
- * Wajah: schema.js ko exactly ek 'start' chahiye (START_COUNT error) aur
- * validator bina 'goal' ke NO_GOAL deta hai — novice galti se spawn/manzil
- * mita de to game toot jaata hai, aur use pata bhi nahi chalta kyun.
- * Start ghumana erase se hota bhi nahi: placeEntity naya start rakhte hi
- * purana khud hata deta hai. Goal ghumana ho to pehle nayi manzil rakho,
- * phir purani hatao (tab wo aakhri nahi rehti, hat jaayegi).
- * Extra copy (import/hostile game mein 2 start ya 2 goal) hat sakti hai —
- * wahi START_COUNT theek karne ka raasta hai.
- */
+/** Jin types ki aakhri copy hatana roka jaata hai: schema ko
+ * exactly ek 'start' chahiye, validator bina 'goal' NO_GOAL deta
+ * hai — galti se spawn/manzil mite to game toot jaata hai bina
+ * wajah pata chale. Start ghumana placeEntity se hota hai (naya
+ * start purana khud hatata hai); goal pehle nayi rakho, phir
+ * purani hatao. Extra copy hat sakti hai (START_COUNT theek karne
+ * ka rasta wahi hai). */
 export const PROTECTED_ENTITY_TYPES = Object.freeze(['start', 'goal']);
 
 /** Erase-tap ke baad status mein dikhane wali lines, teeno bhashaon mein. */
@@ -60,15 +52,9 @@ function deepCopy(value) {
   }
 }
 
-/**
- * Tile (tx, ty) par entity, ya null.
- * Ek tile par kai entity hon to SABSE UPAR wali milti hai — entities array
- * mein sabse baad mein rakhi gayi (editor.js entityAt/removeEntityAt ka
- * yahi niyam hai, isliye jo dikhta hai wahi pehle hatega).
- * Return hamesha copy hai; game mutate nahi hota. Hostile input
- * (null game, entities array nahi, NaN/float coords, kachra entries)
- * par throw nahi, null milta hai.
- */
+/** Tile (tx,ty) par entity ya null: kai hon to sabse upar wali
+ * (array mein sabse baad wali — jo dikhta hai wahi pehle hatega).
+ * Return copy hai, game mutate nahi. Hostile input par null. */
 export function entityAt(game, tx, ty) {
   const entities = entitiesOf(game);
   if (!entities || !validTileCoord(tx, ty)) return null;
@@ -96,19 +82,13 @@ export function protectedReason(game, entity) {
 }
 
 /**
- * Ek erase-tap ka faisla. Game mutate NAHI hota (upar wajah dekho).
- *
- * Niyam: pehle entity, entity na ho to tile.
- *   { removed: 'entity', entity }              — upar wali entity hatao
- *   { removed: 'tile' }                        — entity nahi hai; tile
- *     mitana editor ka maujooda kaam hai, coordinator eraseTile chalaye.
- *     (Tile pehle se khaali ho to eraseTile khud no-op hai — layer yahan
- *     pata nahi, isliye 'tile' ka matlab hai "tile wala raasta lo".)
- *   { removed: null, blocked: true, entity, reason: 'last-start'|'last-goal' }
- *     — aakhri start/goal hai, kuch mat hatao, wajah dikhao. Neeche dabi
- *     entity ya tile par bhi nahi girte: spawn ke neeche ki zameen mitana
- *     ya chhupi cheez hatana novice ko aur confuse karega.
- *   { removed: null }                          — hostile/bad input.
+ * Ek erase-tap ka faisla (game mutate NAHI hota). Niyam: pehle
+ * entity, na ho to tile.
+ * {removed:'entity',entity} upar wali hatao; {removed:'tile'}
+ * tile wala rasta lo (khaali tile par eraseTile khud no-op);
+ * {removed:null,blocked:true,entity,reason} aakhri start/goal —
+ * kuch mat hatao, wajah dikhao, neeche dabi entity/tile par bhi
+ * nahi girte; {removed:null} hostile/bad input.
  */
 export function eraseAt(game, tx, ty) {
   if (!entitiesOf(game) || !validTileCoord(tx, ty)) return { removed: null };

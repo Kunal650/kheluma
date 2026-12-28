@@ -336,9 +336,15 @@ export function boot(doc = document) {
     const set = (id, key) => { const node = el(id); if (node) node.textContent = zoomLabel(lang, key); };
     set('zoom-in', 'zoomIn'); set('zoom-out', 'zoomOut'); set('zoom-reset', 'reset');
   }
-  el('zoom-in')?.addEventListener('click', () => { zoom = zoomIn(zoom, null, zoomBounds()); draw(); });
-  el('zoom-out')?.addEventListener('click', () => { zoom = zoomOut(zoom, null, zoomBounds()); draw(); });
-  el('zoom-reset')?.addEventListener('click', () => { zoom = resetZoom(); draw(); });
+  // Task 217: pinch pakde hue teesri ungli zoom button dabaye to
+  // snapshot purana reh jaata tha aur agla pinch-move button ka
+  // zoom snap-back kar deta tha. Button ke baad pinch wahi se
+  // dobara baseline karo (startPinch neeche hai; click boot ke
+  // baad hi aata hai, isliye closure surakshit hai).
+  const zoomButton = (next) => { zoom = next; if (pinch) startPinch(); draw(); };
+  el('zoom-in')?.addEventListener('click', () => zoomButton(zoomIn(zoom, null, zoomBounds())));
+  el('zoom-out')?.addEventListener('click', () => zoomButton(zoomOut(zoom, null, zoomBounds())));
+  el('zoom-reset')?.addEventListener('click', () => zoomButton(resetZoom()));
 
   function showCard(html) {
     if (!cardEl) return;
@@ -644,6 +650,11 @@ export function boot(doc = document) {
     // Wave 30 Task 212: gesture-start snapshot; incremental pan
     // se center drift hota tha (ungliyan ek-ek karke move hoti hain).
     const c = pinchCenter(a, b);
+    // Task 217: ek point NaN/Infinity ho to pinch snapshot kharab
+    // banta tha aur agla move zoom reset kar deta tha. Aise mein
+    // pinch mat banao; dono point sahi hote hi move wahi se
+    // baseline le lega (neeche).
+    if (!c) { pinch = null; return; }
     const r = canvasRect();
     pinch = {
       startDist: pinchDistance(a, b), startScale: zoom.scale,
@@ -707,9 +718,11 @@ export function boot(doc = document) {
   });
   canvas.addEventListener('pointermove', (ev) => {
     if (session.mode !== 'edit') return;
+    if (!Number.isFinite(ev.clientX) || !Number.isFinite(ev.clientY)) return; // Task 217: upar dekho
     if (!pointers.has(ev.pointerId)) return; // bina dabaye hover: kuch nahi
     const prevPointer = pointers.get(ev.pointerId);
     pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (!pinch && pointers.size === 2) startPinch(); // NaN down ke baad sahi point aaye to wahi baseline
     if (pinch && pointers.size === 2) {
       const [a, b] = [...pointers.values()];
       const r = canvasRect();
@@ -719,8 +732,12 @@ export function boot(doc = document) {
       // naye center ke neeche rahe. applyPinch startZoom par center
       // anchor karta hai, phir center khiskne ka world-hissa ghatao;
       // bounds clamp sirf aakhir mein (beech ka clamp drift laata).
+      // Task 217: ungliyan ek hi jagah / bahut paas se shuru hon to
+      // startDist 0 par gesture poora dead tha, aur 4px se 40px par
+      // ratio 10x karke zoom seedha max par kud jaata tha. Denominator
+      // par 24 CSS px ka floor: dead bhi nahi, hypersensitive bhi nahi.
       zoom = applyPinch(pinch.startZoom, pinch.startScale,
-        pinchRatio(pinch.startDist, pinchDistance(a, b)), center, null);
+        pinchRatio(Math.max(pinch.startDist, 24), pinchDistance(a, b)), center, null);
       zoom = (center && pinch.startCenter)
         ? panWorldBy(zoom,
           -(center.x - pinch.startCenter.x) / pinch.startScale,
@@ -760,6 +777,12 @@ export function boot(doc = document) {
     if (!pointers.delete(ev.pointerId)) return; // canvas ke bahar ki tap: haath mat lagao
     if (pointers.size === 2) startPinch(); // 3 -> 2: pinch wahi se, jhatka nahi
     else if (pointers.size < 2) pinch = null;
+    // Task 217: pinch se ek ungli bachi aur pan mode ON hai to wahi
+    // ungli pan jaari rakhe (prevPointer uski aakhri jagah hai, isliye
+    // jhatka nahi). Paint mode mein bachi ungli dead hi rahegi —
+    // warna jhatka-paint hoga (Wave 28 pin). Pehle pan mode mein bhi
+    // bachi ungli dead thi; uthakar dobara chhuna padta tha.
+    if (pointers.size === 1) panning = isPanMode(panMode);
     if (pointers.size === 0) {
       if (painting) queueAutosave();
       painting = false; panning = false; lastTile = null;
@@ -899,7 +922,9 @@ export function boot(doc = document) {
   });
   el('level-size')?.addEventListener('change', (ev) => {
     const r = resizeGame(editor, ev.target.value);
-    if (r.ok) { clampZoomToGame(); queueAutosave(); syncWave9Controls(); draw(); }
+    // Task 217: pinch ke beech resize ho to snapshot bhi naya baseline
+    // le, warna agla move purane level ke pan par snap-back karega.
+    if (r.ok) { clampZoomToGame(); if (pinch) startPinch(); queueAutosave(); syncWave9Controls(); draw(); }
   });
   el('hud-customize')?.addEventListener('click', () => {
     const cur = (editor.game.settings || {}).hud || {};

@@ -1,29 +1,18 @@
-// Kheluma tutorial completion tracking (Task 132) — local only.
-//
-// Which of the 3 guided tutorial levels (tutorial-levels.js) the player
-// has finished, remembered on this device/browser only: no server, no
-// account, no analytics, nothing is sent anywhere. The record is one
-// small JSON value under TUTORIAL_PROGRESS_KEY in an injected storage
-// adapter (localStorage in the browser, a Map/fake in tests — the same
-// adapter contract as onboarding.js / feedback.js). This module never
-// reaches for a global store itself.
-//
-// Honesty rules, same as the rest of the app:
-// - With no adapter (or a throwing one — privacy mode, quota), progress
-//   still works for the session from memory and `persisted` reports
-//   false, so the UI never pretends the ✓ will survive a reload.
-// - A corrupt/foreign record (bad JSON, wrong version, unknown level
-//   ids) is read as "nothing completed yet" / filtered to known ids —
-//   it never throws and never invents a completion.
-// - markComplete() re-reads the stored record and merges, so two open
-//   tabs completing different levels do not clobber each other.
-// - reset() removes only this one key; games/projects are untouched.
-//
-// Vanilla JS, no DOM, testable in Node.
+// Kheluma tutorial completion tracking — sirf local.
+// 3 guided levels mein se kaun se poore hue, isi device/browser
+// mein yaad rehta hai: no server/account/analytics, kuch kahin
+// bheja nahi jaata. Record TUTORIAL_PROGRESS_KEY ke neeche ek
+// chhota JSON, injected storage adapter mein (browser localStorage,
+// test Map/fake); ye module global store khud nahi pakadta.
+// Sach ke niyam: adapter na ho/throw kare to progress session ke
+// liye memory se chalta hai aur persisted false bolta hai (UI ✓ ke
+// reload bachne ka jhooth nahi bolta). Kharab/foreign record
+// "kuch poora nahi" padha jaata hai, throw/invent kabhi nahi.
+// markComplete stored record dobara padhkar merge karta hai (do
+// tab ek doosre ko na mitayein). reset sirf yahi key hatata hai.
 
-// Task 171: ids yahin hain taaki ye module tutorial-levels.js (lazy,
-// ~15 KiB) ko boot par static import se na kheenche. Order/ids
-// tutorial-levels.js ke LEVELS se milte hain (test deep-equal guard).
+// Ids yahin hain taaki ye module lazy tutorial-levels.js ko boot
+// par static import se na kheenche (test deep-equal guard).
 export const TUTORIAL_LEVEL_IDS = Object.freeze([
   'tutorial-1-pehla-kadam', 'tutorial-2-chaabi-darwaaza',
   'tutorial-3-pehredaar-button',
@@ -57,15 +46,9 @@ function adaptStorage(storage) {
   return !ops || (!ops.get && !ops.set) ? null : ops;
 }
 
-/**
- * Create a tutorial-progress tracker.
- *
- * Options: { storage, levelIds = TUTORIAL_LEVEL_IDS, key }
- *   storage  - localStorage-shaped { getItem, setItem, removeItem } or
- *              Map-shaped { get, set, delete }; omit for memory-only.
- *   levelIds - the tutorial level ids that count, in play order.
- *              Completions for any other id are ignored/dropped.
- */
+/** Tutorial-progress tracker banao. Options {storage, levelIds,
+ * key}: storage localStorage ya Map shaped, na do to memory-only;
+ * levelIds play order mein, baaki id ignore/drop. */
 export function createTutorialProgress({
   storage,
   levelIds = TUTORIAL_LEVEL_IDS,
@@ -156,13 +139,10 @@ export function createTutorialProgress({
         completed: done,
       };
     },
-    /**
-     * Mark one tutorial level finished and save it locally.
-     * Returns { ok, newlyCompleted, completed, persisted } — ok:false
-     * (reason 'unknown-level', nothing written) for an id that is not
-     * a tutorial level, so a template/project win can never fake a ✓.
-     * Re-marking a finished level is a harmless no-op write-free call.
-     */
+    /** Ek level poora mark karke local save karo:
+     * {ok,newlyCompleted,completed,persisted}. Unknown id par
+     * ok:false (kuch likha nahi) — template/project jeet ✓ fake
+     * nahi kar sakti. Dobara mark harmless no-op hai. */
     markComplete(id) {
       if (!known.has(id)) {
         return {
@@ -191,12 +171,9 @@ export function createTutorialProgress({
         persisted,
       };
     },
-    /**
-     * Forget every ✓ (removes only this module's storage key; games
-     * and projects are untouched). Returns { ok, completed: [],
-     * persisted } — persisted:false means storage refused, so the
-     * marks are cleared for this session but may reappear on reload.
-     */
+    /** Saare ✓ bhool jao (sirf is module ki key; games/projects
+     * achhoote). persisted:false matlab storage ne mana kiya —
+     * marks is session saaf, reload par wapas aa sakte hain. */
     reset() {
       completed = new Set();
       let cleared = false;

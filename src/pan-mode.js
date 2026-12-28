@@ -1,18 +1,12 @@
-// Kheluma editor one-finger pan mode — Wave 7, Task 88.
-// Pure module: no DOM, browser + Node compatible. Coordinator (app.js)
-// button + pointer wiring karega; ye file sirf state + decision + maths
-// delegation hai.
-//
-// Kyun (docs/NOVICE-AUDIT.md F3 caveat): Wave 6 zoom mein pan sirf
-// do-ungli pinch se hota hai; ek ungli drag paint karta hai. Zoom karke
-// level ke dusre hisse tak jaane ke liye pinch-pan har kisi ko samajh
-// nahi aata. Isliye ek saaf toggle: "✋ घुमाओ" ON = ek ungli drag se
-// view khiskega, paint NAHI hoga. OFF (default) = purana behaviour,
-// ek ungli paint/erase/fill/entity jo tool chuna hai wahi karega.
-//
-// Pan maths yahan DUPLICATE nahi hai: panBy() seedha zoom.js ke
-// panByScreen() ko deta hai (screen delta ulta + scale se bhaag, taaki
-// content ungli ke saath chale, aur bounds diye to clampPan lagta hai).
+// Kheluma editor one-finger pan mode: pure module, no DOM;
+// coordinator button + pointer wiring karta hai, yahan state +
+// decision + maths delegation hai.
+// Kyun: zoom mein pan sirf do-ungli pinch se hota tha, ek ungli
+// paint karti hai — pinch-pan har kisi ko samajh nahi aata.
+// Toggle "✋ घुमाओ" ON = ek ungli drag se view khiskega, paint
+// NAHI; OFF (default) = purana behaviour, chuna tool chalega.
+// Pan maths duplicate nahi: panBy() zoom.js panByScreen() ko
+// deta hai (ulta delta, scale bhaag, bounds par clampPan).
 
 import { panByScreen } from './zoom.js';
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
@@ -31,10 +25,9 @@ export function panLabel(lang, key) {
   return (PAN_LABELS[lang] || PAN_LABELS.hi)[key] ?? PAN_LABELS.hi[key] ?? '';
 }
 
-// State shape: { on: boolean }. Hostile/ purane shape bhi surakshit
-// padhe jaate hain (boolean, 'pan'/'on' string, {enabled}, {mode:'pan'})
-// taaki galat state par paint chup-chaap band na ho jaaye — jo saaf
-// ON nahi hai, wo OFF hai (paint hi default hai).
+// State {on:boolean}. Hostile/purane shape surakshit padhe jaate
+// hain; jo saaf ON nahi, woh OFF hai (paint default rahe, galat
+// state par paint chup-chaap band na ho).
 function normalizeOn(state) {
   if (state === true) return true;
   if (typeof state === 'string') return state === 'pan' || state === 'on';
@@ -84,40 +77,21 @@ export function panHint(state, lang = 'hi') {
   return panLabel(lang, isPanMode(state) ? 'hintOn' : 'hintOff');
 }
 
-/**
- * Ek ungli drag se pan karo: naya zoom state return hota hai.
- *
- * dxScreenPx/dyScreenPx = drag delta CANVAS-INTERNAL pixels mein
- * (zoom.js ke panByScreen jaisa hi). Coordinator client (CSS) delta ko
- * pehle canvas px mein badle, jaise pinch code karta hai:
- *   dxCanvas = ((ev.clientX - last.x) / rect.width) * canvas.width
- *
- * Direction: content ungli ke saath chalta hai — ungli daayein ghisiti
- * to view baayein khiskta hai (panX ghat-ta hai), aur delta scale se
- * bhaag hota hai (3x zoom par wahi drag world mein 1/3 khiskata hai).
- * Ye sab zoom.js ka panByScreen karta hai; bounds
- * ({levelW, levelH, viewW, viewH}) diye to wahi ka clampPan kinaron
- * par rokta hai — scale 1 par (poora level dikh raha hai) pan 0 par
- * pin rehta hai, view level se bahar nahi bhaagta.
- *
- * Hostile input safe hai (zoom.js sanitise karta hai): galat zoom ->
- * default zoom, NaN/Infinity delta -> 0, scale 1..3 clamp.
- */
+/** Ek ungli drag se pan: naya zoom state. Delta CANVAS-INTERNAL
+ * px mein (coordinator client delta pehle badle:
+ * dxCanvas=((clientX-last.x)/rect.width)*canvas.width).
+ * Content ungli ke saath chalta hai (pan ulta, scale se bhaag) —
+ * ye zoom.js panByScreen karta hai, bounds par clampPan kinare
+ * rokta hai, scale 1 par pan 0 pin. Hostile input safe: galat
+ * zoom default, NaN/Infinity delta 0, scale 1..3 clamp. */
 export function panBy(zoom, dxScreenPx, dyScreenPx, bounds = null) {
   return panByScreen(zoom, dxScreenPx, dyScreenPx, bounds);
 }
 
-/**
- * Pointer decision helper — coordinator pointerdown/move par ye poochhe:
- *   pointerCount >= 2        -> 'pinch'  (purana do-ungli zoom+pan,
- *                                         pan mode on ho ya off)
- *   1 ungli + pan mode ON    -> 'pan'    (view khiskao, paint NAHI)
- *   1 ungli + pan mode OFF   -> 'paint'  (purana behaviour: chuna hua
- *                                         tool — paint/erase/fill/entity)
- *   0 / galat count          -> 'ignore'
- * Count saaf integer hona chahiye; 1.5, '1', NaN, negative -> 'ignore'
- * (galat ginati par galti se paint/pan nahi hoga).
- */
+/** Pointer faisla: count>=2 'pinch' (pan mode kuch bhi ho),
+ * 1 ungli + ON 'pan', 1 ungli + OFF 'paint', 0/galat 'ignore'.
+ * Count saaf integer ho — 1.5/'1'/NaN/negative par 'ignore'
+ * (galat ginati par galti se paint/pan nahi). */
 export function pointerAction(panState, pointerCount) {
   if (!Number.isInteger(pointerCount) || pointerCount <= 0) return 'ignore';
   if (pointerCount >= 2) return 'pinch';

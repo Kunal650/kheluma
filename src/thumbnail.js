@@ -1,7 +1,5 @@
-// Kheluma game thumbnail / share-card generator (Wave 13, Task 129;
-// QR Task 133; Wave 18 Task 153 theme + link text) — share ke liye
-// canvas PNG card: game ka naam, theme ke rang + naam, level preview,
-// QR aur chhota link text. Editor wiring src/share-card.js + app.js.
+// Kheluma thumbnail/share-card: canvas PNG card — naam, theme rang
+// + naam, level preview, QR, chhota link text. Wiring: share-card.js.
 import { TILE_COLORS, themeFor } from "./renderer.js";
 import { encodeQR } from "./qr.js";
 import { truncateGameName } from "./schema.js";
@@ -18,24 +16,14 @@ export const THUMBNAIL_CREDIT = "खेलुमा से बनाया • K
 export const THUMBNAIL_QR_LABEL = "QR स्कैन करके खेलो";
 /** Card par theme line ka Hindi label (theme naam renderer THEMES se). */
 export const THUMBNAIL_THEME_LABEL = "नज़ारा";
-/** Card par link text ki cap (code points, ellipsis samet). Poora share
- * link (hash payload) card par kabhi nahi chhapta — sirf host + path,
- * taaki card dekh kar bhi jagah samajh aaye aur QR asal link le jaaye. */
+/** Card link-text cap (code points, ellipsis samet). Poora share
+ * link (hash) card par kabhi nahi — sirf host + path. */
 export const MAX_SHARE_CARD_LINK_CHARS = 48;
-/**
- * QR module ka sabse chhota size (px). Share link lambe hote hain
- * (template games par QR version 34-39, 153-173 modules), isliye QR
- * ko card ka bada hissa milta hai; isse patla module scan ke layak
- * nahi mana jata — card par chhota dhundhla QR lagane ke bajaye QR
- * chhod diya jata hai aur wajah return hoti hai (reason "too-dense").
- */
+/** QR module ka min size (px): isse patla module scan-layak nahi,
+ * to QR chhod kar reason "too-dense" return hota hai. */
 export const MIN_THUMBNAIL_QR_MODULE_PX = 3;
-/**
- * QR ka aaramdayak size cap (px, quiet zone samet). Chhote link par
- * QR isse bada nahi hota taaki preview ko jagah mile; ghane QR par
- * MIN module size jeet-ta hai, isliye asal QR cap se bada ho sakta
- * hai (share card par zyada se zyada 555px = 185 modules x 3px).
- */
+/** QR size cap (px, quiet zone samet); ghane QR par MIN module
+ * size jeet-ta hai (zyada se zyada 555px = 185 modules x 3px). */
 export const MAX_THUMBNAIL_QR_PX = 448;
 const QR_QUIET_MODULES = 4; // QR spec ka safed kinara, har taraf
 const MAX_SCAN_COLS = 140; // isse zyada chauda level sample hota hai
@@ -126,14 +114,9 @@ function safeTheme(game) {
   }
   return theme;
 }
-/**
- * Card par chhapne wala chhota link text: sirf host + path
- * (jaise 'kunal650.github.io/kheluma/'). Hash payload, query,
- * userinfo aur protocol kabhi nahi; http/https ke alawa (file://
- * ka local path waghera) khaali string — card par private path
- * leak nahi hota. Vishaal URL par pehle hash se pehle ka hissa
- * cap karke parse hota hai, isliye bounded hai.
- */
+/** Card ka chhota link text: sirf host + path. Hash/query/
+ * userinfo/protocol kabhi nahi; http/https ke alawa khaali string
+ * (private path leak nahi). Bada URL bounded parse hota hai. */
 export function shareCardLinkText(shareUrl) {
   if (typeof shareUrl !== "string") return "";
   const hashAt = shareUrl.indexOf("#");
@@ -230,15 +213,10 @@ function drawEntityMark(ctx, entity, x, y, ts) {
       circle(ctx, "#e0483e", cx, cy, r * 0.6);
   }
 }
-/**
- * Share URL se QR ka plan: encode + card par jagah. QR tabhi banta
- * hai jab har module kam se kam MIN_THUMBNAIL_QR_MODULE_PX ka ho
- * (integer px, taaki modules pixel-perfect rahein, dhundhle nahi).
- * Landscape card (share 1200x630) par QR dayein panel mein, square /
- * portrait par neeche panel mein. Har encodable QR (version <= 40)
- * share card mein fit hota hai: 185 modules x 3px = 555px.
- * Returns { drawn:false, reason } ya { drawn:true, encoded, ... }.
- */
+/** Share URL se QR plan: module >= MIN_THUMBNAIL_QR_MODULE_PX
+ * (integer px, pixel-perfect) tabhi drawn. Landscape par dayein
+ * panel, square/portrait par neeche. {drawn:false,reason} ya
+ * {drawn:true,encoded,...}. */
 function planThumbnailQr(shareUrl, width, height) {
   if (shareUrl === undefined || shareUrl === null || shareUrl === "") {
     return { drawn: false, reason: "no-url" };
@@ -352,20 +330,12 @@ function drawThumbnailQr(ctx, plan, width, height) {
     label: THUMBNAIL_QR_LABEL,
   };
 }
-/**
- * Thumbnail ctx par draw karo. opts: { size: "share"|"square"|{width,height},
- * title?: naam override, shareUrl?: share link — diya ho aur QR card
- * par scan-layak size mein fit ho to QR + Hindi label bhi banta hai }.
- * Card ki neeche wali patti par game ka naam, 'नज़ारा: <theme>' +
- * chhota link text (host/path, shareCardLinkText) aur credit chhapta
- * hai — theme ke rang preview mein pehle se aate the, naam Task 153
- * mein judaa. Returns { width, height, name, theme: {id,labelHi,
- * labelEn}, linkText, tilesDrawn, entitiesDrawn, qr } jahan
- * qr = { drawn:true, version, size, modulePx, x, y, qrPx, label } ya
- * { drawn:false, reason: "no-url"|"invalid-url"|"too-large"|"too-dense" }.
- * ctx galat ho to TypeError; game khaali/kharab ho to bhi card banta
- * hai (fallback naam, khaali preview), QR na bane to bhi card banta hai.
- */
+/** Thumbnail ctx par draw karo. opts: size, title?, shareUrl?
+ * (fit ho to QR + Hindi label). Neeche patti: naam, theme naam,
+ * chhota link, credit. Returns {width,height,name,theme,linkText,
+ * tilesDrawn,entitiesDrawn,qr:{drawn,version,size,modulePx,x,y,
+ * qrPx,label} | {drawn:false,reason}}. ctx galat = TypeError;
+ * kharab game/QR par bhi card banta hai (fallback naam/preview). */
 export function drawThumbnail(ctx, game, opts = {}) {
   if (!ctx || typeof ctx.fillRect !== "function" || typeof ctx.fillText !== "function") {
     throw new TypeError("drawThumbnail: ctx with fillRect/fillText chahiye");
@@ -503,17 +473,10 @@ export function drawThumbnail(ctx, game, opts = {}) {
     linkText, tilesDrawn, entitiesDrawn, qr,
   };
 }
-/**
- * Browser helper: thumbnail card PNG dataURL + QR status, taaki caller
- * user ko bata sake ki QR card par aaya ya nahi (aur nahi to kyun).
- * Saath mein { name, theme, linkText, filename } bhi milta hai
- * (Task 153) taaki editor preview caption + download naam bina
- * dobara hisaab kiye dikha sake. Canvas na mile (Node, purana
- * browser) ya kuch bhi fail ho to dataUrl null aur
- * qr { drawn: false, reason: "no-canvas" } — kabhi throw nahi.
- * opts: drawThumbnail wale + { createCanvas?: () => canvas }
- * (test / OffscreenCanvas injectable).
- */
+/** Browser helper: PNG dataURL + QR status + {name,theme,
+ * linkText,filename}. Canvas na mile/fail ho to dataUrl null,
+ * qr {drawn:false,reason:"no-canvas"} — throw kabhi nahi.
+ * opts: drawThumbnail wale + createCanvas injectable. */
 export function thumbnailCard(game, opts = {}) {
   let meta;
   try {

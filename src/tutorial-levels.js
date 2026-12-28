@@ -1,29 +1,15 @@
-// Kheluma tutorial level series (Wave 13 Task 126) — three small guided
-// levels a first-time player finishes in order before remixing a template:
-//   1. chalna/koodna (walk + jump over a puddle)
-//   2. coin + key-door (collect coins, fetch the key, open the door)
-//   3. enemy + switch/platform (jump the guard, press the switch to start
-//      the moving platform, bonus coins above, goal on the ground route)
-// Vanilla JS, no DOM. Each entry: { id, order, name: {hi,en,hinglish},
-//   teaches, description: {hi,en,hinglish}, steps: [{hi,en,hinglish}...], game }
-// where game is schema-v1 JSON (see schema.js). Guidance is doubled up:
-// `steps` for the UI checklist and Hindi signboards inside the level at
-// the spot where each new thing first appears.
-//
-// Design notes (validator honesty, same rules as templates.js):
-// - Every level passes validateLevel() with 0 errors and nothing
-//   unreachable. Levels 1-2 also have 0 warnings. Level 3 carries the
-//   MOVING_PLATFORM_NOT_MODELED warning by design (the Bazaar pattern):
-//   its platform is switch-started, which the validator does not model,
-//   so it is a bonus-coin shortcut above a ground route that is fully
-//   walkable/jumpable — pressing the switch is taught, riding is never
-//   required to finish.
-// - Small maps (26-32 wide vs 36-46 for templates), generous lives, no
-//   timer: a tutorial must never punish a first-time touch player.
-// - Jumps stay gentle (1-tile step, 1-tile hazard) versus the physics
-//   limits (~3.34 up / ~4.74 across), with landing runway after each.
-// - tutorialLevels() returns a deep copy on every call, so playing or
-//   remixing a copy never mutates the series or other copies.
+// Kheluma tutorial levels: 3 chhote guided level order mein —
+// 1 chalna/koodna, 2 coin + key-door, 3 enemy + switch/platform.
+// Entry {id, order, name, teaches, description, steps, game}
+// (name/description/steps hi/en/hinglish, game schema-v1 JSON).
+// Guidance do jagah: steps checklist + level ke andar Hindi
+// signboards. Har level validateLevel() par 0 errors, kuch
+// unreachable nahi; level 3 par MOVING_PLATFORM_NOT_MODELED warning
+// jaan-bujh kar hai (switch platform bonus shortcut hai, ground
+// route se level poora hota hai, riding kabhi zaroori nahi).
+// Chhote map, zyada lives, no timer, naram jumps (1-tile) —
+// tutorial pehle touch player ko saza nahi deta.
+// tutorialLevels() har baar deep copy deta hai.
 
 import { SCHEMA_VERSION, TILE_SIZE, TILE } from "./schema.js";
 
@@ -251,16 +237,11 @@ const LEVELS = [
   },
 ];
 
-/**
- * The 3 tutorial levels in play order, as a fresh deep copy on every
- * call — mutating a returned level never affects the series or other
- * copies.
- */
+/** 3 tutorial levels play order mein, har baar fresh deep copy. */
 export function tutorialLevels() {
   return JSON.parse(JSON.stringify(LEVELS));
 }
 
-/** Tutorial level ids in play order (completion tracking, Task 132).
- * Task 171: definition tutorial-progress.js mein hai (lazy-load ke
- * liye); yahan se re-export taaki purana import path chale. */
+/** Tutorial ids play order mein (definition tutorial-progress.js
+ * mein, lazy-load ke liye; yahan re-export purane path ke liye). */
 export { TUTORIAL_LEVEL_IDS } from './tutorial-progress.js';

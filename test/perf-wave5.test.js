@@ -149,7 +149,7 @@ test('Task 146: validator lazy, initial shell headroom kam se kam 40 KiB', async
   assert.match(app, /validateFailed/, 'handler load-fail par status dikhata hai');
 });
 
-test('Task 171: templates/tutorial/remix lazy, total headroom >= 20 KiB, koi static leak nahi', (t) => {
+test('Task 171/216: templates/tutorial/remix lazy, total headroom >= 50 KiB, koi static leak nahi', (t) => {
   // Total shell (initial + lazy) 940,268/942,080 B par tha — headroom
   // sirf ~1.8 KiB. Sirf lazy-load se total nahi ghatta (lazy modules
   // total cap mein ginne jaate hain), isliye data-table shrink
@@ -157,6 +157,10 @@ test('Task 171: templates/tutorial/remix lazy, total headroom >= 20 KiB, koi sta
   // tutorial-levels aur remix bhi dynamic import se lazy hue.
   // Remix validator ko static import karta tha, matlab validator
   // asal mein boot par load ho raha tha — woh leak bhi band.
+  // Task 216: Wave 30 exporter shrink (+12.7 KiB lazy) ke baad total
+  // headroom 20.2 KiB reh gaya tha; shell comments condense karke
+  // (code lines identical, cap wahi 920 KiB) headroom ~61 KiB wapas,
+  // isliye pin 20 -> 50 KiB — growth ab pehle yahan fail karegi.
   for (const name of ['templates', 'tutorial-levels', 'remix']) {
     assert.ok(LAZY_SHELL_MODULES.includes(name),
       `${name} LAZY_SHELL_MODULES mein hona chahiye`);
@@ -166,10 +170,10 @@ test('Task 171: templates/tutorial/remix lazy, total headroom >= 20 KiB, koi sta
   const totalHeadroom = SHELL_TOTAL_RAW_BUDGET - totalRaw;
   const initialRaw = shellFiles().reduce((sum, name) => sum + read(name).length, 0);
   t.diagnostic(`total shell ${(totalRaw / 1024).toFixed(1)} KiB, headroom ` +
-    `${(totalHeadroom / 1024).toFixed(1)} KiB (target >= 20 KiB); ` +
+    `${(totalHeadroom / 1024).toFixed(1)} KiB (target >= 50 KiB); ` +
     `initial ${(initialRaw / 1024).toFixed(1)} KiB`);
-  assert.ok(totalHeadroom >= 20 * 1024,
-    `total shell headroom ${totalHeadroom} B < 20 KiB — shrink karo, cap mat badhao`);
+  assert.ok(totalHeadroom >= 50 * 1024,
+    `total shell headroom ${totalHeadroom} B < 50 KiB — shrink karo, cap mat badhao`);
   // Koi initial (non-lazy) module kisi lazy module ko static import
   // (ya re-export) na kare, warna lazy list sirf kagaz par reh jayegi.
   const lazy = new Set(LAZY_SHELL_MODULES);
@@ -231,6 +235,6 @@ test('PERF-GATE doc carries current caps + honest UNTESTED labels', () => {
   assert.match(doc, /920 KiB/, 'total incl. lazy cap bhi doc mein');
   assert.match(doc, /16\.7 ms/);
   assert.match(doc, /UNTESTED/);
-  assert.match(doc, /212\/100,000/);
+  assert.match(doc, /217\/100,000/);
   assert.doesNotMatch(doc, /288\.9 KiB \(18\.8%\)/, 'stale Task 29 shell number gone');
 });

@@ -1,8 +1,7 @@
-// Kheluma signboard text cards + dialogue-lite — Task 14.
-// Pure logic and safe HTML strings. No DOM, no dependencies, Hindi-first.
-// The sim emits { type: 'signboard', id } when the player reaches a board;
-// the caller looks up the entity, builds a card, shows it, and resumes the
-// game when the dialogue reports done.
+// Kheluma signboard text cards + dialogue-lite: pure logic, safe
+// HTML strings, no DOM/deps, Hindi-first. Sim {type:'signboard',
+// id} emit karta hai; caller entity se card banakar dikhata hai,
+// dialogue done par game resume hota hai.
 
 import { tri, triTable } from './strings.js';
 
@@ -124,11 +123,9 @@ export function advanceDialogue(dialogue) {
 
 // --- Safe HTML rendering ---
 
-/**
- * HTML string for one card. All board text is escaped, so markup typed
- * into a signboard renders as inert text. Returns '' for an empty card.
- * lang ('hi' default) picks the dismiss label: 'ठीक है' / 'OK'.
- */
+/** Ek card ki HTML string: board text escaped (markup inert
+ * text banta hai), khaali card par ''. lang dismiss label chunta
+ * hai ('ठीक है'/'OK'). */
 export function signboardCardHTML(card, lang) {
   if (!card || typeof card.text !== 'string' || !card.text.trim()) return '';
   const uiLang = normalizeLang(lang ?? card.lang);
@@ -143,12 +140,10 @@ export function signboardCardHTML(card, lang) {
   );
 }
 
-// ------------------------------------------ board text likhna (Wave 6, Task 76)
-// Naye board par apna sandesh (NOVICE-AUDIT F5): board rakhte hi caller
-// prompt(SIGNBOARD_LABELS[lang]) poochhkar setSignboardText() se likh de.
-// Dhyaan: editor.placeEntity() entity ki deep COPY deta hai — set hamesha
-// editor.game.entities wali asal (live) entity par karo, copy par nahi,
-// warna text game mein save/share nahi hoga.
+// Board text likhna: naya board rakhte hi caller prompt karke
+// setSignboardText() se likhe. Dhyaan: placeEntity() deep COPY
+// deta hai — set hamesha editor.game.entities wali live entity par
+// karo, copy par nahi, warna text save/share nahi hoga.
 
 /** Naye board ke sandesh ki zyada-se-zyada lambai (display cap 280 alag hai). */
 export const MAX_SIGNBOARD_TEXT_CHARS = 120;
@@ -156,12 +151,9 @@ export const MAX_SIGNBOARD_TEXT_CHARS = 120;
 /** prompt() ke liye sawaal, teeno bhashaon mein. */
 export const SIGNBOARD_LABELS = tri('बोर्ड पर क्या लिखना है?', 'What should the board say?', 'Board par kya likhna hai?');
 
-/**
- * Board text saaf karo: control character (newline/tab samet) aur < >
- * hatao, beech ke zyada space ek karo, trim karo, 120 akshar par kaato.
- * Non-string par '' milta hai. Markup board par kabhi HTML nahi banta —
- * render par escapeHTML bhi hai, ye pehli parat hai.
- */
+/** Board text saaf karo: control chars aur < > hatao, zyada
+ * space ek, trim, 120 akshar cap. Non-string par ''. Markup
+ * kabhi HTML nahi banta (render par escapeHTML doosri parat). */
 export function sanitizeSignboardText(value) {
   if (typeof value !== 'string') return '';
   const cleaned = value
@@ -178,14 +170,10 @@ export function sanitizeSignboardText(value) {
     .trimEnd();
 }
 
-/**
- * Board text jaancho bina kuch badle.
- * Returns { ok, text, truncated, errors } — `text` saaf kiya hua roop hai
- * (jo setSignboardText likhega), `truncated` true jab 120 se zyada kaata
- * gaya, errors [{ code, messageHi, messageEn, messageHinglish }].
- * Khaali text ok nahi hai (board bina sandesh ke rahega); lamba text
- * error nahi hai kyunki wo surakshit kaat diya jaata hai.
- */
+/** Board text bina badle jaancho: {ok,text,truncated,errors} —
+ * text saaf roop, truncated jab 120 se zyada kata, errors
+ * [{code,messageHi/En/Hinglish}]. Khaali text ok nahi; lamba
+ * error nahi (surakshit kat jaata hai). */
 export function validateSignboardText(value) {
   if (typeof value !== 'string') {
     return {
@@ -254,36 +242,22 @@ export function setSignboardText(entity, text) {
   return { ok: true, text: clean, errors: [] };
 }
 
-/**
- * Board ka maujooda sandesh ('hi' default; 'en' English, baaki Hindi
- * pehle). setSignboardText se likha text har bhasha mein waisa hi milta
- * hai; template/demo board ka purana textHi/textEn bhi yahin se milta
- * hai (display wali 280 cap ke saath, taaki purana sandesh na kate).
- */
+/** Board ka maujooda sandesh: setSignboardText wala har bhasha
+ * mein waisa hi; purana textHi/textEn bhi yahin se (280 display
+ * cap ke saath, purana sandesh na kate). */
 export function getSignboardText(entity, lang = 'hi') {
   return signboardText(entity, lang === 'en' ? 'en' : 'hi');
 }
 
-// --------------------------------- rakhe board ka sandesh badalna (Wave 7, Task 87)
-// Task 76 mein sirf board rakhte waqt prompt aata tha; rakha hua board
-// baad mein badalna ho to caller pehle findSignboardAt() se board dhoondhe,
-// SIGNBOARD_EDIT_LABELS wala prompt purane sandesh ke saath dikhaye, phir
-// editSignboardText() ko jawab de de.
-//
-// Dhyaan (sabse zaroori): findSignboardAt() game.entities wali asal (live)
-// entity deta hai, copy NAHI — editor.placeEntity()/entityAt() copy dete
-// hain, unpar likha text game mein save/share nahi hota. Edit hamesha isi
-// live entity par hota hai, isliye badlaav turant game mein dikhta hai.
+// Rakhe board ka sandesh badalna: findSignboardAt() se board
+// dhoondho, SIGNBOARD_EDIT_LABELS prompt purane sandesh ke saath,
+// jawab editSignboardText() ko do. Sabse zaroori: findSignboardAt
+// live entity deta hai, COPY NAHI — placeEntity/entityAt copy
+// dete hain, unpar likha text save/share nahi hota.
 
-/**
- * Board badalne ke label, teeno bhashaon mein.
- * prompt(puranaText) edit prompt ka sawaal banata hai jismein purana
- * sandesh dikhta hai (khaali board par "khaali hai" wali line); caller
- * purana text prompt() ke default value mein bhi de, taaki banane wala
- * poora sandesh dobara type na kare. button/hint tool ya status line ke
- * liye, done/cleared safal edit ke baad dikhane ke liye, notFound jab
- * us tile par board hi na ho.
- */
+/** Board badalne ke label teeno bhasha mein: prompt(puranaText)
+ * sawaal banata hai (caller purana text prompt default mein bhi
+ * de), button/hint, done/cleared, notFound. */
 export const SIGNBOARD_EDIT_LABELS = triTable({
   prompt: [(oldText) => {
       const old = cleanSignboardText(oldText);
@@ -308,15 +282,9 @@ export const SIGNBOARD_EDIT_LABELS = triTable({
   notFound: ["यहाँ कोई बोर्ड नहीं है — पहले बोर्ड रखो, फिर संदेश बदलो।", "There is no board here — place a signboard first, then change its message.", "Yahan koi board nahi hai — pehle board rakho, phir sandesh badlo."],
 });
 
-/**
- * Tile (tx, ty) par rakha board dhoondho. Sirf type 'signboard' wali
- * entity milti hai (usi tile par sikka/start ho to wo nahi); ek tile par
- * kai board hon to sabse upar wala (sabse baad mein rakha) milta hai —
- * editor.entityAt() jaisa hi niyam.
- * Returns game.entities wali asal (live) entity — COPY NAHI, ispar likha
- * badlaav seedha game mein jata hai. Board na mile, coords tile wale na
- * hon (non-integer/negative), ya game kharab ho to null; kabhi throw nahi.
- */
+/** Tile (tx,ty) par rakha board: sirf type 'signboard', kai hon
+ * to sabse upar wala. Returns live entity — COPY NAHI. Board na
+ * mile/galat coords/kharab game par null, throw kabhi nahi. */
 export function findSignboardAt(game, tx, ty) {
   if (!game || typeof game !== 'object' || !Array.isArray(game.entities)) return null;
   if (!Number.isInteger(tx) || !Number.isInteger(ty) || tx < 0 || ty < 0) return null;

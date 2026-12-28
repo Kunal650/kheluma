@@ -1,16 +1,12 @@
-// Kheluma Jab/Agar/Toh rule cards + whitelist interpreter — Tasks 15+16,
-// Wave 2 Task 34 (rule builder param form: param definitions with
-// defaults/ranges/targets, coerce/clamp of raw form values, form HTML,
-// hinglish sentences). Param-form API is below the builder model; the
-// coordinator wires it into app.js/index.html (see ruleParamFormHTML).
-// Rules live in game.rules: [{ id, when: { event, ...params },
-//                               then: { action, ...params } }]
-// Pure logic, no DOM, no dependencies, Hindi-first. There is no dynamic
-// code execution anywhere in this file: events and actions are matched
-// against the whitelists below and applied by hand-written branches only.
-// validateRules() is the gate — schema v1 does not validate game.rules yet,
-// so callers must run it (createRuleEngine already does and refuses to
-// fire an invalid rule set).
+// Kheluma Jab/Agar/Toh rule cards + whitelist interpreter +
+// param form (definitions/defaults/targets, coerce/clamp, form
+// HTML, hinglish sentences; wiring app.js/index.html mein).
+// Rules game.rules mein: [{id, when:{event,...params},
+// then:{action,...params}}]. Pure logic, no DOM/deps, Hindi-first.
+// Dynamic code execution kahin nahi: events/actions whitelist se
+// match hokar haath ke branches se lagte hain. validateRules() gate
+// hai — schema v1 game.rules validate nahi karta, caller chalaye
+// (createRuleEngine khud chalakar invalid set fire nahi karta).
 
 import { escapeHTML } from './signboard.js';
 import { tri } from './strings.js';
@@ -19,12 +15,10 @@ export const MAX_RULES = 100;
 export const MAX_RULE_TEXT_CHARS = 280;
 export const RULE_SOUNDS = ['jump', 'coin', 'door', 'win', 'lose', 'tap'];
 
-// --- Catalogues (Task 15): the UI renders tap-to-add cards from these. ---
-// Each entry: { id, labelHi, labelEn, phraseHi, phraseEn, params } plus
-// conditionHi/conditionEn (the 'Agar' clause) where a threshold param
-// exists. Phrases may contain {param} placeholders filled from the rule.
-// Param spec: { name, type: 'int'|'id'|'text'|'sound', required,
-//               min?, max?, options?, labelHi, labelEn }.
+// Catalogues: UI inse tap-to-add cards banata hai. Entry {id,
+// labelHi/En, phraseHi/En, params} + threshold par conditionHi/En;
+// phrases mein {param} placeholders. Param {name, type
+// 'int'|'id'|'text'|'sound', required, min?, max?, options?, labels}.
 
 // Task 171 shell shrink: compact catalogue rows, same objects out.
 // ruleEntry(id, labelHi, labelEn, phraseHi, phraseEn, params, condition?)
@@ -60,13 +54,10 @@ export const RULE_ACTIONS = [
   ruleEntry("playSound", "आवाज़ बजाओ", "Play a sound", "आवाज़ बजे ({name})", "play the {name} sound", [param("name", "sound", true, "कौन-सी आवाज़", "Which sound", { options: RULE_SOUNDS })]),
 ];
 
-// --- Task 34: hinglish labels/phrases + param-form metadata ---
-// Merged into the catalogues above so every entry/param carries:
-// labelHinglish (+ phraseHinglish/conditionHinglish on entries) and,
-// per param, default/step (int), targetType/allowAny (id target
-// choices: door/switch/checkpoint entities), maxLength (text).
-// Defaults match the tap-to-add defaults app.js used in Wave 1, so
-// wiring the form in changes no existing behaviour.
+// Hinglish labels/phrases + param-form metadata catalogues mein
+// merged: labelHinglish, phrase/conditionHinglish, per-param
+// default/step, targetType/allowAny, maxLength. Defaults purane
+// tap-to-add defaults jaise hi — form wiring se behaviour same.
 const HINGLISH_ENTRIES = { // [label, phrase, condition?]
   coinCollected: ["Sikka mile", "sikka mile", "agar sikke {count} ya zyada hon"],
   keyCollected: ["Chaabi mile", "chaabi mile"],
@@ -122,10 +113,9 @@ export function normalizeRuleLang(lang) {
 const EVENT_BY_ID = new Map(RULE_EVENTS.map((entry) => [entry.id, entry]));
 const ACTION_BY_ID = new Map(RULE_ACTIONS.map((entry) => [entry.id, entry]));
 
-// Events whose condition is a threshold: they fire at most once per
-// playthrough (engine.reset() re-arms them). All other rules fire on
-// every matching event. coinCollected/enemyStomped are threshold rules
-// only when they carry a count; without count they fire per event.
+// Threshold-condition events playthrough mein ek baar fire hote
+// hain (reset() re-arm); baaki har matching event par.
+// coinCollected/enemyStomped count ho tabhi threshold hain.
 const ALWAYS_THRESHOLD = new Set(['timerBelow', 'scoreAtLeast']);
 const COUNT_THRESHOLD = new Set(['coinCollected', 'enemyStomped']);
 
@@ -233,11 +223,9 @@ function validateParams(holder, entry, kindKey, path, errors) {
   }
 }
 
-/**
- * Validate a game.rules array. Returns { ok, errors: [{code, path, message}] }
- * and never throws. Pass [] for "no rules" — a missing/non-array value is
- * rejected so a malformed save cannot slip through as "no rules".
- */
+/** game.rules validate karo: {ok, errors:[{code,path,message}]},
+ * throw kabhi nahi. "No rules" ke liye [] do — missing/non-array
+ * reject, taaki kharab save "no rules" bankar na fisle. */
 export function validateRules(rules) {
   const errors = [];
   if (!Array.isArray(rules)) {
@@ -333,27 +321,15 @@ export function draftToRule(draft, id) {
   return { ok: true, rule, errors: [] };
 }
 
-// --- Param form (Task 34): definitions, defaults, targets, coerce ---
-// Coordinator wiring (app.js/index.html, not done here):
-//   1. On when/then select change, render the form:
-//        whenBox.innerHTML = ruleParamFormHTML('when', whenSelect.value,
-//          { lang, values: draft.when, entities: editor.game.entities });
-//        thenBox.innerHTML = ruleParamFormHTML('then', thenSelect.value,
-//          { lang, values: draft.then, entities: editor.game.entities });
-//      (add two containers, e.g. #rule-when-params / #rule-then-params,
-//      plus a preview line #rule-preview.)
-//   2. On 'input'/'change' inside a box, collect + apply + preview:
-//        const raw = collectRuleParams(box.querySelectorAll('[data-rule-param]'));
-//        const res = updateRuleDraftParams(draft, 'when', raw,
-//          { entities: editor.game.entities, lang });
-//        if (res.ok) draft = res.draft;
-//        preview.textContent = res.sentence; // reflects the params
-//        // res.errors / res.clamped: show codes / note adjusted values
-//   3. "Add rule" keeps using draftToRule(draft, id) as today; the old
-//      hard-coded defaults in app.js can be replaced by
-//      defaultRuleParams('when'|'then', id, { entities }) — same values.
-// setWhen/setThen stay raw (no clamping) for backward compatibility;
-// clamping lives only in coerceRuleParams/updateRuleDraftParams.
+// Param form: definitions, defaults, targets, coerce.
+// Wiring: when/then select badle to ruleParamFormHTML(side, id,
+// {lang, values:draft[side], entities}) render karo; box ke
+// input/change par collectRuleParams(...) -> updateRuleDraftParams
+// (draft, side, raw, {entities, lang}), preview = res.sentence,
+// errors/clamped dikhao. "Add rule" draftToRule(draft, id) hi hai;
+// defaultRuleParams purane hard-coded defaults ki jagah (same values).
+// setWhen/setThen raw rehte hain (compat); clamping sirf
+// coerceRuleParams/updateRuleDraftParams mein hai.
 
 function entryFor(kind, id) {
   if (kind === 'when' || kind === 'event') {
@@ -367,13 +343,10 @@ function entryFor(kind, id) {
   return null;
 }
 
-/**
- * Param definitions for one event/action, as copies the UI may mutate.
- * kind: 'when'|'event' or 'then'|'action'. Each def:
- * { name, type:'int'|'id'|'text'|'sound', required, labelHi, labelEn,
- *   labelHinglish, default, min?, max?, step?, targetType?, allowAny?,
- *   options? (sound), maxLength? (text) }. [] for unknown kind/id.
- */
+/** Ek event/action ki param definitions (copies). kind
+ * 'when'|'event' ya 'then'|'action'; def {name,type,required,
+ * labels,default,min?,max?,step?,targetType?,allowAny?,options?,
+ * maxLength?}. Unknown kind/id par []. */
 export function ruleParamDefs(kind, id) {
   const found = entryFor(kind, id);
   if (!found) return [];
@@ -398,12 +371,9 @@ function hasTargetContext(context) {
     (isPlainObject(context) && isPlainObject(context.targets));
 }
 
-/**
- * Target choices [{ value, label }] for a targetType ('door' |
- * 'switch' | 'checkpoint'). Context may be an entities array, a game
- * ({ entities }), { entities }, { game }, or { targets: { door:
- * ['door-1', { value, label }] } }. Invalid/duplicate ids are dropped.
- */
+/** targetType ('door'|'switch'|'checkpoint') ke choices
+ * [{value,label}]; context entities/game/{entities}/{targets}
+ * ho sakta hai. Invalid/duplicate ids drop. */
 export function ruleTargetChoices(targetType, context) {
   const choices = [];
   const seen = new Set();
@@ -429,12 +399,9 @@ export function ruleTargetChoices(targetType, context) {
   return choices;
 }
 
-/**
- * Storable default params for one event/action (empty optionals are
- * omitted, so the result can go straight into setWhen/setThen). A
- * required target defaults to the first matching entity in context;
- * with no such entity it is omitted and draftToRule reports it missing.
- */
+/** Storable default params (khaali optional gayab). Required
+ * target pehle matching entity par default; entity na ho to
+ * omitted, draftToRule missing report karta hai. */
 export function defaultRuleParams(kind, id, context) {
   const params = {};
   for (const param of ruleParamDefs(kind, id)) {
@@ -572,12 +539,9 @@ export function validateRuleParams(kind, id, params, context) {
   return { ok: errors.length === 0, errors };
 }
 
-/**
- * Apply raw form values to one side of a draft (immutable).
- * Returns { ok, draft, errors, clamped, sentence } — on error the
- * original draft is returned unchanged; sentence is the Jab/Agar/Toh
- * preview in context.lang (default hi) reflecting the new params.
- */
+/** Raw form values draft ke ek side par lagao (immutable):
+ * {ok,draft,errors,clamped,sentence}; error par asal draft
+ * unchanged, sentence Jab/Agar/Toh preview (lang default hi). */
 export function updateRuleDraftParams(draft, side, raw, context) {
   const lang = isPlainObject(context) ? context.lang : undefined;
   const base = isPlainObject(draft) ? draft : createRuleDraft();
@@ -611,12 +575,9 @@ export function setThenParams(draft, raw, context) {
   return updateRuleDraftParams(draft, 'then', raw, context);
 }
 
-/**
- * Collect raw values from form controls into a plain object for
- * coerceRuleParams. Accepts an iterable/array of elements with
- * dataset.ruleParam + value (what ruleParamFormHTML emits), plain
- * { name, value } objects, or an already-plain params object.
- */
+/** Form controls se raw values plain object mein: dataset.
+ * ruleParam + value wale elements, {name,value} objects, ya
+ * pehle se plain params object — teeno chalte hain. */
 export function collectRuleParams(inputs) {
   const raw = {};
   if (!inputs) return raw;
@@ -645,13 +606,9 @@ const FORM_TEXT = {
   emptyEveryTime: tri('खाली = हर बार', 'empty = every time', 'khaali = har baar'),
 };
 
-/**
- * Escaped HTML for one side's param form (no inline handlers).
- * options: { lang, values, entities | game | targets, idPrefix }.
- * Controls carry data-rule-side + data-rule-param for collectRuleParams;
- * number inputs carry min/max/step, targets/sounds are <select>s,
- * text inputs carry maxlength. '' for unknown kind/id or no params.
- */
+/** Ek side ke param form ka escaped HTML (inline handler nahi).
+ * options {lang,values,entities|game|targets,idPrefix}; controls
+ * par data-rule-side/data-rule-param. Unknown/params-na-ho to ''. */
 export function ruleParamFormHTML(kind, id, options = {}) {
   const found = entryFor(kind, id);
   if (!found || found.entry.params.length === 0) return '';
@@ -830,9 +787,8 @@ function ruleMatches(rule, context, simState) {
   }
 }
 
-// Apply one whitelisted action to the sim state. Only these fields are
-// ever touched: score, lives, openedDoors, won, dead, pendingText,
-// pendingSound. Returns the applied-action record for the caller.
+// Whitelisted action sim state par lagao — sirf score, lives,
+// openedDoors, won, dead, pendingText, pendingSound chhute hain.
 function applyAction(rule, simState) {
   const then = rule.then;
   const applied = { ruleId: rule.id, action: then.action };
