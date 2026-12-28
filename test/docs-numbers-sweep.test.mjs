@@ -29,9 +29,9 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => readFileSync(join(root, rel), "utf8");
 
-const CURRENT_LEDGER = 202;
-const CURRENT_TESTS = 1507;
-const CURRENT_WAVE = 28;
+const CURRENT_LEDGER = 207;
+const CURRENT_TESTS = 1600;
+const CURRENT_WAVE = 29;
 
 // Task 185 mein fix ki gayi files: purana stale number -> ab 192.
 const FIXED_FILES = [
@@ -95,6 +95,7 @@ const HISTORICAL_FULL_SUITE_COUNTS = {
   // Wave 26 audit ke beech ka snapshot: "usi samay chalaya jab doosre
   // kaam aadhe the: 1281 pass / 16 fail" — current daava nahi.
   "docs/SECURITY-AUDIT-WAVE26.md": new Set([1281]),
+  "docs/TOUCH-AUDIT-WAVE28.md": new Set([1507]), // Wave 28 ant ka suite snapshot
 };
 
 const docFiles = [
@@ -105,7 +106,7 @@ const docFiles = [
   "CHANGELOG.md",
 ];
 
-test("BOARD/README current numbers pin: 202/100,000, users 0, ₹0", () => {
+test("BOARD/README current numbers pin: 207/100,000, users 0, ₹0", () => {
   for (const rel of ["docs/BOARD.md", "README.md"]) {
     const text = read(rel);
     assert.ok(
@@ -118,8 +119,8 @@ test("BOARD/README current numbers pin: 202/100,000, users 0, ₹0", () => {
   }
 });
 
-test("current tests pin 1507 hai (docs mein chhapa nahi, daava bhi alag nahi)", () => {
-  assert.equal(CURRENT_TESTS, 1507);
+test("current tests pin 1600 hai (docs mein chhapa nahi, daava bhi alag nahi)", () => {
+  assert.equal(CURRENT_TESTS, 1600);
   // "N/N tests|pass" ya "tests N/N" form ka current daava sirf 1454 ho sakta hai.
   const claim = /\b(\d{3,4})\/(\d{3,4})\s+(?:tests?\s+)?pass\b|\btests?\s+(\d{3,4})\/(\d{3,4})\b/gi;
   for (const rel of docFiles) {

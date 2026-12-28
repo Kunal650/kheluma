@@ -82,7 +82,7 @@ test('F7: app.js renders localized difficulty + distinct buttons + hint', () => 
 // --- F15: board explainer, numbers untouched ---
 
 test('F15: honest board numbers still on first screen, explainer below', () => {
-  assert.match(html, /<p class="board">Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 202\/100,000 PASS/);
+  assert.match(html, /<p class="board">Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 207\/100,000 PASS/);
   const boardAt = html.indexOf('class="board"');
   const explainerAt = html.indexOf('id="board-explainer"');
   assert.ok(boardAt > -1 && explainerAt > boardAt, 'explainer board ke baad');
@@ -102,7 +102,7 @@ test('F15: explainer in all languages, says reading it is not required', () => {
   // Bhasha badalne par explainer badalta hai, number wali line nahi.
   assert.match(app, /setText\('board-explainer', S\.boardExplainer\)/);
   for (const lang of LANGS) {
-    assert.equal(STRINGS[lang].board, 'Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 202/100,000');
+    assert.equal(STRINGS[lang].board, 'Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 207/100,000');
   }
 });
 

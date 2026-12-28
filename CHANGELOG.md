@@ -9,11 +9,14 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 202/100,000 PASS
-(Waves 1–28; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 207/100,000 PASS
+(Waves 1–29; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 29 — boot guard/backup restore/drag gap/Hindi copy/perf remeasure (tasks 206–210 PASS, 2026-12-28)
+- Har page ke liye boot crash guard test (12 pages, TDZ/import/fake-DOM boot, mutation proof); pilot backup restore adversarial jaanch mein aadha-restore bug fix (validate-pehle + rollback, galat-type reject, timestamp smuggling band); editor drag gap mein 3 asal bug fix (bada/chhota level galat tile, kinare-bahar gap, NaN stray line); Hindi copy audit ~63 fix + guard test; performance dobara naap — koi regression nahi, sim door-cache fix, naye size budgets, export runtime flag. Real phone UNTESTED. Users 0, revenue ₹0.
 
 ### Wave 28 — print-qr host allowlist/pilot backup/touch audit/template naam/retrospective (tasks 201–205 PASS, 2026-12-28)
 - Print-QR ab sirf apni site (kunal650.github.io) aur localhost ke link ka QR banata hai, dusra host Hindi error ke saath reject (asal scan/print UNTESTED); pilot data backup page — teeno pilot tools ka data ek JSON file mein download/restore, galat file reject, data device par hi rehta hai (asal phone download UNTESTED); editor touch re-audit mein 6 asal bug mile aur fix hue, boot crash samet (real phone UNTESTED); templates ke Hindi/English naam-description sudhre, id nahi badli; Wave 25–27 retrospective gate 0/10 sach. Users 0, revenue ₹0.

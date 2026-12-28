@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 202 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 207 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -496,3 +496,15 @@ Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/cli
 | 205 | Wave 25-27 retrospective | PASS | docs/RETROSPECTIVE-WAVE25-27.md gate 0/10 sach, deferred 104/106/107 barkarar, Captain650 sign-off pending sach, UNTESTED list; 11 tests |
 
 Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **202 / 100,000 PASS**.
+
+## Wave 29 — boot guard/backup restore/drag gap/Hindi copy/perf remeasure (Tasks 206-210 PASS)
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 206 | Boot crash guard test har page | PASS | test/boot-crash-guard.test.mjs 43 tests, sab 12 HTML pages auto-discover, script/import existence, parse, TDZ static, fake-DOM boot; mutation proof se guard asal crash pakadta hai; koi asal boot bug nahi mila; docs/BOOT-CRASH-GUARD.md, asal browser/phone UNTESTED |
+| 207 | Pilot backup restore test + fix | PASS | test/pilot-backup-restore.test.mjs 17 tests; aadha-restore bug fix (pehle validate, snapshot, fail par rollback), galat-type section reject, timestamp smuggling band, round-trip identical; asal phone file-picker UNTESTED |
+| 208 | Editor drag gap test + fix | PASS | test/editor-drag-gap.test.mjs 16 tests; 3 asal bug fix (bada/chhota level drag galat tile, kinare se bahut bahar gap tileLineInBounds, NaN coord stray line); real phone UNTESTED |
+| 209 | Hindi copy dobara jaanch | PASS | ~63 string fix (aadha anuvaad, Devanagari loanword, purane button-naam, vartani), test/hindi-copy-guard.test.mjs 11 tests keys/placeholder/Devanagari guard, docs/HINDI-COPY-AUDIT-WAVE29.md |
+| 210 | Performance dobara naap | PASS | docs/PERF-REMEASURE-WAVE29.md naap table, koi timing regression nahi, sim dense-map door-cache fix (simHash identical), 3 naye size budget (precache/dense export/share), export runtime badha flag; real phone UNTESTED |
+
+Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **207 / 100,000 PASS**.

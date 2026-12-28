@@ -181,17 +181,17 @@ export function panByScreen(zoom, dxScreen, dyScreen, bounds = null) {
   return panBy(z, -finite(dxScreen, 0) / z.scale, -finite(dyScreen, 0) / z.scale, bounds);
 }
 
-// Level pixel size kai shape mein aa sakta hai; sab ko {w,h} banao:
-// {w,h} | {levelW,levelH} | {width,height,tileSize?} (tile counts).
-function normalizeLevel(level) {
-  if (!level || typeof level !== 'object') return null;
-  let w = level.w ?? level.levelW;
-  let h = level.h ?? level.levelH;
+// View (canvas-internal) pixel size kai shape mein aa sakta hai; sab
+// ko {w,h} banao: {w,h} | {levelW,levelH} | {width,height,tileSize?}.
+function normalizeView(view) {
+  if (!view || typeof view !== 'object') return null;
+  let w = view.w ?? view.levelW;
+  let h = view.h ?? view.levelH;
   if (!Number.isFinite(w) || !Number.isFinite(h)) {
-    const ts = Number.isFinite(level.tileSize) && level.tileSize > 0 ? level.tileSize : 32;
-    if (Number.isFinite(level.width) && Number.isFinite(level.height)) {
-      w = level.width * ts;
-      h = level.height * ts;
+    const ts = Number.isFinite(view.tileSize) && view.tileSize > 0 ? view.tileSize : 32;
+    if (Number.isFinite(view.width) && Number.isFinite(view.height)) {
+      w = view.width * ts;
+      h = view.height * ts;
     }
   }
   if (!Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) return null;
@@ -214,14 +214,16 @@ function pointXY(p) {
 /**
  * Client (screen) point -> world pixels.
  * point = {x,y} ya {clientX,clientY}; rect = canvas.getBoundingClientRect();
- * level = level pixel size ({w,h} | {levelW,levelH} | {width,height,tileSize}).
- * Canvas-internal size level pixel size ke barabar maana gaya hai
- * (aaj ka canvas 1024x448 = 32x14 tiles x 32px). Galat rect/level/point
- * par null — coordinator tap ignore kare, crash nahi.
+ * view = CANVAS-internal pixel size ({w,h} = canvas.width/height).
+ * Wave 29 Task 208: pehle yahan level pixel size jaata tha — bada
+ * (48x16) / chhota (20x12) level par drag dikhai dene wale tile se
+ * alag tile rangta tha, kyunki renderer canvas par draw karta hai,
+ * level ko canvas par stretch nahi karta. Galat rect/view/point par
+ * null — coordinator tap ignore kare, crash nahi.
  */
-export function screenToWorld(zoom, point, rect, level) {
+export function screenToWorld(zoom, point, rect, view) {
   const p = pointXY(point);
-  const lv = normalizeLevel(level);
+  const lv = normalizeView(view);
   if (!p || !lv || !validRect(rect)) return null;
   const z = sanitize(zoom);
   const cx = ((p.x - rect.left) / rect.width) * lv.w;
@@ -230,9 +232,9 @@ export function screenToWorld(zoom, point, rect, level) {
 }
 
 /** World pixels -> client (screen) point {x,y}. screenToWorld ka ulta. */
-export function worldToScreen(zoom, world, rect, level) {
+export function worldToScreen(zoom, world, rect, view) {
   const p = pointXY(world);
-  const lv = normalizeLevel(level);
+  const lv = normalizeView(view);
   if (!p || !lv || !validRect(rect)) return null;
   const z = sanitize(zoom);
   const cx = (p.x - z.panX) * z.scale;
@@ -247,10 +249,10 @@ export function worldToScreen(zoom, world, rect, level) {
  * Client point ke neeche wala tile {x,y} (tile coords, floor).
  * app.js ke canvasTile ka zoom-aware badal. Level ke bahar ke tile bhi
  * waise hi return hote hain (editor paintTile khud bounds check karta
- * hai); galat rect/level/point par null.
+ * hai); galat rect/view/point par null.
  */
-export function tileAtScreen(zoom, point, rect, level, tileSize = 32) {
-  const w = screenToWorld(zoom, point, rect, level);
+export function tileAtScreen(zoom, point, rect, view, tileSize = 32) {
+  const w = screenToWorld(zoom, point, rect, view);
   if (!w) return null;
   const ts = Number.isFinite(tileSize) && tileSize > 0 ? tileSize : 32;
   return { x: Math.floor(w.x / ts), y: Math.floor(w.y / ts) };

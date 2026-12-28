@@ -45,7 +45,7 @@ test("sample-pack.html exists, Hindi-first standalone page, mobile viewport", ()
   assert.match(html, /<style>/, "inline CSS");
   assert.match(html, /@media \(max-width:/, "mobile-friendly rules");
   assert.match(html, DEVANAGARI, "Hindi text present");
-  assert.ok(html.includes("खेलुमा हिंदी सैंपल पैक"), "pack name in Hindi");
+  assert.ok(html.includes("खेलुमा हिन्दी सैंपल पैक"), "pack name in Hindi");
   assert.ok(
     html.includes("Kheluma: make 2D games in your browser"),
     "exact descriptor present"

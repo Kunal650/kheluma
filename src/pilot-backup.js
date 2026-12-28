@@ -24,6 +24,16 @@
 //     Overwrite se pehle confirm page ka kaam hai (planRestore
 //     batata hai kya-kya badlega).
 //
+// Wave 29 Task 207 (restore ki gehri jaanch): teen aadha-restore /
+// smuggling raaste band hue — (1) restoreBackup ab pehle teeno
+// section validate karta hai aur likhte waqt storage fail ho to
+// pehle likhe section purane raw par rollback hote hain, mixed
+// purana/naya data nahi bachta; (2) tracker/tally ke galat-type
+// field (creatorCode mein naam, count mein text) ab chupke se
+// empty/zero hokar purana data nahi mitate — poori file
+// section-bad se rukti hai; (3) exportedAt/savedAt sirf asli ISO
+// timestamp rakhta hai, naam/phone wali string gir jaati hai.
+//
 // Pure functions; storage caller ka adapter hai (page mein
 // localStorage, tests mein Map/fake) — baaki pilot modules wala hi
 // pattern. pilot-backup.html ise ES module ki tarah load karta hai
@@ -35,12 +45,19 @@ import { triTable } from './strings.js';
 import {
   TRACKER_VERSION,
   TRACKER_STORAGE_KEY,
+  CREATOR_CODES,
+  MILESTONES,
+  MAX_HELP_EVENTS,
+  MAX_NOTE_CHARS,
+  MAX_ELAPSED_MS,
   normalizeSession,
   saveSession,
 } from './pilot-time-tracker.js';
 import {
   TALLY_VERSION,
   TALLY_STORAGE_KEY,
+  GATE_CRITERIA,
+  MAX_TALLY_COUNT,
   normalizeTally,
   saveTally,
 } from './scorecard-tally.js';
@@ -82,33 +99,32 @@ const SECTION_META = Object.freeze({
 });
 
 export const BACKUP_LABELS = triTable({
-  title: ['पायलट data का backup', 'Pilot data backup', 'Pilot data ka backup'],
-  sectionTracker: ['Session time tracker (creator code, समय, milestone, मदद)', 'Session time tracker (creator code, times, milestones, help)', 'Session time tracker (creator code, samay, milestone, madad)'],
-  sectionTally: ['Scorecard tally (gate की गिनती)', 'Scorecard tally (gate counts)', 'Scorecard tally (gate ki ginti)'],
-  sectionFeedback: ['Pilot feedback (rating और लिखी हुई राय)', 'Pilot feedback (rating and written feedback)', 'Pilot feedback (rating aur likhi hui raay)'],
-  present: ['इस browser में मिला', 'Found in this browser', 'Is browser mein mila'],
-  absent: ['इस browser में नहीं है', 'Not in this browser', 'Is browser mein nahi hai'],
-  corrupt: ['मिला, पर पढ़ा नहीं जा सका (corrupt) — backup में नहीं जाएगा', 'Found but unreadable (corrupt) — will not go into the backup', 'Mila, par padha nahi ja saka (corrupt) — backup mein nahi jayega'],
-  download: ['⬇ Backup JSON download करो', '⬇ Download backup JSON', '⬇ Backup JSON download karo'],
-  downloaded: ['Backup file बन गई — download शुरू हुआ। फ़ाइल अपने पास सुरक्षित रखो।', 'Backup file created — download started. Keep the file safe.', 'Backup file ban gayi — download shuru hua. File apne paas surakshit rakho.'],
-  nothingToBackup: ['Backup बनाने के लिए इस browser में कोई pilot data नहीं मिला। पहले session tracker या tally में data दर्ज करो, और ये page उसी browser/site से खोलो जहाँ session चलाया था।', 'No pilot data found in this browser to back up. Record data in the session tracker or tally first, and open this page from the same browser/site where the session ran.', 'Backup banane ke liye is browser mein koi pilot data nahi mila. Pehle session tracker ya tally mein data darj karo, aur ye page usi browser/site se kholo jahan session chalaya tha.'],
-  chooseFile: ['Backup file चुनो (JSON)', 'Choose the backup file (JSON)', 'Backup file chuno (JSON)'],
-  restore: ['⬆ चुनी हुई file से restore करो', '⬆ Restore from the chosen file', '⬆ Chuni hui file se restore karo'],
-  noFileChosen: ['पहले backup file चुनो, फिर restore दबाओ।', 'Choose a backup file first, then press restore.', 'Pehle backup file chuno, phir restore dabao.'],
-  fileReady: ['File पढ़ ली गई। नीचे देखो क्या-क्या restore होगा — restore दबाने पर पहले confirm पूछा जाएगा, पुराना data बिना पूछे नहीं बदलेगा।', 'File read. See below what will be restored — pressing restore asks for confirmation first; old data never changes without asking.', 'File padh li gayi. Neeche dekho kya-kya restore hoga — restore dabane par pehle confirm poochha jayega, purana data bina poochhe nahi badlega.'],
-  confirmRestore: ['ये pilot data restore होगा:', 'This pilot data will be restored:', 'Ye pilot data restore hoga:'],
-  confirmOverwrite: ['इस browser का पुराना data इन हिस्सों में बदल जाएगा और वापस नहीं आएगा। जारी रखें?', 'The old data in this browser for these parts will be replaced and cannot come back. Continue?', 'Is browser ka purana data in hisson mein badal jayega aur wapas nahi aayega. Jaari rakhein?'],
-  confirmFresh: ['इन हिस्सों में इस browser में अभी कोई data नहीं है। Restore करें?', 'There is no data in this browser for these parts yet. Restore?', 'In hisson mein is browser mein abhi koi data nahi hai. Restore karein?'],
-  restored: ['Restore हो गया:', 'Restored:', 'Restore ho gaya:'],
-  restoreFailed: ['Restore पूरा नहीं हुआ — browser में save नहीं हो पाया। जो हिस्सा हो गया, वही नीचे लिखा है; बाकी पुराना data वैसा ही है।', 'Restore did not finish — saving in the browser failed. Only what succeeded is listed below; the rest of the old data is unchanged.', 'Restore poora nahi hua — browser mein save nahi ho paya. Jo hissa ho gaya, wahi neeche likha hai; baaki purana data waisa hi hai.'],
-  errTooBig: ['ये file बहुत बड़ी है — pilot backup इतना बड़ा नहीं होता। सही backup file चुनो।', 'This file is too big — a pilot backup is never this large. Choose the right backup file.', 'Ye file bahut badi hai — pilot backup itna bada nahi hota. Sahi backup file chuno.'],
-  errNotJson: ['ये file JSON नहीं पढ़ी जा सकी — शायद ग़लत file चुन ली। कुछ restore नहीं हुआ, पुराना data वैसा ही है।', 'This file could not be read as JSON — perhaps the wrong file was chosen. Nothing was restored; old data is unchanged.', 'Ye file JSON nahi padhi ja saki — shayad galat file chun li. Kuch restore nahi hua, purana data waisa hi hai.'],
-  errNotBackup: ['ये खेलुमा pilot backup file नहीं लगती। वही file चुनो जो इस page से download हुई थी। कुछ restore नहीं हुआ।', 'This does not look like a Kheluma pilot backup file. Choose the file downloaded from this page. Nothing was restored.', 'Ye Kheluma pilot backup file nahi lagti. Wahi file chuno jo is page se download hui thi. Kuch restore nahi hua.'],
-  errTooNew: ['ये backup नए version का है और ये page उसे नहीं पढ़ सकता। खेलुमा का नया page खोलकर फिर कोशिश करो। कुछ restore नहीं हुआ।', 'This backup is from a newer version and this page cannot read it. Open the newer Kheluma page and try again. Nothing was restored.', 'Ye backup naye version ka hai aur ye page use nahi padh sakta. Kheluma ka naya page kholkar phir koshish karo. Kuch restore nahi hua.'],
-  errEmpty: ['इस backup file में कोई pilot data नहीं है। कुछ restore नहीं हुआ।', 'This backup file contains no pilot data. Nothing was restored.', 'Is backup file mein koi pilot data nahi hai. Kuch restore nahi hua.'],
-  errSectionBad: ['Backup file का एक हिस्सा ख़राब है, इसलिए पूरी file रोकी गई — आधा restore नहीं होगा। पुराना data वैसा ही है।', 'One part of the backup file is damaged, so the whole file was stopped — no half restore. Old data is unchanged.', 'Backup file ka ek hissa kharab hai, isliye poori file roki gayi — aadha restore nahi hoga. Purana data waisa hi hai.'],
-  errNoStorage: ['इस browser में localStorage नहीं मिला, इसलिए backup/restore नहीं हो सकता। Data कहीं भेजा नहीं गया।', 'localStorage was not found in this browser, so backup/restore cannot work. No data was sent anywhere.', 'Is browser mein localStorage nahi mila, isliye backup/restore nahi ho sakta. Data kahin bheja nahi gaya.'],
-});
+  title: ['पायलट डेटा का बैकअप', 'Pilot data backup', 'Pilot data ka backup'],
+  sectionTracker: ['सेशन समय ट्रैकर (क्रिएटर कोड, समय, माइलस्टोन, मदद)', 'Session time tracker (creator code, times, milestones, help)', 'Session time tracker (creator code, samay, milestone, madad)'],
+  sectionTally: ['स्कोरकार्ड टैली (गेट की गिनती)', 'Scorecard tally (gate counts)', 'Scorecard tally (gate ki ginti)'],
+  sectionFeedback: ['पायलट राय (रेटिंग और लिखी हुई राय)', 'Pilot feedback (rating and written feedback)', 'Pilot feedback (rating aur likhi hui raay)'],
+  present: ['इस ब्राउज़र में मिला', 'Found in this browser', 'Is browser me mila'],
+  absent: ['इस ब्राउज़र में नहीं है', 'Not in this browser', 'Is browser me nahi hai'],
+  corrupt: ['मिला, पर पढ़ा नहीं जा सका (खराब) — बैकअप में नहीं जाएगा', 'Found but unreadable (corrupt) — will not go into the backup', 'Mila, par padha nahi ja saka (corrupt) — backup me nahi jayega'],
+  download: ['⬇ बैकअप JSON डाउनलोड करो', '⬇ Download backup JSON', '⬇ Backup JSON download karo'],
+  downloaded: ['बैकअप फ़ाइल बन गई — डाउनलोड शुरू हुआ। फ़ाइल अपने पास सुरक्षित रखो।', 'Backup file created — download started. Keep the file safe.', 'Backup file ban gayi — download shuru hua. File apne paas surakshit rakho.'],
+  nothingToBackup: ['बैकअप बनाने के लिए इस ब्राउज़र में कोई पायलट डेटा नहीं मिला। पहले सेशन ट्रैकर या टैली में डेटा दर्ज करो, और ये पेज उसी ब्राउज़र/साइट से खोलो जहाँ सेशन चलाया था।', 'No pilot data found in this browser to back up. Record data in the session tracker or tally first, and open this page from the same browser/site where the session ran.', 'Backup banane ke liye is browser me koi pilot data nahi mila. Pehle session tracker ya tally me data darj karo, aur ye page usi browser/site se kholo jahan session chalaya tha.'],
+  chooseFile: ['बैकअप फ़ाइल चुनो (JSON)', 'Choose the backup file (JSON)', 'Backup file chuno (JSON)'],
+  restore: ['⬆ चुनी हुई फ़ाइल से रीस्टोर करो', '⬆ Restore from the chosen file', '⬆ Chuni hui file se restore karo'],
+  noFileChosen: ['पहले बैकअप फ़ाइल चुनो, फिर रीस्टोर दबाओ।', 'Choose a backup file first, then press restore.', 'Pehle backup file chuno, phir restore dabao.'],
+  fileReady: ['फ़ाइल पढ़ ली गई। नीचे देखो क्या-क्या रीस्टोर होगा — रीस्टोर दबाने पर पहले पुष्टि पूछी जाएगी, पुराना डेटा बिना पूछे नहीं बदलेगा।', 'File read. See below what will be restored — pressing restore asks for confirmation first; old data never changes without asking.', 'File padh li gayi. Neeche dekho kya-kya restore hoga — restore dabane par pehle confirm poochha jayega, purana data bina poochhe nahi badlega.'],
+  confirmRestore: ['ये पायलट डेटा रीस्टोर होगा:', 'This pilot data will be restored:', 'Ye pilot data restore hoga:'],
+  confirmOverwrite: ['इस ब्राउज़र का पुराना डेटा इन हिस्सों में बदल जाएगा और वापस नहीं आएगा। जारी रखें?', 'The old data in this browser for these parts will be replaced and cannot come back. Continue?', 'Is browser ka purana data in hisson me badal jayega aur wapas nahi aayega. Jaari rakhein?'],
+  confirmFresh: ['इन हिस्सों में इस ब्राउज़र में अभी कोई डेटा नहीं है। रीस्टोर करें?', 'There is no data in this browser for these parts yet. Restore?', 'In hisson me is browser me abhi koi data nahi hai. Restore karein?'],
+  restored: ['रीस्टोर हो गया:', 'Restored:', 'Restore ho gaya:'],
+  restoreFailed: ['रीस्टोर पूरा नहीं हुआ — ब्राउज़र में सेव नहीं हो पाया। जो हिस्सा हो गया, वही नीचे लिखा है; बाकी पुराना डेटा वैसा ही है।', 'Restore did not finish — saving in the browser failed. Only what succeeded is listed below; the rest of the old data is unchanged.', 'Restore poora nahi hua — browser me save nahi ho paya. Jo hissa ho gaya, wahi neeche likha hai; baaki purana data waisa hi hai.'],
+  errTooBig: ['ये फ़ाइल बहुत बड़ी है — पायलट बैकअप इतना बड़ा नहीं होता। सही बैकअप फ़ाइल चुनो।', 'This file is too big — a pilot backup is never this large. Choose the right backup file.', 'Ye file bahut badi hai — pilot backup itna bada nahi hota. Sahi backup file chuno.'],
+  errNotJson: ['ये फ़ाइल JSON नहीं पढ़ी जा सकी — शायद ग़लत फ़ाइल चुन ली। कुछ रीस्टोर नहीं हुआ, पुराना डेटा वैसा ही है।', 'This file could not be read as JSON — perhaps the wrong file was chosen. Nothing was restored; old data is unchanged.', 'Ye file JSON nahi padhi ja saki — shayad galat file chun li. Kuch restore nahi hua, purana data waisa hi hai.'],
+  errNotBackup: ['ये खेलुमा पायलट बैकअप फ़ाइल नहीं लगती। वही फ़ाइल चुनो जो इस पेज से डाउनलोड हुई थी। कुछ रीस्टोर नहीं हुआ।', 'This does not look like a Kheluma pilot backup file. Choose the file downloaded from this page. Nothing was restored.', 'Ye Kheluma pilot backup file nahi lagti. Wahi file chuno jo is page se download hui thi. Kuch restore nahi hua.'],
+  errTooNew: ['ये बैकअप नए वर्शन का है और ये पेज उसे नहीं पढ़ सकता। खेलुमा का नया पेज खोलकर फिर कोशिश करो। कुछ रीस्टोर नहीं हुआ।', 'This backup is from a newer version and this page cannot read it. Open the newer Kheluma page and try again. Nothing was restored.', 'Ye backup naye version ka hai aur ye page use nahi padh sakta. Kheluma ka naya page kholkar phir koshish karo. Kuch restore nahi hua.'],
+  errEmpty: ['इस बैकअप फ़ाइल में कोई पायलट डेटा नहीं है। कुछ रीस्टोर नहीं हुआ।', 'This backup file contains no pilot data. Nothing was restored.', 'Is backup file me koi pilot data nahi hai. Kuch restore nahi hua.'],
+  errSectionBad: ['बैकअप फ़ाइल का एक हिस्सा ख़राब है, इसलिए पूरी फ़ाइल रोकी गई — आधा रीस्टोर नहीं होगा। पुराना डेटा वैसा ही है।', 'One part of the backup file is damaged, so the whole file was stopped — no half restore. Old data is unchanged.', 'Backup file ka ek hissa kharab hai, isliye poori file roki gayi — aadha restore nahi hoga. Purana data waisa hi hai.'],
+  errNoStorage: ['इस ब्राउज़र में localStorage (ब्राउज़र की सेव-जगह) नहीं मिला, इसलिए बैकअप/रीस्टोर नहीं हो सकता। डेटा कहीं भेजा नहीं गया।', 'localStorage was not found in this browser, so backup/restore cannot work. No data was sent anywhere.', 'Is browser me localStorage nahi mila, isliye backup/restore nahi ho sakta. Data kahin bheja nahi gaya.'],});
 
 export function normalizeBackupLang(lang) {
   return BACKUP_LANGS.includes(lang) ? lang : DEFAULT_BACKUP_LANG;
@@ -158,6 +174,141 @@ function adapterOps(storage) {
   return null;
 }
 
+// exportedAt/savedAt sirf asli ISO timestamp hai. Koi bhi chhoti
+// string maan lene se naam/phone in fieldon mein ghusakar restore
+// aur re-export tak persist ho jaata tha (Wave 29 jaanch) — ab
+// galat timestamp gir jaata hai (null), data section phir bhi
+// restore hota hai.
+const ISO_TIMESTAMP_RE =
+  /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,3})?(?:Z|[+-]\d{2}:\d{2})$/;
+
+function cleanIsoTimestamp(value) {
+  if (typeof value !== 'string' || value.length > 40) return null;
+  if (!ISO_TIMESTAMP_RE.test(value)) return null;
+  if (!Number.isFinite(Date.parse(value))) return null;
+  const month = Number(value.slice(5, 7));
+  const day = Number(value.slice(8, 10));
+  const hour = Number(value.slice(11, 13));
+  const minute = Number(value.slice(14, 16));
+  const second = Number(value.slice(17, 19));
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+  if (hour > 23 || minute > 59 || second > 59) return null;
+  return value;
+}
+
+function isRecord(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isIntIn(value, min, max) {
+  return Number.isInteger(value) && value >= min && value <= max;
+}
+
+// Session ki ghadi ka sane upper bound (2100-01-01). Isse bada
+// epoch corrupt hai — normalizeSession use waise hi rakh deta tha
+// aur summary mein NaN ghadi banti thi.
+const MAX_EPOCH_MS = 4102444800000;
+
+// Backup file ke liye tracker/tally sanitizer se sakht jaanch:
+// sanitizer galat type ko empty/zero bana deta hai, jo storage
+// load par sahi hai par restore par purana achha data chupke se
+// mita deta. File mein field hai to uska type/range sahi hona
+// chahiye; field gayab hai (purana/partial record) to default
+// chalega. Unknown extra field yahan nahi rukta — wo sanitizer
+// mein gir jaata hai, pehle jaisa.
+function validTrackerRaw(raw) {
+  if (!isRecord(raw)) return false;
+  try {
+    if (
+      raw.creatorCode !== undefined &&
+      raw.creatorCode !== '' &&
+      !CREATOR_CODES.includes(raw.creatorCode)
+    ) {
+      return false; // naam jaisa code = kharab section, empty nahi
+    }
+    for (const field of ['startedAt', 'stoppedAt']) {
+      const value = raw[field];
+      if (value !== undefined && value !== null && !isIntIn(value, 1, MAX_EPOCH_MS)) {
+        return false;
+      }
+    }
+    if (
+      raw.accumulatedMs !== undefined &&
+      !isIntIn(raw.accumulatedMs, 0, MAX_ELAPSED_MS)
+    ) {
+      return false;
+    }
+    if (raw.nextSeq !== undefined && !isIntIn(raw.nextSeq, 1, 1000000)) {
+      return false;
+    }
+    const milestones = raw.milestones;
+    if (milestones !== undefined) {
+      if (!isRecord(milestones)) return false;
+      for (const { key } of MILESTONES) {
+        const entry = milestones[key];
+        if (entry === undefined || entry === null) continue;
+        if (!isRecord(entry)) return false;
+        if (!isIntIn(entry.atMs, 0, MAX_ELAPSED_MS)) return false;
+        if (entry.seq !== undefined && !isIntIn(entry.seq, 0, 1000000)) return false;
+      }
+    }
+    const help = raw.help;
+    if (help !== undefined) {
+      if (!Array.isArray(help) || help.length > MAX_HELP_EVENTS) return false;
+      for (const entry of help) {
+        if (!isRecord(entry)) return false;
+        if (!isIntIn(entry.atMs, 0, MAX_ELAPSED_MS)) return false;
+        if (entry.seq !== undefined && !isIntIn(entry.seq, 0, 1000000)) return false;
+        if (
+          entry.note !== undefined &&
+          (typeof entry.note !== 'string' || entry.note.length > MAX_NOTE_CHARS)
+        ) {
+          return false;
+        }
+      }
+    }
+    const started = raw.startedAt !== undefined && raw.startedAt !== null;
+    if (!started) {
+      // Shuru hi nahi hua session khaali hota hai; milestone/madad
+      // ke saath bina startedAt wala record corrupt hai, sanitizer
+      // use chupke se khaali karke data mita deta.
+      if (raw.stoppedAt !== undefined && raw.stoppedAt !== null) return false;
+      if (raw.accumulatedMs !== undefined && raw.accumulatedMs !== 0) return false;
+      if (Array.isArray(help) && help.length > 0) return false;
+      if (isRecord(milestones)) {
+        for (const { key } of MILESTONES) {
+          if (milestones[key] !== undefined && milestones[key] !== null) return false;
+        }
+      }
+    } else if (
+      raw.stoppedAt !== undefined &&
+      raw.stoppedAt !== null &&
+      raw.stoppedAt < raw.startedAt
+    ) {
+      return false;
+    }
+  } catch {
+    return false; // hostile getter wala object (seedha restoreBackup)
+  }
+  return true;
+}
+
+function validTallyRaw(raw) {
+  if (!isRecord(raw)) return false;
+  try {
+    for (const { key } of GATE_CRITERIA) {
+      const value = raw[key];
+      if (value !== undefined && !isIntIn(value, 0, MAX_TALLY_COUNT)) return false;
+    }
+    if (raw.realPhonePass !== undefined && typeof raw.realPhonePass !== 'boolean') {
+      return false;
+    }
+  } catch {
+    return false;
+  }
+  return true;
+}
+
 // Ek section ke raw record ko sanitise karo. Record wahi shape hai jo
 // us module ka save* likhta hai: { version, session|tally|feedback }.
 // Purana version (0 ya version hi nahi, bare object) bhi sanitizer se
@@ -174,21 +325,18 @@ function cleanSection(key, record) {
   }
   if (key === 'tracker') {
     const raw = version === meta.version ? record.session : record.session ?? record;
-    if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    if (!validTrackerRaw(raw)) return null;
     return { version: meta.version, session: normalizeSession(raw) };
   }
   if (key === 'tally') {
     const raw = version === meta.version ? record.tally : record.tally ?? record;
-    if (raw === null || typeof raw !== 'object' || Array.isArray(raw)) return null;
+    if (!validTallyRaw(raw)) return null;
     return { version: meta.version, tally: normalizeTally(raw) };
   }
   const raw = version === meta.version ? record.feedback : record.feedback ?? record;
   const { ok, value } = validateFeedback(raw);
   if (!ok) return null;
-  const savedAt =
-    typeof record.savedAt === 'string' && record.savedAt.length <= 40
-      ? record.savedAt
-      : null;
+  const savedAt = cleanIsoTimestamp(record.savedAt);
   return savedAt
     ? { version: meta.version, savedAt, feedback: value }
     : { version: meta.version, feedback: value };
@@ -271,7 +419,8 @@ export function buildBackup(storage = null, nowIso = null) {
     backup: {
       kind: BACKUP_KIND,
       version: BACKUP_VERSION,
-      exportedAt: nowIso ?? new Date().toISOString(),
+      // Caller galat timestamp de to file mein wahi nahi jayega.
+      exportedAt: cleanIsoTimestamp(nowIso) ?? new Date().toISOString(),
       sections,
     },
   };
@@ -309,12 +458,20 @@ function parseFail(code, lang) {
  * Unknown section/field gir jaata hai.
  */
 export function parseBackup(text, lang = DEFAULT_BACKUP_LANG) {
-  if (typeof text !== 'string' || text.length > MAX_BACKUP_CHARS) {
+  if (typeof text !== 'string') {
+    // Text hi nahi hai to "bahut badi file" jhooth hoga.
+    return parseFail('not-json', lang);
+  }
+  if (text.length > MAX_BACKUP_CHARS) {
     return parseFail('too-big', lang);
   }
+  // Kuch editor file ke shuru mein BOM laga dete hain; download
+  // wali file mein nahi hota, par BOM wali sahi backup reject
+  // karna bekaar ki rukawat hai. Ek hi BOM, uske baad sakht JSON.
+  const body = text.charCodeAt(0) === 0xfeff ? text.slice(1) : text;
   let data;
   try {
-    data = JSON.parse(text);
+    data = JSON.parse(body);
   } catch {
     return parseFail('not-json', lang);
   }
@@ -347,10 +504,7 @@ export function parseBackup(text, lang = DEFAULT_BACKUP_LANG) {
     backup: {
       kind: BACKUP_KIND,
       version: BACKUP_VERSION,
-      exportedAt:
-        typeof data.exportedAt === 'string' && data.exportedAt.length <= 40
-          ? data.exportedAt
-          : null,
+      exportedAt: cleanIsoTimestamp(data.exportedAt),
       sections,
     },
   };
@@ -381,21 +535,50 @@ export function planRestore(backup, storage = null) {
  * jaata hai jisne use likha tha. Confirm caller (page) ka kaam hai;
  * ye function bina confirm ke seedha likhta hai, isliye page pehle
  * planRestore dikhakar confirm leta hai.
+ *
+ * Aadha restore kabhi nahi (Wave 29): pehle saare section
+ * validate hote hain — ek bhi kharab ho to kuch nahi likhta,
+ * chahe caller ne parseBackup bypass kiya ho. Likhte waqt storage
+ * fail ho (quota/privacy) to ruk kar pehle likhe section purane
+ * raw value par rollback hote hain (purana tha hi nahi to key
+ * hat jaati hai), taaki mixed purana/naya data na bache.
+ * Rollback bhi fail ho to restored mein wahi section sach-sach
+ * rehte hain jo naye data par atke hain, aur rollbackFailed
+ * unka naam deta hai.
  */
 export function restoreBackup(backup, storage = null) {
   const ops = adapterOps(storage);
   if (!ops) return { ok: false, reason: 'no-storage', restored: [], failed: [] };
-  const sections = backup && typeof backup === 'object' ? backup.sections : null;
+  const sections =
+    backup && typeof backup === 'object' && isRecord(backup.sections)
+      ? backup.sections
+      : null;
   if (!sections) return { ok: false, reason: 'empty', restored: [], failed: [] };
-  const restored = [];
+  const keys = BACKUP_SECTIONS.filter((key) => key in sections);
+  if (keys.length === 0) {
+    return { ok: false, reason: 'empty', restored: [], failed: [] };
+  }
+  const cleanedByKey = {};
   const failed = [];
-  for (const key of BACKUP_SECTIONS) {
-    if (!(key in sections)) continue;
+  for (const key of keys) {
     const cleaned = cleanSection(key, sections[key]);
-    if (!cleaned) {
-      failed.push(key);
-      continue;
-    }
+    if (cleaned) cleanedByKey[key] = cleaned;
+    else failed.push(key);
+  }
+  if (failed.length > 0) {
+    return { ok: false, reason: 'section-bad', restored: [], failed };
+  }
+  // Rollback ke liye purane raw value pehle utha lo; snapshot hi
+  // na mile to likhna shuru hi mat karo.
+  const snapshot = {};
+  try {
+    for (const key of keys) snapshot[key] = ops.get(SECTION_META[key].storageKey);
+  } catch {
+    return { ok: false, reason: 'storage-error', restored: [], failed: [...keys] };
+  }
+  const written = [];
+  for (const key of keys) {
+    const cleaned = cleanedByKey[key];
     let result;
     try {
       if (key === 'tracker') result = saveSession(cleaned.session, storage);
@@ -404,10 +587,36 @@ export function restoreBackup(backup, storage = null) {
     } catch {
       result = { saved: false };
     }
-    if (result && result.saved) restored.push(key);
-    else failed.push(key);
+    if (result && result.saved) {
+      written.push(key);
+      continue;
+    }
+    const rolledBack = [];
+    const rollbackFailed = [];
+    for (const prev of [...written].reverse()) {
+      try {
+        const old = snapshot[prev];
+        if (old === null || old === undefined) {
+          ops.remove(SECTION_META[prev].storageKey);
+        } else {
+          ops.set(SECTION_META[prev].storageKey, old);
+        }
+        rolledBack.push(prev);
+      } catch {
+        rollbackFailed.push(prev);
+      }
+    }
+    return {
+      ok: false,
+      reason: 'storage-error',
+      // Jo rollback nahi ho paya, wahi sach mein naya data hai.
+      restored: written.filter((k) => rollbackFailed.includes(k)),
+      failed: [key],
+      rolledBack: rolledBack.reverse(),
+      rollbackFailed: rollbackFailed.reverse(),
+    };
   }
-  return { ok: failed.length === 0 && restored.length > 0, restored, failed };
+  return { ok: true, restored: written, failed: [] };
 }
 
 /**

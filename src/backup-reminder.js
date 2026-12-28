@@ -3,11 +3,11 @@ import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish]
 
 export const BACKUP_REMINDER_KEY = 'kheluma-backup-reminder-v1';
 export const BACKUP_REMINDER_LABELS = triTable({
-  aria: ["बैकअप याद दिलाना", "Backup reminder", "Backup reminder"],
-  message: [(n) => `💾 “${n}” का backup download कर लो — गेम सिर्फ़ इसी फ़ोन/ब्राउज़र में है; data साफ़ हुआ तो जा सकता है। JSON फिर खोलने के लिए, HTML खेलने के लिए।`, (n) => `💾 Download a backup of “${n}” — it lives only on this phone/browser; clearing data could lose it. JSON reopens it, HTML is playable.`, (n) => `💾 “${n}” ka backup download kar lo — game sirf isi phone/browser mein hai; data saaf hua to ja sakta hai. JSON phir kholne ke liye, HTML khelne ke liye.`],
-  json: ["⬇ JSON backup", "⬇ JSON backup", "⬇ JSON backup"],
-  html: ["⬇ HTML backup", "⬇ HTML backup", "⬇ HTML backup"],
-  later: ["बाद में", "Later", "Baad mein"],
+  aria: ["बैकअप याद दिलाना", "Backup reminder", "Backup yaad dilana"],
+  message: [(n) => `💾 “${n}” का बैकअप डाउनलोड कर लो — गेम सिर्फ़ इसी फ़ोन/ब्राउज़र में है; डेटा साफ़ हुआ तो जा सकता है। JSON फिर खोलने के लिए, HTML खेलने के लिए।`, (n) => `💾 Download a backup of “${n}” — it lives only on this phone/browser; clearing data could lose it. JSON reopens it, HTML is playable.`, (n) => `💾 “${n}” ka backup download kar lo — game sirf isi phone/browser me hai; data saaf hua to ja sakta hai. JSON phir kholne ke liye, HTML khelne ke liye.`],
+  json: ["⬇ JSON बैकअप", "⬇ JSON backup", "⬇ JSON backup"],
+  html: ["⬇ HTML बैकअप", "⬇ HTML backup", "⬇ HTML backup"],
+  later: ["बाद में", "Later", "Baad me"],
   dismiss: ["दोबारा मत दिखाओ", "Don't show again", "Dobara mat dikhao"],
 });
 export function backupReminderLabels(lang) {

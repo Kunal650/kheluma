@@ -34,7 +34,7 @@ test('148 labels: teeno bhasha, Hindi default, sach sandesh (sirf isi phone/brow
     const msg = L.message('मेरी गली');
     assert.match(msg, /मेरी गली/, `${lang} naam dikhaye`);
     assert.match(msg, /JSON/); assert.match(msg, /HTML/);
-    assert.match(msg, /backup/i);
+    assert.match(msg, /backup|बैकअप/i);
   }
   assert.match(backupReminderLabels('hi').message('X'), /सिर्फ़ इसी फ़ोन\/ब्राउज़र में है/);
   assert.equal(backupReminderLabels('hi').dismiss, 'दोबारा मत दिखाओ');
@@ -143,7 +143,7 @@ class FakeDocument {
   createElement(tagName) { return new FakeElement(tagName, this); }
 }
 
-test('148 render: Hindi sandesh + JSON/HTML/Baad mein/Dobara buttons, click wired', () => {
+test('148 render: Hindi sandesh + JSON/HTML/Baad me/Dobara buttons, click wired', () => {
   const doc = new FakeDocument();
   const host = doc.createElement('div');
   const clicked = [];
@@ -159,12 +159,12 @@ test('148 render: Hindi sandesh + JSON/HTML/Baad mein/Dobara buttons, click wire
   assert.equal(host.children.length, 5);
   // Naam textContent se: HTML injection nahi, naam jaisa hai waisa.
   assert.match(host.children[0].textContent, /<b>मेरी गली<\/b>/);
-  assert.match(host.children[0].textContent, /backup download कर लो/);
+  assert.match(host.children[0].textContent, /बैकअप डाउनलोड कर लो/);
   const buttons = host.children.slice(1);
   assert.deepEqual(buttons.map((b) => b.dataset.action),
     ['backup-json', 'backup-html', 'backup-later', 'backup-dismiss']);
   assert.deepEqual(buttons.map((b) => b.textContent),
-    ['⬇ JSON backup', '⬇ HTML backup', 'बाद में', 'दोबारा मत दिखाओ']);
+    ['⬇ JSON बैकअप', '⬇ HTML बैकअप', 'बाद में', 'दोबारा मत दिखाओ']);
   assert.ok(buttons.every((b) => b.type === 'button'));
   assert.equal(buttons[0].className, 'primary');
   buttons.forEach((b) => b.click());

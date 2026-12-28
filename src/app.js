@@ -1,7 +1,7 @@
 // Kheluma app wiring — Wave 1 complete (Tasks 1-30).
 // Vanilla JS + Canvas 2D, no dependencies, offline. Hindi-first UI.
 import { createEmptyGame, validateGame, MAX_JSON_BYTES } from './schema.js';
-import { createEditor, paintTile, eraseTile, tileLine, fillTiles, placeEntity, removeEntityAt, undo, redo, clearHistory, ENTITY_PALETTE, LEVEL_SIZES, resizeGame, setGameSetting } from './editor.js';
+import { createEditor, paintTile, eraseTile, tileLineInBounds, fillTiles, placeEntity, removeEntityAt, undo, redo, clearHistory, ENTITY_PALETTE, LEVEL_SIZES, resizeGame, setGameSetting } from './editor.js';
 import { createSession, enterPlay, exitToEdit, stepSession } from './session.js';
 import { drawGame, capDpr, THEMES } from './renderer.js';
 import { createInputState, attachKeyboard } from './input.js';
@@ -604,9 +604,13 @@ export function boot(doc = document) {
     palette.appendChild(b);
   }
   function canvasTile(ev) {
+    // Wave 29 Task 208: size CANVAS ka hai, level ka nahi. Renderer
+    // canvas (1024x448) par draw karta hai; level size (bada 48x16 /
+    // chhota 20x12) dene se drag dikhai dene wale tile se alag tile
+    // rangta tha. Galat coord (NaN) par null — pehle {-1,-1} fallback
+    // kone tak stray line kheench deta tha; caller null ko ignore kare.
     return tileAtScreen(zoom, ev, canvas.getBoundingClientRect(),
-      { width: editor.game.width, height: editor.game.height, tileSize: editor.game.tileSize },
-      editor.game.tileSize) || { x: -1, y: -1 };
+      { w: canvas.width, h: canvas.height }, editor.game.tileSize);
   }
   let painting = false;
   let lastTile = null; // Wave 28 Task 203: tez drag ke gap bharne ko
@@ -636,7 +640,9 @@ export function boot(doc = document) {
     }
     if (pointerAction(panMode, pointers.size) === 'pan') { panning = true; return; }
     painting = true;
-    const { x, y } = canvasTile(ev);
+    const startTile = canvasTile(ev);
+    if (!startTile) { lastTile = null; return; } // galat coord: kuch mat karo
+    const { x, y } = startTile;
     lastTile = { x, y };
     if (tool === 'paint') paintTile(editor, layer, x, y, tile);
     else if (tool === 'erase') {
@@ -696,11 +702,15 @@ export function boot(doc = document) {
       return;
     }
     if (!painting || pointers.size !== 1 || (tool !== 'paint' && tool !== 'erase')) return;
-    const { x, y } = canvasTile(ev);
+    const moveTile = canvasTile(ev);
+    if (!moveTile) return; // galat coord: lastTile wahi, drag wahi se aage
+    const { x, y } = moveTile;
     // Tez drag: pichhle tile se naye tak poori line, gap nahi
-    // (probe B: 10000001). Erase-drag tap jaisa hi hai — entity bhi
-    // hate (start/aakhri goal eraseAt khud bachata hai), sirf tile nahi.
-    for (const t of tileLine(lastTile?.x ?? x, lastTile?.y ?? y, x, y)) {
+    // (probe B: 10000001). Kinare se bahut bahar jaaye to bhi clip
+    // karke kinare tak line (Task 208). Erase-drag tap jaisa hi hai —
+    // entity bhi hate (start/aakhri goal eraseAt khud bachata hai).
+    for (const t of tileLineInBounds(lastTile?.x ?? x, lastTile?.y ?? y, x, y,
+      editor.game.width, editor.game.height)) {
       if (tool === 'paint') paintTile(editor, layer, t.x, t.y, tile);
       else {
         const r = eraseAt(editor.game, t.x, t.y);

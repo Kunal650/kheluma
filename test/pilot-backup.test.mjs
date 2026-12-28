@@ -183,7 +183,7 @@ test('galat JSON: Hindi error, kuch restore nahi hota', () => {
     const parsed = parseBackup(bad, 'hi');
     assert.equal(parsed.ok, false, JSON.stringify(bad));
     assert.match(parsed.message, DEVANAGARI);
-    assert.match(parsed.message, /कुछ restore नहीं हुआ|पुराना data/);
+    assert.match(parsed.message, /कुछ रीस्टोर नहीं हुआ|पुराना डेटा/);
   }
   // Hinglish/English mein bhi error wahi bhasha mein.
   assert.match(parseBackup('nope', 'hinglish').message, /Kuch restore nahi hua/);
@@ -261,7 +261,7 @@ test('naya version: reject, Hindi mein naya page kholne ko kehta hai', () => {
   const parsed = parseBackup(future);
   assert.equal(parsed.ok, false);
   assert.equal(parsed.code, 'too-new');
-  assert.match(parsed.message, /नए version/);
+  assert.match(parsed.message, /नए वर्शन/);
   // Section ka naya version bhi andaze se nahi padha jaata.
   const futureSection = JSON.stringify({
     kind: BACKUP_KIND,

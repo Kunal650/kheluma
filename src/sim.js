@@ -204,15 +204,25 @@ function overlapsEntity(state, e) {
   return overlapsRect(state.player, e.x * ts, e.y * ts, ts, ts);
 }
 
-function closedDoors(state) {
-  const ts = state.tileSize;
-  const entities = (state.game && state.game.entities) || [];
-  const doors = [];
-  for (const e of entities) {
-    if (!e || e.type !== 'door' || state.openedDoors.has(e.id)) continue;
-    doors.push({ id: e.id, x: e.x * ts, y: e.y * ts, w: ts, h: ts });
+// Door rects are static for a sim's lifetime (createSim deep-copies
+// the game; sim never adds/moves entities, only openedDoors changes),
+// so cache them on first use. Wave 29 Task 210: closedDoors used to
+// rescan every entity on every clamp call — with 34 enemies on a
+// dense bada map that was ~68 full scans per tick and most of the
+// ~0.7 ms/tick sim cost. Behaviour is identical (simHash-checked).
+function doorRects(state) {
+  if (!state._doorRects) {
+    const ts = state.tileSize;
+    const entities = (state.game && state.game.entities) || [];
+    state._doorRects = entities
+      .filter((e) => e && e.type === 'door')
+      .map((e) => ({ id: e.id, x: e.x * ts, y: e.y * ts, w: ts, h: ts }));
   }
-  return doors;
+  return state._doorRects;
+}
+
+function closedDoors(state) {
+  return doorRects(state).filter((door) => !state.openedDoors.has(door.id));
 }
 
 function rectTiles(state, x, y, w, h) {

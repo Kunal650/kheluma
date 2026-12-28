@@ -231,6 +231,6 @@ test('PERF-GATE doc carries current caps + honest UNTESTED labels', () => {
   assert.match(doc, /920 KiB/, 'total incl. lazy cap bhi doc mein');
   assert.match(doc, /16\.7 ms/);
   assert.match(doc, /UNTESTED/);
-  assert.match(doc, /202\/100,000/);
+  assert.match(doc, /207\/100,000/);
   assert.doesNotMatch(doc, /288\.9 KiB \(18\.8%\)/, 'stale Task 29 shell number gone');
 });

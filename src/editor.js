@@ -158,6 +158,34 @@ export function tileLine(x0, y0, x1, y1) {
 }
 
 /**
+ * Wave 29 Task 208: tileLine, par map ke aas-paas clip karke.
+ * Drag kinare se bahut bahar jaaye (pointer capture mein mouse dusri
+ * screen tak) to seedhi tileLine cap par sirf aakhri tile deti thi —
+ * kinare tak ke tile gap reh jaate the, wapas aane par bhi. Yahan
+ * segment pehle map-box (ek tile margin samet) se kata jaata hai
+ * (Liang-Barsky), phir Bresenham: kinare tak poori line, bahar ka
+ * hissa kata, tedhi line par bhi galat tile nahi. Poora segment
+ * bahar ho to []; galat/hostile input par bhi [] (crash nahi).
+ */
+export function tileLineInBounds(x0, y0, x1, y1, width, height) {
+  if (![x0, y0, x1, y1, width, height].every(Number.isInteger)
+    || width <= 0 || height <= 0) return [];
+  const dx = x1 - x0, dy = y1 - y0;
+  let t0 = 0, t1 = 1;
+  const clip = (p, q) => {
+    if (p === 0) return q >= 0;
+    const r = q / p;
+    if (p < 0) { if (r > t1) return false; if (r > t0) t0 = r; }
+    else { if (r < t0) return false; if (r < t1) t1 = r; }
+    return true;
+  };
+  if (!clip(-dx, x0 + 1) || !clip(dx, width - x0)
+    || !clip(-dy, y0 + 1) || !clip(dy, height - y0)) return [];
+  return tileLine(Math.round(x0 + dx * t0), Math.round(y0 + dy * t0),
+    Math.round(x0 + dx * t1), Math.round(y0 + dy * t1));
+}
+
+/**
  * Flood fill the 4-connected region of same-valued tiles containing (x, y)
  * with `tile`. Bounded: never leaves the map, never crosses a different
  * tile value, visits each cell at most once. Returns the changed count

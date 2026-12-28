@@ -3,7 +3,7 @@
 > Kheluma: make 2D games in your browser
 > खेलुमा — ब्राउज़र में 2D गेम बनाओ
 
-Board: **Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 202/100,000 PASS**
+Board: **Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 207/100,000 PASS**
 
 Kheluma ek **maker tool** hai: tum apna 2D platformer game banate ho,
 link se doston ko khilate ho. Ye **play-and-earn nahi hai** — game
@@ -89,7 +89,7 @@ Banane wale mode mein pehle upar se auzaar chuno, phir canvas par
 tap/click karo. रंगो aur मिटाओ mein ungli/mouse **kheench** bhi sakte ho:
 
 - **रंगो (Paint)** — chuni hui tile lagao. **ईंट** = thos zameen/deewar,
-  **पटरी** = one-way platform (neeche se paar, upar khade ho sakte ho),
+  **प्लेटफ़ॉर्म** = one-way platform (neeche se paar, upar khade ho sakte ho),
   **सजावट** = sajawat wali tile.
 - **मिटाओ (Erase)** — tile hatao. **भरो (Fill)** — ek saath bada hissa bharo.
 - **परत (Layer)**: **पीछे** = background sajawat, **ज़मीन** = asli
@@ -110,7 +110,7 @@ tap/click karo. रंगो aur मिटाओ mein ungli/mouse **kheench** bh
   adhoore level se behtar hai.
 
 In edit mode, pick a tool first, then tap (or drag, for paint/erase)
-the canvas: **रंगो** paints tiles (ईंट solid, पटरी one-way platform,
+the canvas: **रंगो** paints tiles (ईंट solid, प्लेटफ़ॉर्म one-way platform,
 सजावट decoration), **मिटाओ** erases tiles, **भरो** fills. Layers:
 **पीछे** background, **ज़मीन** the ground the player walks on, **आगे**
 foreground. **चीज़ रखो** places entities — start (only one; placing a
@@ -194,7 +194,7 @@ level khelo. Awaaz band karni ho to upar mute button hai.
 
 ## 6. Share link bhejo / Share the link
 
-- Jab game tayyar ho, **🔗 साझा करो (Share)** dabao. Phone par share
+- Jab game tayyar ho, **🔗 शेयर करो (Share)** dabao. Phone par share
   wali sheet khulegi — WhatsApp jahan chaaho wahan se seedha bhej do.
   Jahan share sheet nahi hai, wahan tumhare game ka **link copy ho
   jaata hai** ("✅ लिंक कॉपी हो गया — दोस्त को भेजो!") aur use paste
@@ -203,7 +203,7 @@ level khelo. Awaaz band karni ho to upar mute button hai.
   Link kholte hi game browser mein chalega — kuch install nahi karna,
   account nahi banana, aur dost seedha **khelne** ke mode mein
   pahunchega.
-  Press **🔗 साझा करो**: on a phone the share sheet opens so you can
+  Press **🔗 शेयर करो**: on a phone the share sheet opens so you can
   send it straight to WhatsApp or wherever you like; where there is no
   share sheet, the link is **copied** for pasting. Either way the link
   is shown in a box with a **QR code** beside it. It plays in the
@@ -309,7 +309,7 @@ karke use focus karo (बनाओ mode mein), phir:
 - **Shift+Enter** — chuni hui चीज़ rakho · **Shift+E** — चीज़ hatao
 - **E** — tile mitao · **F** — hissa bharo
 - **1 / 2 / 3** — parat badlo (पीछे, ज़मीन, आगे)
-- **[ ]** — brush badlo (ईंट, पटरी, सजावट) · **{ }** — चीज़ badlo
+- **[ ]** — brush badlo (ईंट, प्लेटफ़ॉर्म, सजावट) · **{ }** — चीज़ badlo
 - **Ctrl+Z** — वापस · **Ctrl+Shift+Z / Ctrl+Y** — फिर से
 - **?** — ye madad page par hi dikh jaayegi
 
