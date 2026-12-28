@@ -12,45 +12,42 @@ function normalizeLang(lang) {
   return lang === 'en' ? 'en' : 'hi';
 }
 
+// Task 252: card text ka lang attribute asal text ka ho. textHi/
+// textEn field apni bhasha khud batate hain; generic props.text
+// (user ka likha board) ki bhasha koi field nahi batata — script
+// se pehchano: Devanagari zyada to hi, Roman zyada to English UI
+// mein en warna hi-Latn (Roman Hindi), akshar hi na hon to UI
+// bhasha (hinglish = hi-Latn). Pehle generic text UI bhasha le
+// leta tha: Roman board lang="hi", Devanagari board lang="en".
+function scriptLang(t, u) {
+  const c = (r) => (t.match(r) || []).length, d = c(/[\u0900-\u097F]/g), l = c(/[A-Za-z]/g);
+  return d > l ? 'hi' : l > d || u !== 'hi' ? (u === 'en' ? 'en' : 'hi-Latn') : 'hi';
+}
+
 /** Escape text for safe insertion into HTML content or attribute values. */
-export function escapeHTML(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+export function escapeHTML(v) {
+  const m = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  return String(v ?? '').replace(/[&<>"']/g, (c) => m[c]);
 }
 
 // Strip control characters (keeping \n for multi-line boards), trim,
 // and cap length. Tabs become a single space.
 export function cleanSignboardText(value) {
   if (typeof value !== 'string') return '';
-  const cleaned = value
-    .replace(/\r\n?/g, '\n')
-    .replace(/\t/g, ' ')
+  const c = value.replace(/\r\n?/g, '\n').replace(/\t/g, ' ')
     // eslint-disable-next-line no-control-regex
-    .replace(/[\u0000-\u0008\u000B-\u001F\u007F-\u009F]/g, '')
-    .trim();
-  return cleaned.length > MAX_SIGNBOARD_CHARS
-    ? cleaned.slice(0, MAX_SIGNBOARD_CHARS).trimEnd()
-    : cleaned;
+    .replace(/[\u0000-\u0008\u000B-\u001F\u007F-\u009F]/g, '').trim();
+  return c.length > MAX_SIGNBOARD_CHARS ? c.slice(0, MAX_SIGNBOARD_CHARS).trimEnd() : c;
 }
 
 // Pick the best text for the requested language.
 // Order: selected language first, then hi -> en -> generic text.
-function pickText(entity, lang) {
-  const props =
-    entity && typeof entity === 'object' && entity.props && typeof entity.props === 'object'
-      ? entity.props
-      : {};
-  const fields =
-    lang === 'en'
-      ? [['textEn', 'en'], ['textHi', 'hi'], ['text', lang]]
-      : [['textHi', 'hi'], ['textEn', 'en'], ['text', lang]];
-  for (const [field, fieldLang] of fields) {
-    const text = cleanSignboardText(props[field]);
-    if (text) return { text, lang: fieldLang };
+function pickText(e, raw) {
+  const lang = normalizeLang(raw);
+  const p = e && typeof e === 'object' && e.props && typeof e.props === 'object' ? e.props : {};
+  for (const k of lang === 'en' ? ['textEn', 'textHi', 'text'] : ['textHi', 'textEn', 'text']) {
+    const text = cleanSignboardText(p[k]);
+    if (text) return { text, lang: k === 'text' ? scriptLang(text, raw) : k === 'textEn' ? 'en' : 'hi' };
   }
   return { text: '', lang };
 }
@@ -60,7 +57,7 @@ function pickText(entity, lang) {
  * falling back hi -> en -> props.text -> ''. Capped and control-stripped.
  */
 export function signboardText(entity, lang = 'hi') {
-  return pickText(entity, normalizeLang(lang)).text;
+  return pickText(entity, lang).text;
 }
 
 /**
@@ -69,10 +66,9 @@ export function signboardText(entity, lang = 'hi') {
  * in (after fallback), so callers can set the lang attribute correctly.
  */
 export function createTextCard(entity, lang = 'hi') {
-  const picked = pickText(entity, normalizeLang(lang));
+  const picked = pickText(entity, lang);
   if (!picked.text) return null;
-  const id =
-    entity && typeof entity.id === 'string' && entity.id ? entity.id : null;
+  const id = entity && typeof entity.id === 'string' && entity.id ? entity.id : null;
   return { id, text: picked.text, lang: picked.lang };
 }
 
@@ -126,16 +122,12 @@ export function advanceDialogue(dialogue) {
  * hai ('ठीक है'/'OK'). */
 export function signboardCardHTML(card, lang) {
   if (!card || typeof card.text !== 'string' || !card.text.trim()) return '';
-  const uiLang = normalizeLang(lang ?? card.lang);
-  const textLang = normalizeLang(card.lang ?? uiLang);
+  const u = normalizeLang(lang ?? card.lang), cl = card.lang ?? u;
+  // Task 252: hi-Latn bacha rahe, hinglish bhi hi-Latn bane.
+  const tl = cl === 'en' ? 'en' : cl[2] === '-' || cl === 'hinglish' ? 'hi-Latn' : 'hi';
   const body = escapeHTML(cleanSignboardText(card.text)).replace(/\n/g, '<br>');
-  const idAttr = card.id ? ` data-signboard-id="${escapeHTML(card.id)}"` : '';
-  return (
-    `<div class="signboard-card" role="dialog" aria-label="${escapeHTML(DIALOG_LABEL[uiLang])}"${idAttr}>` +
-    `<p class="signboard-text" lang="${textLang}">${body}</p>` +
-    `<button type="button" class="signboard-dismiss" data-action="dismiss-signboard">${escapeHTML(DISMISS_LABEL[uiLang])}</button>` +
-    `</div>`
-  );
+  const id = card.id ? ` data-signboard-id="${escapeHTML(card.id)}"` : '';
+  return `<div class="signboard-card" role="dialog" aria-label="${DIALOG_LABEL[u]}"${id}><p class="signboard-text" lang="${tl}">${body}</p><button type="button" class="signboard-dismiss" data-action="dismiss-signboard">${DISMISS_LABEL[u]}</button></div>`;
 }
 
 // Board text likhna: naya board rakhte hi caller prompt karke

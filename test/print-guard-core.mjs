@@ -1,0 +1,1525 @@
+// Print guard core — Wave 35/36/37 mein bana, Wave 38
+// Task 253 mein cascade kinaron ke liye sakht kiya gaya aur
+// test/print-contrast-guard.test.mjs se alag module bana
+// taaki test/print-cascade-wave38.test.mjs bhi wahi guard
+// jaanch sake. Sach: asal print UNTESTED hai, users 0,
+// revenue ₹0 — ye CSS-level sim hai, kagaz ka saboot nahi.
+// Detail: docs/PRINT-CASCADE-WAVE38.md.
+import {
+  readFileSync, readdirSync, mkdtempSync, mkdirSync,
+  writeFileSync, rmSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { pathToFileURL } from 'node:url';
+
+const root = new URL('../', import.meta.url);
+const read = (p, base = root) => readFileSync(new URL(p, base), 'utf8');
+
+// hidden: print mein chhupe hisse ke selector -> chhupane wala
+// container. Test jaanchta hai ki container sach mein print
+// mein display:none hai (ya HTML mein no-print class hai),
+// taaki allowlist jhoothi na ban jaye.
+//
+// Ye sirf OVERRIDE hai, guard ki soochi nahi: page yahan na ho
+// to bhi auto-discovery use guard mein laata hai (neeche).
+const PAGE_OVERRIDES = [
+  {
+    file: 'pilot-backup.html',
+    hidden: {
+      button: '.row',
+      'button.primary': '.row',
+      'button:disabled': '.row',
+      '.langs button': '.langs',
+      '.langs button[aria-pressed="true"]': '.langs',
+      'input[type="file"]': 'input[type="file"]',
+    },
+  },
+  { file: 'pilot-day-checklist.html', hidden: { '.toolbar button': '.no-print' }, ticks: true },
+  { file: 'pilot-invite.html', hidden: { '.toolbar button': '.no-print' } },
+  { file: 'pilot-pack.html', hidden: {}, checkbox: 'ul.check input[type="checkbox"]' },
+  { file: 'pilot-phone-checklist.html', hidden: { '.toolbar button': '.no-print' }, ticks: true },
+  { file: 'pilot-score-sheet.html', hidden: { '.toolbar button': '.no-print' }, ticks: true },
+  { file: 'pilot-time-tracker.html', hidden: { 'button:disabled': '.no-print' } },
+  { file: 'poster.html', hidden: { '.toolbar button': '.no-print' } },
+  {
+    file: 'print-qr.html',
+    hidden: {
+      '.controls': '.no-print',
+      '.controls textarea': '.no-print',
+      '.controls button': '.no-print',
+    },
+  },
+  { file: 'sample-pack.html', hidden: {} },
+  { file: 'scorecard-tally.html', hidden: {}, checkbox: '.phone-check input[type="checkbox"]' },
+];
+
+// Auto-discovery: repo ki har .html file, subfolder samet
+// (node_modules/.git chhod kar — woh hamari pages nahi hain).
+// Nayi page jude to ye soochi apne aap badh jaati hai.
+function discoverHtmlFiles(base = root, prefix = '') {
+  const found = [];
+  for (const entry of readdirSync(new URL(prefix || '.', base), { withFileTypes: true })) {
+    if (entry.isDirectory()) {
+      if (entry.name === 'node_modules' || entry.name === '.git') continue;
+      found.push(...discoverHtmlFiles(base, `${prefix}${entry.name}/`));
+    } else if (entry.isFile() && entry.name.endsWith('.html')) {
+      found.push(`${prefix}${entry.name}`);
+    }
+  }
+  return found.sort();
+}
+
+const OVERRIDE_BY_FILE = new Map(PAGE_OVERRIDES.map((p) => [p.file, p]));
+const PAGES = discoverHtmlFiles().map((file) => ({
+  hidden: {},
+  ...OVERRIDE_BY_FILE.get(file),
+  file,
+}));
+
+// ---------- Rang naap ----------
+// Alpha wala rang safed kagaz par composite karke naapa
+// jaata hai (background graphics band = kagaz hi background).
+function contrastRgb(r, g, b, a = 1) {
+  const lin = (c) => {
+    const v = (a * c + (1 - a) * 255) / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  };
+  const lum = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  return 1.05 / (lum + 0.05);
+}
+function contrastVsWhite(hex) {
+  const h = hex.replace('#', '');
+  const full = h.length === 3 ? [...h].map((c) => c + c).join('') : h;
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16));
+  return contrastRgb(r, g, b);
+}
+const isWhiteRgb = ({ r, g, b, a }) =>
+  a < 0.02 ||
+  [r, g, b].every((c) => a * c + (1 - a) * 255 >= 254);
+
+// CSS ke 148 named rang (CSS Color 4).
+const NAMED = Object.fromEntries(
+  ('aliceblue:F0F8FF antiquewhite:FAEBD7 aqua:00FFFF aquamarine:7FFFD4 azure:F0FFFF beige:F5F5DC bisque:FFE4C4 black:000000 blanchedalmond:FFEBCD blue:0000FF blueviolet:8A2BE2 brown:A52A2A burlywood:DEB887 cadetblue:5F9EA0 chartreuse:7FFF00 chocolate:D2691E coral:FF7F50 cornflowerblue:6495ED cornsilk:FFF8DC crimson:DC143C cyan:00FFFF darkblue:00008B darkcyan:008B8B darkgoldenrod:B8860B darkgray:A9A9A9 darkgreen:006400 darkgrey:A9A9A9 darkkhaki:BDB76B darkmagenta:8B008B darkolivegreen:556B2F darkorange:FF8C00 darkorchid:9932CC darkred:8B0000 darksalmon:E9967A darkseagreen:8FBC8F darkslateblue:483D8B darkslategray:2F4F4F darkslategrey:2F4F4F darkturquoise:00CED1 darkviolet:9400D3 deeppink:FF1493 deepskyblue:00BFFF dimgray:696969 dimgrey:696969 dodgerblue:1E90FF firebrick:B22222 floralwhite:FFFAF0 forestgreen:228B22 fuchsia:FF00FF gainsboro:DCDCDC ghostwhite:F8F8FF gold:FFD700 goldenrod:DAA520 gray:808080 green:008000 greenyellow:ADFF2F grey:808080 honeydew:F0FFF0 hotpink:FF69B4 indianred:CD5C5C indigo:4B0082 ivory:FFFFF0 khaki:F0E68C lavender:E6E6FA lavenderblush:FFF0F5 lawngreen:7CFC00 lemonchiffon:FFFACD lightblue:ADD8E6 lightcoral:F08080 lightcyan:E0FFFF lightgoldenrodyellow:FAFAD2 lightgray:D3D3D3 lightgreen:90EE90 lightgrey:D3D3D3 lightpink:FFB6C1 lightsalmon:FFA07A lightseagreen:20B2AA lightskyblue:87CEFA lightslategray:778899 lightslategrey:778899 lightsteelblue:B0C4DE lightyellow:FFFFE0 lime:00FF00 limegreen:32CD32 linen:FAF0E6 magenta:FF00FF maroon:800000 mediumaquamarine:66CDAA mediumblue:0000CD mediumorchid:BA55D3 mediumpurple:9370DB mediumseagreen:3CB371 mediumslateblue:7B68EE mediumspringgreen:00FA9A mediumturquoise:48D1CC mediumvioletred:C71585 midnightblue:191970 mintcream:F5FFFA mistyrose:FFE4E1 moccasin:FFE4B5 navajowhite:FFDEAD navy:000080 oldlace:FDF5E6 olive:808000 olivedrab:6B8E23 orange:FFA500 orangered:FF4500 orchid:DA70D6 palegoldenrod:EEE8AA palegreen:98FB98 paleturquoise:AFEEEE palevioletred:DB7093 papayawhip:FFEFD5 peachpuff:FFDAB9 peru:CD853F pink:FFC0CB plum:DDA0DD powderblue:B0E0E6 purple:800080 rebeccapurple:663399 red:FF0000 rosybrown:BC8F8F royalblue:4169E1 saddlebrown:8B4513 salmon:FA8072 sandybrown:F4A460 seagreen:2E8B57 seashell:FFF5EE sienna:A0522D silver:C0C0C0 skyblue:87CEEB slateblue:6A5ACD slategray:708090 slategrey:708090 snow:FFFAFA springgreen:00FF7F steelblue:4682B4 tan:D2B48C teal:008080 thistle:D8BFD8 tomato:FF6347 turquoise:40E0D0 violet:EE82EE wheat:F5DEB3 white:FFFFFF whitesmoke:F5F5F5 yellow:FFFF00 yellowgreen:9ACD32')
+    .split(' ')
+    .map((pair) => {
+      const [name, hex] = pair.split(':');
+      return [name, {
+        r: parseInt(hex.slice(0, 2), 16),
+        g: parseInt(hex.slice(2, 4), 16),
+        b: parseInt(hex.slice(4, 6), 16),
+        a: 1,
+      }];
+    })
+);
+
+// Value mein se rang nikalo: hex (3/4/6/8), rgb/rgba,
+// hsl/hsla, named, transparent, var() (resolver se).
+// Jo rang guard naap nahi sakta (oklch, lab, color-mix,
+// light-dark, system rang, bina-paribhasha var) woh
+// unresolved mein aata hai — winner declaration mein ho to
+// fail-closed ullanghan, chupchaap pass nahi.
+const SYSTEM_COLORS = new Set([
+  'canvas', 'canvastext', 'buttonface', 'buttontext',
+  'buttonborder', 'field', 'fieldtext', 'highlight',
+  'highlighttext', 'selecteditem', 'selecteditemtext',
+  'mark', 'marktext', 'graytext', 'linktext', 'visitedtext',
+  'activetext', 'accentcolor', 'accentcolortext',
+]);
+function extractColors(value, resolveVar, depth = 0) {
+  const colors = [];
+  const unresolved = [];
+  let rest = ` ${value} `;
+  const cut = (start, end) => { rest = `${rest.slice(0, start)} ${rest.slice(end)}`; };
+  // String aur url(...) ke andar ka text rang nahi hai.
+  rest = rest.replace(/"[^"]*"|'[^']*'/g, ' ');
+  // var(...) — balanced, fallback samet.
+  for (;;) {
+    const m = /\bvar\s*\(/i.exec(rest);
+    if (!m) break;
+    const open = rest.indexOf('(', m.index);
+    let d = 0; let j = open;
+    for (; j < rest.length; j++) {
+      if (rest[j] === '(') d++;
+      else if (rest[j] === ')' && --d === 0) break;
+    }
+    const inner = rest.slice(open + 1, j);
+    cut(m.index, Math.min(j + 1, rest.length));
+    const comma = topLevelIndex(inner, ',');
+    const name = (comma === -1 ? inner : inner.slice(0, comma)).trim();
+    const fallback = comma === -1 ? null : inner.slice(comma + 1).trim();
+    if (!/^--[a-zA-Z0-9_-]+$/.test(name) || depth > 8) {
+      unresolved.push(`var(${inner.trim()})`);
+      continue;
+    }
+    // resolveVar {values, maybeUndefined} deta hai: values
+    // woh saari paribhashaayein jo kisi print mahaul/DOM
+    // jagah par asal value ban sakti hain (Wave 38: dark-
+    // only achhi paribhasha light print ki buri paribhasha
+    // ko nahi dhakti, ancestor scope wali bhi sambhav hai).
+    // maybeUndefined ho to fallback bhi sambhav value hai;
+    // fallback na ho to fail-closed.
+    const resolved = resolveVar ? resolveVar(name) : null;
+    if (resolved != null) {
+      for (const value of resolved.values) {
+        const sub = extractColors(value, resolveVar, depth + 1);
+        colors.push(...sub.colors);
+        unresolved.push(...sub.unresolved);
+      }
+      if (resolved.maybeUndefined) {
+        if (fallback) {
+          const sub = extractColors(fallback, resolveVar, depth + 1);
+          colors.push(...sub.colors);
+          unresolved.push(...sub.unresolved);
+        } else {
+          unresolved.push(`var(${name}) kuch print mahaul mein bina paribhasha`);
+        }
+      }
+    } else if (fallback) {
+      const sub = extractColors(fallback, resolveVar, depth + 1);
+      colors.push(...sub.colors);
+      unresolved.push(...sub.unresolved);
+    } else {
+      unresolved.push(`var(${name}) bina paribhasha`);
+    }
+  }
+  // Naap-na-sakne wale rang function: fail-closed.
+  for (const fn of ['oklch', 'oklab', 'lab', 'lch', 'color', 'color-mix', 'light-dark', 'hwb']) {
+    const re = new RegExp(`\\b${fn}\\s*\\(`, 'i');
+    let m;
+    while ((m = re.exec(rest))) {
+      unresolved.push(`${fn}(...) guard naap nahi sakta`);
+      const open = rest.indexOf('(', m.index);
+      let d = 0; let j = open;
+      for (; j < rest.length; j++) {
+        if (rest[j] === '(') d++;
+        else if (rest[j] === ')' && --d === 0) break;
+      }
+      cut(m.index, Math.min(j + 1, rest.length));
+    }
+  }
+  // rgb()/rgba()/hsl()/hsla()
+  for (;;) {
+    const m = /\b(rgba?|hsla?)\s*\(([^()]*)\)/i.exec(rest);
+    if (!m) break;
+    cut(m.index, m.index + m[0].length);
+    const parsed = parseRgbHsl(m[1].toLowerCase(), m[2]);
+    if (parsed) colors.push(parsed);
+    else unresolved.push(`${m[1]}(${m[2].trim()})`);
+  }
+  // Hex: 3/4/6/8 ank; 5/7 ank wala galat hai — fail-closed.
+  rest = rest.replace(/#([0-9a-fA-F]+)\b/g, (whole, h) => {
+    if ([3, 4, 6, 8].includes(h.length)) {
+      const full = h.length <= 4 ? [...h].map((c) => c + c).join('') : h;
+      colors.push({
+        r: parseInt(full.slice(0, 2), 16),
+        g: parseInt(full.slice(2, 4), 16),
+        b: parseInt(full.slice(4, 6), 16),
+        a: full.length === 8 ? parseInt(full.slice(6, 8), 16) / 255 : 1,
+      });
+    } else {
+      unresolved.push(whole);
+    }
+    return ' ';
+  });
+  // Gradient/calc function ke naam hatao, andar ke rang upar
+  // nikal chuke hain; calc ke andar ka size rang nahi hai.
+  rest = rest.replace(/\b(repeating-)?(linear|radial|conic)-gradient\s*\(/gi, ' (');
+  for (;;) {
+    const m = /\b(calc|min|max|clamp)\s*\(/i.exec(rest);
+    if (!m) break;
+    const open = rest.indexOf('(', m.index);
+    let d = 0; let j = open;
+    for (; j < rest.length; j++) {
+      if (rest[j] === '(') d++;
+      else if (rest[j] === ')' && --d === 0) break;
+    }
+    cut(m.index, Math.min(j + 1, rest.length));
+  }
+  const idents = [];
+  for (const m of rest.matchAll(/[a-zA-Z][a-zA-Z-]*/g)) {
+    const word = m[0].toLowerCase();
+    if (NAMED[word]) colors.push({ ...NAMED[word] });
+    else if (word === 'transparent') colors.push({ r: 255, g: 255, b: 255, a: 0 });
+    else if (SYSTEM_COLORS.has(word)) unresolved.push(`system rang ${word}`);
+    else idents.push(word);
+  }
+  return { colors, unresolved, idents };
+}
+function parseRgbHsl(fn, argsRaw) {
+  const args = argsRaw.replace('/', ' / ').split(/[\s,]+/).filter(Boolean);
+  const num = (s, pctBase) => {
+    if (s == null) return null;
+    if (s.endsWith('%')) {
+      const v = parseFloat(s);
+      return Number.isNaN(v) ? null : (v / 100) * pctBase;
+    }
+    const v = parseFloat(s);
+    return Number.isNaN(v) ? null : v;
+  };
+  let alpha = 1;
+  const slash = args.indexOf('/');
+  const main = slash === -1 ? args : args.slice(0, slash);
+  const alphaRaw = slash === -1 ? main[3] : args[slash + 1];
+  if (alphaRaw != null) {
+    alpha = num(alphaRaw, 1);
+    if (alpha == null) return null;
+    alpha = Math.min(1, Math.max(0, alpha));
+  }
+  if (fn.startsWith('rgb')) {
+    if (main.length < 3) return null;
+    const [r, g, b] = main.slice(0, 3).map((s) => num(s, 255));
+    if ([r, g, b].some((v) => v == null)) return null;
+    const cl = (v) => Math.min(255, Math.max(0, v));
+    return { r: cl(r), g: cl(g), b: cl(b), a: alpha };
+  }
+  // hsl: hue (deg/turn/rad), saturation %, lightness %
+  if (main.length < 3) return null;
+  let h = parseFloat(main[0]);
+  if (Number.isNaN(h)) return null;
+  if (/turn$/i.test(main[0])) h *= 360;
+  else if (/rad$/i.test(main[0])) h *= 180 / Math.PI;
+  else if (/grad$/i.test(main[0])) h *= 0.9;
+  const s = num(main[1], 1);
+  const l = num(main[2], 1);
+  if (s == null || l == null) return null;
+  const c = (1 - Math.abs(2 * l - 1)) * Math.min(1, Math.max(0, s));
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m0 = l - c / 2;
+  const seg = ((Math.floor(h / 60) % 6) + 6) % 6;
+  const rgb = [[c, x, 0], [x, c, 0], [0, c, x], [0, x, c], [x, 0, c], [c, 0, x]][seg];
+  return {
+    r: (rgb[0] + m0) * 255, g: (rgb[1] + m0) * 255,
+    b: (rgb[2] + m0) * 255, a: alpha,
+  };
+}
+
+// ---------- CSS parser (string/comment/nesting samajh kar) ----------
+// Context teen hain:
+//   'print'  — sirf kagaz par lagta hai (@media print, only
+//              print, link media="print" ...)
+//   'leak'   — kagaz par bhi lag sakta hai (base rule,
+//              @media all/dark/feature, @supports, not screen)
+//   'screen' — kagaz par nahi lag sakta (@media screen,
+//              max-width:640px A4 chaudaai par, hover:hover)
+// Leak + print dono ke winner declaration cascade
+// (!important, phir order) se tay hote hain.
+function stripComments(css) {
+  let out = '';
+  let i = 0;
+  while (i < css.length) {
+    const c = css[i];
+    if (c === '"' || c === "'") {
+      let j = i + 1;
+      while (j < css.length && css[j] !== c) {
+        if (css[j] === '\\') j++;
+        j++;
+      }
+      out += css.slice(i, Math.min(j + 1, css.length));
+      i = j + 1;
+    } else if (c === '/' && css[i + 1] === '*') {
+      const end = css.indexOf('*/', i + 2);
+      out += ' ';
+      i = end === -1 ? css.length : end + 2;
+    } else {
+      out += c;
+      i++;
+    }
+  }
+  return out;
+}
+// s mein top-level (paren/bracket/string ke bahar) char dhundho.
+function topLevelIndex(s, ch) {
+  let d = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === '"' || c === "'") {
+      i++;
+      while (i < s.length && s[i] !== c) { if (s[i] === '\\') i++; i++; }
+    } else if (c === '(' || c === '[') d++;
+    else if (c === ')' || c === ']') d--;
+    else if (c === ch && d === 0) return i;
+  }
+  return -1;
+}
+function splitTopLevel(s, ch) {
+  const parts = [];
+  let d = 0;
+  let start = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === '"' || c === "'") {
+      i++;
+      while (i < s.length && s[i] !== c) { if (s[i] === '\\') i++; i++; }
+    } else if (c === '(' || c === '[') d++;
+    else if (c === ')' || c === ']') d--;
+    else if (c === ch && d === 0) { parts.push(s.slice(start, i)); start = i + 1; }
+  }
+  parts.push(s.slice(start));
+  return parts;
+}
+// i se shuru karke agla top-level ';' ya '{' dhundho.
+function scanItem(css, i) {
+  let d = 0;
+  for (let j = i; j < css.length; j++) {
+    const c = css[j];
+    if (c === '"' || c === "'") {
+      j++;
+      while (j < css.length && css[j] !== c) { if (css[j] === '\\') j++; j++; }
+    } else if (c === '(' || c === '[') d++;
+    else if (c === ')' || c === ']') d--;
+    else if (d === 0 && (c === ';' || c === '{')) return { at: j, kind: c };
+    else if (d === 0 && c === '}') return { at: j, kind: c };
+  }
+  return { at: css.length, kind: 'eof' };
+}
+function matchingBrace(css, open) {
+  let d = 0;
+  for (let j = open; j < css.length; j++) {
+    const c = css[j];
+    if (c === '"' || c === "'") {
+      j++;
+      while (j < css.length && css[j] !== c) { if (css[j] === '\\') j++; j++; }
+    } else if (c === '{') d++;
+    else if (c === '}' && --d === 0) return j;
+  }
+  return css.length;
+}
+const normSel = (s) =>
+  s.trim().replace(/\s+/g, ' ')
+    .replace(/\s*([>+~])\s*/g, '$1')
+    .replace(/\[\s+/g, '[').replace(/\s+\]/g, ']')
+    .replace(/\s*=\s*/g, '=')
+    .replace(/(^|[\s>+~])([a-zA-Z][a-zA-Z0-9-]*)/g,
+      (m, pre, el) => pre + el.toLowerCase())
+    .replace(/::?([a-zA-Z][a-zA-Z-]*)/g,
+      (m, p) => m.slice(0, m.length - p.length) + p.toLowerCase());
+
+function parseDeclaration(chunk, state) {
+  const colon = topLevelIndex(chunk, ':');
+  if (colon === -1) return null;
+  let prop = chunk.slice(0, colon).trim();
+  if (!prop) return null;
+  if (!prop.startsWith('--')) prop = prop.toLowerCase();
+  let value = chunk.slice(colon + 1).trim();
+  let important = false;
+  const imp = /!\s*important\s*$/i.exec(value);
+  if (imp) { important = true; value = value.slice(0, imp.index).trim(); }
+  return { prop, value, important, order: state.order++ };
+}
+
+// Media query list -> 'print' | 'leak' | 'screen'
+const KNOWN_MEDIA = new Set([
+  'print', 'screen', 'all', 'speech', 'tv', 'projection',
+  'handheld', 'braille', 'embossed', 'tty',
+]);
+function lengthPx(s) {
+  const m = /^([\d.]+)(px|em|rem|mm|cm|in|pt|pc)?$/.exec(s.trim());
+  if (!m) return null;
+  const v = parseFloat(m[1]);
+  const f = { px: 1, em: 16, rem: 16, mm: 96 / 25.4, cm: 96 / 2.54, in: 96, pt: 96 / 72, pc: 16 }[m[2] || 'px'];
+  return v * f;
+}
+// Feature A4 portrait print (chaudaai ~700-794px, unchaai
+// ~1000-1123px) par: 'always' | 'never' | 'maybe'
+function featurePrintState(inner) {
+  const s = inner.trim().toLowerCase();
+  // Range roop: (width >= 700px), (700px <= width)
+  const range = /^([a-z-]+)\s*(>=|<=|>|<)\s*([\d.]+[a-z%]*)$/.exec(s) ||
+    /^([\d.]+[a-z%]*)\s*(>=|<=|>|<)\s*([a-z-]+)$/.exec(s);
+  let name; let value = null;
+  if (range && /^[a-z-]+$/.test(range[1])) {
+    name = range[1];
+    value = (range[2].includes('>') ? 'min-' : 'max-') + range[3];
+    name = `${range[2].includes('>') ? 'min' : 'max'}-${name}`;
+    value = range[3];
+  } else if (range) {
+    name = `${range[2].includes('<') ? 'min' : 'max'}-${range[3]}`;
+    value = range[1];
+  } else {
+    const colon = s.indexOf(':');
+    name = colon === -1 ? s : s.slice(0, colon).trim();
+    value = colon === -1 ? null : s.slice(colon + 1).trim();
+  }
+  const dim = (min, max, lo, hi) => {
+    const v = lengthPx(value || '');
+    if (v == null) return 'maybe';
+    if (min) return v <= lo ? 'always' : v > hi ? 'never' : 'maybe';
+    if (max) return v >= hi ? 'always' : v < lo ? 'never' : 'maybe';
+    return v >= lo && v <= hi ? 'maybe' : 'never';
+  };
+  switch (name) {
+    case 'width': case 'device-width': return dim(false, false, 700, 794);
+    case 'min-width': case 'min-device-width': return dim(true, false, 700, 794);
+    case 'max-width': case 'max-device-width': return dim(false, true, 700, 794);
+    case 'height': case 'device-height': return dim(false, false, 1000, 1123);
+    case 'min-height': case 'min-device-height': return dim(true, false, 1000, 1123);
+    case 'max-height': case 'max-device-height': return dim(false, true, 1000, 1123);
+    case 'orientation':
+      return value === 'portrait' ? 'always' : value === 'landscape' ? 'never' : 'maybe';
+    case 'hover': case 'any-hover':
+      return value === 'none' ? 'always' : 'never';
+    case 'pointer': case 'any-pointer':
+      return value === 'none' ? 'always' : 'never';
+    default:
+      // prefers-color-scheme (dark print mein bhi ho sakta
+      // hai), forced-colors, monochrome/color, reduced-
+      // motion, resolution, unknown feature — sab 'maybe':
+      // rule kagaz par lag sakta hai, guard jaanchega.
+      return 'maybe';
+  }
+}
+function classifyQuery(query) {
+  let q = query.trim().toLowerCase();
+  let negate = false;
+  if (/^not\b/.test(q)) { negate = true; q = q.replace(/^not\b/, '').trim(); }
+  if (/^only\b/.test(q)) q = q.replace(/^only\b/, '').trim();
+  let type = null;
+  const typeMatch = /^([a-z][a-z-]*)\b/.exec(q);
+  if (typeMatch && !['and', 'or'].includes(typeMatch[1])) type = typeMatch[1];
+  const features = [];
+  for (let i = 0; i < q.length; i++) {
+    if (q[i] === '(') {
+      let d = 0; let j = i;
+      for (; j < q.length; j++) {
+        if (q[j] === '(') d++;
+        else if (q[j] === ')' && --d === 0) break;
+      }
+      features.push(q.slice(i + 1, j));
+      i = j;
+    }
+  }
+  const hasOr = /\bor\b/.test(q.replace(/\([^)]*\)/g, ' '));
+  const states = features.map(featurePrintState);
+  const typePrint = !type || type === 'print' || type === 'all';
+  const typeScreen = !type || type === 'screen' || type === 'all';
+  const knownType = !type || KNOWN_MEDIA.has(type);
+  // printState: 'always' (har print mein lagega) | 'never'
+  // | 'maybe' (dark/light, kagaz chaudaai par nirbhar).
+  // Wave 38: 'maybe' wala achha override buri declaration
+  // ko nahi dhak sakta — jis mahaul mein woh nahi lagta,
+  // wahan bura rang chhapta hai.
+  let printState;
+  if (!knownType || !typePrint) printState = 'never';
+  else if (hasOr) {
+    printState = states.some((st) => st !== 'never') || !states.length
+      ? 'maybe' : 'never';
+  } else if (states.every((st) => st === 'always')) printState = 'always';
+  else if (states.some((st) => st === 'never')) printState = 'never';
+  else printState = 'maybe';
+  const screenPossible = knownType && typeScreen;
+  if (negate) {
+    const flipped = printState === 'always' ? 'never'
+      : printState === 'never' ? 'always' : 'maybe';
+    return { canPrint: flipped !== 'never', printOnly: false, sure: flipped === 'always' };
+  }
+  return {
+    canPrint: printState !== 'never',
+    printOnly: printState !== 'never' && !screenPossible && type === 'print',
+    sure: printState === 'always',
+  };
+}
+// Context ab {ctx, sure} hai: ctx print/leak/screen, sure
+// matlab ye shart har print mahaul mein sach hai (A4
+// portrait maan kar). Bina media wali stylesheet pakki hai.
+function mediaCtx(list) {
+  if (!list || !list.trim()) return { ctx: 'leak', sure: true };
+  const results = splitTopLevel(list, ',').map(classifyQuery);
+  if (!results.some((r) => r.canPrint)) return { ctx: 'screen', sure: false };
+  const printOnly = results.every((r) => !r.canPrint || r.printOnly);
+  return {
+    ctx: printOnly ? 'print' : 'leak',
+    sure: results.some((r) => r.sure),
+  };
+}
+function combineCtx(outer, inner) {
+  const ctx = outer.ctx === 'screen' || inner.ctx === 'screen' ? 'screen'
+    : outer.ctx === 'print' || inner.ctx === 'print' ? 'print' : 'leak';
+  return { ctx, sure: outer.sure && inner.sure };
+}
+const BASE_CTX = { ctx: 'leak', sure: true };
+const PRINT_CTX = { ctx: 'print', sure: true };
+// Shart anjaan hai (@supports/@container/@scope/unknown
+// at-rule): andar ka bura rang sambhav hai, achha override
+// pakka nahi — sure gira do (Wave 38).
+const unsureCtx = (c) => ({ ctx: c.ctx, sure: false });
+
+// Stylesheet parse karke state.rules / pageRules mein jodo.
+// state: {order, rules, pageRules, onImport}
+// onImport(prelude, ctx, nested) — pageCss deta hai; synthetic
+// mein na ho to @import unresolved maana jaata hai.
+// Cascade layer registry (Wave 38): layer ka kram pehli
+// ghoshna se banta hai. Bina-layer normal declaration har
+// layered normal ko harata hai; !important mein ulta —
+// layered !important bina-layer ko, aur pehla layer baad
+// wale ko harata hai. Shart ke andar ghoshit layer ka kram
+// anishchit hai (uncertain) — us par shield nahi banta.
+function registerLayer(state, path, conditional) {
+  const segments = path.split('.');
+  const rank = [];
+  let parent = '';
+  for (const seg of segments) {
+    if (!state.layerParents.has(parent)) state.layerParents.set(parent, new Map());
+    const siblings = state.layerParents.get(parent);
+    if (!siblings.has(seg)) siblings.set(seg, siblings.size);
+    rank.push(siblings.get(seg));
+    parent = parent ? `${parent}.${seg}` : seg;
+    if (conditional) state.layerUncertain.add(parent);
+  }
+  return { path, rank, uncertain: state.layerUncertain.has(path) };
+}
+function layerInfoFor(state, parentLayer, name, ctxObj) {
+  const seg = name || ` anon${state.anonLayers++}`;
+  const path = parentLayer ? `${parentLayer.path}.${seg}` : seg;
+  const conditional = !ctxObj.sure || ctxObj.ctx !== 'leak';
+  return registerLayer(state, path, conditional);
+}
+function parseStylesheet(cssRaw, ctxObj, state, nested = false, layer = null) {
+  const css = stripComments(cssRaw);
+  let i = 0;
+  let seenRule = false;
+  while (i < css.length) {
+    const item = scanItem(css, i);
+    const prelude = css.slice(i, item.at).trim();
+    if (item.kind === 'eof') {
+      if (prelude) handleStatement(prelude, ctxObj, state, nested, seenRule, layer);
+      break;
+    }
+    if (item.kind === ';' || item.kind === '}') {
+      if (prelude) {
+        if (handleStatement(prelude, ctxObj, state, nested, seenRule, layer)) seenRule = true;
+      }
+      i = item.at + 1;
+      continue;
+    }
+    // Block rule
+    const close = matchingBrace(css, item.at);
+    const body = css.slice(item.at + 1, close);
+    i = close + 1;
+    if (!prelude) continue;
+    seenRule = true;
+    handleBlock(prelude, body, ctxObj, state, layer);
+  }
+}
+// Statement (@import/@charset/...) — true agar ye "rule" gina
+// jaaye (iske baad @import browser ignore karta hai).
+function handleStatement(prelude, ctxObj, state, nested, seenRule, layer = null) {
+  const m = /^@([a-z-]+)\b/i.exec(prelude);
+  if (!m) return true;
+  const at = m[1].toLowerCase();
+  if (at === 'charset') return false;
+  if (at === 'import') {
+    if (state.onImport) state.onImport(prelude, ctxObj, nested || seenRule, layer);
+    else state.unresolvedImports?.push(prelude);
+    return false;
+  }
+  if (at === 'layer') {
+    // @layer a, b; kram ghoshna hai; iske baad import chal sakta hai.
+    for (const name of prelude.slice(m[0].length).split(',').map((x) => x.trim()).filter(Boolean)) {
+      layerInfoFor(state, layer, name, ctxObj);
+    }
+    return false;
+  }
+  return true;
+}
+const SKIP_BLOCKS = new Set([
+  'font-face', 'counter-style', 'font-feature-values',
+  'viewport', '-ms-viewport', 'color-profile', 'font-palette-values',
+]);
+function handleBlock(prelude, body, ctxObj, state, layer = null) {
+  const m = /^@([a-z-]+)\b/i.exec(prelude);
+  if (m) {
+    const at = m[1].toLowerCase();
+    const rest = prelude.slice(m[0].length).trim();
+    if (at === 'media') {
+      parseStylesheet(body, combineCtx(ctxObj, mediaCtx(rest)), state, true, layer);
+    } else if (at === 'layer') {
+      const info = layerInfoFor(state, layer, rest.split(/\s+/)[0] || null, ctxObj);
+      parseStylesheet(body, ctxObj, state, true, info);
+    } else if (at === 'supports' || at === 'container' || at === 'scope') {
+      // Shart sach ho sakti hai — andar ke rang kagaz par
+      // lag sakte hain, guard jaanchega (fail-closed); par
+      // achha override pakka nahi (sure gira, Wave 38).
+      parseStylesheet(body, unsureCtx(ctxObj), state, true, layer);
+    } else if (at === 'page') {
+      if (ctxObj.ctx !== 'screen') {
+        state.pageRules.push({ head: prelude, body, ctx: ctxObj.ctx });
+        parsePageBody(body, '@page', ctxObj, state, layer);
+      }
+    } else if (at === 'property') {
+      // @property --x { initial-value: ... } var ki paribhasha hai.
+      const name = rest.split(/\s+/)[0];
+      for (const chunk of splitTopLevel(body, ';')) {
+        const decl = parseDeclaration(chunk, state);
+        if (decl && decl.prop === 'initial-value' && name.startsWith('--')) {
+          state.rules.push({
+            sel: ':root', selList: ':root', ctx: ctxObj.ctx,
+            sure: ctxObj.sure, layer,
+            decls: [{ prop: name, value: decl.value, important: false, order: decl.order }],
+          });
+        }
+      }
+    } else if (at === 'import') {
+      // Block wala @import galat CSS hai — fail-closed.
+      if (state.onImport) state.onImport(prelude, ctxObj, true, layer);
+      else state.unresolvedImports?.push(prelude);
+    } else if (at.endsWith('keyframes')) {
+      // Wave 38: animation ka rang print par dikh sakta hai
+      // (fill forwards) — keyframe rang jaancho. Kaun sa
+      // selector animate hota hai guard nahi jaanta, isliye
+      // bura keyframe rang fail-closed ullanghan hai.
+      parseKeyframeBody(body, rest.split(/\s+/)[0] || '?', ctxObj, state, layer);
+    } else if (SKIP_BLOCKS.has(at)) {
+      // Font aadi: kagaz par rang nahi laata.
+    } else {
+      // Unknown at-rule (@starting-style, @-moz-document):
+      // andar ka bura rang sambhav, achha override pakka
+      // nahi (Wave 38).
+      parseStylesheet(body, unsureCtx(ctxObj), state, true, layer);
+    }
+    return;
+  }
+  const selectors = splitTopLevel(prelude, ',').map(normSel).filter(Boolean);
+  if (selectors.length) parseRuleBody(body, selectors, prelude, ctxObj, state, layer);
+}
+function parseKeyframeBody(body, name, ctxObj, state, layer) {
+  let i = 0;
+  while (i < body.length) {
+    const item = scanItem(body, i);
+    if (item.kind !== '{') { i = item.at + 1; if (item.kind === 'eof') break; continue; }
+    const close = matchingBrace(body, item.at);
+    const inner = body.slice(item.at + 1, close);
+    i = close + 1;
+    const decls = splitTopLevel(inner, ';')
+      .map((chunk) => parseDeclaration(chunk.trim(), state)).filter(Boolean);
+    if (decls.length) {
+      state.rules.push({
+        sel: `@keyframes ${name}`, selList: `@keyframes ${name}`,
+        ctx: ctxObj.ctx, sure: ctxObj.sure, layer, decls,
+      });
+    }
+  }
+}
+// @page ke andar ke rang: page background aur margin-box
+// text (@top-center aadi) kagaz par chhapte hain (Wave 38).
+function parsePageBody(body, sel, ctxObj, state, layer) {
+  const decls = [];
+  const flush = () => {
+    if (!decls.length) return;
+    state.rules.push({
+      sel, selList: sel, ctx: ctxObj.ctx, sure: ctxObj.sure,
+      layer, decls: [...decls],
+    });
+    decls.length = 0;
+  };
+  let i = 0;
+  while (i < body.length) {
+    const item = scanItem(body, i);
+    const chunk = body.slice(i, item.at).trim();
+    if (item.kind === '{') {
+      const close = matchingBrace(body, item.at);
+      const inner = body.slice(item.at + 1, close);
+      i = close + 1;
+      flush();
+      const at = /^@([a-z-]+)\b/i.exec(chunk);
+      if (at && at[1].toLowerCase() === 'media') {
+        parsePageBody(inner, sel, combineCtx(ctxObj, mediaCtx(chunk.slice(at[0].length))), state, layer);
+      } else if (chunk) {
+        parsePageBody(inner, `${sel} ${chunk}`, ctxObj, state, layer);
+      }
+    } else {
+      if (chunk) {
+        const decl = parseDeclaration(chunk, state);
+        if (decl) decls.push(decl);
+      }
+      i = item.at + 1;
+      if (item.kind === 'eof') break;
+    }
+  }
+  flush();
+}
+// Style rule ka body: declarations + nested rules (& samet).
+function parseRuleBody(body, selectors, selListRaw, ctxObj, state, layer = null) {
+  const decls = [];
+  let i = 0;
+  const flush = () => {
+    if (!decls.length) return;
+    const selList = selectors.join(', ');
+    for (const sel of selectors) {
+      state.rules.push({
+        sel, selList, ctx: ctxObj.ctx, sure: ctxObj.sure,
+        layer, decls: [...decls],
+      });
+    }
+    decls.length = 0;
+  };
+  while (i < body.length) {
+    const item = scanItem(body, i);
+    const chunk = body.slice(i, item.at).trim();
+    if (item.kind === '{') {
+      const close = matchingBrace(body, item.at);
+      const inner = body.slice(item.at + 1, close);
+      i = close + 1;
+      if (!chunk) continue;
+      flush();
+      const at = /^@([a-z-]+)\b/i.exec(chunk);
+      if (at && at[1].toLowerCase() === 'media') {
+        const ctx2 = combineCtx(ctxObj, mediaCtx(chunk.slice(at[0].length)));
+        parseRuleBody(inner, selectors, selListRaw, ctx2, state, layer);
+      } else if (at && at[1].toLowerCase() === 'layer') {
+        const info = layerInfoFor(state, layer, chunk.slice(at[0].length).trim().split(/\s+/)[0] || null, ctxObj);
+        parseRuleBody(inner, selectors, selListRaw, ctxObj, state, info);
+      } else if (at && ['supports', 'container', 'scope'].includes(at[1].toLowerCase())) {
+        parseRuleBody(inner, selectors, selListRaw, unsureCtx(ctxObj), state, layer);
+      } else if (at) {
+        // Unknown at-rule rule ke andar (@starting-style):
+        // declarations isi selector par sambhav hain, pakke nahi.
+        parseRuleBody(inner, selectors, selListRaw, unsureCtx(ctxObj), state, layer);
+      } else {
+        const nestedSels = [];
+        for (const parent of selectors) {
+          for (const part of splitTopLevel(chunk, ',')) {
+            const n = part.trim();
+            if (!n) continue;
+            nestedSels.push(normSel(n.includes('&') ? n.replaceAll('&', parent) : `${parent} ${n}`));
+          }
+        }
+        if (nestedSels.length) parseRuleBody(inner, nestedSels, chunk, ctxObj, state, layer);
+      }
+    } else {
+      if (chunk) {
+        const decl = parseDeclaration(chunk, state);
+        if (decl) decls.push(decl);
+      }
+      i = item.at + 1;
+      if (item.kind === 'eof') break;
+    }
+  }
+  flush();
+}
+function newState(onImport) {
+  return {
+    order: 0, rules: [], pageRules: [], unresolvedImports: [],
+    onImport, layerParents: new Map(), layerUncertain: new Set(),
+    anonLayers: 0,
+  };
+}
+const candOf = (rule, decl) => ({
+  decl, ctx: rule.ctx, sure: rule.sure, layer: rule.layer, sel: rule.sel,
+});
+function serializeRules(rules, ctx) {
+  const seen = new Set();
+  const out = [];
+  for (const rule of rules) {
+    if (rule.ctx !== ctx) continue;
+    const key = `${rule.selList}|${rule.decls.map((d) => d.order).join(',')}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(
+      `${rule.selList} { ${rule.decls.map((d) =>
+        `${d.prop}: ${d.value}${d.important ? ' !important' : ''};`).join(' ')} }`
+    );
+  }
+  return out.join('\n');
+}
+
+// ---------- Print-effective ullanghan ----------
+// Property -> rang family. background shorthand rang aur
+// image dono set karta hai; background-color sirf rang —
+// gradient image usse nahi hat-ti, isliye family alag hain.
+// border shorthand chaaron kinare set karta hai.
+function familiesOf(prop) {
+  if (prop === 'color') return ['text'];
+  if (prop === '-webkit-text-fill-color' || prop === 'text-fill-color') return ['text-fill'];
+  if (prop === 'background') return ['bg-color', 'bg-image'];
+  if (prop === 'background-color') return ['bg-color'];
+  if (prop === 'background-image') return ['bg-image'];
+  if (prop === 'border' || prop === 'border-color') {
+    return ['border-top', 'border-right', 'border-bottom', 'border-left'];
+  }
+  const side = /^border-(top|right|bottom|left)(?:-color)?$/.exec(prop);
+  if (side) return [`border-${side[1]}`];
+  // Logical border (Wave 38): block/inline writing-mode par
+  // nirbhar hai — chaaron kinare maan kar jaancho.
+  if (/^border-(block|inline)(-(start|end))?(?:-color)?$/.test(prop)) {
+    return ['border-top', 'border-right', 'border-bottom', 'border-left'];
+  }
+  if (prop === 'stop-color') return ['stop'];
+  if (prop === 'flood-color') return ['flood'];
+  if (prop === 'lighting-color') return ['lighting'];
+  if (prop === 'text-emphasis' || prop === 'text-emphasis-color') return ['text-emphasis'];
+  if (prop === 'outline' || prop === 'outline-color') return ['outline'];
+  if (prop === 'accent-color') return ['accent'];
+  if (prop === 'text-decoration' || prop === 'text-decoration-color') return ['decoration'];
+  if (prop === 'fill') return ['fill'];
+  if (prop === 'stroke') return ['stroke'];
+  if (prop === 'caret-color') return ['caret'];
+  if (prop === 'column-rule' || prop === 'column-rule-color') return ['column-rule'];
+  if (prop === '-webkit-text-stroke' || prop === 'text-stroke' ||
+      prop === '-webkit-text-stroke-color') return ['text-stroke'];
+  return [];
+}
+const FAMILY_STANDARD = {
+  text: 7, 'text-fill': 7,
+  'border-top': 4.5, 'border-right': 4.5,
+  'border-bottom': 4.5, 'border-left': 4.5,
+  outline: 4.5, accent: 4.5, decoration: 4.5, fill: 4.5,
+  stroke: 4.5, caret: 4.5, 'column-rule': 4.5, 'text-stroke': 4.5,
+  stop: 4.5, flood: 4.5, lighting: 4.5, 'text-emphasis': 4.5,
+};
+// Shorthand ke woh shabd jo rang nahi hain.
+const KEYWORD_OK = new Set([
+  'none', 'solid', 'dashed', 'dotted', 'double', 'groove',
+  'ridge', 'inset', 'outset', 'hidden', 'thin', 'medium',
+  'thick', 'auto', 'inherit', 'initial', 'unset', 'revert',
+  'currentcolor', 'transparent', 'repeat', 'no-repeat',
+  'repeat-x', 'repeat-y', 'space', 'round', 'center', 'top',
+  'bottom', 'left', 'right', 'cover', 'contain', 'fixed',
+  'scroll', 'local', 'border-box', 'padding-box',
+  'content-box', 'text', 'underline', 'overline',
+  'line-through', 'blink', 'wavy', 'to', 'circle', 'ellipse',
+  'closest-side', 'farthest-side', 'closest-corner',
+  'farthest-corner', 'at', 'from', 'in', 'srgb', 'hsl',
+  'rgb', 'rgba', 'hsla', 'var', 'url', 'image-set',
+  'cross-fade', 'element', 'paint',
+  'filled', 'open', 'dot', 'double-circle', 'triangle',
+  'sesame', 'over', 'under',
+  // Lambai/kon ke unit (border: 1.5px solid ...)
+  'px', 'pt', 'pc', 'em', 'rem', 'vw', 'vh', 'vmin', 'vmax',
+  'svw', 'svh', 'lvw', 'lvh', 'dvw', 'dvh', 'mm', 'cm', 'in',
+  'ch', 'ex', 'cap', 'ic', 'lh', 'rlh', 'deg', 'grad', 'rad',
+  'turn', 's', 'ms', 'hz', 'khz', 'dpi', 'dpcm', 'dppx', 'fr',
+]);
+// Cascade precedence (ek hi selector = ek hi specificity;
+// alag selector ki buri declaration apne aap ullanghan hai,
+// isliye specificity ka jhootha pass nahi banta — Wave 38
+// mein jaancha gaya). beats(a, b): a har mahaul mein b ko
+// harata hai kya? !important pehle, phir layer (normal mein
+// bina-layer > baad wala layer > pehla layer; !important
+// mein ulta), phir order. Layer kram anishchit ho to shield
+// nahi banta (false).
+function beats(a, b) {
+  if (a.decl.important !== b.decl.important) return a.decl.important;
+  const la = a.layer || null;
+  const lb = b.layer || null;
+  if (!la && !lb) return a.decl.order > b.decl.order;
+  if (a.decl.important) {
+    if (la && !lb) return true;
+    if (!la && lb) return false;
+  } else {
+    if (!la && lb) return true;
+    if (la && !lb) return false;
+  }
+  if (la.path === lb.path) return a.decl.order > b.decl.order;
+  if (la.uncertain || lb.uncertain) return false;
+  const len = Math.max(la.rank.length, lb.rank.length);
+  for (let i = 0; i < len; i++) {
+    const ra = i < la.rank.length ? la.rank[i] : Infinity;
+    const rb = i < lb.rank.length ? lb.rank[i] : Infinity;
+    if (ra !== rb) return a.decl.important ? ra < rb : ra > rb;
+  }
+  return a.decl.order > b.decl.order;
+}
+const winnerOf = (cands) =>
+  cands.reduce((best, c) => (!best || beats(c, best) ? c : best), null);
+// Print mein kabhi nahi dikhne wale selector: hover (print
+// mein pointer nahi) aur selection/highlight pseudo.
+// :focus/:focus-visible jaancha jaata hai (Wave 38 — pehle
+// chhoot tha; focused element ka outline chhap sakta hai).
+const PRINT_INVISIBLE_SEL =
+  /:hover\b|::selection|::highlight|::spelling-error|::grammar-error|::target-text/;
+
+function findViolationsFromRules(rules, hidden = {}) {
+  const violations = [];
+  // Var paribhashaayein (leak + print dono). Wave 38 model:
+  // var ki sambhav value woh har paribhasha hai jo kisi
+  // mahaul/DOM jagah par jeet sakti hai — dark-only achhi
+  // paribhasha light print ki buri ko nahi dhakti, kisi aur
+  // selector (ancestor ho sakta hai) wali buri paribhasha
+  // bhi sambhav hai. Paribhasha tabhi hat-ti hai jab usi
+  // selector par pakki paribhasha use cascade mein haraye.
+  const varDefs = [];
+  for (const rule of rules) {
+    if (rule.ctx === 'screen' || PRINT_INVISIBLE_SEL.test(rule.sel)) continue;
+    for (const decl of rule.decls) {
+      if (decl.prop.startsWith('--')) {
+        varDefs.push({ name: decl.prop, ...candOf(rule, decl) });
+      }
+    }
+  }
+  const ROOT_SELS = [':root', 'html', 'body', '*', ':host'];
+  const resolveVarFor = (forSel) => (name) => {
+    const defs = varDefs.filter((d) => d.name === name);
+    if (!defs.length) return null;
+    const possible = defs.filter((d) =>
+      !defs.some((g) => g !== d && g.sel === d.sel && g.sure && beats(g, d)));
+    const guaranteed = defs.some((d) => d.sure &&
+      (d.sel === forSel || ROOT_SELS.includes(d.sel) ||
+        forSel.startsWith(`${d.sel} `) || forSel.startsWith(`${d.sel}>`) ||
+        forSel.startsWith(`${d.sel}.`) || forSel.startsWith(`${d.sel}:`) ||
+        forSel.startsWith(`${d.sel}#`) || forSel.startsWith(`${d.sel}[`)));
+    return {
+      values: [...new Set(possible.map((d) => d.decl.value))],
+      maybeUndefined: !guaranteed,
+    };
+  };
+
+  const bySelProp = new Map();
+  for (const rule of rules) {
+    if (rule.ctx === 'screen' || PRINT_INVISIBLE_SEL.test(rule.sel)) continue;
+    for (const decl of rule.decls) {
+      const key = `${rule.sel}\0${decl.prop}`;
+      if (!bySelProp.has(key)) bySelProp.set(key, []);
+      bySelProp.get(key).push(candOf(rule, decl));
+    }
+  }
+  // Print mein pakka chhupa selector: allowlist, ya pakki
+  // display:none / visibility:hidden jo har dikhane wali
+  // declaration ko haraye. Shart wala (dark-only) chhupana
+  // pakka nahi hai (Wave 38).
+  const hiddenSels = new Set(Object.keys(hidden));
+  const sels = new Set(rules.map((r) => r.sel));
+  for (const sel of sels) {
+    if (isSureHiddenFrom(bySelProp, sel)) hiddenSels.add(sel);
+  }
+
+  // Har (selector, family) ki har declaration: buri
+  // declaration tabhi bache jab pakki (sure) achhi
+  // declaration use cascade mein haraye. Shart wali achhi
+  // declaration shield nahi hai (Wave 38 ka mool fix).
+  const families = new Map();
+  for (const rule of rules) {
+    if (rule.ctx === 'screen' || PRINT_INVISIBLE_SEL.test(rule.sel)) continue;
+    if (hiddenSels.has(rule.sel)) continue;
+    for (const decl of rule.decls) {
+      for (const family of familiesOf(decl.prop)) {
+        const key = `${rule.sel}\0${family}`;
+        if (!families.has(key)) families.set(key, []);
+        families.get(key).push(candOf(rule, decl));
+      }
+    }
+  }
+  const familyChecked = new Map(); // key -> [{cand, bad[]}]
+  for (const [key, cands] of families) {
+    const [sel, family] = key.split('\0');
+    const resolveVar = resolveVarFor(sel);
+    const checked = cands.map((cand) => ({
+      cand,
+      bad: checkColorWinner(sel, family, cand, rules, resolveVar),
+    }));
+    familyChecked.set(key, checked);
+    for (const { cand, bad } of checked) {
+      if (!bad.length) continue;
+      const shielded = checked.some(({ cand: g, bad: gBad }) =>
+        g !== cand && g.sure && !gBad.length && beats(g, cand));
+      if (!shielded) violations.push(...bad);
+    }
+  }
+
+  // Opacity/filter se faded: jo opacity declaration pakki
+  // opacity:1 (ya paryaapt) declaration se shield nahi hai,
+  // woh kisi mahaul mein lag sakti hai — usi se naapo.
+  for (const [key, cands] of bySelProp) {
+    const [sel, prop] = key.split('\0');
+    if (prop !== 'opacity' && prop !== 'filter') continue;
+    if (hiddenSels.has(sel) || PRINT_INVISIBLE_SEL.test(sel)) continue;
+    const parseOpacity = (cand) => {
+      if (prop === 'opacity') {
+        const v = cand.decl.value.trim();
+        return v.endsWith('%') ? parseFloat(v) / 100 : parseFloat(v);
+      }
+      const m = /opacity\(\s*([\d.]+)(%?)\s*\)/.exec(cand.decl.value);
+      return m ? (m[2] ? parseFloat(m[1]) / 100 : parseFloat(m[1])) : null;
+    };
+    for (const cand of cands) {
+      const opacity = parseOpacity(cand);
+      if (opacity == null) continue; // filter bina opacity ke
+      const shielded = cands.some((g) => {
+        if (g === cand || !g.sure || !beats(g, cand)) return false;
+        const go = parseOpacity(g);
+        return go != null && !Number.isNaN(go) && go >= 1;
+      });
+      if (shielded) continue;
+      if (Number.isNaN(opacity)) {
+        violations.push(`${sel} ${prop}:${cand.decl.value} (opacity guard naap nahi sakta)`);
+        continue;
+      }
+      if (opacity >= 1) continue;
+      let checked = false;
+      for (const [fkey, entries] of familyChecked) {
+        const [fsel, family] = fkey.split('\0');
+        if (fsel !== sel || family === 'bg-color' || family === 'bg-image') continue;
+        for (const { cand: colorCand } of entries) {
+          const { colors } = extractColors(colorCand.decl.value, resolveVarFor(sel));
+          for (const c of colors) {
+            if (isWhiteRgb(c)) continue;
+            checked = true;
+            const faded = contrastRgb(c.r, c.g, c.b, c.a * opacity);
+            if (faded < FAMILY_STANDARD[family]) {
+              violations.push(
+                `${sel} opacity:${opacity} se ${family} rang faded (${faded.toFixed(2)}:1 < ${FAMILY_STANDARD[family]})`
+              );
+            }
+          }
+        }
+      }
+      if (!checked && opacity < 0.66) {
+        violations.push(`${sel} ${prop}:${cand.decl.value} (print mein faded, pakka opacity 1 override nahi)`);
+      }
+    }
+  }
+
+  // background-clip:text = gradient text; pakka non-text
+  // clip shield na ho to fail.
+  for (const [key, cands] of bySelProp) {
+    const [sel, prop] = key.split('\0');
+    if (prop !== 'background-clip' && prop !== '-webkit-background-clip') continue;
+    if (hiddenSels.has(sel)) continue;
+    for (const cand of cands) {
+      if (!/\btext\b/.test(cand.decl.value)) continue;
+      const shielded = cands.some((g) =>
+        g !== cand && g.sure && !/\btext\b/.test(g.decl.value) && beats(g, cand));
+      if (!shielded) {
+        violations.push(`${sel} background-clip:text (gradient text print mein gayab ho sakta hai)`);
+      }
+    }
+  }
+  return [...new Set(violations)];
+}
+// Pakka chhupa hai kya (allowlist container jaanch ke liye bhi).
+function isSureHiddenFrom(bySelProp, sel) {
+  const sureBeatsAll = (prop, isHiddenValue) => {
+    const cands = bySelProp.get(`${sel}\0${prop}`) || [];
+    return cands.some((h) => h.sure && isHiddenValue(h.decl.value) &&
+      cands.every((d) => d === h || isHiddenValue(d.decl.value) || beats(h, d)));
+  };
+  return sureBeatsAll('display', (v) => v.trim().toLowerCase() === 'none') ||
+    sureBeatsAll('visibility', (v) => /^(hidden|collapse)$/.test(v.trim().toLowerCase()));
+}
+function isSureHidden(rules, sel) {
+  const bySelProp = new Map();
+  for (const rule of rules) {
+    if (rule.ctx === 'screen' || rule.sel !== sel) continue;
+    for (const decl of rule.decls) {
+      const key = `${rule.sel}\0${decl.prop}`;
+      if (!bySelProp.has(key)) bySelProp.set(key, []);
+      bySelProp.get(key).push(candOf(rule, decl));
+    }
+  }
+  return isSureHiddenFrom(bySelProp, sel);
+}
+
+function checkColorWinner(sel, family, win, rules, resolveVar) {
+  const { decl } = win;
+  const label = `${sel} ${decl.prop}:${decl.value}`;
+  if (family === 'bg-image' && /url\s*\(/i.test(decl.value)) {
+    return [`${label} (background image guard naap nahi sakta — print mein safed rakho)`];
+  }
+  // background shorthand: bg-color family mein gradient ke
+  // rang nahi (woh image hai), bg-image family mein sirf
+  // gradient ke rang (shorthand ka saada rang image nahi hai;
+  // background-color override use badal sakta hai).
+  let value = decl.value;
+  if (family === 'bg-color' || family === 'bg-image') {
+    const gradients = [];
+    let rest = value;
+    for (;;) {
+      const m = /\b(repeating-)?(linear|radial|conic)-gradient\s*\(/i.exec(rest);
+      if (!m) break;
+      const open = rest.indexOf('(', m.index);
+      let d = 0; let j = open;
+      for (; j < rest.length; j++) {
+        if (rest[j] === '(') d++;
+        else if (rest[j] === ')' && --d === 0) break;
+      }
+      gradients.push(rest.slice(m.index, Math.min(j + 1, rest.length)));
+      rest = `${rest.slice(0, m.index)} ${rest.slice(Math.min(j + 1, rest.length))}`;
+    }
+    value = family === 'bg-image' ? gradients.join(' ') : rest;
+    if (family === 'bg-image' && /\b(cross-fade|image-set|image)\s*\(/i.test(decl.value)) {
+      return [`${label} (background image guard naap nahi sakta — print mein safed rakho)`];
+    }
+  }
+  const { colors, unresolved, idents } = extractColors(value, resolveVar);
+  const out = [];
+  for (const u of unresolved) out.push(`${label} (${u})`);
+  for (const word of idents) {
+    if (!KEYWORD_OK.has(word)) out.push(`${label} (anjaan shabd "${word}" — rang hai to guard naap nahi sakta)`);
+  }
+  if (family === 'bg-color' || family === 'bg-image') {
+    // Kaala-fill apvaad: .bar-fill (ginti/status shabd mein
+    // bhi likhi hai) aur checked checkbox ka tick — dono
+    // print-color-adjust: exact ke saath, taaki background
+    // graphics band hon to bhi fill chhape (Wave 37: pack/
+    // scorecard checked tick par exact gayab tha, joda gaya).
+    // Wave 38: exact pakka hona chahiye aur har economy
+    // declaration ko harana chahiye — shart wala exact
+    // (dark-only) fill ko pakka nahi chhapta.
+    const adjustCands = [];
+    for (const r of rules) {
+      if (r.sel !== sel || r.ctx === 'screen') continue;
+      for (const d of r.decls) {
+        if (d.prop === 'print-color-adjust' || d.prop === '-webkit-print-color-adjust') {
+          adjustCands.push(candOf(r, d));
+        }
+      }
+    }
+    const barFillOk = (sel.includes('.bar-fill') || sel.includes(':checked')) &&
+      colors.some((c) => contrastRgb(c.r, c.g, c.b, c.a) >= 7) &&
+      adjustCands.some((h) => h.sure &&
+        h.decl.value.trim().toLowerCase() === 'exact' &&
+        adjustCands.every((d) => d === h ||
+          d.decl.value.trim().toLowerCase() === 'exact' || beats(h, d)));
+    if (!barFillOk) {
+      for (const c of colors) {
+        if (!isWhiteRgb(c)) {
+          out.push(`${label} (background safed nahi — background graphics band hon to bhi text padhna chahiye)`);
+          break;
+        }
+      }
+    }
+    return out;
+  }
+  const standard = FAMILY_STANDARD[family];
+  for (const c of colors) {
+    // Safed border/fill sajawati ho sakta hai; safed text,
+    // gradient-stop, flood/lighting aur emphasis nahi.
+    if (!['text', 'text-fill', 'stop', 'flood', 'lighting', 'text-emphasis']
+      .includes(family) && isWhiteRgb(c)) continue;
+    const ratio = contrastRgb(c.r, c.g, c.b, c.a);
+    if (ratio < standard) {
+      out.push(`${label} (${ratio.toFixed(2)}:1 < ${standard}, safed kagaz par)`);
+    }
+  }
+  return out;
+}
+
+// Poori stylesheet (screen+print ek saath, order samet).
+function findViolationsInCss(css, hidden = {}) {
+  const state = newState(null);
+  parseStylesheet(css, BASE_CTX, state);
+  return [
+    ...state.unresolvedImports.map((p) => `@import guard jaanch nahi sakta: ${p}`),
+    ...findViolationsFromRules(state.rules, hidden),
+  ];
+}
+// Purana roop: screen CSS alag, print block ka body alag
+// (print body screen ke baad maana jaata hai).
+function findViolations(screenCss, printCss, hidden = {}) {
+  const state = newState(null);
+  parseStylesheet(screenCss, BASE_CTX, state);
+  if (printCss) parseStylesheet(printCss, PRINT_CTX, state);
+  return [
+    ...state.unresolvedImports.map((p) => `@import guard jaanch nahi sakta: ${p}`),
+    ...findViolationsFromRules(state.rules, hidden),
+  ];
+}
+// color-scheme: dark UA rang (form control, scrollbar)
+// print mein bhi aa sakte hain — har page par light pinned.
+function colorSchemeViolations(rules) {
+  const cands = [];
+  for (const rule of rules) {
+    if (rule.ctx === 'screen') continue;
+    if (![':root', 'html', 'body', '*'].includes(rule.sel)) continue;
+    for (const decl of rule.decls) {
+      if (decl.prop === 'color-scheme') cands.push(candOf(rule, decl));
+    }
+  }
+  // Pakki light pin chahiye jo har dark wali declaration ko
+  // haraye; shart wali light pin pakki nahi hai (Wave 38).
+  const isLightPin = (c) => {
+    const v = c.decl.value.toLowerCase();
+    return /\blight\b/.test(v) && !/\bdark\b/.test(v);
+  };
+  const pinned = cands.some((h) => h.sure && isLightPin(h) &&
+    cands.every((d) => d === h || isLightPin(d) || beats(h, d)));
+  if (!pinned) {
+    return ['color-scheme: light pakka pinned nahi hai (dark UA rang print mein leak ho sakte hain)'];
+  }
+  return [];
+}
+
+// ---------- Page ki saari CSS (document order mein) ----------
+// Inline <style> + linked local stylesheet, jis kram mein
+// HTML mein hain (cascade order wahi hai). media attribute
+// classify hota hai (print/screen/dark/...). Local @import
+// asal mein resolve hokar jaancha jaata hai (linked CSS ke
+// andar wala bhi, usi folder ke hisaab se); bahari (http/
+// data) @import ya stylesheet, gayab file, cycle, aur der
+// se aaya @import (browser ignore karta hai) fail-closed
+// soochi mein aate hain.
+function decodeEntities(s) {
+  return s
+    .replace(/&#x([0-9a-fA-F]+);?/g, (m, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);?/g, (m, d) => String.fromCodePoint(parseInt(d, 10)))
+    .replace(/&colon;/gi, ':').replace(/&quot;/gi, '"')
+    .replace(/&apos;/gi, "'").replace(/&amp;/gi, '&');
+}
+function pageCss(page, base = root) {
+  const html = read(page.file, base);
+  const externalStylesheets = [];
+  const missingStylesheets = [];
+  const state = newState(null);
+  const pageUrl = new URL(page.file, base);
+
+  // Ek CSS file/inline block parse karo; @import usi jagah
+  // (order samet) resolve hota hai.
+  const loadCss = (css, ctxObj, cssUrl, stack, layer = null) => {
+    const prevOnImport = state.onImport;
+    state.onImport = (prelude, importCtx, late, importLayer) => {
+      const parsed = parseImport(prelude);
+      if (!parsed) { state.unresolvedImports.push(prelude); return; }
+      if (late) {
+        state.unresolvedImports.push(`${prelude} (der se @import — browser ignore karega)`);
+        return;
+      }
+      const { href, media, layer: importLayerName, supports } = parsed;
+      if (/^(https?:)?\/\//i.test(href) || /^data:/i.test(href)) {
+        externalStylesheets.push(href);
+        return;
+      }
+      const hrefPath = href.split(/[?#]/)[0];
+      const target = hrefPath.startsWith('/')
+        ? new URL(hrefPath.slice(1), base)
+        : new URL(hrefPath, cssUrl);
+      if (stack.includes(target.href)) {
+        state.unresolvedImports.push(`${prelude} (@import cycle)`);
+        return;
+      }
+      let imported;
+      try {
+        imported = readFileSync(target, 'utf8');
+      } catch {
+        missingStylesheets.push(href);
+        return;
+      }
+      // @import layer/supports (Wave 38): layered imported
+      // override bina-layer base ko nahi harata; supports
+      // shart pakki nahi hai.
+      let ctx2 = combineCtx(importCtx, mediaCtx(media));
+      if (supports) ctx2 = unsureCtx(ctx2);
+      const layer2 = importLayerName !== undefined
+        ? layerInfoFor(state, importLayer, importLayerName, importCtx)
+        : importLayer;
+      loadCss(imported, ctx2, target, [...stack, target.href], layer2);
+    };
+    parseStylesheet(css, ctxObj, state, false, layer);
+    state.onImport = prevOnImport;
+  };
+
+  const attr = (tag, name) => {
+    const m = new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(tag);
+    return decodeEntities(m?.[1] ?? m?.[2] ?? m?.[3] ?? '');
+  };
+  // <link> aur <style> document order mein. Wave 38: jo
+  // stylesheet browser lagata hi nahi — comment/script
+  // string/template/noscript ke andar wali, alternate ya
+  // disabled link, text/css ke alawa type — woh achha
+  // override bankar buri declaration ko nahi dhak sakti.
+  const scanHtml = html
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<script\b[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<template\b[\s\S]*?<\/template>/gi, ' ')
+    .replace(/<noscript\b[\s\S]*?<\/noscript>/gi, ' ');
+  const hasAttr = (tag, name) =>
+    new RegExp(`\\b${name}(\\s*=|\\s|>|/)`, 'i').test(tag);
+  for (const m of scanHtml.matchAll(/<link\b[^>]*>|<style\b([^>]*)>([\s\S]*?)<\/style>/gi)) {
+    if (m[2] !== undefined) {
+      const type = attr(m[1], 'type').trim().toLowerCase();
+      if (type && type !== 'text/css') continue;
+      loadCss(m[2], mediaCtx(attr(m[1], 'media')), pageUrl, [pageUrl.href]);
+      continue;
+    }
+    const rel = attr(m[0], 'rel').toLowerCase();
+    if (!/\bstylesheet\b/.test(rel) || /\balternate\b/.test(rel)) continue;
+    if (hasAttr(m[0], 'disabled')) continue;
+    const linkType = attr(m[0], 'type').trim().toLowerCase();
+    if (linkType && linkType !== 'text/css') continue;
+    const href = attr(m[0], 'href').trim();
+    if (!href) continue;
+    if (/^(https?:)?\/\//i.test(href) || /^data:/i.test(href)) {
+      externalStylesheets.push(href);
+      continue;
+    }
+    const hrefPath = href.split(/[?#]/)[0];
+    const cssUrl = hrefPath.startsWith('/')
+      ? new URL(hrefPath.slice(1), base)
+      : new URL(hrefPath, pageUrl);
+    let css;
+    try {
+      css = readFileSync(cssUrl, 'utf8');
+    } catch {
+      missingStylesheets.push(href);
+      continue;
+    }
+    loadCss(css, mediaCtx(attr(m[0], 'media')), cssUrl, [cssUrl.href]);
+  }
+
+  const printText = [
+    ...state.pageRules.map((b) => `@page { ${b.body.trim()} }`),
+    serializeRules(state.rules, 'print'),
+  ].filter(Boolean).join('\n');
+  return {
+    html,
+    rules: state.rules,
+    pageRules: state.pageRules,
+    externalStylesheets,
+    missingStylesheets,
+    unresolvedImports: state.unresolvedImports,
+    hasPrintRules: state.rules.some((r) => r.ctx === 'print'),
+    print: printText,
+    screen: serializeRules(state.rules, 'leak'),
+  };
+}
+function parseImport(prelude) {
+  // @import "x.css" print; / @import url(x.css) screen and (...);
+  // @import url("x.css") layer supports(...) print;
+  let rest = prelude.replace(/^@import\b/i, '').trim();
+  let href = null;
+  const urlMatch = /^url\(\s*(?:"([^"]*)"|'([^']*)'|([^)]*))\)/i.exec(rest);
+  const strMatch = /^(?:"([^"]*)"|'([^']*)')/.exec(rest);
+  if (urlMatch) {
+    href = (urlMatch[1] ?? urlMatch[2] ?? urlMatch[3] ?? '').trim();
+    rest = rest.slice(urlMatch[0].length).trim();
+  } else if (strMatch) {
+    href = strMatch[1] ?? strMatch[2];
+    rest = rest.slice(strMatch[0].length).trim();
+  } else {
+    return null;
+  }
+  // layer [naam] / supports(...) (balanced) nikalo; baaki
+  // media query hai. layer bina naam = anonymous layer
+  // (layer: null, undefined se alag — Wave 38).
+  let layer;
+  let supports = false;
+  for (;;) {
+    const layerMatch = /^layer(?:\s+([a-zA-Z_][a-zA-Z0-9_-]*(?:\.[a-zA-Z_][a-zA-Z0-9_-]*)*))?\s*/i.exec(rest);
+    if (layerMatch && layer === undefined) {
+      layer = layerMatch[1] ?? null;
+      rest = rest.slice(layerMatch[0].length).trim();
+      continue;
+    }
+    if (/^supports\s*\(/i.test(rest)) {
+      supports = true;
+      const open = rest.indexOf('(');
+      let d = 0; let j = open;
+      for (; j < rest.length; j++) {
+        if (rest[j] === '(') d++;
+        else if (rest[j] === ')' && --d === 0) break;
+      }
+      rest = rest.slice(Math.min(j + 1, rest.length)).trim();
+      continue;
+    }
+    break;
+  }
+  return { href, media: rest, layer, supports };
+}
+
+// ---------- Inline style + presentation attribute ----------
+// Inline rang print CSS se override nahi hote (!important
+// wala print rule apvaad guard nahi maanta — fail-closed),
+// isliye wahi mapdand. Quote ke teeno roop, entity, named/
+// rgb/var rang, opacity — sab jaanche jaate hain.
+function inlineStyleViolations(htmlRaw, rules = []) {
+  // Script/style ke andar ka text HTML attribute nahi hai
+  // (JS ka `text = await ...` presentation attribute nahi).
+  const html = htmlRaw
+    .replace(/<script\b[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style\b[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<!--[\s\S]*?-->/g, ' ');
+  const violations = [];
+  const varDefs = [];
+  for (const rule of rules) {
+    if (rule.ctx === 'screen' || PRINT_INVISIBLE_SEL.test(rule.sel)) continue;
+    for (const decl of rule.decls) {
+      if (decl.prop.startsWith('--')) {
+        varDefs.push({ name: decl.prop, ...candOf(rule, decl) });
+      }
+    }
+  }
+  // Inline element ki jagah anjaan hai: har sambhav var
+  // value jaancho, pakki root/same-scope paribhasha na ho
+  // to fallback bhi sambhav hai (Wave 38).
+  const resolveVar = (name) => {
+    const defs = varDefs.filter((d) => d.name === name);
+    if (!defs.length) return null;
+    const possible = defs.filter((d) =>
+      !defs.some((g) => g !== d && g.sel === d.sel && g.sure && beats(g, d)));
+    const guaranteed = defs.some((d) => d.sure &&
+      [':root', 'html', 'body', '*', ':host'].includes(d.sel));
+    return {
+      values: [...new Set(possible.map((d) => d.decl.value))],
+      maybeUndefined: !guaranteed,
+    };
+  };
+  const styleAttrs = [];
+  for (const m of html.matchAll(/\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)) {
+    styleAttrs.push(decodeEntities(m[1] ?? m[2] ?? m[3] ?? ''));
+  }
+  for (const styleText of styleAttrs) {
+    const state = { order: 0 };
+    const decls = splitTopLevel(stripComments(styleText), ';')
+      .map((chunk) => parseDeclaration(chunk.trim(), state))
+      .filter(Boolean);
+    const display = winnerOf(decls.filter((d) => d.prop === 'display').map((decl) => ({ decl })));
+    if (display && display.decl.value.trim().toLowerCase() === 'none') continue;
+    const visibility = winnerOf(decls.filter((d) => d.prop === 'visibility').map((decl) => ({ decl })));
+    if (visibility && /^(hidden|collapse)$/.test(visibility.decl.value.trim().toLowerCase())) continue;
+    // Family winner (ek hi style attribute ke andar cascade).
+    const families = new Map();
+    for (const decl of decls) {
+      for (const family of familiesOf(decl.prop)) {
+        if (!families.has(family)) families.set(family, []);
+        families.get(family).push({ decl, ctx: 'leak', sure: true, layer: null, sel: 'inline' });
+      }
+    }
+    for (const [family, cands] of families) {
+      violations.push(
+        ...checkColorWinner('inline', family, winnerOf(cands), rules, resolveVar)
+      );
+    }
+    const opacityDecl = winnerOf(decls.filter((d) => d.prop === 'opacity').map((decl) => ({ decl })));
+    if (opacityDecl) {
+      const v = opacityDecl.decl.value.trim();
+      const opacity = v.endsWith('%') ? parseFloat(v) / 100 : parseFloat(v);
+      if (Number.isNaN(opacity)) {
+        violations.push(`inline opacity:${v} (guard naap nahi sakta)`);
+      } else if (opacity < 0.66) {
+        violations.push(`inline opacity:${v} (print mein faded)`);
+      }
+    }
+    const clip = decls.find((d) =>
+      (d.prop === 'background-clip' || d.prop === '-webkit-background-clip') &&
+      /\btext\b/.test(d.value));
+    if (clip) violations.push('inline background-clip:text (gradient text print mein gayab ho sakta hai)');
+  }
+  // (dedupe neeche return par hai)
+  // Presentation attribute: fill/stroke (SVG), bgcolor, text
+  // — sirf asal tag ke andar. SVG <text> ka fill text rang hai.
+  for (const tag of html.matchAll(/<([a-z][a-z0-9-]*)((?:\s+[^<>]*?)?)>/gi)) {
+    const tagName = tag[1].toLowerCase();
+    for (const m of (tag[2] || '').matchAll(/\b(fill|stroke|bgcolor|text)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)) {
+    const attrName = m[1].toLowerCase();
+    const value = decodeEntities(m[2] ?? m[3] ?? m[4] ?? '').trim();
+    if (!value || value.includes('${')) continue;
+    if (/^(none|currentcolor|inherit|transparent)$/i.test(value)) continue;
+    const family = attrName === 'bgcolor' ? 'bg-color'
+      : attrName === 'text' || (attrName === 'fill' && (tagName === 'text' || tagName === 'tspan'))
+        ? 'text' : attrName;
+    violations.push(...checkColorWinner(
+      `${attrName}=`, family,
+      { decl: { prop: attrName, value, important: false, order: 0 }, ctx: 'leak', sure: true, layer: null, sel: `${attrName}=` },
+      rules, resolveVar
+    ));
+    }
+  }
+  return [...new Set(violations)];
+}
+
+
+export {
+  BASE_CTX, PRINT_CTX, PAGES, OVERRIDE_BY_FILE, read,
+  contrastVsWhite, discoverHtmlFiles, parseStylesheet,
+  newState, findViolations, findViolationsInCss,
+  findViolationsFromRules, inlineStyleViolations,
+  colorSchemeViolations, pageCss, isSureHidden,
+};

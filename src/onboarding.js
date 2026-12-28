@@ -280,7 +280,7 @@ export function renderOnboardingHTML(view, lang = "hi") {
     ` aria-describedby="onboarding-body"`,
     ` data-step="${escapeHtml(view.stepId)}"`,
     ` data-target="${escapeHtml(view.target)}"`,
-    ` data-reduced-motion="${reduced}" lang="${language}">`,
+    ` data-reduced-motion="${reduced}" lang="${language === "hinglish" ? "hi-Latn" : language}">`, // Task 252: hinglish ka BCP-47 roop hi-Latn
     `<p class="onboarding-progress" aria-live="polite">${escapeHtml(view.progressText)}</p>`,
     `<h2 class="onboarding-title">${escapeHtml(view.title)}</h2>`,
     `<p class="onboarding-body" id="onboarding-body">${escapeHtml(view.body)}</p>`,

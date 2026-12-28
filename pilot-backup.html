@@ -120,7 +120,7 @@
     <p class="kicker">💾 Pilot data backup — download और restore</p>
     <h1>खेलुमा</h1>
     <p class="headline" id="headline">Pilot data की एक JSON file — अपने पास सुरक्षित रखो</p>
-    <p class="descriptor">Kheluma: make 2D games in your browser</p>
+    <p class="descriptor" lang="en">Kheluma: make 2D games in your browser</p>
     <div class="langs" role="group" aria-label="भाषा / Language">
       <button type="button" data-lang="hi" aria-pressed="true">हिन्दी</button>
       <button type="button" data-lang="en" aria-pressed="false">English</button>
@@ -225,8 +225,16 @@ let lang = 'hi';
 try { lang = normalizeBackupLang(storage?.getItem('kheluma-lang')); } catch { lang = 'hi'; }
 let parsed = null; // parseBackup ka ok result, file chune par
 
+// Task 252: page ka zyadaatar hissa static Hindi hai, isliye
+// html lang="hi" sthir rahe — pehle English chunne par poora
+// Hindi page lang="en" ho jaata tha aur Hinglish par Roman
+// label lang="hi" mein padhe jaate the. Jo hisse bhasha ke
+// saath badalte hain, woh apna lang khud lete hain.
+const attrLangFor = () => (lang === 'hinglish' ? 'hi-Latn' : lang);
+
 function setStatus(text, isError = false) {
   const el = $('status');
+  el.lang = attrLangFor();
   el.textContent = text;
   el.classList.toggle('error', isError);
 }
@@ -236,6 +244,7 @@ function renderCurrent() {
   list.textContent = '';
   for (const row of describeCurrent(storage, lang)) {
     const li = document.createElement('li');
+    li.lang = attrLangFor();
     li.textContent = row.text;
     list.appendChild(li);
   }
@@ -243,7 +252,11 @@ function renderCurrent() {
 
 function renderLang() {
   const labels = backupLabels(lang);
-  document.documentElement.lang = lang === 'en' ? 'en' : 'hi';
+  document.documentElement.lang = 'hi'; // Task 252: upar wala note
+  const attrLang = lang === 'hinglish' ? 'hi-Latn' : lang;
+  for (const id of ['headline', 'download-btn', 'restore-btn', 'choose-label', 'filename-hint', 'restore-name-hint']) {
+    $(id).lang = attrLang;
+  }
   $('headline').textContent = labels.title;
   $('download-btn').textContent = labels.download;
   $('restore-btn').textContent = labels.restore;
@@ -312,6 +325,7 @@ $('restore-file').addEventListener('change', async (event) => {
   const list = $('restore-list');
   for (const line of describeSections(result.backup, lang)) {
     const li = document.createElement('li');
+    li.lang = attrLangFor();
     li.textContent = line;
     list.appendChild(li);
   }

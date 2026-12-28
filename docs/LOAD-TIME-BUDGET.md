@@ -29,8 +29,8 @@ ke liye fetch hota hai, editor boot ke liye nahi).
 
 | Gate | Budget | Measured (2026-12-29) | Verdict |
 | --- | ---: | ---: | --- |
-| Initial load, raw | ≤ 650 KiB | 588,825 B (575.0 KiB) | PASS |
-| Initial load, gzip-sum | ≤ 216 KiB | 188,679 B (184.3 KiB) | PASS |
+| Initial load, raw | ≤ 650 KiB | 591,159 B (577.3 KiB) | PASS |
+| Initial load, gzip-sum | ≤ 216 KiB | 189,707 B (185.3 KiB) | PASS |
 | Initial requests (files) | ≤ 40 requests | 38 requests | PASS |
 | Import-graph depth | ≤ 8 edges | 7 edges | PASS |
 | External boot resources | 0 | 0 | PASS |
@@ -43,7 +43,7 @@ chupke se mat badhao.
 
 Boot set: `index.html` + `styles.css` + `manifest.webmanifest` +
 `icon.svg` + `icon-192.png` + 33 modules (`src/app.js` aur uske static
-imports). Sabse bade: `src/app.js` 76,646 B, `src/rules.js` 41,525 B,
+imports). Sabse bade: `src/app.js` 76,947 B, `src/rules.js` 43,335 B,
 `src/share.js` 31,505 B. Sabse lambi import chain (7 edges):
 `app → landing → share → transfer → schema → rules → signboard →
 strings` — ye boot waterfall ki sequential discovery depth hai, isliye

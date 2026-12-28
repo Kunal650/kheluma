@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 247 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 252 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-29. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -604,3 +604,15 @@ Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/dow
 | 250 | Docs stale sweep + guard | PASS | 8 stale fix (PERF largest duplicate, header attribution, supersede note), guard sakht (comma test-count, bare ledger, size duplicate pins); test/docs-stale-sweep-wave37.test.mjs 5 tests; docs/DOCS-STALE-SWEEP-WAVE37.md |
 
 Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **247 / 100,000 PASS**.
+
+## Wave 38 — door resurrect/card lang attribute/print cascade/Hindi ank copy/retrospective (Tasks 251-255 PASS)
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 251 | Door resurrect test aur + fix | PASS | test/door-resurrect-wave38.test.mjs 18 tests; asal bug fix — openDoor ghost stale opened id saaf nahi karta tha, darwaza hata+rule fire+wahi id re-add par bina chaabi khula resurrect hota tha (closeDoor pehle se saaf karta tha), hash pins barkarar; docs/DOOR-RESURRECT-WAVE38.md, real phone UNTESTED |
+| 252 | Card lang attribute jaanch + fix | PASS | test/card-lang-attribute-wave38.test.mjs 10 tests; 5 asal bug fix (tour lang="hinglish" invalid BCP-47 → hi-Latn, signboard user text script se lang, rule showText ek-tarfa text par asal field ka lang, pilot-backup html lang sthir hi, static pages+exporter English descriptor lang="en"); docs/CARD-LANG-ATTRIBUTE-WAVE38.md, real screen-reader UNTESTED |
+| 253 | Print cascade test aur + fix | PASS | test/print-cascade-wave38.test.mjs 9 tests + guard core test/print-guard-core.mjs; shart-wala print override/@layer/CSS var/na-lagne wali stylesheet/adrshya rang/:focus chhed band, mutation proof, asal page leak fix (focus outline print mein #555, screen roop nahi badla); docs/PRINT-CASCADE-WAVE38.md, asal print UNTESTED |
+| 254 | Hindi ank copy jaanch + fix | PASS | test/hindi-ank-copy-wave38.test.mjs 12 tests; asal copy bug fix — rule vaakya count=1 par bahuvachan aur addLife 2+ par ekvachan bolta tha, teeno bhasha countForm; ank hamesha Latin pin, Devanagari ank kahin nahi; docs/HINDI-ANK-COPY-WAVE38.md, real phone UNTESTED |
+| 255 | Wave 36-37 retrospective | PASS | docs/RETROSPECTIVE-WAVE36-37.md ledger 237→247 sach, gate 0/10, deferred 104/106/107 barkarar, Captain650 sign-off pending sach, UNTESTED list; 12 tests |
+
+Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **252 / 100,000 PASS**. Coordinator: size dobara naap initial 613.7 KiB total 867.2 KiB headroom 52.8 KiB cap nahi badhaya, demo export 99.8 KiB sabse bada 101.9 KiB.

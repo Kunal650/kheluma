@@ -473,7 +473,11 @@ export function boot(doc = document) {
         const text = l === 'en'
           ? (pending.textEn || pending.textHi)
           : (pending.textHi || pending.textEn);
-        return text ? signboardCardHTML({ id: 'rule-text', text, lang: l }, l) : '';
+        // Task 252: ek-tarfa text (sirf textEn/textHi) par lang
+        // asal field ka — pehle UI bhasha jaati thi, English
+        // sandesh lang="hi" mein padha jaata tha (ulta bhi).
+        const textLang = l === 'en' ? (pending.textEn ? 'en' : 'hi') : (pending.textHi ? 'hi' : 'en');
+        return text ? signboardCardHTML({ id: 'rule-text', text, lang: textLang }, l) : '';
       };
       const html = render(lang);
       if (html) showCard(html, { render });

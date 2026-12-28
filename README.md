@@ -21,7 +21,7 @@ players or creators.
 | Users | 0 |
 | Revenue | ₹0 |
 | Cost | ₹0 |
-| Ledger | 247/100,000 PASS (Wave 1-37; 104/106/107 deferred, not counted) |
+| Ledger | 252/100,000 PASS (Wave 1-38; 104/106/107 deferred, not counted) |
 
 Zeros are shown on purpose. The code is public on GitHub, but the product
 is not launched for the public yet, no one has paid for anything, and no
@@ -173,8 +173,8 @@ before commercial launch.
   sirf entity tool par, poori UI bhasha badalti hai, erase se entity,
   rule delete, Hindi error messages; pilot reserve drafts + reply
   playbook taiyaar (bheje nahi).
-- Performance/accessibility gate measured: initial editor shell 611.4 KiB raw /
-  204.1 KiB gzip-sum, total incl. lazy 864.6 KiB (920 KiB cap), all contrast pairs AA — see
+- Performance/accessibility gate measured: initial editor shell 613.7 KiB raw /
+  205.1 KiB gzip-sum, total incl. lazy 867.2 KiB (920 KiB cap), all contrast pairs AA — see
   `docs/PERF-GATE.md`.
 - Not yet proven: real low-end phone test (FPS, airplane-mode reload,
   IndexedDB persistence in a real browser), install prompt on Chrome

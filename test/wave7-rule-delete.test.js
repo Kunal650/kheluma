@@ -100,7 +100,8 @@ test('summary teeno bhasha mein जब…तो… wali ek line hai', () => {
 
   const en = ruleSummary(rule, 'en');
   assert.match(en, /^When a coin is collected/);
-  assert.match(en, /add 1 lives$/);
+  // Wave 38 Task 254: 1 par ekvachan "life" (pehle "1 lives" tha).
+  assert.match(en, /add 1 life$/);
 
   const hinglish = ruleSummary(rule, 'hinglish');
   assert.match(hinglish, /^Jab sikka mile/);

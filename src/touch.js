@@ -27,24 +27,14 @@ const ACTIONS = new Set(TOUCH_BUTTONS.map((b) => b.action));
  * localizeChrome produces for the exported player.
  */
 export function touchControlsHTML(lang = "hi") {
-  const groupLabel =
-    lang === "en"
-      ? "Game controls / खेल के बटन"
-      : lang === "hinglish"
-        ? "Khel ke button"
-        : "खेल के बटन / Game controls";
-  const buttons = TOUCH_BUTTONS.map((b) => {
-    const visible =
-      lang === "en" ? b.labelEn : lang === "hinglish" ? b.labelHinglish : b.labelHi;
-    const aria = lang === "hinglish" ? b.labelHinglish : `${b.labelHi} / ${b.labelEn}`;
-    return (
-      `<button type="button" class="touch-btn" data-touch="${b.action}" ` +
-      `aria-label="${aria}">` +
-      `<span class="touch-symbol" aria-hidden="true">${b.symbol}</span>` +
-      `<span class="touch-label">${visible}</span></button>`
-    );
+  const g = lang === "en" ? "Game controls / खेल के बटन"
+    : lang === "hinglish" ? "Khel ke button" : "खेल के बटन / Game controls";
+  const b = TOUCH_BUTTONS.map((x) => {
+    const v = lang === "en" ? x.labelEn : lang === "hinglish" ? x.labelHinglish : x.labelHi;
+    const a = lang === "hinglish" ? x.labelHinglish : `${x.labelHi} / ${x.labelEn}`;
+    return `<button type="button" class="touch-btn" data-touch="${x.action}" aria-label="${a}"><span class="touch-symbol" aria-hidden="true">${x.symbol}</span><span class="touch-label">${v}</span></button>`;
   }).join("");
-  return `<div class="touch-controls" role="group" aria-label="${groupLabel}">${buttons}</div>`;
+  return `<div class="touch-controls" role="group" aria-label="${g}">${b}</div>`;
 }
 
 function actionOf(el) {
@@ -80,56 +70,39 @@ function findTouchElements(root) {
  */
 export function bindTouchButtons(root, inputState) {
   const state = inputState || {};
-  for (const action of ACTIONS) {
-    if (typeof state[action] !== "boolean") state[action] = false;
-  }
-
+  for (const a of ACTIONS) if (typeof state[a] !== "boolean") state[a] = false;
   const holders = { left: new Set(), right: new Set(), jump: new Set() };
   const bindings = [];
-
-  const press = (action, el, event) => {
-    event?.preventDefault?.();
-    // Keep receiving pointerup even if the finger slides off the button.
-    try {
-      el.setPointerCapture?.(event?.pointerId);
-    } catch {
-      /* fake elements / unsupported hosts: capture is best-effort */
-    }
-    holders[action].add(el);
-    state[action] = true;
+  const press = (a, el, ev) => {
+    ev?.preventDefault?.();
+    try { el.setPointerCapture?.(ev?.pointerId); } catch { /* best-effort */ }
+    holders[a].add(el); state[a] = true;
   };
-
-  const release = (action, el, event) => {
-    event?.preventDefault?.();
-    holders[action].delete(el);
-    if (holders[action].size === 0) state[action] = false;
+  const release = (a, el, ev) => {
+    ev?.preventDefault?.();
+    holders[a].delete(el);
+    if (!holders[a].size) state[a] = false;
   };
-
   for (const el of findTouchElements(root)) {
-    const action = actionOf(el);
-    if (!action || typeof el.addEventListener !== "function") continue;
-    const handlers = {
-      pointerdown: (event) => press(action, el, event),
-      pointerup: (event) => release(action, el, event),
-      pointercancel: (event) => release(action, el, event),
-      pointerleave: (event) => release(action, el, event),
+    const a = actionOf(el);
+    if (!a || typeof el.addEventListener !== "function") continue;
+    const h = {
+      pointerdown: (ev) => press(a, el, ev),
+      pointerup: (ev) => release(a, el, ev),
+      pointercancel: (ev) => release(a, el, ev),
+      pointerleave: (ev) => release(a, el, ev),
     };
-    for (const [type, handler] of Object.entries(handlers)) {
-      el.addEventListener(type, handler);
-    }
-    bindings.push({ el, action, handlers });
+    for (const [t, fn] of Object.entries(h)) el.addEventListener(t, fn);
+    bindings.push([el, a, h]);
   }
-
   let bound = true;
   return function unbind() {
     if (!bound) return;
     bound = false;
-    for (const { el, action, handlers } of bindings) {
-      for (const [type, handler] of Object.entries(handlers)) {
-        el.removeEventListener?.(type, handler);
-      }
-      holders[action].delete(el);
-      if (holders[action].size === 0) state[action] = false;
+    for (const [el, a, h] of bindings) {
+      for (const [t, fn] of Object.entries(h)) el.removeEventListener?.(t, fn);
+      holders[a].delete(el);
+      if (!holders[a].size) state[a] = false;
     }
     bindings.length = 0;
   };

@@ -1127,10 +1127,10 @@ function khelumaExportBootstrap(exportLang) {
       }
     }
     if (sim.pendingText) {
-      var text = lang === 'en'
-        ? sim.pendingText.textEn || sim.pendingText.textHi
-        : sim.pendingText.textHi || sim.pendingText.textEn;
-      if (text) showCard(M.signboard.signboardCardHTML({ id: 'rule-text', text: text, lang: lang }, lang));
+      var p = sim.pendingText;
+      var text = lang === 'en' ? p.textEn || p.textHi : p.textHi || p.textEn;
+      // Task 252: ek-tarfa text par lang asal field ka (app jaisa).
+      if (text) showCard(M.signboard.signboardCardHTML({ id: 'rule-text', text: text, lang: lang === 'en' ? (p.textEn ? 'en' : 'hi') : (p.textHi ? 'hi' : 'en') }, lang));
       sim.pendingText = null;
     }
     if (sim.pendingSound) {
@@ -1376,7 +1376,9 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
     '<body>',
     '<header>',
     `<h1>${title}</h1>`,
-    `<p class="descriptor">${escapeHTML(ui.descriptorLine)}</p>`,
+    // Task 252: descriptor ka English hissa lang="en" le, baaki
+    // hissa page ki bhasha (hi/hi-Latn/en) mein rahe.
+    `<p class="descriptor"><span lang="en">${escapeHTML(ui.descriptorLine.split(' · ')[0])}</span> · ${escapeHTML(ui.descriptorLine.split(' · ').slice(1).join(' · '))}</p>`,
     '</header>',
     '<main>',
     `<canvas id="game" width="1024" height="448" role="img" tabindex="0" aria-describedby="help" aria-label="${escapeHTML(ui.canvasAria)}"></canvas>`,

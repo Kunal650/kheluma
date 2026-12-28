@@ -661,6 +661,24 @@ function fillPhrase(template, values) {
     .trim();
 }
 
+// Wave 38 Task 254: count=1 par ekvachan, addLife 2+ par
+// bahuvachan kriya (doc: docs/HINDI-ANK-COPY-WAVE38.md).
+// Entry phrase aam (bahuvachan) roop hai; yahan sirf woh shabd
+// badalte hain jahan sankhya se kriya/sangya badalni chahiye.
+// अंक/सेकंड/second jaise aparivartit shabd waise hi rehte hain.
+const SINGULAR = {
+  सिक्के: 'सिक्का', 'दबे हों': 'दबा हो', मिलें: 'मिले', हों: 'हो',
+  sikke: 'sikka', 'dabe hon': 'daba ho', milen: 'mile', hon: 'ho',
+  'enemies are': 'enemy is', points: 'point', lives: 'life',
+  seconds: 'second',
+};
+const countForm = (phrase, v, isThen) => (v === 1
+  ? phrase.replace(
+    /सिक्के|दबे हों|मिलें|हों|sikke|dabe hon|milen|hon|enemies are|points|lives|seconds/g,
+    (m) => SINGULAR[m])
+  : phrase.replace(/(मिले|mile)$/,
+    (m) => (isThen && v > 1 ? (m === 'मिले' ? 'मिलें' : 'milen') : m)));
+
 function sentenceParts(rule, lang) {
   if (!isPlainObject(rule) || !isPlainObject(rule.when) || !isPlainObject(rule.then)) return null;
   const eventEntry = EVENT_BY_ID.get(rule.when.event);
@@ -679,13 +697,14 @@ function sentenceParts(rule, lang) {
       : rule.then.textHi || rule.then.textEn || '';
   }
 
-  const whenPhrase = fillPhrase(pick(eventEntry, 'phrase'), whenValues);
-  const thenPhrase = fillPhrase(pick(actionEntry, 'phrase'), thenValues);
+  const whenV = Number(rule.when.count ?? rule.when.n ?? rule.when.seconds);
+  const whenPhrase = countForm(fillPhrase(pick(eventEntry, 'phrase'), whenValues), whenV);
+  const thenPhrase = countForm(fillPhrase(pick(actionEntry, 'phrase'), thenValues), Number(rule.then.n), rule.then.action === 'addLife');
 
   let agar = null;
   const condition = pick(eventEntry, 'condition');
   if (condition && COUNT_THRESHOLD.has(rule.when.event) && rule.when.count !== undefined) {
-    agar = fillPhrase(condition, whenValues);
+    agar = countForm(fillPhrase(condition, whenValues), whenV);
   }
 
   if (L === 'en') return { jab: `When ${whenPhrase}`, agar, toh: thenPhrase };
@@ -815,6 +834,17 @@ function applyAction(rule, simState) {
         else if (Array.isArray(simState.openedDoors)) {
           if (!simState.openedDoors.includes(then.doorId)) simState.openedDoors.push(then.doorId);
         } else simState.openedDoors = new Set([then.doorId]);
+      } else {
+        // Wave 38 Task 251: ghost id par pehle se ghusa stale
+        // opened id bhi saaf karo (pending ki tarah). Darwaza
+        // khula tha, hata, tick se pehle dangling rule fire hua
+        // to purana opened id reh jata tha aur wahi id ka
+        // darwaza turant re-add hone par khula resurrect hota
+        // tha. closeDoor ghost pehle se yahi saaf karta tha.
+        if (simState.openedDoors instanceof Set) simState.openedDoors.delete(then.doorId);
+        else if (Array.isArray(simState.openedDoors)) {
+          simState.openedDoors = simState.openedDoors.filter((id) => id !== then.doorId);
+        }
       }
       if (simState._pendingDoorCloses instanceof Set) {
         simState._pendingDoorCloses.delete(then.doorId);

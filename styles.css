@@ -377,4 +377,7 @@ body.cb-safe input[type="range"] { accent-color: var(--cb-blue); }
   body.cb-safe.playing #touch { background: #fff; border-top-color: #555; }
   body.cb-safe .tour-highlight { outline-color: #555; }
   body.cb-safe input[type="range"] { accent-color: #000; }
+  /* Wave 38: focused element ka cb-safe narangi outline
+     (3.87:1) kagaz par halka chhapta — print mein grey. */
+  body.cb-safe :focus-visible { outline-color: #555; }
 }
