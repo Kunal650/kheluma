@@ -7,7 +7,7 @@
 // update prompt accept + SKIP_WAITING (neeche) ya saare tab band
 // hone ka intezaar karta hai. Pehla install khud activate hota hai.
 
-const CACHE_VERSION = 'v38'; // v38: Wave 36 (Tasks 241-245) board 242
+const CACHE_VERSION = 'v39'; // v39: Wave 37 (Tasks 246-250) board 247
 const CACHE_NAME = `kheluma-cache-${CACHE_VERSION}`;
 
 // App shell. MUST cover index, styles, manifest, icon and every src/*.js

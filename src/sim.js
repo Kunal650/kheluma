@@ -274,22 +274,54 @@ function doorRects(state) {
 }
 
 function checkDoorEntitiesChanged(state) {
-  if (!state._doorRects || !state._doorSnapshot) return;
   const entities =
     state.game && Array.isArray(state.game.entities) ? state.game.entities : [];
+  const snapshot =
+    state._doorRects && state._doorSnapshot ? state._doorSnapshot : null;
+  // Wave 37 Task 247: ghost opened/pending id har tick saaf karo,
+  // sirf index rebuild par nahi. Wave 36 ka prune rebuild par tha,
+  // isliye bina entity-change ke ghusa ghost id (dangling rule
+  // openDoor, seedha add) hamesha rehta tha — simHash mein dikhta
+  // tha aur wahi id ka darwaza baad mein add/flip hone par khula
+  // resurrect ho jata tha. Live id set sirf tab banta hai jab
+  // kuch khula/pending ho, band-darwaza aam raaste par kharcha
+  // waisa hi hai jaisa snapshot scan ka tha.
+  const opened = state.openedDoors instanceof Set ? state.openedDoors : null;
+  const pending =
+    state._pendingDoorCloses instanceof Set ? state._pendingDoorCloses : null;
+  const liveIds =
+    (opened && opened.size > 0) || (pending && pending.size > 0)
+      ? new Set()
+      : null;
   let i = 0;
+  let changed = false;
   for (const e of entities) {
     if (!e || e.type !== 'door') continue;
-    const snap = state._doorSnapshot[i++];
-    if (!snap || snap.ref !== e || snap.id !== e.id || snap.x !== e.x || snap.y !== e.y) {
-      state._doorRects = null;
-      state._doorIndex = null;
-      return;
+    if (liveIds) liveIds.add(e.id);
+    if (snapshot && !changed) {
+      const snap = snapshot[i];
+      if (!snap || snap.ref !== e || snap.id !== e.id || snap.x !== e.x || snap.y !== e.y) {
+        changed = true;
+      }
     }
+    i += 1;
   }
-  if (i !== state._doorSnapshot.length) {
+  if (snapshot && i !== snapshot.length) changed = true;
+  if (changed) {
     state._doorRects = null;
     state._doorIndex = null;
+  }
+  if (liveIds) {
+    if (opened) {
+      for (const id of [...opened]) {
+        if (!liveIds.has(id)) opened.delete(id);
+      }
+    }
+    if (pending) {
+      for (const id of [...pending]) {
+        if (!liveIds.has(id)) pending.delete(id);
+      }
+    }
   }
 }
 

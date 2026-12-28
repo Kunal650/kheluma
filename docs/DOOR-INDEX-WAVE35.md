@@ -1,5 +1,7 @@
 # Kheluma — Door Index Aur Kinare (Wave 35, Task 236)
 
+> **Wave 37 sweep note:** neeche same-length swap / in-place edit wali seema Wave 36 Task 242 mein fix ho gayi hai (`docs/DOOR-STACKED-WAVE36.md`) — ye doc us samay ka record hai, current seema nahi.
+
 Wave 34 (Task 234) ke door tile-cell index ke aur kinare test hue:
 ek cell mein kai darwaze, door add/remove, key/switch/rule se
 khulna, band darwaza har disha se block, `simHash` determinism,

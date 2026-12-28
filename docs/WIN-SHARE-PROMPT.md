@@ -39,7 +39,7 @@ hai" likha tha). Neeche wiring kadam us samay ka record hain.
 
 1. **sw.js (zaroori, warna `test/pwa.test.js` fail):** `PRECACHE_URLS`
    mein `'./src/win-share-prompt.js'` jodo aur `CACHE_VERSION` bump karo
-   (abhi `v25` → `v26`).
+   (us samay `v25` → `v26`; ab wired hai, cache version aage badh chuka hai — current `sw.js` dekho).
 2. **index.html:** `#status` (line ~155) ke turant baad host:
    `<div id="win-share" hidden role="status" aria-live="polite"></div>`
 3. **styles.css:** `#backup-banner` wali line (line ~124) ke pattern par

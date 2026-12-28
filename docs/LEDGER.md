@@ -1,7 +1,7 @@
 # LEDGER — 100,000 Agents
 
-**Board: 242 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
-Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
+**Board: 247 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+Updated: 2026-12-29. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
 1 PASS = spec + deliverable + test/validator evidence + boss/co-boss review PASS. REWORK/REJECT recorded, not counted. Hunt/research tasks are NOT counted toward product ledger (anti-padding). Deterministic workers only; verifiable outputs only.
@@ -592,3 +592,15 @@ Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/dow
 | 245 | Wave 34-35 retrospective | PASS | docs/RETROSPECTIVE-WAVE34-35.md ledger 227→237 sach, gate 0/10, deferred 104/106/107 barkarar, Captain650 sign-off pending sach, UNTESTED list; 12 tests |
 
 Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **242 / 100,000 PASS**. Coordinator: shell headroom pin bachane comment condense (total 861.5 KiB, headroom 58.5 KiB, cap nahi badhaya), export pin consciously 100→102 KiB (largest template 103,524 B), size dobara naap initial 608.3 KiB.
+
+## Wave 37 — card bhasha aur/door ghost aur/print guard CSS/warning count Hindi/docs sweep (Tasks 246-250 PASS)
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 246 | Card bhasha test aur + fix | PASS | test/open-card-language-more.test.mjs 13 tests; har card type × bhasha jodi, content/state/focus; 2 asal bug fix (rule card Hinglish mein English sandesh + Hindi button/lang ulta tha; update banner bhasha par focus node mar jaata tha); docs/OPEN-CARD-LANGUAGE-WAVE37.md, real phone/screen-reader UNTESTED |
+| 247 | Door ghost test aur + fix | PASS | test/door-ghost-more.test.mjs 24 tests; asal bug fix — rule openDoor ghost id hamesha reh jaati thi, wahi id ka darwaza baad mein bina chaabi khula resurrect hota tha (openDoor guard + har-tick prune), hash pins barkarar; docs/DOOR-GHOST-WAVE37.md, real phone UNTESTED |
+| 248 | Print guard CSS + fix | PASS | test/print-contrast-guard.test.mjs 57 tests; guard regex se asal CSS parser/cascade winner — media leak, rang roop, variables, cascade, nested, @import, inline style chhed band, mutation proof; asal page leak fix (checked tick exact, disabled button print opacity, color-scheme light); docs/PRINT-GUARD-CSS-WAVE37.md, asal print UNTESTED |
+| 249 | Warning count Hindi | PASS | test/rules-warning-hindi.test.mjs 11 tests; ekvachan/bahuvachan, ank sangati, badi sankhya, shunya par sankhya invent nahi, placeholder leak nahi — asal copy bug nahi mila, copy nahi badli; docs/RULES-WARNING-HINDI-WAVE37.md, real phone UNTESTED |
+| 250 | Docs stale sweep + guard | PASS | 8 stale fix (PERF largest duplicate, header attribution, supersede note), guard sakht (comma test-count, bare ledger, size duplicate pins); test/docs-stale-sweep-wave37.test.mjs 5 tests; docs/DOCS-STALE-SWEEP-WAVE37.md |
+
+Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **247 / 100,000 PASS**.

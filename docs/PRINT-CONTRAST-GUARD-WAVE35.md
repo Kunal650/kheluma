@@ -1,5 +1,7 @@
 # Print Contrast Guard — Wave 35 Task 238
 
+> **Wave 37 sweep note:** nayi page ki haath-se-list / subfolder page guard se bahar wali seema Wave 36 Task 243 mein fix ho gayi hai (`docs/PRINT-GUARD-NEW-PAGE-WAVE36.md`, auto-discovery) — ye doc us samay ka record hai. Asal print ab bhi UNTESTED hai.
+
 Sab HTML pages ke print CSS ka contrast / tick-box / overflow
 guard. Wave 34 (Task 233) mein checklist/score-sheet ka B&W
 print fix hua tha; is wave mein baaki sab pages jaanche gaye:

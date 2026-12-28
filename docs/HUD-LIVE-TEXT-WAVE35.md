@@ -1,5 +1,7 @@
 # HUD Live Text — Wave 35 (Task 237)
 
+> **Wave 37 sweep note:** neeche "card bhasha badalne par purani bhasha mein rehta hai" wali seema Wave 36 Task 241 mein fix ho gayi hai (`docs/OPEN-CARD-LANGUAGE-WAVE36.md`) — ye doc us samay ka record hai, current seema nahi.
+
 Wave 33–34 mein aria-live har-frame write fix hua tha (`setLiveText`
 sirf badlaav par likhta hai). Is task mein uske kinare jaanche:
 editor play/edit HUD, validate dobara, keyboard announcement,

@@ -792,10 +792,30 @@ function applyAction(rule, simState) {
   switch (then.action) {
     case 'openDoor': {
       applied.doorId = then.doorId;
-      if (simState.openedDoors instanceof Set) simState.openedDoors.add(then.doorId);
-      else if (Array.isArray(simState.openedDoors)) {
-        if (!simState.openedDoors.includes(then.doorId)) simState.openedDoors.push(then.doorId);
-      } else simState.openedDoors = new Set([then.doorId]);
+      // Wave 37 Task 247: ghost id mat kholo. Rule kisi aise
+      // darwaze ki ore ishara kar sakta hai jo game mein hai hi
+      // nahi (darwaza delete, rule reh gaya; import bhi aisa
+      // dangling rule validateGame se nikal jata hai) ya jo id
+      // kisi coin/switch ki hai. Pehle woh id openedDoors mein
+      // hamesha ke liye ghost ban jati thi — simHash control se
+      // alag, aur wahi id ka darwaza baad mein aaye to bina
+      // chaabi khula resurrect. Game entities pata hon to sirf
+      // asal door entity khulegi; plain state (bina game) par
+      // purana vyavhaar waisa hi hai. Pending ghost har haal
+      // mein saaf hota hai.
+      const entities =
+        simState.game && Array.isArray(simState.game.entities)
+          ? simState.game.entities
+          : null;
+      const doorExists =
+        !entities ||
+        entities.some((e) => e && e.id === then.doorId && e.type === 'door');
+      if (doorExists) {
+        if (simState.openedDoors instanceof Set) simState.openedDoors.add(then.doorId);
+        else if (Array.isArray(simState.openedDoors)) {
+          if (!simState.openedDoors.includes(then.doorId)) simState.openedDoors.push(then.doorId);
+        } else simState.openedDoors = new Set([then.doorId]);
+      }
       if (simState._pendingDoorCloses instanceof Set) {
         simState._pendingDoorCloses.delete(then.doorId);
       }

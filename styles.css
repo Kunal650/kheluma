@@ -1,4 +1,8 @@
 /* Kheluma — Hindi-first, touch-first, 360px friendly. No dependencies. */
+/* Wave 37 Task 248: dark UA rang (form control/scrollbar)
+   print mein leak na hon — baaki pilot pages ki tarah light
+   pinned (print guard jaanchta hai). */
+:root { color-scheme: light; }
 * { box-sizing: border-box; }
 body { margin: 0; font-family: system-ui, "Noto Sans Devanagari", sans-serif; background: #fff8ec; color: #2b2118; }
 header, main, footer { max-width: 1060px; margin: 0 auto; padding: 10px 12px; }
@@ -315,6 +319,10 @@ body.cb-safe input[type="range"] { accent-color: var(--cb-blue); }
   body { background: #fff; color: #000; }
   header, main, footer { max-width: none; }
   .board, .board-explainer, footer, #save-status, .template-meta { opacity: 1; }
+  /* Wave 37 Task 248: disabled button screen par opacity
+     .45 se faded hai; kagaz par woh halka grey (~3.4:1)
+     chhapta — print mein poora kaala. */
+  button:disabled { opacity: 1; }
   a { color: #000; }
   .group { border-left-color: #555; }
   button, select { border-color: #555; background: #fff; color: #000; }

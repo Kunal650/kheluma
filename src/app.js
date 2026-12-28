@@ -465,11 +465,14 @@ export function boot(doc = document) {
       const pending = sim.pendingText;
       sim.pendingText = null;
       // Task 241: dono bhasha ke sandesh yaad rakho, khula card
-      // bhasha badalne par doosra sandesh dikhaye.
+      // bhasha badalne par doosra sandesh dikhaye. Task 246:
+      // hinglish mein signboard/exporter ki tarah Hindi sandesh
+      // (hinglish field hai hi nahi; English sandesh par
+      // lang="hi" + Hindi button jhootha hota tha).
       const render = (l) => {
-        const text = l === 'hi'
-          ? (pending.textHi || pending.textEn)
-          : (pending.textEn || pending.textHi);
+        const text = l === 'en'
+          ? (pending.textEn || pending.textHi)
+          : (pending.textHi || pending.textEn);
         return text ? signboardCardHTML({ id: 'rule-text', text, lang: l }, l) : '';
       };
       const html = render(lang);
@@ -1059,6 +1062,11 @@ export function boot(doc = document) {
   registerServiceWorker().then((reg) => {
     if (!reg.ok || !view) return;
     const banner = el('update-banner');
+    // Task 246: banner ke node ek hi baar bano, bhasha badalne
+    // par sirf text badlo — button dobara banne se unpar rakha
+    // focus ud jaata tha (Wave 36 ki seema). Wahi text dobara
+    // likho bhi mat (aria-live duplicate announcement).
+    let bannerParts = null;
     const update = createUpdatePrompt({
       registration: reg.registration,
       serviceWorker: view.navigator?.serviceWorker,
@@ -1067,14 +1075,20 @@ export function boot(doc = document) {
       onChange: (state, strings) => {
         if (!banner) return;
         if (state.status !== 'update-available') { banner.hidden = true; return; }
+        if (!bannerParts) {
+          const msg = doc.createElement('span');
+          const now = doc.createElement('button'); now.type = 'button';
+          const later = doc.createElement('button'); later.type = 'button';
+          now.addEventListener('click', () => update.accept());
+          later.addEventListener('click', () => update.dismiss());
+          banner.append(msg, now, later);
+          bannerParts = { msg, now, later };
+        }
+        const setText = (node, text) => { if (node.textContent !== text) node.textContent = text; };
+        setText(bannerParts.msg, strings.message || strings.title || '');
+        setText(bannerParts.now, strings.updateNow || 'Update');
+        setText(bannerParts.later, strings.later || 'Later');
         banner.hidden = false;
-        banner.innerHTML = '';
-        const msg = doc.createElement('span'); msg.textContent = strings.message || strings.title || '';
-        const now = doc.createElement('button'); now.type = 'button'; now.textContent = strings.updateNow || 'Update';
-        const later = doc.createElement('button'); later.type = 'button'; later.textContent = strings.later || 'Later';
-        now.addEventListener('click', () => update.accept());
-        later.addEventListener('click', () => update.dismiss());
-        banner.append(msg, now, later);
       },
     });
     updatePrompt = update; // Task 241: applyLang ise nayi bhasha dega

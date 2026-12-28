@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>खेलुमा — Pilot Scorecard Tally (Gate गिनती)</title>
 <style>
+  /* Wave 37 Task 248: dark UA rang print mein leak na hon. */
+  :root { color-scheme: light; }
   * { box-sizing: border-box; }
   body {
     margin: 0; padding: 24px 16px 48px;
@@ -91,7 +93,12 @@
       width: 5mm; height: 5mm;
       border: 1.5pt solid #000; border-radius: 2pt; background: #fff;
     }
-    .phone-check input[type="checkbox"]:checked { background: #000; }
+    /* Wave 37 Task 248: tick ka kaala fill background
+       graphics band hon to bhi chhape — exact. */
+    .phone-check input[type="checkbox"]:checked {
+      background: #000;
+      -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    }
   }
 </style>
 </head>

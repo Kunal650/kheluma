@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>खेलुमा — Pilot Pack (Handout + Tutor Checklist + Scorecard)</title>
 <style>
+  /* Wave 37 Task 248: dark UA rang print mein leak na hon. */
+  :root { color-scheme: light; }
   * { box-sizing: border-box; }
   body {
     margin: 0; padding: 24px 16px 48px;
@@ -85,7 +87,12 @@
       -webkit-appearance: none; appearance: none;
       border: 1.5pt solid #000; border-radius: 2pt; background: #fff;
     }
-    ul.check input[type="checkbox"]:checked { background: #000; }
+    /* Wave 37 Task 248: tick ka kaala fill background
+       graphics band hon to bhi chhape — exact. */
+    ul.check input[type="checkbox"]:checked {
+      background: #000;
+      -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    }
   }
 </style>
 </head>
@@ -173,7 +180,7 @@
 <section class="sheet">
   <h1>2 · Kheluma Pilot — Tutor Checklist</h1>
   <p class="descriptor">Kheluma: make 2D games in your browser · खेलुमा — ब्राउज़र में 2D गेम बनाओ</p>
-  <p class="board">Board: Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 242/100,000 PASS</p>
+  <p class="board">Board: Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 247/100,000 PASS</p>
   <p>ये checklist उस tutor/teacher के लिए है जो beginners के batch के साथ एक 30-मिनट का
   founding-pilot session चला रहा है। Creator handout: <code>docs/PILOT-HANDOUT.md</code>
   (हर creator के लिए एक print)। Recording sheet: <code>docs/PILOT-SCORECARD.md</code>।
@@ -264,7 +271,7 @@
 <section class="sheet wide">
   <h1>3 · Kheluma Founding Pilot — Scorecard</h1>
   <p class="descriptor">Kheluma: make 2D games in your browser · खेलुमा — ब्राउज़र में 2D गेम बनाओ</p>
-  <p class="board">Board: Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 242/100,000 PASS</p>
+  <p class="board">Board: Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 247/100,000 PASS</p>
   <p><strong>Status: pilot sessions शुरू नहीं हुए हैं। Outreach 2026-12-28 को भेजा गया था
   (Wave A: 5 tutor invites; Wave B: 4 community permission asks) और replies का इंतज़ार है;
   अभी तक किसी creator ने maker आज़माया नहीं है और कोई pilot data मौजूद नहीं है।</strong>
