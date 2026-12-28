@@ -1,55 +1,29 @@
-// Kheluma single-file HTML export — Wave 1 Task 22, Wave 2 Task 33
-// (exported player language follows the lang param: hi/en/hinglish),
-// Wave 4 Task 51 (runtime minified at export time, see below).
-// buildExportHtml(game, runtimeSources) produces ONE .html file that
-// plays the game offline: no server, no account, zero external requests.
-// Send it on WhatsApp, put it on a pen drive, open it from file:// —
-// it just plays. Hindi-first UI, touch + keyboard, low-end friendly.
-//
-// How it works (no bundler, no dependencies):
-//   - The coordinator passes runtime sources as strings:
-//       { css, jsModules: { signboard: '...', rules: '...', ... } }
-//     (in the browser: fetch the src files once, or inline them at build
-//     time; in Node/tests: read them from disk).
-//   - Each module is wrapped in its own IIFE scope, so top-level helper
-//     names (err, isPlainObject, normalizeLang, ...) can never collide
-//     across modules. `import { a as b } from './x.js'` becomes a
-//     destructure from the module registry; `export` declarations are
-//     collected into the registry entry. Modules are emitted in
-//     dependency (topological) order parsed from their imports.
-//   - The game JSON is embedded escaped (\u003c etc.), so signboard text
-//     like "</script><script>alert(1)</script>" is inert data, never a
-//     script breakout. Inlined JS/CSS likewise escape "</script" /
-//     "</style" / "<!--" sequences.
-//   - A small standalone player bootstrap (below) wires sim + renderer +
-//     input + touch + rules + signboard cards, mirroring app.js play
-//     mode. Editor/storage/validator/app modules are NOT needed and
-//     should not be passed (app.js expects the full editor DOM).
-//   - Optional: pass the `sfx` module too and event sounds play, with a
-//     mute toggle. Absent sfx = silent export, still fully playable.
-//
-// Supported module syntax (everything in src/ today): named imports
-// (single- or multi-line, with `as` aliases), side-effect imports,
-// `export const/let/var/function/async function/class NAME`, and
-// `export { a, b as c }` (with or without `from`). NOT supported —
-// rejected with EXPORT_UNSUPPORTED_SOURCE instead of silently breaking:
-// default imports/exports, namespace imports, dynamic import(),
-// top-level await. Sources containing network-loading constructs
-// (fetch/XHR/WebSocket/@import/url(//...)/src="http...") are rejected
-// with EXPORT_EXTERNAL_REF: an export must make zero external requests.
-//
-// The inlined runtime JS/CSS is minified by a small lexer-based
-// minifier below (Task 51): comments and redundant whitespace are
-// stripped, but string/template/regex literals are copied verbatim
-// and newlines are kept wherever ASI or a restricted production
-// (return/break/continue/yield, postfix ++/--) could matter, so the
-// exported player behaves exactly like the unminified bundle.
-// No identifier mangling. Deterministic: same game + same sources
-// -> byte-identical html (no timestamps, no randomness).
-// Size cap EXPORT_MAX_BYTES (2 MiB):
-// over-cap exports are still returned with overCap:true + hi/en warning.
-//
-// Vanilla JS, no dependencies, browser + Node compatible.
+// Kheluma single-file HTML export (Tasks 22/33/51). Player lang
+// follows lang param (hi/en/hinglish); runtime minified at export.
+// buildExportHtml(game, runtimeSources) -> ONE .html, plays
+// offline, zero external requests, Hindi-first, touch+keyboard.
+// No bundler/deps: coordinator passes sources as strings
+// {css, jsModules:{...}} (browser fetch/inline, Node read disk).
+// Each module wrapped in its own IIFE (helper names cannot
+// collide); imports become registry destructures, exports fill
+// registry; emitted in topological order parsed from imports.
+// Game JSON embedded escaped (\u003c etc.) so signboard text like
+// "</script>..." is inert data; inlined JS/CSS escape "</script",
+// "</style", "<!--" likewise. Bootstrap wires sim+renderer+input+
+// touch+rules+signboard like app.js play mode; editor/storage/
+// validator/app modules NOT needed (app.js expects editor DOM).
+// Optional sfx module = event sounds + mute toggle; absent = silent.
+// Supported syntax: named imports (multi-line, `as`), side-effect
+// imports, `export const/let/var/function/async function/class`,
+// `export {a, b as c}` (with/without `from`). Rejected, never
+// silently broken: default/namespace imports, dynamic import(),
+// top-level await (EXPORT_UNSUPPORTED_SOURCE); network constructs
+// fetch/XHR/WebSocket/@import/url(//)/src="http" (EXPORT_EXTERNAL_REF).
+// Minifier (lexer-based): strips comments/redundant whitespace,
+// copies string/template/regex literals verbatim, keeps newlines
+// where ASI/restricted productions could matter; no mangling.
+// Deterministic byte-identical output. Over EXPORT_MAX_BYTES
+// (2 MiB) still returned with overCap:true + hi/en warning.
 import { validateGame } from './schema.js';
 import { sanitizeGame, gameFilename } from './transfer.js';
 import { escapeHTML } from './signboard.js';
@@ -918,7 +892,7 @@ const FALLBACK_CSS = [
   'body{margin:0;font-family:system-ui,"Noto Sans Devanagari",sans-serif;background:#fff8ec;color:#2b2118}',
   'header,main,footer{max-width:1060px;margin:0 auto;padding:10px 12px}',
   'h1{margin:6px 0 2px;font-size:28px}',
-  'button{min-height:48px;min-width:48px;padding:8px 12px;border:2px solid #c98f2e;border-radius:12px;background:#fff;font:inherit;font-size:15px;cursor:pointer;touch-action:manipulation}',
+  'button{min-height:48px;min-width:48px;padding:8px 12px;border:2px solid #b57f24;border-radius:12px;background:#fff;font:inherit;font-size:15px;cursor:pointer;touch-action:manipulation}',
   'canvas#game{display:block;width:100%;height:auto;border:3px solid #2b2118;border-radius:12px;background:#bfe8ff;touch-action:none}',
   '#status{min-height:24px;font-weight:700;margin:8px 2px}',
   '.touch-controls{display:flex;justify-content:space-between;gap:10px;margin:8px 0}',
@@ -926,7 +900,9 @@ const FALLBACK_CSS = [
   '.text-card,.signboard-card{border:3px solid #6b4423;border-radius:12px;background:#fff3d6;padding:12px 14px;font-size:17px;line-height:1.5}',
   '.help{font-size:14px;line-height:1.5}',
 ].join('\n');
-const EXPORT_CSS = '.export-bar{display:flex;gap:6px;align-items:center;margin:6px 0}';
+// Wave 23 Task 180: focus outline hamesha, fallback CSS par bhi.
+const EXPORT_CSS = '.export-bar{display:flex;gap:6px;align-items:center;margin:6px 0}'
+  + ':focus-visible{outline:3px solid #1c6b3c;outline-offset:2px}';
 
 function formatKb(bytes) {
   if (bytes < 1024) return `${bytes} B`;

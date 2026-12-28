@@ -1,54 +1,26 @@
 // Kheluma apply-lang coverage — Wave 7 Task 83 (NOVICE-AUDIT F9).
-//
-// Problem (F9): src/app.js applyLang() only re-labelled landing / pilot /
-// templates-title / mode / undo-redo / zoom / first-visit / validate /
-// export / import / share / remix / export-html / install / rule-add /
-// touch / mute, then re-rendered templates+rules+projects. Everything
-// static in index.html outside that list stayed Hindi after switching to
-// English/Hinglish: tool/layer/tile buttons, palette labels, rules
-// heading, feedback section, help text, header, guide/footer links and
-// nearly every aria-label.
-//
-// This module is the pure mapping half. It does NOT wire itself into
-// app.js — the coordinator calls applyLangTo(doc, lang) from applyLang()
-// (after the existing setText calls; order vs syncZoomLabels/syncMute/
-// syncCb does not matter because state-dependent labels are NOT bound
-// here, see below).
-//
-// Binding shape: { id } or { selector } (+ optional index for
-// querySelectorAll), { key } into src/strings.js, optional { attr }
-// ('aria-label' / 'title'; default is textContent).
-//
-// Deliberately NOT bound:
-// - .board honest-board line (Users 0 · Revenue ₹0 · Ledger ...) —
-//   language-independent by design, never re-labelled. (Wave 8 F15:
-//   uske neeche wali #board-explainer line app.js applyLang set karta
-//   hai; number wali line phir bhi kabhi nahi badalti.)
-// - #mode / #mute / #cb-toggle visible text — state-dependent
-//   (playtestLabel / mute-unmute / cbSafe-cbSafeOff in app.js); only
-//   their aria-labels are bound. NOTE: app.js applyLang() does not call
-//   syncCb(), so the cb-toggle text still goes stale on language
-//   change until the coordinator adds syncCb() there.
-// - #status, #save-status, #share-link value, #card, #tutorial,
-//   #template-list / #rules-list contents, #first-visit contents,
-//   #touch contents — dynamic, app.js re-renders them per language
-//   (touch labels hi/en/hinglish since Wave 8 Task 99).
-// - Rule when/then <option> labels + param forms + preview — built
-//   once at boot in app.js from rules.js labelHi/labelEn (hinglish
-//   gets English); a static binding cannot rebuild them without
-//   losing the selected value. Coordinator must re-render options in
-//   applyLang() preserving value.
-// - Footer lead-in text ("MIT open source · Editor free forever ·
-//   Maker tool — never play-and-earn.") — a bare text node next to
-//   links; setting textContent would wipe the links. Only the three
-//   footer anchors are bound. Wrap the lead-in in a span to cover it.
-//
-// needsId bindings: the element exists in index.html but has no id and
-// no unambiguous selector (group spans, the two .toolbar divs, label
-// text that wraps its input/select — textContent there would delete
-// the control). They are safe no-ops until the coordinator adds the
-// suggested id/span; then they light up with zero extra wiring.
-// Suggested index.html additions are listed in NEEDS_ID_SUGGESTIONS.
+// Problem: app.js applyLang() re-labelled only some elements;
+// static index.html text (tool/layer/tile buttons, palette, rules
+// heading, feedback, help, header, footer, aria-labels) stayed
+// Hindi after switching to English/Hinglish.
+// This module is the pure mapping half; app.js calls
+// applyLangTo(doc, lang). State-dependent labels are NOT bound
+// here (app.js syncs them), so call order vs those syncs is free.
+// Binding: {id} or {selector} (+index), {key} into strings.js,
+// optional {attr} ('aria-label'/'title'; default textContent).
+// Deliberately NOT bound: .board honest-board line (language-
+// independent, never re-labelled; #board-explainer below it is
+// app.js-set); #mode/#mute/#cb-toggle visible text (state-
+// dependent, only aria-labels bound; NOTE app.js applyLang()
+// does not call syncCb(), so cb text can go stale); dynamic
+// #status/#save-status/#share-link/#card/#tutorial/list contents
+// (app.js re-renders per language); rule option labels + param
+// forms (built once at boot; static binding would lose selected
+// value — coordinator must re-render preserving value); footer
+// lead-in bare text node (textContent would wipe links; only
+// anchors bound — wrap lead-in in a span to cover it).
+// needsId bindings: no id/unambiguous selector yet; safe no-ops
+// until suggested id/span added (NEEDS_ID_SUGGESTIONS), then live.
 
 import { STRINGS, normalizeLang } from './strings.js';
 

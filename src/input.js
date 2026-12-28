@@ -22,9 +22,27 @@ export function keyToAction(code) {
 }
 
 /**
+ * Wave 23 Task 180 (a11y): form control par game keys chhodo — pehle
+ * text dabbe mein a/d/w/space type nahi hota tha, select/range par
+ * arrow aur button par Space bhi rukta tha. Button/summary/link par
+ * sirf Space chhodo; arrows game ke rahen.
+ */
+export function isFormControlKeyEvent(event) {
+  const el = event && event.target;
+  if (!el || typeof el !== 'object') return false;
+  if (el.isContentEditable) return true;
+  const tag = typeof el.tagName === 'string' ? el.tagName.toUpperCase() : '';
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return true;
+  if (event.code === 'Space' &&
+      (tag === 'BUTTON' || tag === 'SUMMARY' || tag === 'A')) return true;
+  return false;
+}
+
+/**
  * Attach keydown/keyup listeners to `target` (window, document, or any
  * EventTarget), keeping `state` ({left,right,jump}) up to date.
- * Game keys are preventDefault()-ed so arrows/space don't scroll the page.
+ * Game keys preventDefault hoti hain (scroll rokein), form controls
+ * par nahi. Keyup par state hamesha saaf — key atke nahi.
  * Returns a detach function that removes both listeners.
  */
 export function attachKeyboard(target, state) {
@@ -34,15 +52,16 @@ export function attachKeyboard(target, state) {
   }
   const onKeyDown = (event) => {
     const action = keyToAction(event && event.code);
-    if (!action) return;
+    if (!action || isFormControlKeyEvent(event)) return;
     if (typeof event.preventDefault === 'function') event.preventDefault();
     state[action] = true;
   };
   const onKeyUp = (event) => {
     const action = keyToAction(event && event.code);
     if (!action) return;
+    state[action] = false; // focus badla ho tab bhi key atke nahi
+    if (isFormControlKeyEvent(event)) return;
     if (typeof event.preventDefault === 'function') event.preventDefault();
-    state[action] = false;
   };
   target.addEventListener('keydown', onKeyDown);
   target.addEventListener('keyup', onKeyUp);

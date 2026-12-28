@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 172 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 177 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -424,3 +424,15 @@ Honest limits: real phone UNTESTED, shell headroom sirf ~1.8KiB (940,252/942,080
 | 175 | Wave 19-21 retrospective | PASS | docs/RETROSPECTIVE-WAVE19-21.md gate 0/10 sach, deferred barkarar, sign-off invent nahi |
 
 Honest limits: real phone UNTESTED, asal print/scan UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **172 / 100,000 PASS**.
+
+## Wave 23 — load budget/score sheet/share warning/template balance/a11y (Tasks 176-180 PASS)
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 176 | Editor load time budget test | PASS | asal boot graph naapa (37 requests, ~590KiB raw/650KiB budget, gzip ~196/216KiB), lazy leak guard, docs/LOAD-TIME-BUDGET.md, real phone UNTESTED |
+| 177 | Pilot session score sheet printable Hindi | PASS | pilot-score-sheet.html ek A4, C-01..C-10, gate tick-box, consent/guardian, sach board 0/10, zero external, asal print UNTESTED |
+| 178 | Share link lamba warning Hindi | PASS | do tier: >2,331 bytes QR nahi banega, >8,000 chars long; hi/en/hinglish, HTML file salah, share rukta nahi |
+| 179 | Templates balance dobara jaanch | PASS | 6 templates validator+bot jeet 0 death; easy puddle 1 tile fix (full-hold jump), docs/TEMPLATE-BALANCE-AUDIT.md |
+| 180 | Accessibility dobara audit fixes | PASS | game keys form hijack fix, border contrast 3.30:1, skip link, dialog focus, keyboard cursor, docs/ACCESSIBILITY-AUDIT-WAVE23.md, asal SR/phone UNTESTED |
+
+Honest limits: real phone/screen-reader UNTESTED, asal print UNTESTED, shell headroom 23.7KiB (comment shrink, cap nahi badhaya), pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **177 / 100,000 PASS**.

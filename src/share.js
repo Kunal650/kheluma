@@ -31,9 +31,25 @@
 // Vanilla JS, no dependencies, browser + Node compatible.
 import { validateGame, MAX_JSON_BYTES } from './schema.js';
 import { sanitizeGame, importGameJSON } from './transfer.js';
-import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
+import { tri, triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
-/** Warn (but still return the link) when the full URL exceeds this. */
+/**
+ * Long-link warning thresholds (Task 178) — measured limits, and
+ * the warning never blocks sharing. Tier 1 (QR): byte-mode QR at
+ * EC level M holds at most 2,331 payload bytes even at version 40
+ * (qr.js QR_MAX_PAYLOAD_BYTES; duplicated here because qr.js is
+ * lazy-loaded — a test pins the two equal). Past this, no single
+ * QR code can carry the link.
+ */
+export const SHARE_QR_LIMIT_BYTES = 2331;
+/**
+ * Tier 2 (very long): ~8 KB is the common per-field limit a pasted
+ * link travels through (Apache LimitRequestFieldSize default 8190
+ * bytes, nginx large_client_header_buffers default 8k); chat and
+ * link-preview apps increasingly truncate/refuse URLs past it.
+ * The #fragment is not sent to the origin — the risk is apps
+ * mangling the link. Warn past this many chars, still return it.
+ */
 export const SHARE_URL_CAP = 8000;
 /**
  * Hard cap on the base64url payload length, checked before decoding.
@@ -345,14 +361,54 @@ function decodeFrame(frame) {
 
 // -------------------------------------------------------------- public API
 /**
+ * Length warning for a finished share `url` (Task 178), or null
+ * when short enough for everything. Pure, never throws.
+ * { level:'qr'|'long', chars, bytes, hi, en, hinglish } — 'qr'
+ * past SHARE_QR_LIMIT_BYTES (no QR fits), 'long' past
+ * SHARE_URL_CAP (apps may truncate too). Texts carry the length
+ * + HTML-file advice in 3 languages; callers still share as-is.
+ */
+export function shareLinkLengthWarning(url) {
+  if (typeof url !== 'string' || url.length === 0) return null;
+  const chars = url.length;
+  const bytes = byteLength(url);
+  if (chars > SHARE_URL_CAP) {
+    return {
+      level: 'long',
+      chars,
+      bytes,
+      ...tri(
+        `लिंक बहुत लंबा है (${chars} अक्षर) — QR कोड नहीं बनेगा और कुछ ऐप इसे काट सकते हैं। छोटा लेवल बनाओ या ‘HTML गेम निकालो’ से HTML फ़ाइल उतारकर भेजो।`,
+        `This link is very long (${chars} chars) — no QR code can hold it and some apps may truncate it. Make the level smaller, or download the HTML file (‘Export HTML game’) and send that instead.`,
+        `Link bahut lamba hai (${chars} akshar) — QR code nahi banega aur kuch apps ise kaat sakte hain. Chhota level banao ya ‘HTML game nikalo’ se HTML file utaarkar bhejo.`
+      ),
+    };
+  }
+  if (bytes > SHARE_QR_LIMIT_BYTES) {
+    return {
+      level: 'qr',
+      chars,
+      bytes,
+      ...tri(
+        `लिंक लंबा है (${chars} अक्षर) — इतना लंबा लिंक QR कोड में नहीं आएगा। लिंक कॉपी करके भेजो, या ‘HTML गेम निकालो’ से HTML फ़ाइल उतारकर भेजो।`,
+        `This link is long (${chars} chars) — too long to fit in a QR code. Copy and send the link, or download the HTML file (‘Export HTML game’) and send that.`,
+        `Link lamba hai (${chars} akshar) — itna lamba link QR code me nahi aayega. Link copy karke bhejo, ya ‘HTML game nikalo’ se HTML file utaarkar bhejo.`
+      ),
+    };
+  }
+  return null;
+}
+
+/**
  * Build a share link for `game`.
- * Returns { ok, url, hash, bytes, overCap, warning, errors, warnings }.
+ * Returns { ok, url, hash, bytes, overCap, qrFits, warning, errors,
+ * warnings }.
  * - `hash` is '#g=g1....'; `url` is baseUrl (any existing #fragment
  *   stripped) + hash. With no baseUrl, url === hash.
  * - `bytes` is the UTF-8 byte length of the full url.
- * - `overCap` is true when the url exceeds SHARE_URL_CAP chars; the
- *   link is still returned, with `warning: { hi, en }` (null otherwise).
- *   Some apps/browsers truncate very long links — suggest HTML export.
+ * - `overCap`: url > SHARE_URL_CAP chars. `qrFits`: bytes fit one
+ *   QR code. `warning`: shareLinkLengthWarning(url) (null when
+ *   short). Link returned either way — warn, never block.
  * - Invalid games return ok:false with schema errors and url/hash null.
  * The encoded game is the sanitised form (transfer.js), so decoding a
  * clean game reproduces it identically (same canonical hash).
@@ -364,6 +420,7 @@ export function encodeShareLink(game, baseUrl = '') {
     hash: null,
     bytes: 0,
     overCap: false,
+    qrFits: false,
     warning: null,
     errors,
     warnings,
@@ -391,19 +448,17 @@ export function encodeShareLink(game, baseUrl = '') {
   const hash = SHARE_HASH_PREFIX + base64UrlEncode(encodeFrame(jsonBytes));
   const base = baseUrl.split('#')[0];
   const url = base + hash;
-  const overCap = url.length > SHARE_URL_CAP;
+  const bytes = byteLength(url);
   return {
     ok: true,
     url,
     hash,
-    bytes: byteLength(url),
-    overCap,
-    warning: overCap
-      ? {
-          hi: `लिंक बहुत लंबा है (${url.length} अक्षर) — कुछ ऐप इसे काट सकते हैं। छोटा लेवल बनाओ या HTML फ़ाइल निकालकर भेजो।`,
-          en: `This link is very long (${url.length} chars) — some apps may truncate it. Make the level smaller or send the exported HTML file instead.`,
-        }
-      : null,
+    bytes,
+    overCap: url.length > SHARE_URL_CAP,
+    qrFits: bytes <= SHARE_QR_LIMIT_BYTES,
+    // Task 178: warn early (QR tier) and louder (long tier), in
+    // hi/en/hinglish — but always hand back the working link.
+    warning: shareLinkLengthWarning(url),
     errors: [],
     warnings,
   };

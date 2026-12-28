@@ -54,6 +54,8 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 </head>
 <body>
+<!-- Wave 23 Task 180 (a11y): skip link — keyboard user seedha canvas par. -->
+<a class="skip-link" href="#game">गेम पर सीधे जाओ <span lang="en">Skip to the game</span></a>
 <!-- Wave 6 Task 79: loading skeleton, shown until src/app.js starts.
      Coordinator JS hides it (hidden = true / remove) once the app is
      ready; no external resources, Hindi first. -->
@@ -66,10 +68,10 @@
 <noscript><style>#loading-skeleton { display: none; }</style></noscript>
 <header>
   <h1>खेलुमा <span>— ब्राउज़र में 2D गेम बनाओ</span></h1>
-  <p class="descriptor">Kheluma: make 2D games in your browser · Apna khel banao, link se sabko khilao.</p>
+  <p class="descriptor"><span lang="en">Kheluma: make 2D games in your browser</span> · <span lang="hi-Latn">Apna khel banao, link se sabko khilao.</span></p>
   <!-- Honest board: numbers yahin hain, coordinator yahin se bump karta
-       hai (Ledger 172/100,000). Explainer line sirf matlab samjhati hai. -->
-  <p class="board">Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 172/100,000 PASS · Wave 1-22</p>
+       hai (Ledger 177/100,000). Explainer line sirf matlab samjhati hai. -->
+  <p class="board">Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 177/100,000 PASS · Wave 1-23</p>
   <p class="board-explainer" id="board-explainer">ऊपर वाली लाइन खेलुमा की सच्ची रिपोर्ट है — कितने यूज़र हैं, कितनी कमाई हुई, कितना काम हुआ। गेम बनाने या खेलने के लिए इसे पढ़ना ज़रूरी नहीं है।</p>
 </header>
 <main>
@@ -216,7 +218,7 @@
   </section>
 </main>
 <footer>
-  <p>MIT open source · Editor free forever · Maker tool — never play-and-earn. · <a href="docs/BOARD.md">Honest board</a> · <a href="docs/CREATOR-GUIDE.md">Creator guide</a> · <a href="docs/PERF-GATE.md">Perf gate</a></p>
+  <p lang="en">MIT open source · Editor free forever · Maker tool — never play-and-earn. · <a href="docs/BOARD.md">Honest board</a> · <a href="docs/CREATOR-GUIDE.md">Creator guide</a> · <a href="docs/PERF-GATE.md">Perf gate</a></p>
 </footer>
 <script type="module" src="src/app.js"></script>
 </body>

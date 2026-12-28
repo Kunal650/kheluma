@@ -1,42 +1,22 @@
-// Kheluma share-link landing — Wave 3 Task 45 (pilot-support hardening).
-//
-// Pure helpers for the moment a player opens a shared link. This module
-// decides WHAT the app should show; it touches no storage or network,
-// and never treats hash content as code — a hash is data, decoded only
-// by share.js. The one DOM-touching part is renderFirstVisit() (Wave 6
-// Task 74), which builds nodes only inside a caller-passed element via
-// createElement/textContent — no markup strings are ever parsed.
-//
-// Landing rule (play first, edit only via remix):
-//   - A valid share hash lands in PLAY mode: the game starts first and
-//     the remix button ("Apna version banao") is shown. There is no
-//     direct-edit path into someone else's shared game — editing starts
-//     from a remix copy (landingRemix()), so the original is never
-//     mutated by a visitor. A hash asking for edit mode (`&mode=edit`)
-//     alongside a game is therefore honoured only as far as "play
-//     first, remix to edit"; it never opens the shared game in the
-//     editor.
-//   - No share payload (empty hash, plain anchor, `#edit`) is the
-//     normal editor landing: mode 'edit', no game attached.
-//   - A share-looking but broken/hostile hash is mode 'invalid' with a
-//     named error code — never a silent fall-through to the demo game,
-//     which would make a damaged link look like it worked.
-//
-// Hostile-input policy reuses share.js caps: the total hash length is
-// capped (LANDING_MAX_HASH_CHARS, derived from MAX_SHARE_PAYLOAD_CHARS)
-// before any decoding, and decodeShareHash() then enforces its own
-// pre-decode payload cap, frame-header size cap, CRC, strict base64url
-// alphabet, and the same sanitisation as JSON file import. Duplicate
-// `g=` params are rejected as ambiguous instead of guessing which game
-// the sender meant.
-//
-// Coordinator wiring (app.js, later): replace the isShareHash /
-// decodeShareHash block with parseLandingHash(location.hash, { lang })
-// + landingDecision(parsed); on 'play' enter play mode and unhide the
-// remix button, on 'invalid' show decision.strings.invalidTitle/Body
-// plus the error code, and wire the remix button to landingRemix().
-//
-// Vanilla JS, no dependencies beyond share.js, browser + Node.
+// Kheluma share-link landing — Wave 3 Task 45. Pure helpers for
+// opening a shared link: decides WHAT to show, touches no
+// storage/network, hash is data never code (decoded by share.js).
+// Only DOM part renderFirstVisit() builds via createElement/
+// textContent inside caller element — no markup strings parsed.
+// Rule: play first, edit only via remix. Valid share hash lands
+// in PLAY with remix button ("Apna version banao"); no direct-
+// edit path into another's game, original never mutated by a
+// visitor (`&mode=edit` honoured only as play-first). No payload
+// (empty hash/anchor/#edit) = normal editor landing, mode 'edit'.
+// Broken/hostile share-looking hash = mode 'invalid' + named
+// error, never silent fall-through to demo (damaged link must
+// not look like it worked).
+// Hostile-input caps reuse share.js: hash length capped before
+// decoding (LANDING_MAX_HASH_CHARS from MAX_SHARE_PAYLOAD_CHARS);
+// decodeShareHash enforces payload/frame caps, CRC, strict
+// base64url, import sanitisation. Duplicate `g=` rejected as
+// ambiguous instead of guessing. Wired in app.js via
+// parseLandingHash + landingDecision + landingRemix.
 import {
   decodeShareHash,
   remixCopy,

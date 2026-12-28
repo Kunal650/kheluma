@@ -1,59 +1,35 @@
 // Kheluma pure simulation — no DOM, no dependencies, deterministic.
-//
-// Game JSON v1:
-//   { version:1, name, tileSize:32, width, height,
-//     layers:{ background, solid, foreground } (flat row-major int arrays),
-//     entities:[{ id, type, x, y, props? }],   // entity x,y are tile coords
-//     settings?:{ lives?, timeLimitSec? } }
-// Tile ids: 0 empty, 1 solid, 2 one-way, 3-9 solid variants.
-// Collision rule: tile !== 0 && tile !== 2 is solid; tile === 2 is one-way.
-//
-// Player position (player.x / player.y) is the top-left corner in pixels.
-// The player spawns bottom-aligned inside the start entity's tile, so a
-// start tile directly above a floor means the player's feet touch that floor.
-//
-// Gameplay (Tasks 11-13):
-//   settings.lives default 3; settings.timeLimitSec default 0 (no timer).
-//   Hazard / fall / enemy side-touch costs one life and respawns the player
-//   at the last checkpoint (or spawn), keeping coins, score, keys and doors.
-//   Dead only when lives are exhausted (lostReason 'lives' or 'fall') or the
-//   timer expires (lostReason 'time'). Goal wins.
-//   coin props.value default 1. key props.keyId optional; door props.keyId
-//   optional — a door opens when the player is next to it holding a key with
-//   the matching keyId, or any key if the door has no keyId. Opening a door
-//   consumes nothing. A closed door is a solid tile-sized blocker.
-//   switch entity (props.targetId): stepping on it (edge-triggered, once per
-//   entry) toggles activeSwitches and opens/closes the door, or starts/stops
-//   the movingPlatform, whose id equals targetId. A door told to close
-//   while the player overlaps its tile HOLDS open (pending close) and
-//   closes on the first tick the player no longer overlaps it — it never
-//   crushes or embeds the player. Pressing the switch again while a close
-//   is pending cancels the pending close (the door stays open).
-//   movingPlatform props: axis 'x'|'y' (default 'x'), distance tiles
-//   (default 2), speed px/s (default 60), wTiles (default 3). Ping-pongs
-//   deterministically from its tile position; solid on top only (landable,
-//   pass-through from below like a one-way tile); carries a standing player
-//   by its per-tick delta. The carry is clamped against solid tiles and
-//   closed doors: carried into a wall/floor/ceiling, the player stops at
-//   its face (never embedded) while the platform slides on without them.
-//   enemy props: behaviour 'patrol'|'chase' (default 'patrol'), range tiles
-//   (default 3), speed px/s (default 60). Patrol ping-pongs horizontally
-//   around spawn within range. Chase moves toward the player horizontally
-//   while the player is within range (leashed to spawn ± range), otherwise
-//   patrols. No randomness anywhere. Falling onto an enemy's top stomps it
-//   (enemy removed, player bounces); side/bottom touch hurts. Enemies have
-//   gravity: they fall, land on solid/one-way tiles and closed doors, walk
-//   off ledges, and turn around at walls (patrol direction reverses; a
-//   chasing enemy is clamped at the wall face, never embedded). An enemy
-//   that falls past the kill plane below the map is removed (alive=false).
-//   Enemies do not ride moving platforms and ignore hazards.
-//   checkpoint overlap sets the respawn point. signboard overlap emits an
-//   event once per entry. state.events holds the events emitted during the
-//   most recent stepSim call (cleared at the start of every call).
-//   After a respawn the player is invulnerable to enemy contact for ~1s
-//   (player.invuln, seconds remaining) so respawning next to an enemy does
-//   not chain-die. Hazards/falls always hurt, except a hazard that overlaps
-//   the respawn point itself is ignored until the player leaves it.
+// Game JSON v1: { version:1, name, tileSize:32, width, height,
+//   layers:{background,solid,foreground} (flat row-major ints),
+//   entities:[{id,type,x,y,props?}] (x,y tile coords),
+//   settings?:{lives?,timeLimitSec?} }
+// Tiles: 0 empty, 1 solid, 2 one-way, 3-9 solid variants.
+// Solid rule: tile!==0 && tile!==2; tile===2 one-way.
+// player.x/y = top-left px; spawn bottom-aligned in start tile.
+// Lives default 3, timeLimitSec default 0 (no timer). Hazard/fall/
+// enemy side-touch: -1 life, respawn at checkpoint/spawn, coins/
+// score/keys/doors kept. Dead only on lives out ('lives'/'fall')
+// or timer ('time'). Goal wins. coin value default 1. Door opens
+// beside a key with matching keyId (any key if door has none),
+// consumes nothing; closed door is a solid blocker.
+// switch (props.targetId), edge-triggered per entry: toggles
+// activeSwitches + door open/close or platform start/stop. Door
+// told to close over the player HOLDS open (pending close) until
+// player leaves — never crushes/embeds; re-press cancels pending.
+// movingPlatform: axis 'x'|'y' (x), distance tiles (2), speed px/s
+// (60), wTiles (3). Deterministic ping-pong, solid on top only,
+// carries standing player by per-tick delta clamped vs solids/
+// closed doors (player stops at face, platform slides on).
+// enemy: behaviour 'patrol'|'chase' (patrol), range tiles (3),
+// speed px/s (60). Patrol ping-pongs around spawn; chase leashed
+// to spawn±range. No randomness. Stomp from top kills + bounce;
+// side/bottom hurts. Gravity: falls, lands, walks off ledges,
+// turns/clamps at walls, removed below kill plane. No platform
+// riding, hazards ignored.
+// checkpoint sets respawn; signboard event once per entry;
+// state.events = last stepSim call's events (cleared each call).
+// Post-respawn ~1s enemy invulnerability (player.invuln) vs
+// chain-death; hazard on respawn point ignored until player leaves.
 
 export const PHYSICS = Object.freeze({
   gravity: 1800, // px / s^2

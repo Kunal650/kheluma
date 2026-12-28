@@ -9,11 +9,14 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 172/100,000 PASS
-(Waves 1–22; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 177/100,000 PASS
+(Waves 1–23; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 23 — load budget/score sheet/share warning/template balance/a11y (tasks 176–180 PASS, 2026-12-28)
+- Editor load-time budget test asal boot graph par (~590KiB/650KiB, real phone UNTESTED); pilot session score sheet printable Hindi A4 (gate tick-box, consent/guardian, asal print UNTESTED); share link lamba warning do tier (QR >2,331 bytes, long >8,000 chars, hi/en/hinglish, HTML file salah); templates balance jaanch — 6/6 bot jeet, easy puddle 1-tile fix; accessibility audit fixes — form key hijack band, contrast, skip link, dialog focus, keyboard cursor (asal screen-reader UNTESTED). Shell comment shrink se headroom 23.7KiB, cap nahi badhaya. Users 0, revenue ₹0.
 
 ### Wave 22 — shell shrink/phone-sim/consent form/upload pack/retrospective (tasks 171–175 PASS, 2026-12-28)
 - Shell lazy-load + asli shrink: total headroom 1.8KiB → 20.4KiB, initial 724,040→650,085B; bade map phone-sim test (throttle estimate, real phone UNTESTED); pilot recording consent Hindi form (guardian, mana par session phir bhi); demo video YouTube upload pack DRAFT (upload nahi, Kunal pass gate); Wave 19–21 retrospective gate 0/10 sach. Users 0, revenue ₹0.

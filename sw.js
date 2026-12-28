@@ -7,7 +7,7 @@
 // the page's update prompt is accepted and posts SKIP_WAITING (below),
 // or all tabs close. First install still activates on its own.
 
-const CACHE_VERSION = 'v23'; // v23: Task 171 shell shrink + templates/tutorial/remix lazy
+const CACHE_VERSION = 'v24'; // v24: Wave 23 load budget/score sheet/share warning/template balance/a11y
 const CACHE_NAME = `kheluma-cache-${CACHE_VERSION}`;
 
 // App shell. MUST cover index, styles, manifest, icon and every src/*.js
@@ -23,6 +23,7 @@ const PRECACHE_URLS = [
   './verify.html',
   './pilot-pack.html',
   './pilot-invite.html',
+  './pilot-score-sheet.html',
   './scorecard-tally.html',
   './sample-pack.html',
   './docs/OFFLINE-INSTALL-HINDI.md',

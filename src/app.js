@@ -100,6 +100,11 @@ export function boot(doc = document) {
   let ruleEngine = null;
   let stomps = 0;
   let cardOpen = false;
+  // Wave 23 Task 180: keysState upar taaki draw() cursor dikha sake
+  // (pehle sirf announcement tha). Pointer dabate hi cursor chhupe.
+  let keysState = createEditorKeysState({ width: editor.game.width, height: editor.game.height, lang });
+  let keysCursorVisible = false;
+  let cardReturnFocus = null;
   let zoom = createZoom(); // Wave 6 Task 72 editor zoom 1x-3x
   let panMode = createPanMode(); // Wave 7 Task 88 one-finger pan
   let panning = false;
@@ -279,8 +284,21 @@ export function boot(doc = document) {
       drawGame(ctx, session.sim.game, session.sim, viewport, { edit: false, freshStats: true });
     } else {
       ctx.setTransform(zoom.scale, 0, 0, zoom.scale, 0, 0);
+      const camera = zoomCamera(zoom);
       drawGame(ctx, editor.game, null, zoomViewport(zoom, canvas.width, canvas.height),
-        { edit: true, camera: zoomCamera(zoom), freshStats: true });
+        { edit: true, camera, freshStats: true });
+      // Wave 23: keyboard cursor dabba (gehra+safed kinari).
+      if (keysCursorVisible && typeof ctx.strokeRect === 'function') {
+        const ts = editor.game.tileSize || 32;
+        const cx = Math.min(keysState.x, editor.game.width - 1) * ts - camera.x;
+        const cy = Math.min(keysState.y, editor.game.height - 1) * ts - camera.y;
+        const lw = 3 / (zoom.scale || 1);
+        ctx.lineWidth = lw;
+        ctx.strokeStyle = '#ffffff';
+        ctx.strokeRect(cx + lw, cy + lw, ts - 2 * lw, ts - 2 * lw);
+        ctx.strokeStyle = '#1c6b3c';
+        ctx.strokeRect(cx + lw / 2, cy + lw / 2, ts - lw, ts - lw);
+      }
       ctx.setTransform(1, 0, 0, 1, 0, 0);
     }
     status.textContent = pendingStatus ?? (inPlay ? hud() : `${S.edit} · ${editor.game.name}`);
@@ -299,16 +317,34 @@ export function boot(doc = document) {
 
   function showCard(html) {
     if (!cardEl) return;
+    // Wave 23 Task 180: dialog khulte hi focus andar, band par wapas
+    // (tour ke agle kadam par card ke andar ka focus return nahi banta).
+    const active = doc.activeElement;
+    if (active && active !== doc.body && !cardEl.contains?.(active)) {
+      cardReturnFocus = active;
+    }
     cardEl.innerHTML = html;
     cardEl.hidden = false;
     cardOpen = true;
-    cardEl.querySelector('[data-dismiss], [data-action="dismiss-signboard"]')
-      ?.addEventListener('click', hideCard);
+    const dismiss = cardEl.querySelector('[data-dismiss], [data-action="dismiss-signboard"]');
+    dismiss?.addEventListener('click', hideCard);
+    const focusTarget = dismiss
+      ?? cardEl.querySelector('[data-action="next"], [data-action="finish"]');
+    try { focusTarget?.focus?.(); } catch { /* focus na mile to card dikh to raha hai */ }
   }
   function hideCard() {
     if (cardEl) { cardEl.hidden = true; cardEl.innerHTML = ''; }
     cardOpen = false;
+    const back = cardReturnFocus;
+    cardReturnFocus = null;
+    if (back && back !== doc.body && back.isConnected !== false) {
+      try { back.focus?.(); } catch { /* purana element gaya ho to chhodo */ }
+    }
   }
+  // Escape se card band (focus card ke andar ho tab).
+  cardEl?.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Escape' && cardOpen) { ev.preventDefault(); hideCard(); }
+  });
 
   function handleSimEvents() {
     const sim = session.sim;
@@ -513,7 +549,13 @@ export function boot(doc = document) {
   const paletteHint = el('palette-hint');
   function applyPalette() {
     const v = paletteVisibility(tool, lang);
-    if (paletteEl) { paletteEl.hidden = v.hidden; paletteEl.setAttribute('aria-hidden', String(v.ariaHidden)); }
+    if (paletteEl) {
+      // Wave 23: palette chhupne par focus aria-hidden ke andar na rahe.
+      if (v.hidden && paletteEl.contains?.(doc.activeElement)) {
+        try { canvas.focus?.(); } catch { /* ignore */ }
+      }
+      paletteEl.hidden = v.hidden; paletteEl.setAttribute('aria-hidden', String(v.ariaHidden));
+    }
     if (paletteHint) paletteHint.textContent = v.hint;
   }
   const panBtn = el('pan-toggle');
@@ -580,6 +622,7 @@ export function boot(doc = document) {
   const pointers = new Map();
   let pinch = null;
   canvas.addEventListener('pointerdown', (ev) => {
+    keysCursorVisible = false; // Wave 23: pointer aate hi keyboard cursor chhupe
     if (session.mode !== 'edit') return;
     ev.preventDefault();
     pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
@@ -1086,15 +1129,19 @@ export function boot(doc = document) {
     const inputEl = el('share-link');
     if (inputEl) { inputEl.hidden = false; inputEl.value = link.url; inputEl.select?.(); }
     const res = await shareFlow({ navigator: view?.navigator, url: link.url, title: editor.game.name, text: 'Mera game khelo!', lang });
+    // Task 178: lamba link ho to chetaavni (QR tier ya long tier,
+    // chuni bhasha mein) — share rukta nahi, sirf bataya jata hai.
     status.textContent = res.message +
-      (link.overCap ? ' ⚠️ ' + (link.warning[lang] || link.warning.hi) : '');
+      (link.warning ? ' ⚠️ ' + (link.warning[lang] || link.warning.hi) : '');
     const qrEl = el('share-qr');
     if (qrEl) {
       try {
         const { qrToSVG } = await import('./qr.js'); // Task 131: lazy
         const qr = qrToSVG(link.url, { scale: 4, decorative: true });
         if (qr.ok) { qrEl.innerHTML = qr.svg; qrEl.hidden = false; }
-        else { qrEl.hidden = true; status.textContent += ' ' + formatError(qr.error?.code, lang); }
+        // Task 178: lambai wali chetaavni upar aa chuki ho to wahi
+        // baat QR_TOO_LARGE se doosri baar mat kaho.
+        else { qrEl.hidden = true; if (!link.warning) status.textContent += ' ' + formatError(qr.error?.code, lang); }
       } catch { qrEl.hidden = true; /* QR optional hai, share link upar mil gaya */ }
     }
     // Task 153: share karte hi naam wala card apne aap banao + preview.
@@ -1265,13 +1312,14 @@ export function boot(doc = document) {
   }
 
   // --- Wave 3: keyboard-only editor path (Task 49) ---
-  let keysState = createEditorKeysState({ width: editor.game.width, height: editor.game.height, lang });
+  // keysState upar declare hai (Wave 23 Task 180, draw() cursor ke liye).
   canvas.addEventListener('keydown', (ev) => {
     if (session.mode !== 'edit') return;
     const r = handleEditorKey(keysState, ev);
     if (r.intent.type === 'none') return;
     if (r.preventDefault) ev.preventDefault();
     keysState = r.state;
+    keysCursorVisible = true;
     const it = r.intent;
     if (it.type === 'paint') paintTile(editor, it.layer, it.x, it.y, it.tile);
     else if (it.type === 'erase') eraseTile(editor, it.layer, it.x, it.y);

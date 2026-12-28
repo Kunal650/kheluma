@@ -1,39 +1,24 @@
-// Kheluma starter templates (Tasks 25-27, Wave 8 Tasks 95-97) — six
-// complete, valid, completable games a novice can play and remix.
-// Vanilla JS, no DOM.
-//
-// Each entry: { id, name: {hi,en,hinglish}, description: {hi,en,hinglish},
-//   difficulty: 'easy'|'medium'|'hard',
-//   tutorialSteps: [{ hi, en, hinglish, minutes }...],
-//   tutorialEstimateMinutes, tutorialEstimateNote: {hi,en,hinglish},
-//   game } where game is schema-v1 JSON (see schema.js).
-//
-// Tutorial minutes are a SCRIPT ESTIMATE written by the template author
-// (how long each step is expected to take a first-time maker), not a
-// measured user-study result. UI must label them as an estimate.
-//
-// Design notes (validator honesty):
-// - Every template passes validateLevel() with no errors. The Bazaar
-//   template carries the validator's MOVING_PLATFORM_NOT_MODELED warning
-//   by design: its moving platforms are coin shortcuts above a ground
-//   route that is fully walkable/jumpable, so the core path (start ->
-//   switch -> checkpoint -> goal, plus every coin) is validator-provable
-//   without riding a platform. Riding one is faster/funner, never required.
-// - Jumps are kept gentle (rises <= 2 tiles, gaps/hazards <= 2 tiles)
-//   versus the physics limits (~3.34 up / ~4.74 across), so a first-time
-//   player on touch controls can finish all six. Pahadi Rasta (hard)
-//   uses the top of that fair range — 2-tile hazard runs and 2-tile
-//   step-ups — never a near-maximum jump.
-// - Pahadi Rasta's moving platforms are ACTIVE and tile-aligned, so the
-//   validator models them as ground (no MOVING_PLATFORM_NOT_MODELED
-//   warning): the bonus coins above the decks are validator-provable by
-//   riding. The ground route underneath is also fully walkable/jumpable,
-//   so the core path (start -> checkpoint -> goal) is provable without
-//   riding either — riding is a bonus, never a requirement. This is
-//   stricter than the Bazaar pattern above, where a switch-started
-//   platform cannot be modelled and the warning is carried by design.
-// - Use templateCopy(id) to start a remix: it deep-copies the game and
-//   stamps a fresh id, so editing a copy never mutates the template.
+// Kheluma starter templates (Tasks 25-27, 95-97) — six complete,
+// valid, completable games to play/remix. Vanilla JS, no DOM.
+// Entry: {id, name:{hi,en,hinglish}, description:{...},
+// difficulty:'easy'|'medium'|'hard',
+// tutorialSteps:[{hi,en,hinglish,minutes}], tutorialEstimateMinutes,
+// tutorialEstimateNote:{...}, game} (schema-v1 JSON, schema.js).
+// Tutorial minutes are a SCRIPT ESTIMATE by the author, not a
+// measured user-study result — UI must label them estimate.
+// Validator honesty: every template passes validateLevel() with
+// no errors. Bazaar carries MOVING_PLATFORM_NOT_MODELED by
+// design: switch-started platforms are coin shortcuts above a
+// fully walkable/jumpable ground route, so core path + every
+// coin is provable without riding; riding is bonus, never needed.
+// Jumps gentle (rises/gaps/hazards <=2 tiles vs physics ~3.34 up
+// / ~4.74 across) so first-time touch players finish all six;
+// Pahadi Rasta (hard) uses top of fair range, never near-max.
+// Pahadi platforms ACTIVE + tile-aligned, so validator models
+// them (bonus coins provable by riding) and ground route is also
+// provable — stricter than Bazaar's by-design warning.
+// templateCopy(id) deep-copies + fresh id; editing a copy never
+// mutates the template.
 
 import { SCHEMA_VERSION, TILE_SIZE, TILE } from "./schema.js";
 
@@ -113,13 +98,15 @@ const monsoonGali = buildGame({
       "Welcome to Monsoon Lane! Grab coins and jump over the puddles."),
     coin("coin-1", 5, 12),
     coin("coin-2", 6, 11),
-    // Wave 5 balance: the puddle sits at x=10, not x=8. A full-speed jump
-    // over the x=6 brick step lands around x=8-9, so a hazard there
-    // punished the very first jump of the easy template (scripted sim:
-    // every jump timing died in it). x=7..9 is now landing runway, and
-    // the coin just past the puddle rewards clearing it.
-    ent("hazard-1", "hazard", 10, 12), // puddle
-    coin("coin-3", 11, 12),
+    // Wave 5 balance: the puddle moved off x=8, where it punished the
+    // very first jump of the easy template. Wave 23 Task 179 re-audit
+    // (scripted sim, jump-hold sweep): at x=10 a full-hold jump over
+    // the x=6 brick step still landed at ~x=9.5, inside the puddle's
+    // edge — holding jump is the natural touch input, so the puddle
+    // now sits at x=11 (landing runway x=7..10) and the reward coin
+    // just past it at x=12. Clean bot wins 16/60 -> 34/60 combos.
+    ent("hazard-1", "hazard", 11, 12), // puddle
+    coin("coin-3", 12, 12),
     coin("coin-4", 13, 10),
     coin("coin-5", 14, 10),
     ent("enemy-1", "enemy", 16, 12, { behaviour: "patrol", range: 1, speed: 40 }),
@@ -297,9 +284,13 @@ const schoolChhat = buildGame({
       "Welcome to the school rooftop! Grab coins and jump over the water."),
     coin("coin-1", 5, 12),
     coin("coin-2", 8, 11),
-    // Landing runway x=9..11 after the step jump; the puddle sits at
-    // x=12 so the first jump is never punished (Monsoon lesson).
-    ent("hazard-1", "hazard", 12, 12), // leaked water
+    // Landing runway x=9..12 after the step jump; the puddle sits at
+    // x=13 so the first jump is never punished (Monsoon lesson). Wave
+    // 23 Task 179 re-audit: at x=12 a full-hold jump over the x=8 step
+    // landed at ~x=11.5, inside the puddle's edge (scripted sim);
+    // x=13 gives the full-hold landing room. Clean bot wins 12/60 ->
+    // 30/60 parameter combos.
+    ent("hazard-1", "hazard", 13, 12), // leaked water
     coin("coin-3", 17, 12),
     ent("checkpoint-1", "checkpoint", 18, 12),
     coin("coin-4", 21, 10),

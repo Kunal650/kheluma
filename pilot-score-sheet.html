@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>खेलुमा Pilot Score Sheet — एक creator, एक sheet | Kheluma: make 2D games in your browser</title>
+<meta name="description" content="Kheluma: make 2D games in your browser. Pilot session ki ek-page Hindi printable score sheet — gate criteria par tick-box, consent, guardian note aur sach board ke saath.">
+<!--
+  Wave 23 Task 177: pilot session score sheet — ek page A4
+  print-ready Hindi form, ek creator ke liye ek sheet, haath se
+  bharne ke liye. Pilot-invite.html / poster.html wala hi pattern:
+  inline CSS/JS only, zero external requests — koi src/href, font,
+  image ya link nahi; bina internet, file:// par bhi khulta aur
+  print hota hai. Criteria docs/PILOT-SCORECARD.md ke asal pilot
+  gate se hain (10 creators, ≥7 publish unaided <30 min, ≥3
+  share/remix, ≥2 return, ≥1 paid commitment approved path se).
+  Sheet par naam/contact ka koi khana nahi hai — sirf creator code
+  (C-01..C-10); koi fake naam ya sampark yahan nahi likha.
+-->
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px;
+    font-family: system-ui, "Noto Sans Devanagari", "Segoe UI", sans-serif;
+    background: #eef3ee; color: #14201a; line-height: 1.4;
+  }
+  .toolbar { max-width: 190mm; margin: 0 auto 14px; text-align: center; }
+  .toolbar p { margin: 0 0 10px; }
+  .toolbar button {
+    padding: 12px 26px; font: inherit; font-weight: 700; font-size: 1.05rem;
+    background: #2e9e5b; color: #fff; border: 0; border-radius: 10px;
+    cursor: pointer;
+  }
+  .sheet {
+    max-width: 190mm; margin: 0 auto; background: #fff;
+    border: 3px solid #2e9e5b; border-radius: 14px;
+    padding: 6mm 8mm 5mm;
+  }
+  .head { text-align: center; }
+  .kicker {
+    margin: 0; font-weight: 700; letter-spacing: 0.04em;
+    color: #1c6b3c; text-transform: uppercase; font-size: 0.9rem;
+  }
+  h1 { margin: 1px 0 0; font-size: 2rem; line-height: 1.15; }
+  .headline { margin: 2px 0 0; font-size: 1.25rem; font-weight: 800; line-height: 1.25; }
+  .descriptor { margin: 3px 0 0; font-size: 0.95rem; font-weight: 700; }
+  h2 { margin: 10px 0 4px; font-size: 1.08rem; color: #1c6b3c; }
+  p { margin: 3px 0; }
+  .box {
+    border: 2px solid #cfd8cf; border-radius: 10px;
+    padding: 7px 11px; margin-top: 8px;
+  }
+  .box h2 { margin-top: 0; }
+  .safe { border-color: #d8b25c; background: #fdf8ec; }
+  .honest { border: 2px dashed #8aa892; background: #f4f8f4; }
+  .board { font-weight: 800; }
+  .grid { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+  .grid > span { white-space: nowrap; }
+  .blank {
+    display: inline-block; min-width: 34mm;
+    border-bottom: 1.5px solid #8aa892; height: 1.15em;
+    vertical-align: bottom;
+  }
+  .blank.short { min-width: 16mm; }
+  .blank.wide { min-width: 52mm; }
+  .codes { display: flex; flex-wrap: wrap; gap: 3px 10px; margin-top: 3px; }
+  .tick { font-size: 1.25em; line-height: 1; vertical-align: -0.08em; }
+  table { width: 100%; border-collapse: collapse; margin-top: 4px; }
+  th, td {
+    border: 1.5px solid #cfd8cf; padding: 4px 7px;
+    text-align: left; vertical-align: top;
+  }
+  th { background: #f4f8f4; color: #1c6b3c; }
+  td.yn, th.yn { text-align: center; width: 13mm; white-space: nowrap; }
+  .small { font-size: 0.9rem; color: #3c4a41; }
+  .line {
+    border-bottom: 1.5px solid #8aa892; height: 7.5mm;
+  }
+  .footer { margin: 8px 0 0; font-size: 0.88rem; color: #3c4a41; text-align: center; }
+  @media (max-width: 640px) {
+    h1 { font-size: 1.7rem; }
+    .headline { font-size: 1.1rem; }
+    .sheet { padding: 5mm 4mm 4mm; }
+    .blank.wide { min-width: 38mm; }
+  }
+  @media print {
+    @page { size: A4; margin: 9mm; }
+    body { background: #fff; padding: 0; font-size: 10pt; }
+    .no-print { display: none !important; }
+    .sheet {
+      max-width: none; border-width: 2.5pt; border-radius: 0;
+      padding: 4mm 5mm 3mm;
+      break-inside: avoid; page-break-inside: avoid;
+    }
+    h1 { font-size: 22pt; }
+    .headline { font-size: 14pt; }
+    .descriptor { font-size: 10.5pt; }
+    h2 { font-size: 12pt; margin-top: 7px; }
+    .box { padding: 5px 9px; margin-top: 6px; }
+    .safe, .honest { background: #fff; }
+    th, td { padding: 3px 6px; }
+    .line { height: 7mm; }
+    .small { font-size: 9pt; }
+    .footer { font-size: 9pt; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar no-print">
+  <p>ये pilot session की score sheet है — <strong>Print karo</strong> dabao
+  (ya Ctrl/Cmd+P), A4 पर एक ही page में print होगी; PDF चाहिए तो print
+  dialog में “Save as PDF” चुनो। हर creator के लिए एक sheet print करके
+  pen से भरो। बिना internet के भी ये file खुलती और print होती है।</p>
+  <button id="print-btn" type="button">🖨️ Print karo (A4)</button>
+</div>
+
+<main class="sheet" aria-label="खेलुमा pilot score sheet">
+  <div class="head">
+    <p class="kicker">📋 Pilot session score sheet — एक creator, एक sheet</p>
+    <h1>खेलुमा</h1>
+    <p class="headline">Pilot session में क्या हुआ — सच-सच tick करो</p>
+    <p class="descriptor">Kheluma: make 2D games in your browser</p>
+  </div>
+
+  <section class="box" aria-label="Creator की जानकारी">
+    <h2>Creator की जानकारी (सिर्फ़ code — नाम कभी नहीं)</h2>
+    <p><strong>Creator code</strong> पर tick करो:</p>
+    <p class="codes">
+      <span><span class="tick">☐</span> C-01</span>
+      <span><span class="tick">☐</span> C-02</span>
+      <span><span class="tick">☐</span> C-03</span>
+      <span><span class="tick">☐</span> C-04</span>
+      <span><span class="tick">☐</span> C-05</span>
+      <span><span class="tick">☐</span> C-06</span>
+      <span><span class="tick">☐</span> C-07</span>
+      <span><span class="tick">☐</span> C-08</span>
+      <span><span class="tick">☐</span> C-09</span>
+      <span><span class="tick">☐</span> C-10</span>
+    </p>
+    <p class="grid">
+      <span>तारीख़: <span class="blank short"></span></span>
+      <span>Session: <span class="tick">☐</span> पहला
+        <span class="tick">☐</span> दूसरा (वापस आया)</span>
+      <span>फ़ोन model: <span class="blank"></span></span>
+      <span>Browser: <span class="blank short"></span></span>
+      <span><span class="tick">☐</span> PC पर किया</span>
+    </p>
+    <p class="small">इस sheet पर <strong>नाम, फ़ोन नंबर या email मत लिखो</strong> —
+    scorecard में सिर्फ़ यही code जाएगा।</p>
+  </section>
+
+  <section class="box safe" aria-label="सहमति और guardian note">
+    <h2>🛡️ सहमति (consent) — session से पहले</h2>
+    <p class="grid">
+      <span>Pilot समझाया गया (क्या है, ~30 मिनट, notes सिर्फ़ code से):
+        <span class="tick">☐</span> हाँ <span class="tick">☐</span> ना</span>
+      <span>हिस्सा लेने की सहमति: <span class="tick">☐</span> हाँ
+        <span class="tick">☐</span> ना</span>
+      <span>Recording की सहमति: <span class="tick">☐</span> हाँ
+        <span class="tick">☐</span> ना (default ना — बिना हाँ के कोई recording नहीं)</span>
+    </p>
+    <p><strong>Guardian note (minors के लिए):</strong> 18 साल से कम creator
+    सिर्फ़ <strong>guardian या tutor की मौजूदगी</strong> में हिस्सा लेगा और
+    सहमति उन्हीं से ली जाएगी — guardian मौजूद: <span class="tick">☐</span> हाँ
+    <span class="tick">☐</span> ना; guardian की इजाज़त:
+    <span class="tick">☐</span> हाँ <span class="tick">☐</span> ना।
+    Guardian ना हो तो minor का session शुरू मत करो, और minor को कभी
+    payment step मत दो। सहमति ना हो तो session शुरू मत करो — कोई भी
+    कभी भी, बिना वजह बताए, रुक सकता है।</p>
+  </section>
+
+  <section aria-label="Pilot gate tick-box">
+    <h2>Pilot gate — हर row पर हाँ या ना tick करो</h2>
+    <table>
+      <thead>
+        <tr><th>क्या हुआ?</th><th class="yn">हाँ</th><th class="yn">ना</th>
+        <th>Gate का लक्ष्य / note</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Maker खोला और try किया</td>
+          <td class="yn"><span class="tick">☐</span></td>
+          <td class="yn"><span class="tick">☐</span></td>
+          <td>लक्ष्य: 10 creators</td>
+        </tr>
+        <tr>
+          <td>Publish हुआ — खेलने लायक गेम editor के बाहर:
+            <span class="tick">☐</span> share link खुला और चला
+            <span class="tick">☐</span> file (HTML/JSON) दी</td>
+          <td class="yn"><span class="tick">☐</span></td>
+          <td class="yn"><span class="tick">☐</span></td>
+          <td>आधा बना level publish नहीं गिना जाएगा</td>
+        </tr>
+        <tr>
+          <td>समय: शुरू <span class="blank short"></span>
+            publish <span class="blank short"></span>
+            कुल <span class="blank short"></span> मिनट —
+            <strong>30 मिनट से कम</strong> में publish हुआ?</td>
+          <td class="yn"><span class="tick">☐</span></td>
+          <td class="yn"><span class="tick">☐</span></td>
+          <td>लक्ष्य: 10 में से कम से कम 7</td>
+        </tr>
+        <tr>
+          <td><strong>बिना मदद</strong> publish हुआ? मदद मिली तो कितनी बार:
+            <span class="blank short"></span><br>
+            क्या मदद दी: <span class="blank wide"></span></td>
+          <td class="yn"><span class="tick">☐</span></td>
+          <td class="yn"><span class="tick">☐</span></td>
+          <td>कोई step करके दिया तो “बिना मदद” नहीं रहा</td>
+        </tr>
+        <tr>
+          <td><strong>Share / remix</strong> हुआ —
+            <span class="tick">☐</span> अपना link किसी को भेजा
+            <span class="tick">☐</span> दूसरे के गेम का remix publish किया</td>
+          <td class="yn"><span class="tick">☐</span></td>
+          <td class="yn"><span class="tick">☐</span></td>
+          <td>लक्ष्य: 10 में से कम से कम 3; किसी के messages मत देखो</td>
+        </tr>
+        <tr>
+          <td><strong>वापस आया</strong> — दूसरे दिन दूसरा session, edit या
+            publish किया। तारीख़: <span class="blank short"></span>
+            <span class="tick">☐</span> अभी बाकी है (बाद में भरो)</td>
+          <td class="yn"><span class="tick">☐</span></td>
+          <td class="yn"><span class="tick">☐</span></td>
+          <td>लक्ष्य: 10 में से कम से कम 2</td>
+        </tr>
+        <tr>
+          <td>Paid commitment — सिर्फ़ <strong>approved payment path</strong>
+            से <span class="tick">☐</span> path अभी तैयार नहीं</td>
+          <td class="yn"><span class="tick">☐</span></td>
+          <td class="yn"><span class="tick">☐</span></td>
+          <td>लक्ष्य: कम से कम 1; मुँह-ज़ुबानी “हाँ, ले लूँगा” सिर्फ़
+            दिलचस्पी है — cash या personal UPI कभी नहीं</td>
+        </tr>
+      </tbody>
+    </table>
+    <p><strong>इस creator के लिए gate-2 पास?</strong> (publish + 30 मिनट से
+    कम + बिना मदद — तीनों हाँ तभी): <span class="tick">☐</span> हाँ
+    <span class="tick">☐</span> ना
+    <span class="small">Waitlist, like या “अच्छा idea है” किसी gate में
+    नहीं गिना जाएगा।</span></p>
+  </section>
+
+  <section aria-label="दिक्कत कहाँ आई">
+    <h2>दिक्कत कहाँ आई? (अपने शब्दों में लिखो)</h2>
+    <p class="small">कहाँ अटका, क्या समझ नहीं आया, bug था या confusion —
+    जो सच है वही लिखो; यही notes सबसे काम के हैं।</p>
+    <div class="line"></div>
+    <div class="line"></div>
+    <div class="line"></div>
+    <div class="line"></div>
+  </section>
+
+  <section class="box honest" aria-label="सच board">
+    <h2>🙏 सच board — ईमानदारी से</h2>
+    <p class="board">Board (ईमानदारी से): users 0 · revenue ₹0 · cost ₹0 ·
+    pilot gate 0/10 · open source</p>
+    <p>ये sheet बनाते समय pilot gate <strong>0/10</strong> है — अभी कोई
+    pilot session पूरा नहीं हुआ, इसलिए हर tick असली session से ही आएगा,
+    अंदाज़े से नहीं। ये <strong>play-and-earn बिल्कुल नहीं</strong> है —
+    खेलने या गेम बनाने से कमाई का कोई वादा नहीं, और pilot में हिस्सा
+    लेना paid काम नहीं है।</p>
+  </section>
+
+  <p class="footer">खेलुमा · open source · Hindi-first · touch-friendly ·
+  भरी sheet से scorecard में सिर्फ़ creator code से entry करो 🙏</p>
+</main>
+
+<script>
+// Sirf print button ki wiring hai; sheet ka saara content upar static
+// HTML hai, isliye JavaScript band ho tab bhi sheet poori print hoti hai.
+document.getElementById('print-btn').addEventListener('click', function () {
+  window.print();
+});
+</script>
+</body>
+</html>

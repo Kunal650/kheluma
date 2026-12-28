@@ -1,63 +1,31 @@
 // Kheluma deterministic level validator (Tasks 17-18).
-//
-// Method
-// ------
-// Breadth-first search over "standing cells" (the tile the player occupies
-// while standing on solid / one-way / closed-door support). Every expansion
-// is an action — walk left/right (full and half speed), jump with
-// horizontal speed -220/-110/0/+110/+220 px/s, or air-steered jump (rise
-// vertically first, then move sideways, for stairs/ledges) — simulated
-// tick by tick with
-// the real PHYSICS constants from sim.js (gravity, moveSpeed, jumpVelocity,
-// maxFall, fixedDt) and a 24x28 px player AABB, the same size sim.js uses.
-// One-way tiles are landable from above and passable from below; closed
-// doors are solid blocks; hazard tiles kill the trajectory that touches
-// them. Tiles overlapped by the AABB during any action count as "touched",
-// which is how coins / keys / checkpoints / the goal are judged reachable
-// (matching sim.js, where overlap collects/wins).
-//
-// Doors/keys use phase analysis: BFS with all doors closed, collect the
-// keys reachable in that phase, open every door those keys unlock, repeat
-// to a fixed point. A key that is only reachable when doors are forced
-// open is behind its own door (soft-lock).
-//
-// Soft-locks: on the final graph, a reachable standing cell that cannot
-// reach the goal (reverse-graph search), was entered without touching the
-// goal, and offers no death/respawn exit is reported as SOFT_LOCK.
-//
-// Approximation honesty (also returned in `model`):
-// - This is a model, not a proof. The player is normalised to the centre
-//   of each standing cell before every action, so edge-of-tile starts,
-//   coyote-time jumps, jump-cut (short hops), arbitrary air-steering
-//   changes (only fixed delay-then-move patterns are tried) and
-//   pixel-perfect landings are NOT modelled. A level the validator calls
-//   unreachable might still be beatable with those techniques, and a
-//   "reachable" verdict assumes the simulated full/half-speed trajectories
-//   are executable by a human.
-// - Enemies are not simulated (their movement is unknown); they only
-//   affect spawn safety.
-// - Moving platforms: ACTIVE platforms with tile-aligned geometry
-//   (integer x/y/wTiles, distance a multiple of half a tile) ARE modelled
-//   as ground. Each platform is sampled at half-tile poses along its path
-//   including both extremes; BFS nodes are (platform, pose, standing slot)
-//   and transitions board (a jump/walk trajectory landing on any pose —
-//   the player is assumed to wait for a favourable pose), ride to the
-//   adjacent pose, walk to the adjacent slot, and alight (actions from
-//   that pose). Ride/walk steps whose swept AABB hits solid or hazard are
-//   refused. NOT modelled, and warned as MOVING_PLATFORM_NOT_MODELED:
-//   switch-started platforms (active:false — switch state is not modelled),
-//   non-tile-aligned or oversize geometry. Ride/wait duration is not
-//   checked against a level time limit, a switch that would STOP an
-//   active platform is not modelled, and the platform is treated as
-//   frozen at the alighting pose during the alighting jump.
-// - Keys are not consumed: one key can open every matching door, and the
-//   reported solution path is from the final all-unlockable-doors-open
-//   phase, so it may omit a detour to fetch a key. solutionLength is the
-//   tile distance along that BFS path, not a speedrun time.
-// - Death is assumed to respawn the player (start/checkpoint), so a pit
-//   with a hazard or a fall-out exit is not a soft-lock.
-// - Deterministic: fixed action order, sorted reports, no Date/random.
-//   Same game in => deep-equal result out.
+// Method: BFS over "standing cells" (support: solid/one-way/
+// closed door). Actions: walk L/R (full+half speed), jumps at
+// vx -220/-110/0/+110/+220, air-steered jump (rise, then sideways)
+// — simulated tick-by-tick with real sim.js PHYSICS + 24x28 AABB.
+// One-way landable from above; closed doors solid; hazard kills
+// trajectory. AABB-touched tiles judge coin/key/checkpoint/goal
+// reachable (sim collects/wins on overlap).
+// Doors/keys: phase analysis — BFS doors-closed, collect keys,
+// open unlocked doors, repeat to fixed point. Key reachable only
+// with doors forced open = behind its own door (soft-lock).
+// SOFT_LOCK: reachable cell that cannot reach goal (reverse
+// graph), entered without touching goal, no death/respawn exit.
+// Approximation honesty (also in `model`): model, not proof.
+// Player normalised to cell centre per action — edge starts,
+// coyote jumps, jump-cut, arbitrary air-steering, pixel-perfect
+// landings NOT modelled; "unreachable" may still be beatable,
+// "reachable" assumes trajectories are human-executable.
+// Enemies not simulated (spawn safety only). ACTIVE tile-aligned
+// moving platforms modelled as ground (half-tile poses, board/
+// ride/walk/alight; swept-AABB solid/hazard hits refused); switch-
+// started or non-aligned/oversize platforms warned
+// MOVING_PLATFORM_NOT_MODELED. Ride time vs time limit unchecked;
+// stop-switch unmodelled; platform frozen at alighting pose.
+// Keys not consumed; solution path from final doors-open phase
+// may omit key detour; solutionLength = BFS tile distance.
+// Death assumed to respawn, so hazard/fall-out pit is no soft-lock.
+// Deterministic: fixed action order, sorted reports, no Date/random.
 
 import { validateGame, TILE } from "./schema.js";
 import { PHYSICS } from "./sim.js";

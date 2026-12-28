@@ -1,47 +1,15 @@
-// Kheluma rule delete/edit — Wave 7 Task 85, NOVICE-AUDIT F11 fix.
-// "Rule hatane/badlane ka button nahi": नियम जोड़ो tha, list dikhti thi,
-// par galat rule delete/edit nahi hota tha. Ye module uska pure-logic
-// hissa hai: no DOM, no dependencies beyond src/rules.js (summary ke
-// liye ruleSentence reuse hota hai, duplicate sentence logic nahi).
-// Coordinator app.js wiring karega — sujhav neeche.
-//
-// Rules game.rules mein rehte hain:
-//   [{ id, when: { event, ...params }, then: { action, ...params } }]
-//
-// Coordinator wiring sujhav (app.js renderRules, abhi wali list):
-//   import { removeRule, replaceRule, ruleSummary, ruleDeleteLabels,
-//            ruleDeleteConfirmText } from './rule-delete.js';
-//   function renderRules() {
-//     const rules = editor.game.rules ?? [];
-//     const L = ruleDeleteLabels(lang);
-//     rulesList.innerHTML = rules.length
-//       ? rules.map((r, i) =>
-//           `<li>${escapeHTML(ruleSummary(r, lang))} ` +
-//           `<button type="button" data-rule-remove="${i}" ` +
-//           `aria-label="${escapeHTML(L.removeAria)}">${escapeHTML(L.remove)}</button></li>`
-//         ).join('')
-//       : `<li>${escapeHTML(S.noRules)}</li>`;
-//   }
-//   // Ek hi delegated listener (list har render par banti hai):
-//   rulesList?.addEventListener('click', (ev) => {
-//     const btn = ev.target.closest?.('[data-rule-remove]');
-//     if (!btn) return;
-//     const index = Number(btn.dataset.ruleRemove);
-//     const rule = (editor.game.rules ?? [])[index];
-//     if (!confirm(ruleDeleteConfirmText(rule, lang))) return;
-//     const res = removeRule(editor.game, index);
-//     if (!res.ok) { status.textContent = '⚠️ ' + res.errors.map((e) => e.code).join(', '); return; }
-//     renderRules(); queueAutosave();
-//     status.textContent = ruleDeleteLabels(lang).removed; // 'नियम हट गया'
-//   });
-// Dhyaan: rules editor ke undo stack mein nahi hain (src/editor.js rules
-// ko snapshot nahi karta), isliye confirm zaroori hai. removeRule hataaya
-// hua rule `removed` mein deta hai — coordinator chahe to status mein
-// "वापस लाओ" jodkar use usi index par wapas daal sakta hai.
-// Edit ka raasta: list item mein बदलो button draft ko us rule se bhar de
-// (when/then select + param form), aur नियम जोड़ो ki jagah save par
-// replaceRule(editor.game, index, draftRule) chale — id na diya ho to
-// purana id bana rehta hai.
+// Kheluma rule delete/edit — Wave 7 Task 85 (NOVICE-AUDIT F11:
+// rule add/list tha, delete/edit nahi). Pure logic, no DOM, only
+// src/rules.js dep (ruleSentence reuse, no duplicate sentences).
+// Rules live in game.rules: [{id, when:{event,...}, then:{action,...}}]
+// Wired in app.js renderRules with one delegated click listener
+// (list re-renders each time) + confirm(ruleDeleteConfirmText).
+// Confirm zaroori hai: rules editor undo stack mein nahi hain
+// (editor.js rules snapshot nahi karta). removeRule hataaya rule
+// `removed` mein deta hai — chaaho to "वापस लाओ" se usi index
+// par wapas daal sakte ho. Edit: बदलो draft ko rule se bharta
+// hai, save par replaceRule(game, index, draft); id na diya ho
+// to purana id bana rehta hai.
 
 import { ruleSentence, validateRules, normalizeRuleLang } from './rules.js';
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows

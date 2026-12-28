@@ -1,50 +1,28 @@
-// Kheluma project storage — Wave 1 Task 19.
-// IndexedDB autosave + project list, testable in Node.
-//
-// Backends:
-//   - "indexeddb": real IndexedDB (browser). This is the only backend that
-//     survives a page reload. It cannot be exercised in Node (no IndexedDB
-//     there); tests cover it through a minimal fake implementing the exact
-//     API surface used here, which proves the logic but NOT real-browser
-//     behaviour — that still needs a manual browser check.
-//   - "memory": in-memory Map fallback when IndexedDB is unavailable
-//     (Node, tests, some private modes) or when opening IndexedDB fails.
-//     Data lives only as long as the backing Map. Pass a shared `backing`
-//     Map to two store instances to simulate reload in tests.
-//
-// Honesty: `store.backend` always reports the backend actually in use. If
-// IndexedDB open fails, the store falls back to memory and `backend`
-// changes to "memory" — callers can warn the user that work will not
-// survive reload instead of silently pretending it will.
-//
-// Project cap: MAX_PROJECTS (50). Saving a NEW project beyond the cap is
-// rejected with a PROJECT_LIMIT error — nothing is silently evicted, so a
-// child's old game is never deleted behind their back. Updating an
-// existing project always works. Delete a project to make room.
-//
-// Error recovery (Wave 5 Task 69): one corrupt record must never take
-// the whole project list (or the app) down with it.
-//   - listProjects() returns valid projects normally and corrupt ones
-//     as { id, name: CORRUPT_PROJECT_NAME, updatedAt, corrupt: true }
-//     placeholders (Hindi, visible in the project dropdown) so the
-//     user can see and delete them; other projects stay usable.
-//   - loadProject() returns null for a corrupt record (same as
-//     missing) instead of handing the app a broken game or throwing.
-//   - A record whose metadata (name/updatedAt) is corrupt but whose
-//     game is valid is recovered from the game itself.
-//   - deleteProject() works on corrupt records; renameProject()
-//     throws a named CORRUPT_PROJECT error; saving over a corrupt
-//     record's id repairs it.
-//   - IndexedDB open blocked/failing falls back to memory (backend
-//     reports it); a missing object store does the same. Quota and
-//     other write failures throw named errors with Hindi messages
-//     (error.hi) and the autosaver keeps the edit pending — a failed
-//     save is never silently pretended to have worked.
-//   - Readwrite transactions are awaited to completion when the
-//     platform supports it, so a quota abort after request success
-//     is reported instead of losing data silently.
-//
-// Vanilla JS, no dependencies, browser + Node compatible.
+// Kheluma project storage — Wave 1 Task 19. IndexedDB autosave
+// + project list, testable in Node. Vanilla JS, no dependencies.
+// Backends: "indexeddb" (browser, only one surviving reload;
+// Node tests use a minimal fake of the exact API surface — logic
+// proven, real-browser behaviour still needs manual check) and
+// "memory" Map fallback (Node/tests/private modes/open failure;
+// shared `backing` Map simulates reload in tests).
+// Honesty: store.backend always reports actual backend; IndexedDB
+// open failure falls back to memory and backend says so — callers
+// warn work will not survive reload, never silently pretend.
+// Cap MAX_PROJECTS (50): NEW project beyond cap rejected with
+// PROJECT_LIMIT, nothing silently evicted (child's game never
+// deleted behind their back); updates always work.
+// Error recovery (Task 69): one corrupt record never takes the
+// list/app down. listProjects returns corrupt ones as visible
+// {id, name:CORRUPT_PROJECT_NAME, updatedAt, corrupt:true}
+// placeholders (deletable, others usable); loadProject returns
+// null for corrupt (like missing); corrupt metadata with valid
+// game recovered from game; delete works on corrupt,
+// renameProject throws CORRUPT_PROJECT, saving over corrupt id
+// repairs it. Missing object store -> memory fallback. Quota/
+// write failures throw named errors with Hindi error.hi and the
+// autosaver keeps the edit pending — failed save never faked.
+// Readwrite transactions awaited to completion where supported,
+// so quota abort after request success is reported, not lost.
 import { validateGame } from './schema.js';
 import { tri } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
