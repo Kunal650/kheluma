@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 112 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 117 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -229,3 +229,19 @@ Koi outreach bheja nahi, claims/pricing unchanged.
 Honest limits: real low-end phone still UNTESTED (phone guide taiyaar
 hai, check abhi hua nahi), pilot replies awaited, users 0, revenue
 ₹0, cost ₹0. Ledger **112/100,000 PASS**.
+
+## Wave 11 — pilot-serving taiyaari (Tasks 116-120 PASS)
+Co-boss gate: sirf pilot-serving, padding nahi. 5 specialists +
+coordinator boss-check (board 112→117, full suite re-run).
+Koi outreach bheja nahi, claims/pricing unchanged.
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 116 | Pilot demo script Hindi 5-min | PASS | docs/PILOT-DEMO-SCRIPT-HINDI.md minute-by-minute bolne wali lines + tap + fallback |
+| 117 | Pilot FAQ Hindi | PASS | docs/PILOT-FAQ-HINDI.md 11 sawaal-jawab, sach claims, UNTESTED honest |
+| 118 | Offline classroom guide | PASS | docs/OFFLINE-CLASSROOM-GUIDE.md airplane test, QR/share seema, rotation plan |
+| 119 | Scorecard tally tool local HTML | PASS | scorecard-tally.html + src/scorecard-tally.js, default 0 fake data nahi, 12 tests |
+| 120 | README pilot status section | PASS | Wave A/B replies awaited, users 0, ₹0, gate criteria, UNTESTED |
+
+Honest limits: real low-end phone still UNTESTED, pilot replies
+awaited, users 0, revenue ₹0, cost ₹0. Ledger **117/100,000 PASS**.

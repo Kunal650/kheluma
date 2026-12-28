@@ -9,11 +9,18 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 112/100,000 PASS
-(Waves 1–10; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 117/100,000 PASS
+(Waves 1–11; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 11 — pilot-serving taiyaari (tasks 116–120 PASS, 2026-12-28)
+- 5-minute Hindi pilot demo script (`docs/PILOT-DEMO-SCRIPT-HINDI.md`),
+  tutor FAQ Hindi (`docs/PILOT-FAQ-HINDI.md`), offline classroom guide
+  (`docs/OFFLINE-CLASSROOM-GUIDE.md`), local scorecard tally tool
+  (`scorecard-tally.html`, defaults 0 — no fake data), README pilot
+  status section. Users 0, revenue ₹0, replies awaited.
 
 ### Wave 10 — pilot-gate taiyaari (tasks 111–115 PASS, 2026-12-28)
 - Phone-check one-page Hindi guide (`docs/PHONE-CHECK-HINDI.md`),

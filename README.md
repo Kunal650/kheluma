@@ -21,7 +21,7 @@ players or creators.
 | Users | 0 |
 | Revenue | ₹0 |
 | Cost | ₹0 |
-| Ledger | 112/100,000 PASS (Wave 1-10; 104/106/107 deferred, not counted) |
+| Ledger | 117/100,000 PASS (Wave 1-11; 104/106/107 deferred, not counted) |
 
 Zeros are shown on purpose. The code is public on GitHub, but the product
 is not launched for the public yet, no one has paid for anything, and no
@@ -31,6 +31,25 @@ at once), each checked PASS / REWORK / REJECT before it counts.
 
 शून्य जानबूझकर दिखाए गए हैं। अभी कुछ भी जनता के लिए लाइव नहीं है, किसी ने
 कुछ खरीदा नहीं है, और कमाई का कोई वादा नहीं है।
+
+## Pilot status / पायलट की स्थिति (2026-12-28)
+
+- **Wave A:** outreach sent to 5 tutors on 2026-12-28 — replies awaited.
+  No one from this outreach is counted as a user yet.
+- **Wave B:** 4 community asks sent — replies awaited.
+- **Users: 0. Revenue: ₹0.** Nothing is for sale yet and no paid
+  commitment has been received.
+- **Real phone: UNTESTED.** Low-end Android checks (FPS, touch,
+  offline reload, IndexedDB persistence) are still owed; desktop or
+  emulator results do not count as real-phone proof.
+- **Pilot gate** (must pass before any public lock or paid pack):
+  10 creators try the maker; ≥7 publish a playable game unaided in
+  under 30 minutes; ≥3 share or remix a game; ≥2 return for a second
+  session; ≥1 makes a real paid commitment. A waitlist signup or
+  "would you pay?" answer alone does not pass the gate.
+
+पायलट शुरू हुआ है, पर अभी कोई यूज़र या कमाई नहीं है — जवाबों का इंतज़ार है
+और असली फ़ोन पर टेस्ट बाकी है।
 
 ## V1 scope / V1 का दायरा
 
@@ -121,16 +140,58 @@ before commercial launch.
   `docs/PERF-GATE.md`.
 - Not yet proven: real low-end phone test (FPS, airplane-mode reload,
   IndexedDB persistence in a real browser), install prompt on Chrome
-  (PNG/maskable icons added, install prompt unverified on hardware), founding pilot (Wave A tutor outreach sent 2026-12-28, replies awaited, 0 creators so far).
+  (PNG/maskable icons added, install prompt unverified on hardware), founding pilot (Wave A + Wave B outreach sent, replies awaited, 0 creators so far — see Pilot status above).
+
+## Run locally / अपने कंप्यूटर पर चलाओ
+
+No install, no dependencies, no build step.
+
+Option A — just open the file:
+
+```sh
+# open index.html in your browser (double-click works too)
+```
+
+Option B — tiny local server (recommended, so ES modules load cleanly):
+
+```sh
+cd repo
+python3 -m http.server 8000
+# then visit http://localhost:8000
+```
+
+## Test / टेस्ट चलाओ
+
+```sh
+node --test
+```
+
+Tests use Node's built-in test runner (`node:test`). No dependencies.
+
+## Docs / दस्तावेज़
+
+- [`docs/PROJECT.md`](docs/PROJECT.md) — project charter
+- [`docs/LEDGER.md`](docs/LEDGER.md) — the 100,000-task ledger
+- [`docs/IDEA-LOCK.md`](docs/IDEA-LOCK.md) — idea lock and pilot gate
+- [`docs/WAVE1-PLAN.md`](docs/WAVE1-PLAN.md) — Wave 1 build plan
+- [`docs/BOARD.md`](docs/BOARD.md) — honest board and pilot gate summary
+- [`docs/CREATOR-GUIDE.md`](docs/CREATOR-GUIDE.md) — Hindi/English/Hinglish creator guide
+- [`docs/PILOT-SCORECARD.md`](docs/PILOT-SCORECARD.md) — founding-pilot scorecard
+- [`docs/PERF-GATE.md`](docs/PERF-GATE.md) — measured performance/accessibility gate
+
+## Licence
+
+MIT — see [`LICENSE`](LICENSE). Copyright (c) 2026 Kunal Kumar Roshan and
+Kheluma contributors.
 
 ## Honest limits / ईमानदार सीमाएँ
 
-Prototype (Wave 1-10, 112 tasks; multi-level/power-ups/magnet deferred by pilot gate), not a finished product:
+Prototype (Wave 1-11, 117 tasks; multi-level/power-ups/magnet deferred by pilot gate), not a finished product:
 
 - **No real low-end phone test yet**: FPS, airplane-mode PWA reload,
   real-browser IndexedDB, QR scan/print and install prompt are unverified on
   hardware (verify.html harness exists to measure). Evidence is unit
-  tests (814) and local checks.
+  tests (826) and local checks.
 - **Pilot in progress**: Wave A tutor + Wave B community outreach sent,
   replies awaited, users 0, revenue ₹0. No checkout, no pack for sale;
   paid-pack spec and itch.io page are drafts only, pricing is a plan.

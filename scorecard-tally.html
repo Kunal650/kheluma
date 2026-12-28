@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>खेलुमा — Pilot Scorecard Tally (Gate गिनती)</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px 16px 48px;
+    font-family: system-ui, "Noto Sans Devanagari", "Mangal", sans-serif;
+    color: #1a1a1a; background: #f4f4f2; line-height: 1.55; font-size: 16px;
+  }
+  .sheet {
+    max-width: 760px; margin: 0 auto; background: #fff;
+    border: 1px solid #d8d8d2; border-radius: 10px; padding: 28px 32px;
+  }
+  h1 { font-size: 1.8rem; line-height: 1.25; margin: 0 0 6px; }
+  .descriptor { font-weight: 600; margin: 2px 0 10px; }
+  .board {
+    border: 1.5px solid #1a1a1a; border-radius: 8px; padding: 10px 14px;
+    font-weight: 700; margin: 14px 0; background: #fafaf7;
+  }
+  .honest { border-left: 4px solid #b3541e; background: #fdf6ef; padding: 10px 14px; margin: 14px 0; }
+  .row { margin: 18px 0; }
+  .row-head {
+    display: flex; flex-wrap: wrap; gap: 8px 14px;
+    align-items: baseline; justify-content: space-between;
+  }
+  .row-head label { font-weight: 600; }
+  .count { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
+  .count input[type="number"] {
+    width: 5.5em; font-size: 1.15rem; font-weight: 700; text-align: center;
+    padding: 6px 4px; border: 1.5px solid #1a1a1a; border-radius: 6px;
+  }
+  .target { color: #444; }
+  .bar {
+    height: 16px; margin-top: 6px; background: #eeeeea;
+    border: 1px solid #bbb; border-radius: 8px; overflow: hidden;
+  }
+  .bar-fill { height: 100%; width: 0%; background: #b3541e; transition: width .2s; }
+  .bar-fill.met { background: #2e7d32; }
+  .status { font-size: .92rem; margin-top: 4px; color: #444; }
+  .status.met { color: #2e7d32; font-weight: 700; }
+  .phone-check {
+    display: flex; gap: 12px; align-items: flex-start;
+    border: 1.5px solid #1a1a1a; border-radius: 8px; padding: 14px; margin: 22px 0;
+  }
+  .phone-check input[type="checkbox"] {
+    width: 1.4em; height: 1.4em; margin: 2px 0 0; accent-color: #1a1a1a; flex: none;
+  }
+  .phone-check label { font-weight: 600; }
+  .summary {
+    border: 2px solid #1a1a1a; border-radius: 8px; padding: 16px;
+    margin: 22px 0; background: #fafaf7; text-align: center;
+  }
+  .summary .big { font-size: 1.5rem; font-weight: 800; margin: 4px 0; }
+  .summary .big.pass { color: #2e7d32; }
+  .summary p { margin: 4px 0; }
+  button {
+    font: inherit; font-weight: 700; cursor: pointer;
+    border: 1.5px solid #1a1a1a; border-radius: 8px;
+    background: #fff; color: #1a1a1a; padding: 10px 18px;
+  }
+  button:hover { background: #eeeeea; }
+  .small { font-size: .9rem; color: #333; }
+  code { font-family: ui-monospace, monospace; font-size: .92em; background: #eeeeea; padding: 0 .3em; border-radius: 3px; }
+  @media print {
+    body { background: #fff; padding: 0; }
+    .sheet { border: none; max-width: none; padding: 0; }
+    button { display: none; }
+  }
+</style>
+</head>
+<body>
+<section class="sheet">
+  <h1>खेलुमा — Pilot Scorecard Tally 📋</h1>
+  <p class="descriptor">Kheluma: make 2D games in your browser · खेलुमा — ब्राउज़र में 2D गेम बनाओ</p>
+  <p class="board">Board (ईमानदारी से): users 0 · revenue ₹0 · cost ₹0 · open source</p>
+  <p>ये founding-pilot gate की गिनती का local tool है (नियम: <code>docs/PILOT-SCORECARD.md</code>)।
+  Scorecard table से असली गिनती यहाँ भरो — bars और gate की हालत तुरंत दिखेगी।
+  गिनती सिर्फ़ <strong>इसी browser के localStorage</strong> में save होती है, कहीं भेजी नहीं जाती।
+  ये page file से भी खुलता है (file://) और offline चलता है — कोई बाहरी file नहीं लगती।</p>
+  <div class="honest">
+    <p><strong>सच-सच:</strong> शुरुआत में सब <strong>0</strong> है — कोई sample/fake data नहीं।
+    सिर्फ़ असली pilot में हुए behaviours गिनो: waitlist, like या "बाद में आज़माऊँगा" किसी चीज़ में
+    count नहीं होता। Paid commitment सिर्फ़ <strong>approved payment path</strong> से गिनो —
+    personal UPI/cash/मौखिक "हाँ ले लूँगा" नहीं। ये गेम <strong>बनाने</strong> का tool है,
+    <strong>play-and-earn बिल्कुल नहीं</strong>।</p>
+  </div>
+
+  <div id="rows"></div>
+
+  <div class="phone-check">
+    <input type="checkbox" id="real-phone-pass">
+    <label for="real-phone-pass">Real-phone check पास हुआ
+      <span class="small">(असली फ़ोन पर load + touch controls + publish/share सच में आज़माया गया;
+      ये gate के पाँच criteria से अलग owed check है)</span></label>
+  </div>
+
+  <div class="summary" aria-live="polite">
+    <p id="gate-line">Pilot gate (पाँचों criteria): <strong>pending</strong></p>
+    <p id="phone-line">Real-phone check: <strong>pending</strong></p>
+    <p class="big" id="overall-line">Overall: pending</p>
+    <p class="small" id="met-line"></p>
+  </div>
+
+  <button type="button" id="reset-btn">सब 0 पर reset करो</button>
+  <p class="small">Reset दबाने से गिनती 0 हो जाएगी और localStorage से हट जाएगी।
+  असली record scorecard table ही है — ये tool सिर्फ़ गिनती आसान करता है।</p>
+</section>
+
+<script>
+// Tally logic is inlined below (copy of src/scorecard-tally.js, export
+// keywords removed) so this page works standalone from file:// with
+// zero external requests. test/scorecard-tally.test.js fails if the
+// copy drifts from the source — edit the source, then re-inline.
+// ==== BEGIN INLINE COPY: src/scorecard-tally.js ====
+// Kheluma pilot scorecard tally logic — Wave 11 Task 119.
+//
+// Local-only counting tool for the founding-pilot gate defined in
+// docs/PILOT-SCORECARD.md. The five gate criteria are fixed there and
+// are NOT redefined here:
+//   10 creators tried · >=7 published unaided in <30 min ·
+//   >=3 shared/remixed · >=2 returned for a 2nd session ·
+//   >=1 paid commitment through the approved payment path only.
+// The real-phone pass is a separate owed check, tracked alongside the
+// gate; "overall ready" needs both, but the gate itself stays the five.
+//
+// Honesty rules baked in:
+//   - The empty tally is all zeros. No sample/fake data anywhere.
+//   - Counts are shown as entered (never capped down to the target);
+//     only the progress-bar percent is capped at 100.
+//   - Bad input (negative, fractional, NaN, text) sanitises to a safe
+//     whole count instead of inflating the tally.
+//
+// Pure functions only; storage is the caller's adapter (localStorage in
+// the page, a Map/fake in tests). Vanilla JS, no dependencies.
+// scorecard-tally.html inlines a copy of this file (file:// safe, zero
+// external refs); test/scorecard-tally.test.js pins the copy to this
+// source so the two cannot drift.
+
+const TALLY_VERSION = 1;
+const TALLY_STORAGE_KEY = 'kheluma-scorecard-tally-v1';
+
+// The five gate criteria, in scorecard order. Targets are the locked
+// pilot gate; changing them here would move the goalposts.
+const GATE_CRITERIA = [
+  { key: 'tried', target: 10, labelHi: 'Creators जिन्होंने maker आज़माया' },
+  { key: 'published', target: 7, labelHi: '30 मिनट से कम में unaided publish किया' },
+  { key: 'shared', target: 3, labelHi: 'Game link share किया या remix किया' },
+  { key: 'returned', target: 2, labelHi: 'दूसरे session के लिए लौटे' },
+  { key: 'paid', target: 1, labelHi: 'Paid commitment (सिर्फ़ approved payment path से)' },
+];
+
+/** The honest starting point: every count 0, real-phone not passed. */
+function emptyTally() {
+  return {
+    tried: 0,
+    published: 0,
+    shared: 0,
+    returned: 0,
+    paid: 0,
+    realPhonePass: false,
+  };
+}
+
+// One count: only a finite number counts, floored, never below 0.
+// Anything else (text, NaN, null, objects) is 0 — never a guess upward.
+function cleanCount(value) {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return 0;
+  return Math.max(0, Math.floor(value));
+}
+
+/**
+ * Sanitise raw input (form values already Number()-converted, or a
+ * stored record) into a tally. Unknown fields are dropped; missing or
+ * invalid counts become 0; realPhonePass is true only for exactly true.
+ */
+function normalizeTally(input) {
+  const tally = emptyTally();
+  if (input === null || typeof input !== 'object' || Array.isArray(input)) {
+    return tally;
+  }
+  for (const { key } of GATE_CRITERIA) tally[key] = cleanCount(input[key]);
+  tally.realPhonePass = input.realPhonePass === true;
+  return tally;
+}
+
+/**
+ * Evaluate a tally against the gate.
+ * Returns {
+ *   criteria: [{ key, labelHi, actual, target, met, remaining, percent }],
+ *   metCount,            // how many of the five criteria are met
+ *   gatePass,            // all five criteria met (the scorecard gate)
+ *   realPhonePass,       // the separate real-phone check
+ *   overallPass,         // gatePass && realPhonePass
+ *   tally,               // the sanitised tally that was evaluated
+ * }
+ * percent is capped at 100 for bars; actual is never capped.
+ */
+function evaluateGate(input) {
+  const tally = normalizeTally(input);
+  const criteria = GATE_CRITERIA.map(({ key, target, labelHi }) => {
+    const actual = tally[key];
+    return {
+      key,
+      labelHi,
+      actual,
+      target,
+      met: actual >= target,
+      remaining: Math.max(0, target - actual),
+      percent: Math.min(100, Math.round((actual / target) * 100)),
+    };
+  });
+  const metCount = criteria.filter((c) => c.met).length;
+  const gatePass = metCount === criteria.length;
+  return {
+    criteria,
+    metCount,
+    gatePass,
+    realPhonePass: tally.realPhonePass,
+    overallPass: gatePass && tally.realPhonePass,
+    tally,
+  };
+}
+
+// --- Optional storage adapter -------------------------------------------------
+// Same adapter shape as src/feedback.js: getItem/setItem/removeItem
+// (localStorage) or get/set/delete (a Map). No adapter -> nothing is
+// persisted and the caller is told so.
+
+function adapterOps(storage) {
+  if (!storage || typeof storage !== 'object') return null;
+  if (
+    typeof storage.getItem === 'function' &&
+    typeof storage.setItem === 'function' &&
+    typeof storage.removeItem === 'function'
+  ) {
+    return {
+      get: (k) => storage.getItem(k),
+      set: (k, v) => storage.setItem(k, v),
+      remove: (k) => storage.removeItem(k),
+    };
+  }
+  if (
+    typeof storage.get === 'function' &&
+    typeof storage.set === 'function' &&
+    typeof storage.delete === 'function'
+  ) {
+    return {
+      get: (k) => storage.get(k),
+      set: (k, v) => storage.set(k, v),
+      remove: (k) => storage.delete(k),
+    };
+  }
+  return null;
+}
+
+/** Save the sanitised tally through `storage`. Returns { saved, reason? }. */
+function saveTally(input, storage = null) {
+  const ops = adapterOps(storage);
+  if (!ops) return { saved: false, reason: 'no-storage' };
+  const record = { version: TALLY_VERSION, tally: normalizeTally(input) };
+  ops.set(TALLY_STORAGE_KEY, JSON.stringify(record));
+  return { saved: true, key: TALLY_STORAGE_KEY };
+}
+
+/**
+ * Load a saved tally through `storage`. Returns the sanitised tally, or
+ * the all-zero empty tally when there is no adapter, nothing saved, or
+ * the record is corrupt — a corrupt record never half-trusts counts.
+ */
+function loadTally(storage = null) {
+  const ops = adapterOps(storage);
+  if (!ops) return emptyTally();
+  let raw;
+  try {
+    raw = ops.get(TALLY_STORAGE_KEY);
+  } catch {
+    return emptyTally();
+  }
+  if (typeof raw !== 'string' || raw === '') return emptyTally();
+  let record;
+  try {
+    record = JSON.parse(raw);
+  } catch {
+    return emptyTally();
+  }
+  if (!record || typeof record !== 'object' || record.version !== TALLY_VERSION) {
+    return emptyTally();
+  }
+  return normalizeTally(record.tally);
+}
+
+/** Remove the saved tally through `storage`. Returns { cleared }. */
+function clearTally(storage = null) {
+  const ops = adapterOps(storage);
+  if (!ops) return { cleared: false, reason: 'no-storage' };
+  ops.remove(TALLY_STORAGE_KEY);
+  return { cleared: true, key: TALLY_STORAGE_KEY };
+}
+// ==== END INLINE COPY: src/scorecard-tally.js ====
+
+(function () {
+  var rowsEl = document.getElementById('rows');
+  var phoneEl = document.getElementById('real-phone-pass');
+  var gateLine = document.getElementById('gate-line');
+  var phoneLine = document.getElementById('phone-line');
+  var overallLine = document.getElementById('overall-line');
+  var metLine = document.getElementById('met-line');
+  var inputs = {};
+  var fills = {};
+  var statuses = {};
+  var bars = {};
+
+  // Build one row per gate criterion from the logic module, so labels
+  // and targets can never disagree with the gate definition.
+  GATE_CRITERIA.forEach(function (criterion, i) {
+    var row = document.createElement('div');
+    row.className = 'row';
+
+    var head = document.createElement('div');
+    head.className = 'row-head';
+
+    var label = document.createElement('label');
+    label.htmlFor = 'tally-' + criterion.key;
+    label.textContent = (i + 1) + '. ' + criterion.labelHi;
+
+    var count = document.createElement('span');
+    count.className = 'count';
+    var input = document.createElement('input');
+    input.type = 'number';
+    input.id = 'tally-' + criterion.key;
+    input.min = '0';
+    input.step = '1';
+    input.value = '0';
+    var target = document.createElement('span');
+    target.className = 'target';
+    target.textContent = '/ लक्ष्य ' + criterion.target;
+    count.appendChild(input);
+    count.appendChild(target);
+
+    head.appendChild(label);
+    head.appendChild(count);
+
+    var bar = document.createElement('div');
+    bar.className = 'bar';
+    bar.setAttribute('role', 'progressbar');
+    bar.setAttribute('aria-label', criterion.labelHi);
+    bar.setAttribute('aria-valuemin', '0');
+    bar.setAttribute('aria-valuemax', String(criterion.target));
+    bar.setAttribute('aria-valuenow', '0');
+    var fill = document.createElement('div');
+    fill.className = 'bar-fill';
+    fill.id = 'bar-' + criterion.key;
+    bar.appendChild(fill);
+
+    var status = document.createElement('p');
+    status.className = 'status';
+    status.id = 'status-' + criterion.key;
+
+    row.appendChild(head);
+    row.appendChild(bar);
+    row.appendChild(status);
+    rowsEl.appendChild(row);
+
+    inputs[criterion.key] = input;
+    fills[criterion.key] = fill;
+    statuses[criterion.key] = status;
+    bars[criterion.key] = bar;
+    input.addEventListener('input', render);
+  });
+  phoneEl.addEventListener('change', render);
+
+  function storage() {
+    try { return window.localStorage; } catch (e) { return null; }
+  }
+
+  function readForm() {
+    var tally = { realPhonePass: phoneEl.checked };
+    GATE_CRITERIA.forEach(function (criterion) {
+      tally[criterion.key] = Number(inputs[criterion.key].value);
+    });
+    return tally;
+  }
+
+  function writeForm(tally) {
+    GATE_CRITERIA.forEach(function (criterion) {
+      inputs[criterion.key].value = String(tally[criterion.key]);
+    });
+    phoneEl.checked = tally.realPhonePass === true;
+  }
+
+  function render() {
+    var result = evaluateGate(readForm());
+    result.criteria.forEach(function (c) {
+      fills[c.key].style.width = c.percent + '%';
+      fills[c.key].classList.toggle('met', c.met);
+      bars[c.key].setAttribute('aria-valuenow', String(Math.min(c.actual, c.target)));
+      statuses[c.key].classList.toggle('met', c.met);
+      statuses[c.key].textContent = c.met
+        ? '✓ पूरा — ' + c.actual + ' / ' + c.target
+        : 'अभी बाकी — ' + c.actual + ' / ' + c.target + ' (' + c.remaining + ' और चाहिए)';
+    });
+    gateLine.innerHTML = 'Pilot gate (पाँचों criteria): <strong>' +
+      (result.gatePass ? 'PASS ✓' : 'pending') + '</strong>';
+    phoneLine.innerHTML = 'Real-phone check: <strong>' +
+      (result.realPhonePass ? 'PASS ✓' : 'pending') + '</strong>';
+    overallLine.textContent = result.overallPass
+      ? 'Overall: PASS ✓'
+      : 'Overall: pending';
+    overallLine.classList.toggle('pass', result.overallPass);
+    metLine.textContent = 'पूरे हुए criteria: ' + result.metCount + ' / 5' +
+      (result.overallPass
+        ? ' — gate और real-phone दोनों पूरे।'
+        : ' — जब तक सब पूरे न हों, हालत pending ही रहेगी।');
+    saveTally(result.tally, storage());
+  }
+
+  document.getElementById('reset-btn').addEventListener('click', function () {
+    if (!window.confirm('सारी गिनती 0 कर दें? localStorage से भी हट जाएगी।')) return;
+    clearTally(storage());
+    writeForm(emptyTally());
+    render();
+    // render() re-saves the zeros; clear again so reset truly removes.
+    clearTally(storage());
+  });
+
+  // Start from the saved tally, or honest zeros when nothing is saved.
+  writeForm(loadTally(storage()));
+  render();
+})();
+</script>
+</body>
+</html>
