@@ -9,11 +9,14 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 277/100,000 PASS
-(Waves 1–43; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 282/100,000 PASS
+(Waves 1–44; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 44 — rule preview emoji/select sync/print meta/count range/retrospective (tasks 281–285 PASS, 2026-12-29)
+- Rule text clamp grapheme-safe (ZWJ/flag/skin-tone/conjunct/combining poora bache ya poora gire); select sync 5 tarah ke stale/jhooth bug fix; print guard asal browser meta tokenizer model, Wave 43 ke 3 pin ulte, mutation proof asal print UNTESTED; count/range 3 seema bug fix; Wave 42–43 retrospective gate 0/10 sach. Shell comment condense headroom wapas cap nahi badhaya. Real phone UNTESTED. Users 0, revenue ₹0.
 
 ### Wave 43 — rule preview/aria select/print charset/count form/docs sweep (tasks 276–280 PASS, 2026-12-29)
 - Rule preview jaanch mein 4 asal bug fix — showText sandesh preview mein badal jaata tha, playSound English id bolta tha, cap par preview jhooth bolta tha, emoji clamp beech se kaat deta tha. Aria select jaanch — 4 stale bug fix (game badalne par select purane game ke, projects refresh chuna game mita deta tha, non-standard size jhooth, bhasha par rule-param reset; real screen-reader UNTESTED). Print charset guard — 8 chhed synthetic saabit karke band, meta x-user-defined = windows-1252 sudhaar, mutation proof, asal print UNTESTED. Count form — khaali rules ki jhoothi range copy fix. Docs stale sweep — Wave 41 supersede notes + size re-naap + guard sakht. Shell comment condense headroom 51.4 KiB cap nahi badhaya. Real phone UNTESTED. Users 0, revenue ₹0.

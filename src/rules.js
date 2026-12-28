@@ -1,5 +1,3 @@
-// Kheluma Jab/Agar/Toh rule cards + whitelist interpreter +
-// param form (definitions/defaults/targets, coerce/clamp, form
 
 import { escapeHTML } from './signboard.js';
 import { tri } from './strings.js';
@@ -7,6 +5,41 @@ import { tri } from './strings.js';
 export const MAX_RULES = 100;
 export const MAX_RULE_TEXT_CHARS = 280;
 export const RULE_SOUNDS = ['jump', 'coin', 'door', 'win', 'lose', 'tap'];
+
+let graphemeSegmenter = null;
+
+/** Task 281: maxLength UTF-16 units mein grapheme-safe kaat —
+ * poora grapheme fit ho tabhi bache (ZWJ family/flag/skin-tone/
+ * conjunct/combining aadha nahi). schema se import circular
+ * hota, uska budget code-point hai. Segmenter na ho to
+ * code-point fallback (surrogate pair nahi tootta). */
+export function truncateGraphemes(text, maxLength) {
+  if (typeof text !== 'string') return '';
+  const max = Number.isInteger(maxLength) && maxLength > 0 ? maxLength : 0;
+  if (text.length <= max) return text;
+  let segments = null;
+  try {
+    if (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function') {
+      graphemeSegmenter ??= new Intl.Segmenter('hi', { granularity: 'grapheme' });
+      segments = graphemeSegmenter.segment(text);
+    }
+  } catch {
+    segments = null; // purana engine: code-point fallback neeche hai
+  }
+  let out = '';
+  if (segments) {
+    for (const { segment } of segments) {
+      if (out.length + segment.length > max) break;
+      out += segment;
+    }
+    return out;
+  }
+  for (const ch of text) {
+    if (out.length + ch.length > max) break;
+    out += ch;
+  }
+  return out;
+}
 
 
 const param = (name, type, required, labelHi, labelEn, extra = {}) =>
@@ -105,7 +138,6 @@ function isThresholdRule(rule) {
 
 
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
-// Wave 40 Task 261: entity-reference param (doorId/switchId/
 const ENTITY_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const DANGEROUS_STRING =
@@ -482,11 +514,7 @@ export function coerceRuleParams(kind, id, raw = {}, context) {
       const maxLength = param.maxLength ?? MAX_RULE_TEXT_CHARS;
       if (value.length > maxLength) {
         clamped.push({ name: param.name, from: value.length, to: maxLength, reason: 'length' });
-        value = value.slice(0, maxLength);
-        // Task 276: emoji ka surrogate pair beech se na kate —
-        // aadha akshar stored/preview mein toota dikhta tha.
-        if (/[\uD800-\uDBFF]$/.test(value)) value = value.slice(0, -1);
-        value = value.trimEnd();
+        value = truncateGraphemes(value, maxLength).trimEnd();
       }
       if (value) params[param.name] = value;
     }
@@ -519,7 +547,6 @@ export function validateRuleParams(kind, id, params, context) {
   if (hasTargetContext(context)) {
     for (const param of found.entry.params) {
       const value = params[param.name];
-      // Task 271: pattern hi galat ho (129-char/bad charset) to
       if (!param.targetType || typeof value !== 'string' ||
           !ENTITY_ID_PATTERN.test(value)) continue;
       const choices = ruleTargetChoices(param.targetType, context);
@@ -646,7 +673,6 @@ export function ruleParamFormHTML(kind, id, options = {}) {
       }
       control = `<select ${attrs}>${optionsHtml.join('')}</select>`;
     } else {
-      // Wave 42 Task 272: textHi/textEn dabba apni bhasha khud
       const inputLang = param.name === 'textHi' ? ' lang="hi"'
         : param.name === 'textEn' ? ' lang="en"' : '';
       control = `<input type="text" ${attrs}${inputLang} maxlength="${param.maxLength ?? MAX_RULE_TEXT_CHARS}" ` +
@@ -662,7 +688,6 @@ export function ruleParamFormHTML(kind, id, options = {}) {
 }
 
 
-// Task 276: value exact rakho — pehle substitution ke baad
 function fillPhrase(template, values) {
   const parts = template.split(/(\{\w+\})/g);
   let out = '';
@@ -684,7 +709,6 @@ function fillPhrase(template, values) {
   return out.trim();
 }
 
-// Wave 38 Task 254: count=1 par ekvachan, addLife 2+ par
 const SINGULAR = {
   सिक्के: 'सिक्का', 'दबे हों': 'दबा हो', मिलें: 'मिले', हों: 'हो',
   sikke: 'sikka', 'dabe hon': 'daba ho', milen: 'mile', hon: 'ho',
@@ -716,8 +740,6 @@ function sentenceParts(rule, lang) {
       : rule.then.textHi || rule.then.textEn || '';
   }
   if (rule.then.action === 'playSound') {
-    // Task 276: picker wala label, English id nahi ("सिक्का"
-    // chuno to preview "(coin)" na bole). Stored id waisa hi.
     const label = SOUND_LABELS[rule.then.name]?.[L];
     if (label) thenValues.name = L === 'hi' ? label : label.toLowerCase();
   }
@@ -836,7 +858,6 @@ function applyAction(rule, simState) {
   switch (then.action) {
     case 'openDoor': {
       applied.doorId = then.doorId;
-      // Wave 37 Task 247: ghost id mat kholo. Rule kisi aise
       const entities =
         simState.game && Array.isArray(simState.game.entities)
           ? simState.game.entities
@@ -850,7 +871,6 @@ function applyAction(rule, simState) {
           if (!simState.openedDoors.includes(then.doorId)) simState.openedDoors.push(then.doorId);
         } else simState.openedDoors = new Set([then.doorId]);
       } else {
-        // Wave 38 Task 251: ghost id par pehle se ghusa stale
         if (simState.openedDoors instanceof Set) simState.openedDoors.delete(then.doorId);
         else if (Array.isArray(simState.openedDoors)) {
           simState.openedDoors = simState.openedDoors.filter((id) => id !== then.doorId);
@@ -863,7 +883,6 @@ function applyAction(rule, simState) {
     }
     case 'closeDoor': {
       applied.doorId = then.doorId;
-      // Wave 36 Task 242: pending-hold sirf khule darwaze ke liye
       const overlaps = playerOverlapsDoor(simState, then.doorId);
       const isOpen =
         simState.openedDoors instanceof Set
@@ -881,8 +900,6 @@ function applyAction(rule, simState) {
         }
         simState._pendingDoorCloses.add(then.doorId);
       } else if (overlaps) {
-        // Already closed + player overlap: kuch mat karo, sirf
-        // stale pending saaf karo (band darwaza khulna nahi chahiye).
         if (simState._pendingDoorCloses instanceof Set) {
           simState._pendingDoorCloses.delete(then.doorId);
         }

@@ -1200,10 +1200,14 @@ const FALLBACK_CSS = [
 const EXPORT_CSS = '.export-bar{display:flex;gap:6px;align-items:center;margin:6px 0}'
   + ':focus-visible{outline:3px solid #1c6b3c;outline-offset:2px}';
 
-function formatKb(bytes) {
+// Wave 44 Task 284: 1 MB se just neeche rounding "1024 KB" bolti
+// thi — KB range ki seema paar. Wahan MB roop; baaki sab purana
+// roop byte-barkarar. Exported taaki seema test pin kar sake.
+export function formatKb(bytes) {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) {
-    return `${(bytes / 1024).toFixed(bytes < 100 * 1024 ? 1 : 0)} KB`;
+    const kb = (bytes / 1024).toFixed(bytes < 100 * 1024 ? 1 : 0);
+    if (Number(kb) < 1024) return `${kb} KB`;
   }
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }

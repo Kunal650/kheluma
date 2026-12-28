@@ -148,9 +148,13 @@ test('bug: game badalne/undo par select purane game ke na rahein', () => {
 });
 
 test('bug: projects refresh chuna game na mitaaye, naam lang script ka', () => {
-  assert.match(app, /const chosen = projectSelect\.value;/);
+  // Task 282: preserve-chosen template/import ke baad purana
+  // game jhooth bolta tha — ab refresh asal current
+  // (autosaver id) chunta hai, purani async list stale hai.
+  assert.match(app, /const current = autosaver\.id;/);
   assert.match(app,
-    /if \(chosen && list\.some\(\(p\) => p\.id === chosen\)\) projectSelect\.value = chosen;/);
+    /projectSelect\.value = current && list\.some\(\(p\) => p\.id === current\) \? current : '';/);
+  assert.match(app, /if \(seq !== refreshSeq\) return;/);
   // User-naam option apna lang leta hai (Wave 42), placeholder
   // UI bhasha ka hai isliye html lang se sahi padha jaata hai.
   assert.match(app, /lang="\$\{userTextLang\(p\.name, lang\)\}"/);
@@ -171,10 +175,16 @@ test('bug: bhasha badalne par rule-param choice reset na ho', () => {
   assert.match(app, /function renderRuleParams\(keepValues = false\)/);
   assert.match(app, /collectRuleParams\(el\.querySelectorAll\('\[data-rule-param\]'\)\)/);
   assert.match(app, /renderRuleParams\(true\); \/\/ Task 277/);
-  // Naya game / naya when-then chunna ab bhi default le —
-  // keep sirf bhasha-badalne wale raaste par hai.
-  assert.equal((app.match(/renderRuleParams\(true\)/g) || []).length, 1);
-  assert.match(app, /whenSelect\?\.addEventListener\('change', renderRuleParams\);/);
+  // Task 282: seedha listener dene se Event keepValues ban
+  // jaata tha (badli side purani value rakhti thi) — ab badli
+  // side default, dusri side bachi; keep-true bhasha +
+  // entity-sync dono par hai.
+  assert.doesNotMatch(app,
+    /addEventListener\('change', renderRuleParams\)/);
+  assert.match(app,
+    /whenSelect\?\.addEventListener\('change', \(\) => renderRuleParams\('then'\)\);/);
+  assert.match(app,
+    /thenSelect\?\.addEventListener\('change', \(\) => renderRuleParams\('when'\)\);/);
 });
 
 test('rule-param select: label juda, option script sahi, stale current bache', () => {

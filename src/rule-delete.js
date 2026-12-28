@@ -1,6 +1,6 @@
 // Kheluma rule delete/edit: pure logic, no DOM, sirf rules.js dep
 
-import { ruleSentence, validateRules, normalizeRuleLang } from './rules.js';
+import { ruleSentence, validateRules, normalizeRuleLang, truncateGraphemes } from './rules.js';
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
 /** Button/confirm/status texts, teeno bhasha. Hindi-first. */
@@ -141,8 +141,11 @@ export function ruleSummary(rule, lang = 'hi') {
     const sentence = ruleSentence(rule, lang);
     if (sentence) {
       const oneLine = sentence.replace(/\s+/g, ' ').trim();
+      // Task 281: 319 wali kaat grapheme-safe — seema par ZWJ
+      // family/flag/skin-tone/conjunct/combining aadha na kate
+      // (pehle lone surrogate tak bach jaata tha).
       return oneLine.length > MAX_SUMMARY_CHARS
-        ? `${oneLine.slice(0, MAX_SUMMARY_CHARS - 1).trimEnd()}…`
+        ? `${truncateGraphemes(oneLine, MAX_SUMMARY_CHARS - 1).trimEnd()}…`
         : oneLine;
     }
   } catch {

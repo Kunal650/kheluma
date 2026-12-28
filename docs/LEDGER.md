@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 277 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 282 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-29. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -676,3 +676,15 @@ Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/dow
 | 280 | Docs stale sweep + guard | PASS | Wave 41 ke 4 doc supersede note, size daave Wave 43 re-naap, guard sakht 9 naye test mutation proof; docs/DOCS-STALE-SWEEP-WAVE43.md |
 
 Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **277 / 100,000 PASS**. Coordinator: shell headroom pin toota tha (47.4 KiB) — comment condense karke total 868.6 KiB headroom 51.4 KiB wapas, cap nahi badhaya, initial 615.0 KiB; Wave 42 x-user-defined assertion spec par ulta kiya.
+
+## Wave 44 — rule preview emoji/select sync/print meta/count range/retrospective (Tasks 281-285 PASS)
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 281 | Rule preview emoji aur + fix | PASS | test/rule-text-grapheme.test.mjs 4 tests; showText 280-clamp aur ruleSummary 319-clamp grapheme todte the (latka ZWJ/aadha flag/skin-tone/conjunct/combining), truncateGraphemes helper se poora grapheme fit ho tabhi bache; real phone UNTESTED |
+| 282 | Select sync aur + fix | PASS | test/select-sync-task282.test.mjs 12 tests; 5 tarah ke bug fix — projects select jhooth, rule-param picker stale, when/then Event-as-keep, import file reset, theme/music/size fail-resync; real phone/screen-reader UNTESTED |
+| 283 | Print meta aur + guard fix | PASS | test/print-meta-wave44.test.mjs 9 tests; prescan hata kar asal browser tokenizer meta scan, entity/late/nakli-meta/XML/ambiguous chhed band, mutation proof, asal page leak koi nahi; Wave 43 ke 3 pin asal model par ulte; asal print UNTESTED |
+| 284 | Count range aur + fix | PASS | test/count-range-wave44.test.mjs 14 tests; 3 range bug fix — pilot ulti minute range, exporter 1024 KB seema, tools formatBytes seema; ank Latin |
+| 285 | Wave 42-43 retrospective | PASS | docs/RETROSPECTIVE-WAVE42-43.md ledger 267→277 sach, gate 0/10, deferred 104/106/107 barkarar, Captain650 sign-off pending sach, UNTESTED list; 12 tests |
+
+Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **282 / 100,000 PASS**. Coordinator: shell headroom pin toota tha — comment condense karke headroom wapas, cap nahi badhaya; Wave 43 print pin asal browser model par ulte.

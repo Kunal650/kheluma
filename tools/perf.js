@@ -16,8 +16,17 @@ export const BUNDLE_GROUPS = Object.freeze(Object.keys(BUDGETS));
 
 export function formatBytes(bytes) {
   const n = typeof bytes === 'number' && Number.isFinite(bytes) && bytes > 0 ? bytes : 0;
-  if (n < 1024) return `${Math.round(n)} B`;
-  if (n < MB_BYTES) return `${(n / 1024).toFixed(1)} KiB`;
+  // Wave 44 Task 284: seema se just neeche rounding "1024 B" /
+  // "1024.0 KiB" bolti thi — unit range ki seema paar. Wahan agla
+  // unit; baaki sab purana roop byte-barkarar.
+  if (n < 1024) {
+    const b = Math.round(n);
+    return b < 1024 ? `${b} B` : '1.0 KiB';
+  }
+  if (n < MB_BYTES) {
+    const kib = (n / 1024).toFixed(1);
+    return Number(kib) < 1024 ? `${kib} KiB` : '1.00 MiB';
+  }
   return `${(n / MB_BYTES).toFixed(2)} MiB`;
 }
 

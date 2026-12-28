@@ -1,4 +1,3 @@
-// Kheluma app wiring.
 import { createEmptyGame, validateGame, MAX_JSON_BYTES, MAX_ENTITIES } from './schema.js';
 import { createEditor, paintTile, eraseTile, tileLineInBounds, fillTiles, placeEntity, removeEntityAt, undo, redo, clearHistory, ENTITY_PALETTE, LEVEL_SIZES, resizeGame, setGameSetting } from './editor.js';
 import { createSession, enterPlay, exitToEdit, stepSession } from './session.js';
@@ -31,7 +30,6 @@ import { createDraftRecovery, draftRecoveryLabels } from './draft-recovery.js';
 import { renderShareNotice } from './share-notice.js';
 import { createTabConflict, applyTabConflictWarning } from './tab-conflict.js';
 import { createWinSharePrompt, offerWinSharePrompt, dismissWinSharePrompt, noteWinShareShared, winShareText, renderWinSharePrompt } from './win-share-prompt.js';
-// Task 131+146+171: kam-use modules dynamic import() se lazy (tools/perf.js
 
 /** Demo level: monsoon gali — platforms, coins, key+door, enemy, goal. */
 export function createDemoGame() {
@@ -91,7 +89,6 @@ export function boot(doc = document) {
   let entityType = 'coin';
   let entityProps = undefined;
   let ruleEngine = null;
-  // Task 271: picker-ready jhanda (adoptGame boot se pehle bhi).
   let ruleParamsReady = false;
   let stomps = 0;
   let cardOpen = false;
@@ -114,7 +111,6 @@ export function boot(doc = document) {
   attachKeyboard(view || doc, input);
 
   const status = el('status');
-  // Task 232: aria-live text sirf badlaav par (draw har frame hai).
   const setLiveText = (node, text) => {
     const value = text ?? ''; // Task 237: undefined "undefined" na sunaye
     if (node && node.textContent !== value) node.textContent = value;
@@ -133,16 +129,23 @@ export function boot(doc = document) {
   const undoBtn = el('undo');
   const redoBtn = el('redo');
   function syncHistoryButtons() { applyHistoryButtons({ undo: undoBtn, redo: redoBtn }, editor, lang); }
+  let refreshSeq = 0; let adoptSeq = 0; // Task 282: purani async list/load naye ko na kuchle
   async function refreshProjects() {
     if (!projectSelect) return;
+    const seq = ++refreshSeq;
     try {
       const list = await store.listProjects();
-      // Task 277: refresh (bhasha/autosave) chuna game na mitaaye.
-      const chosen = projectSelect.value;
+      if (seq !== refreshSeq) return;
       projectSelect.innerHTML = `<option value="">${escapeHTML(S.myProjects)}</option>` +
         list.map((p) => `<option value="${escapeHTML(p.id)}" lang="${userTextLang(p.name, lang)}">${escapeHTML(p.name)}</option>`).join('');
-      if (chosen && list.some((p) => p.id === chosen)) projectSelect.value = chosen;
+      const current = autosaver.id;
+      projectSelect.value = current && list.some((p) => p.id === current) ? current : '';
     } catch { /* storage unavailable: editor still works */ }
+  }
+  function syncProjectSelect(projectId = autosaver.id) {
+    if (!projectSelect) return;
+    const has = [...(projectSelect.options ?? [])].some((o) => o.value === projectId);
+    projectSelect.value = has ? projectId : '';
   }
   let localStore = null;
   try { localStore = view?.localStorage ?? null; } catch { /* file:// */ }
@@ -203,14 +206,15 @@ export function boot(doc = document) {
       .finally(() => { autosaveInFlight -= 1; });
   }
   function adoptGame(game, projectId = null) {
+    adoptSeq += 1; // Task 282: chalti purani load/import ab stale hai
     if (autosaver.pending) autosaver.flush().catch(() => { /* draft/indicator sach bolega */ });
     editor.game = game; activeTutorialId = null;
-    // Task 271: naya game = picker usi ke entities se bharo.
+    sfx.stopMusic(); // Task 282: purani dhun naye music-select ke khilaaf na baje
     if (ruleParamsReady) renderRuleParams();
-    // Task 277: theme/music/size select naye game ke, purane ke nahi.
     syncWave9Controls();
     clampZoomToGame(); // Wave 30 Task 212: chhota game aaye to pan bahar na atke
-    autosaver.reset(projectId); clearHistory(editor); syncHistoryButtons();
+    autosaver.reset(projectId); syncProjectSelect(projectId); refreshProjects();
+    clearHistory(editor); syncHistoryButtons();
   }
   if (store.backend === 'memory') {
     pendingStatus = lang === 'en' ? '⚠️ Save storage could not open — this game stays only for this visit, download a backup.'
@@ -220,7 +224,6 @@ export function boot(doc = document) {
   let draftRenderedFor = null; let draftRenderedLang = null;
   function renderDraftBanner() {
     if (!draftBanner) return;
-    // Task 237: boot par renderDraftBanner + applyLang dono bulate
     if (draftRenderedFor === draftCandidate && draftRenderedLang === lang) return;
     draftRenderedFor = draftCandidate; draftRenderedLang = lang;
     if (!draftCandidate.showBanner || !draftCandidate.draft) {
@@ -280,15 +283,17 @@ export function boot(doc = document) {
   });
   projectSelect?.addEventListener('change', async () => {
     const id = projectSelect.value;
-    if (!id) return;
-    const game = await store.loadProject(id);
+    if (!id) { syncProjectSelect(); return; }
+    const seq = ++adoptSeq; // Task 282: baad wala chunav/adopt jeete
+    const game = await store.loadProject(id).catch(() => null);
+    if (seq !== adoptSeq) return;
     if (game && validateGame(game).ok) {
       adoptGame(game, id);
       tabConflict.setProject(id);
       recovery.noteDraft(editor.game, { projectId: id });
       renderRules();
       draw();
-    }
+    } else { syncProjectSelect(); refreshProjects(); } // corrupt/gayab: select asal game par laute
   });
   refreshProjects();
 
@@ -330,7 +335,6 @@ export function boot(doc = document) {
   function zoomBounds() {
     return { levelW: editor.game.width * editor.game.tileSize, levelH: editor.game.height * editor.game.tileSize, viewW: canvas.width, viewH: canvas.height };
   }
-  // Task 212: pointer mapping ko content-box rect do (border alag).
   function canvasRect() {
     const r = canvas.getBoundingClientRect();
     const bl = canvas.clientLeft, bt = canvas.clientTop;
@@ -343,7 +347,6 @@ export function boot(doc = document) {
     }
     return r;
   }
-  // Task 212: chhota level ho to pan andar kheench lo.
   function clampZoomToGame() {
     const b = zoomBounds();
     zoom = clampPan(zoom, b.levelW, b.levelH, b.viewW, b.viewH);
@@ -352,13 +355,11 @@ export function boot(doc = document) {
     const set = (id, key) => { const node = el(id); if (node) node.textContent = zoomLabel(lang, key); };
     set('zoom-in', 'zoomIn'); set('zoom-out', 'zoomOut'); set('zoom-reset', 'reset');
   }
-  // Task 217: zoom button ke baad pinch dobara baseline karo.
   const zoomButton = (next) => { zoom = next; if (pinch) startPinch(); draw(); };
   el('zoom-in')?.addEventListener('click', () => zoomButton(zoomIn(zoom, null, zoomBounds())));
   el('zoom-out')?.addEventListener('click', () => zoomButton(zoomOut(zoom, null, zoomBounds())));
   el('zoom-reset')?.addEventListener('click', () => zoomButton(resetZoom()));
 
-  // Task 241: khula card bhasha badalne par nayi bhasha mein.
   let openCard = null;
   function wireCardDismiss() {
     const dismiss = cardEl.querySelector('[data-dismiss], [data-action="dismiss-signboard"]');
@@ -385,7 +386,6 @@ export function boot(doc = document) {
     try { focusTarget?.focus?.(); } catch { /* focus na mile to card dikh to raha hai */ }
     return true; // Task 237: caller jaane card announce hua ya wahi tha
   }
-  // Focus wala button pehchano taaki re-render ke baad wahi
   function cardFocusSelector(active) {
     const action = active?.dataset?.action;
     if (action) return `[data-action="${action}"]`;
@@ -402,7 +402,6 @@ export function boot(doc = document) {
     cardEl.innerHTML = html;
     wireCardDismiss();
     openCard.wire?.();
-    // Focus card ke bahar (bhasha select) hai to use chhuo mat,
     if (focusSel) {
       try { cardEl.querySelector(focusSel)?.focus?.(); } catch { /* card dikh raha hai */ }
     }
@@ -440,7 +439,6 @@ export function boot(doc = document) {
       if (ev.type === 'signboard') {
         const entity = sim.game.entities.find((e) => e.id === ev.id);
         if (entity) {
-          // Task 241: entity yaad rakho, bhasha badle to board
           const render = (l) => {
             const card = createTextCard(entity, l);
             return card ? signboardCardHTML(card, l) : '';
@@ -467,12 +465,10 @@ export function boot(doc = document) {
     if (sim.pendingText) {
       const pending = sim.pendingText;
       sim.pendingText = null;
-      // Task 241: dono bhasha ke sandesh yaad rakho, khula card
       const render = (l) => {
         const text = l === 'en'
           ? (pending.textEn || pending.textHi)
           : (pending.textHi || pending.textEn);
-        // Task 252: ek-tarfa text (sirf textEn/textHi) par lang
         const textLang = l === 'en' ? (pending.textEn ? 'en' : 'hi') : (pending.textHi ? 'hi' : 'en');
         return text ? signboardCardHTML({ id: 'rule-text', text, lang: textLang }, l) : '';
       };
@@ -507,9 +503,8 @@ export function boot(doc = document) {
     if (session.mode === 'play') { exitToEdit(session); sfx.stopMusic(); modeBtn.textContent = S.play; hideCard(false); if (winShareEl) winShareEl.hidden = true; draw(); maybeBackupReminder('session-end'); }
     else enterPlayMode();
   });
-  // Task 277: undo/redo resize lautaaye to size select bhi laute.
-  undoBtn?.addEventListener('click', () => { if (undo(editor)) { queueAutosave(); syncWave9Controls(); } syncHistoryButtons(); draw(); });
-  redoBtn?.addEventListener('click', () => { if (redo(editor)) { queueAutosave(); syncWave9Controls(); } syncHistoryButtons(); draw(); });
+  undoBtn?.addEventListener('click', () => { if (undo(editor)) { queueAutosave(); syncWave9Controls(); } syncRuleParamEntities(); syncHistoryButtons(); draw(); });
+  redoBtn?.addEventListener('click', () => { if (redo(editor)) { queueAutosave(); syncWave9Controls(); } syncRuleParamEntities(); syncHistoryButtons(); draw(); });
 
   const validateBtn = doc.getElementById('validate');
   let validateRunning = false;
@@ -530,7 +525,6 @@ export function boot(doc = document) {
       try { ({ validateLevel } = await import('./validator.js')); }
       catch { setStatus(S.validateFailed); return; }
       const r = validateLevel(editor.game);
-      // Task 241: result yaad rakho; bhasha badle to wahi result
       const validateLines = (l) => {
         const T = STRINGS[l];
         return [
@@ -545,7 +539,6 @@ export function boot(doc = document) {
       const lines = validateLines(lang);
       const cardWasOpen = cardOpen && cardEl && !cardEl.hidden;
       const cardWritten = showCard(render(lang), { render });
-      // Task 237: card pehle se khula ho to status "jaanch ho rahi
       if (cardWasOpen) setStatus(cardWritten ? '' : lines[0]);
     } finally {
       validateRunning = false;
@@ -570,18 +563,20 @@ export function boot(doc = document) {
   el('import')?.addEventListener('click', () => importInput?.click());
   importInput?.addEventListener('change', async () => {
     const file = importInput.files?.[0];
+    importInput.value = ''; // Task 282: wahi file dobara chunne par bhi change aaye
     if (!file) return;
+    const seq = ++adoptSeq; // Task 282: beech mein template/project aaye to import stale
     if (typeof file.size === 'number' && file.size > MAX_JSON_BYTES) {
       setStatus(formatErrors([{ code: 'TOO_LARGE' }], lang)); return;
     }
     let result;
     try { result = importGameJSON(await file.text()); }
-    catch { setStatus(formatErrors([{ code: 'BAD_JSON' }], lang)); return; }
+    catch { if (seq === adoptSeq) setStatus(formatErrors([{ code: 'BAD_JSON' }], lang)); return; }
+    if (seq !== adoptSeq) return;
     if (!result.ok) { setStatus(formatErrors(result.errors, lang)); return; }
     adoptGame(result.game);
     renderRules();
     queueAutosave();
-    // Task 229: rule chhoote to status mein batao. Wave 35
     if (!pendingStatus) {
       pendingStatus = formatRulesImportNotice(result.warnings, lang);
     }
@@ -611,7 +606,6 @@ export function boot(doc = document) {
   function currentDraft() {
     let draft = setThen(setWhen(createRuleDraft(), whenSelect.value, {}), thenSelect.value, {});
     const ctx = { entities: editor.game.entities, lang };
-    // Task 266: dono side ke errors (dangling when-ref na nigle).
     const errors = [];
     let r = updateRuleDraftParams(draft, 'when', whenParamsEl ? collectRuleParams(whenParamsEl.querySelectorAll('[data-rule-param]')) : {}, ctx);
     if (r.ok) draft = r.draft; else errors.push(...(r.errors ?? []));
@@ -620,18 +614,16 @@ export function boot(doc = document) {
     return { draft, errors };
   }
   function renderRuleParams(keepValues = false) {
-    // Task 277: bhasha badalne par chune param (sound/entity/
-    // count/text) default par reset na hon, sirf label badle.
-    const keep = (el) => keepValues && el
+    const keep = (el, side) => el && (keepValues === true || keepValues === side)
       ? collectRuleParams(el.querySelectorAll('[data-rule-param]')) : {};
-    if (whenParamsEl) whenParamsEl.innerHTML = ruleParamFormHTML('when', whenSelect.value, { lang, entities: editor.game.entities, values: { ...defaultRuleParams('when', whenSelect.value, { entities: editor.game.entities }), ...keep(whenParamsEl) } });
-    if (thenParamsEl) thenParamsEl.innerHTML = ruleParamFormHTML('then', thenSelect.value, { lang, entities: editor.game.entities, values: { ...defaultRuleParams('then', thenSelect.value, { entities: editor.game.entities }), ...keep(thenParamsEl) } });
+    if (whenParamsEl) whenParamsEl.innerHTML = ruleParamFormHTML('when', whenSelect.value, { lang, entities: editor.game.entities, values: { ...defaultRuleParams('when', whenSelect.value, { entities: editor.game.entities }), ...keep(whenParamsEl, 'when') } });
+    if (thenParamsEl) thenParamsEl.innerHTML = ruleParamFormHTML('then', thenSelect.value, { lang, entities: editor.game.entities, values: { ...defaultRuleParams('then', thenSelect.value, { entities: editor.game.entities }), ...keep(thenParamsEl, 'then') } });
     updateRulePreview();
   }
+  function syncRuleParamEntities() { if (ruleParamsReady) renderRuleParams(true); }
   function updateRulePreview() {
     if (!rulePreview) return;
     const { draft, errors } = currentDraft();
-    // Task 271: dangling preview wahi bole jo add bolega.
     if (errors.length) { setLiveText(rulePreview, formatErrors(errors, lang)); return; }
     if ((editor.game.rules ?? []).length >= MAX_RULES) {
       setLiveText(rulePreview, formatErrors([{ code: 'TOO_MANY_RULES' }], lang)); return;
@@ -640,8 +632,8 @@ export function boot(doc = document) {
     if (!built.ok) { setLiveText(rulePreview, formatErrors(built.errors, lang)); return; }
     setLiveText(rulePreview, ruleSentence(built.rule, lang));
   }
-  whenSelect?.addEventListener('change', renderRuleParams);
-  thenSelect?.addEventListener('change', renderRuleParams);
+  whenSelect?.addEventListener('change', () => renderRuleParams('then'));
+  thenSelect?.addEventListener('change', () => renderRuleParams('when'));
   whenParamsEl?.addEventListener('input', updateRulePreview);
   thenParamsEl?.addEventListener('input', updateRulePreview);
   renderRuleParams();
@@ -650,11 +642,9 @@ export function boot(doc = document) {
     const { draft, errors: paramErrors } = currentDraft();
     if (paramErrors.length) { setStatus(formatErrors(paramErrors, lang)); return; }
     const existing = editor.game.rules ?? [];
-    // Task 224: MAX_RULES cap yahan bhi.
     if (existing.length >= MAX_RULES) {
       setStatus(formatErrors([{ code: 'TOO_MANY_RULES' }], lang)); return;
     }
-    // Task 229: nextRuleId khaali id deta hai.
     const { ok, rule, errors } = draftToRule(draft, nextRuleId(existing));
     if (!ok) { setStatus(formatErrors(errors, lang)); return; }
     editor.game.rules = [...existing, rule];
@@ -694,14 +684,12 @@ export function boot(doc = document) {
       panBtn.setAttribute('aria-pressed', String(isPanMode(panMode)));
       panBtn.classList.toggle('on', isPanMode(panMode));
       panBtn.textContent = panLabel(lang, 'toggle');
-      // Wave 41: aria-label bhi UI bhasha ka, static bilingual nahi.
       panBtn.setAttribute('aria-label', panLabel(lang, 'toggle'));
     }
     setLiveText(panHintEl, isPanMode(panMode) ? panHint(panMode, lang) : '');
   }
   panBtn?.addEventListener('click', () => {
     panMode = togglePanMode(panMode);
-    // Task 221: ek ungli ho to pan toggle chalti ungli par laagu.
     if (pointers.size === 1) {
       panning = isPanMode(panMode);
       if (panning) painting = false;
@@ -751,13 +739,11 @@ export function boot(doc = document) {
     palette.appendChild(b);
   }
   function canvasTile(ev) {
-    // Task 208: size canvas ka hai; galat coord par null.
     return tileAtScreen(zoom, ev, canvasRect(),
       { w: canvas.width, h: canvas.height }, editor.game.tileSize);
   }
   let painting = false;
   let lastTile = null; // Wave 28 Task 203: tez drag ke gap bharne ko
-  // Task 221: pointer jagah canvas-internal px mein rakho.
   const canvasPoint = (ev) => {
     const r = canvasRect();
     return {
@@ -769,16 +755,13 @@ export function boot(doc = document) {
   let pinch = null;
   const startPinch = () => {
     const [a, b] = [...pointers.values()];
-    // Task 212: gesture-start snapshot, drift nahi.
     const c = pinchCenter(a, b);
-    // Task 217: NaN point par pinch mat banao.
     if (!c) { pinch = null; return; }
     const r = canvasRect();
     pinch = {
       startDist: pinchDistance(a, b), startScale: zoom.scale,
       startZoom: { ...zoom },
       startCenter: c,
-      // Task 217 ka 24 CSS px floor, canvas px mein.
       startFloor: Number.isFinite(r.width) && r.width > 0
         ? 24 * canvas.width / r.width : 24,
     };
@@ -787,11 +770,9 @@ export function boot(doc = document) {
     keysCursorVisible = false; // Wave 23: pointer aate hi keyboard cursor chhupe
     if (session.mode !== 'edit') return;
     ev.preventDefault();
-    // Capture: bahar release par pointer atka na rahe (Task 203).
     try { canvas.setPointerCapture?.(ev.pointerId); } catch { /* best-effort */ }
     pointers.set(ev.pointerId, canvasPoint(ev)); // Task 221: canvas px
     if (pointers.size >= 2) {
-      // Do ungli = pinch; teesri ungli paint na kare.
       painting = false; panning = false;
       if (pointers.size === 2) startPinch(); else pinch = null;
       return;
@@ -821,7 +802,6 @@ export function boot(doc = document) {
     }
     else if (tool === 'entity') {
       const placed = placeEntity(editor, entityType, x, y, entityProps);
-      // Task 224: cap wajah status mein dikhao.
       if (!placed && editor.game.entities.length >= MAX_ENTITIES) {
         pendingStatus = formatErrors([{ code: 'TOO_MANY_ENTITIES' }], lang);
       }
@@ -834,6 +814,7 @@ export function boot(doc = document) {
       }
     }
     queueAutosave();
+    if (tool === 'entity' || tool === 'erase') syncRuleParamEntities(); // Task 282
     draw();
   });
   canvas.addEventListener('pointermove', (ev) => {
@@ -847,7 +828,6 @@ export function boot(doc = document) {
     if (pinch && pointers.size === 2) {
       const [a, b] = [...pointers.values()];
       const center = pinchCenter(a, b); // pehle se canvas px mein
-    // Snapshot hisaab; Task 217: startDist par 24 CSS px floor.
       zoom = applyPinch(pinch.startZoom, pinch.startScale,
         pinchRatio(Math.max(pinch.startDist, pinch.startFloor ?? 24),
           pinchDistance(a, b)), center, null);
@@ -860,7 +840,6 @@ export function boot(doc = document) {
       return;
     }
     if (panning && prevPointer && shouldPan(panMode, pointers.size)) {
-      // Task 221: delta canvas px mein hi hai (prevPointer bhi).
       zoom = panZoomBy(zoom, point.x - prevPointer.x,
         point.y - prevPointer.y, zoomBounds());
       draw();
@@ -870,7 +849,6 @@ export function boot(doc = document) {
     const moveTile = canvasTile(ev);
     if (!moveTile) return; // galat coord: lastTile wahi, drag wahi se aage
     const { x, y } = moveTile;
-    // Tez drag: tile line gap bina, kinare par clip (Task 208).
     for (const t of tileLineInBounds(lastTile?.x ?? x, lastTile?.y ?? y, x, y,
       editor.game.width, editor.game.height)) {
       if (tool === 'paint') paintTile(editor, layer, t.x, t.y, tile);
@@ -887,20 +865,18 @@ export function boot(doc = document) {
     if (!pointers.delete(ev.pointerId)) return; // canvas ke bahar ki tap: haath mat lagao
     if (pointers.size === 2) startPinch(); // 3 -> 2: pinch wahi se, jhatka nahi
     else if (pointers.size < 2) pinch = null;
-    // Task 217: pan mode mein bachi ungli pan jaari rakhe.
     if (pointers.size === 1) panning = isPanMode(panMode);
     if (pointers.size === 0) {
-      if (painting) queueAutosave();
+      if (painting) { queueAutosave(); if (tool === 'erase') syncRuleParamEntities(); }
       painting = false; panning = false; lastTile = null;
     }
   };
   canvas.addEventListener('pointerup', endPointer);
   canvas.addEventListener('pointercancel', endPointer);
-  // Bahar release/cancel par wahi saaf-safai.
   view?.addEventListener('pointerup', endPointer);
   view?.addEventListener('pointercancel', endPointer);
   view?.addEventListener('blur', () => {
-    if (painting) queueAutosave();
+    if (painting) { queueAutosave(); if (tool === 'erase') syncRuleParamEntities(); }
     pointers.clear(); pinch = null;
     painting = false; panning = false; lastTile = null;
   });
@@ -929,7 +905,6 @@ export function boot(doc = document) {
   let lastAppliedLang = null;
   let updatePrompt = null; // Task 241: khula update banner bhasha le
   function applyLang() {
-    // Task 237: wahi bhasha dobara apply ho to dikhte aria-live
     const langChanged = lang !== lastAppliedLang;
     lastAppliedLang = lang;
     S = STRINGS[lang];
@@ -954,14 +929,12 @@ export function boot(doc = document) {
     touchEl.innerHTML = touchControlsHTML(lang); // Wave 8 Task 99: hinglish labels, not Hindi fallback
     bindTouchButtons(touchEl, input);
     applyLangTo(doc, lang);
-    // Task 262: descriptor ka English hissa lang="en" span mein
     try {
       const desc = doc.querySelector?.('.descriptor');
       if (desc) desc.innerHTML = descriptorHTML(lang);
     } catch { /* descriptor na mile to bhasha badalna na ruke */ }
     const ng = NEW_GAME_LABELS[lang] ?? NEW_GAME_LABELS.hi;
     setText('new-game', ng.newGameButton); setText('rename-game', ng.renameButton);
-    // Task 267: aria-label bhi UI bhasha ka.
     el('new-game')?.setAttribute?.('aria-label', ng.newGameButton);
     el('rename-game')?.setAttribute?.('aria-label', ng.renameButton);
     doc.querySelectorAll?.('input[name="fb-rating"]')?.forEach?.((r) =>
@@ -974,7 +947,6 @@ export function boot(doc = document) {
     applyTabConflictWarning(tabBanner, tabConflict.state(), lang, editor.game.name);
     if (langChanged && winShareEl && !winShareEl.hidden) showWinSharePrompt();
     if (tutorialView && el('tutorial') && !el('tutorial').hidden) renderTutorial();
-    // Task 241: khula card/dialog (validate/help/signboard/rule
     if (langChanged) rerenderOpenCard();
     if (langChanged) setLiveText(el('feedback-status'), '');
     if (langChanged) updatePrompt?.setLang?.(lang);
@@ -1022,8 +994,6 @@ export function boot(doc = document) {
     const sizeSel = el('level-size');
     if (sizeSel) {
       const cur = LEVEL_SIZES.find((z) => z.width === editor.game.width && z.height === editor.game.height);
-      // Task 277: import wala non-standard size ho to select
-      // pehla size jhooth na bole — asal size selected dikhe.
       sizeSel.innerHTML = (cur ? '' :
         `<option value="" selected>${escapeHTML(S.levelSizeCurrent)} (${editor.game.width}×${editor.game.height})</option>`) +
         LEVEL_SIZES.map((z) =>
@@ -1031,7 +1001,7 @@ export function boot(doc = document) {
       if (cur) sizeSel.value = cur.id;
     }
     const vol = el('music-volume');
-    if (vol) vol.value = String(Math.round((st.musicVolume ?? 0.6) * 100));
+    if (vol) vol.value = String(Math.round((Number.isFinite(st.musicVolume) ? st.musicVolume : 0.6) * 100));
     const setLbl = (id, text) => { const node = el(id); if (node && text) node.textContent = text; };
     setLbl('theme-label', S.themeLabel); setLbl('music-label', S.musicLabel);
     setLbl('music-volume-label', S.musicVolume); setLbl('level-size-label', S.levelSizeLabel);
@@ -1039,13 +1009,14 @@ export function boot(doc = document) {
   }
   el('theme-select')?.addEventListener('change', (ev) => {
     if (setGameSetting(editor, 'theme', ev.target.value)) { queueAutosave(); hideShareCard(); draw(); }
+    else syncWave9Controls(); // Task 282: fail par select jhooth na bole
   });
   el('music-select')?.addEventListener('change', (ev) => {
     if (setGameSetting(editor, 'music', ev.target.value)) {
       queueAutosave();
       if (ev.target.value === 'none') sfx.stopMusic();
       else { sfx.unlock(); sfx.startMusic(ev.target.value, editor.game.settings.musicVolume ?? 0.6); }
-    }
+    } else syncWave9Controls();
   });
   el('music-volume')?.addEventListener('input', (ev) => {
     const v = Number(ev.target.value) / 100;
@@ -1054,8 +1025,8 @@ export function boot(doc = document) {
   });
   el('level-size')?.addEventListener('change', (ev) => {
     const r = resizeGame(editor, ev.target.value);
-    // Task 217: resize par pinch naya baseline le.
-    if (r.ok) { clampZoomToGame(); if (pinch) startPinch(); queueAutosave(); syncWave9Controls(); draw(); }
+    if (r.ok) { clampZoomToGame(); if (pinch) startPinch(); queueAutosave(); syncWave9Controls(); syncRuleParamEntities(); draw(); }
+    else syncWave9Controls(); // Task 282
   });
   el('hud-customize')?.addEventListener('click', () => {
     const cur = (editor.game.settings || {}).hud || {};
@@ -1091,7 +1062,6 @@ export function boot(doc = document) {
   registerServiceWorker().then((reg) => {
     if (!reg.ok || !view) return;
     const banner = el('update-banner');
-    // Task 246: banner ke node ek hi baar bano, bhasha badalne
     let bannerParts = null;
     const update = createUpdatePrompt({
       registration: reg.registration,
@@ -1195,8 +1165,10 @@ export function boot(doc = document) {
       remixStartBtn.textContent = S.templateRemix;
       remixStartBtn.setAttribute('aria-label', `${name} — ${S.templateRemix}`);
       remixStartBtn.addEventListener('click', async () => {
+        const seq = ++adoptSeq; // Task 282: beech wala adopt jeete
         try {
           const { startRemix } = await import('./remix.js'); // Task 171: lazy
+          if (seq !== adoptSeq) return;
           adoptGame(startRemix(tpl.id, { lang }));
         } catch { return; }
         if (session.mode === 'play') { exitToEdit(session); modeBtn.textContent = S.play; hideCard(false); }
@@ -1291,7 +1263,6 @@ export function boot(doc = document) {
       if (manual) manual.hidden = true;
     }
   }
-  // Task 241: caption ek jagah, taaki khula share-card panel
   function shareCardCaption(card) {
     return `${card.name} • ${lang === 'en' ? card.theme.labelEn : lang === 'hinglish' ? (card.theme.labelHinglish || card.theme.labelHi) : card.theme.labelHi}` +
       (card.linkText ? ` • ${card.linkText}` : '');
@@ -1508,7 +1479,6 @@ export function boot(doc = document) {
       });
       if (tour.shouldShow()) {
         tour.start();
-        // Task 241: khula tour bhasha badalne par wahi step nayi
         const wireTour = () => {
           highlightTourTarget(doc, tour.current());
           cardEl?.querySelectorAll('[data-action]').forEach((b) => b.addEventListener('click', () => {
@@ -1535,7 +1505,6 @@ export function boot(doc = document) {
     keysState = r.state;
     keysCursorVisible = true;
     const it = r.intent;
-    // Task 226: cap wajah hi aakhri status rahe.
     let capStatus = null;
     if (it.type === 'paint') paintTile(editor, it.layer, it.x, it.y, it.tile);
     else if (it.type === 'erase') eraseTile(editor, it.layer, it.x, it.y);
@@ -1552,13 +1521,13 @@ export function boot(doc = document) {
     else if (it.type === 'undo') undo(editor);
     else if (it.type === 'redo') redo(editor);
     else if (it.type === 'help') {
-      // Task 241: khuli keyboard-madad bhasha ke saath badle.
       const render = (l) => `<div class="text-card" role="dialog" aria-label="${escapeHTML(STRINGS[l].helpSummary)}"><pre>${escapeHTML(editorKeysHelp(l))}</pre><button type="button" data-dismiss>${escapeHTML(STRINGS[l].ok)}</button></div>`;
       showCard(render(lang), { render });
       return;
     }
     if (['paint','erase','fill','placeEntity','removeEntity','undo','redo'].includes(it.type)) queueAutosave();
     if (it.type === 'undo' || it.type === 'redo') syncWave9Controls(); // Task 277
+    if (['placeEntity', 'removeEntity', 'undo', 'redo'].includes(it.type)) syncRuleParamEntities(); // Task 282
     if (capStatus) pendingStatus = capStatus;
     else if (r.announcement) pendingStatus = r.announcement[lang] ?? r.announcement.hi ?? '';
     draw();

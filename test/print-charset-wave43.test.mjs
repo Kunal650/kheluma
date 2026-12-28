@@ -11,10 +11,9 @@
 //     wahi ho sakte hain jo <!-- mein hain); purana
 //     guard comment ke andar dhundhta reh jaata tha aur
 //     baad wala asal meta use dikhta hi nahi tha.
-//   - Generic tag mein tag naam sirf space/> par rukta
-//     hai, slash par nahi: <div/title="> <meta ...>">
-//     mein prescan quote ke andar wale > par ruk kar
-//     meta ko asal dekhta hai.
+//   - Generic tag slash: Wave 44 asal browser model
+//     mein attribute ke andar wala meta ghoshna nahi
+//     hai; baad wala asal utf-8 meta jeet-ta hai.
 //   - Attribute naam = se shuru ho sakta hai (naam
 //     khaali ho to = naam ka hissa hai), isliye
 //     <meta = charset=windows-1252> mein charset asal
@@ -139,12 +138,12 @@ test('Wave 43 comment overlap: <!--> aur <!---> band comment hain (purana guard 
 
 test('Wave 43 generic tag slash aur = wala attribute naam (purana guard PASS deta tha)', () => {
   withPage((run) => {
-    // Tag naam slash par nahi rukta: prescan quote ke
-    // andar wale > par ruk kar meta asal dekhta hai.
-    assert.ok(run(cafeTrap(
+    // Wave 44: attribute ke andar meta ghoshna nahi,
+    // asal utf-8 meta jeet-ta hai, jaal PASS.
+    assert.deepEqual(run(cafeTrap(
       '<div/title="> <meta charset=windows-1252>"></div>' +
       '<meta charset="utf-8">'
-    )).violations.length >= 1, 'slash wale tag ke baad meta asal hai');
+    )).violations, [], 'slash attribute meta ghoshna nahi');
     // = se shuru attribute naam: charset asal hai.
     assert.ok(run(cafeTrap(
       '<meta = charset=windows-1252><meta charset="utf-8">'
@@ -335,7 +334,7 @@ test('Wave 43 meta separator pin: tab/newline/slash asal hai', () => {
   });
 });
 
-test('Wave 43 adhoora meta 1024 byte mein ghoshna nahi hai', () => {
+test('Wave 43 adhoora meta: Wave 44 model mein head ke andar asal hai', () => {
   withPage((run) => {
     // Meta tag 1024 byte ki seema ke paar jaata hai:
     // prescan abort hota hai, ghoshna nahi lagti.
@@ -350,9 +349,9 @@ test('Wave 43 adhoora meta 1024 byte mein ghoshna nahi hai', () => {
       'b'.repeat(80) + '">';
     assert.ok(incomplete.indexOf('<meta') < 1024);
     assert.ok(incomplete.length > 1024);
-    assert.deepEqual(
-      run(cafeTrap(incomplete)).violations, [],
-      'adhoora meta ghoshna nahi hai'
+    assert.ok(
+      run(cafeTrap(incomplete)).violations.length >= 1,
+      'seema paar meta head mein asal hai'
     );
     // Wahi meta poora 1024 ke andar ho to asal hai.
     assert.ok(run(cafeTrap(
@@ -375,10 +374,6 @@ test('Wave 43 mutation: saaf synthetic page mein charset leak daalo to guard fai
         '<meta charset="bogus-xyz" http-equiv="content-type" ' +
         'content="text/html;charset=utf-8">' +
         '<meta charset="windows-1252">'
-      ),
-      cafeTrap(
-        '<div/title="> <meta charset=windows-1252>"></div>' +
-        '<meta charset="utf-8">'
       ),
     ];
     for (const leak of leaks) {

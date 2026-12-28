@@ -40,7 +40,15 @@
 // Detail: docs/PRINT-CASCADE-WAVE38.md,
 // docs/PRINT-LAYER-WAVE39.md, docs/PRINT-ESCAPED-WAVE40.md,
 // docs/PRINT-ESCAPE-WAVE41.md, docs/PRINT-ENCODING-WAVE42.md,
-// docs/PRINT-CHARSET-WAVE43.md.
+// Wave 44 Task 283 mein meta scan asal browser wala
+// hua: entity wala charset/http-equiv/content, head
+// mein 1024 ke baad wala meta, script/title/attribute
+// ke andar nakli meta ke baad asal meta, <!-- --!>
+// ke baad meta, aur <?xml encoding?> ghoshna band
+// hue; noscript/template/foreign meta par guard
+// fail-closed hai (browser alag-alag maante hain).
+// docs/PRINT-CHARSET-WAVE43.md,
+// docs/PRINT-META-WAVE44.md.
 import {
   readFileSync, readdirSync, mkdtempSync, mkdirSync,
   writeFileSync, rmSync,
@@ -1942,14 +1950,14 @@ function decodeEntities(s) {
 //     attribute value ke andar nakli <meta>, data-charset,
 //     <meta-charset>, bina http-equiv wala content aur
 //     <meta\0 ...> sab asal ghoshna maan liye jaate the.
-//     Ab browser wala prescan hai (pehle 1024 byte,
-//     comment chhod kar, tag/attribute asal parse karke;
-//     script/title ke andar ka <meta> prescan sach mein
-//     dekhta hai, woh asal rehta hai).
+//     Wave 44 mein ye asal browser meta scan hua
+//     (tokenizer wala): script/title/attribute ke
+//     andar ka nakli meta ghoshna nahi hai, baad wala
+//     asal meta jeet-ta hai (neeche metaScanEncoding).
 //   - Anjaan label wala pehla meta browser chhod kar
 //     doosra meta padhta hai; purana guard utf-8 par ruk
-//     jaata tha. Entity/escape wala label (windows&#45;1252)
-//     prescan mein decode nahi hota, anjaan hai.
+//     jaata tha. Entity wala label (windows&#45;1252)
+//     Wave 44 se parser ki tarah decode hota hai.
 //   - http-equiv="Content-Type" wala content asal roop
 //     mein padha jaata hai (charset ke aas-paas space,
 //     quote, bina-quote) aur http-equiv galat ho to
@@ -2030,187 +2038,286 @@ function extractContentCharset(content) {
     return content.slice(j, end);
   }
 }
-// HTML spec ka "get an attribute" (prescan ke liye),
-// Wave 43 mein asal roop mein likha gaya. Purana guard
-// aam HTML attribute parse karta tha, isliye ye kinare
-// chhoot-te the, har ek synthetic case se saabit:
-//   - Attribute naam = se shuru ho sakta hai: naam
-//     khaali ho to = naam ka hissa hai, isliye
-//     <meta = charset=windows-1252> mein charset asal
-//     attribute hai (purana guard = ke baad ka hissa
-//     khaali naam ki value maan kar kha jaata tha).
-//   - Naam/value mein A-Z chhota banta hai; quote wala
-//     value > ko tag ka ant nahi banata; bina-quote
-//     value space/> par rukta hai, slash samet
-//     (charset=utf-8/ anjaan label hai).
-//   - 1024 byte ki seema ke andar tag adhoora reh jaye
-//     (quote band na ho, > na mile) to prescan abort
-//     hota hai, ghoshna nahi lagti — purana guard kata
-//     hua charset padh kar ghoshna maan leta tha.
-// Return: { name, value, end } attribute mila,
-// { none: true, end } > mila (attribute nahi hai),
-// { abort: true } byte khatm, prescan band.
-function getPrescanAttribute(s, start) {
-  const ws = /[\t\n\f\r ]/;
-  const lower = (c) => (c >= 'A' && c <= 'Z'
-    ? String.fromCharCode(c.charCodeAt(0) + 32) : c);
-  let i = start;
-  for (;;) {
-    if (i >= s.length) return { abort: true };
-    if (ws.test(s[i]) || s[i] === '/') { i++; continue; }
-    break;
-  }
-  if (s[i] === '>') return { none: true, end: i };
-  let name = '';
-  let value = '';
-  // Attribute naam: = (naam khaali na ho) value par le
-  // jaata hai, space ke baad = na ho to khaali value,
-  // / ya > par khaali value ke saath wahin rukta hai.
-  for (;;) {
-    if (i >= s.length) return { abort: true };
-    const c = s[i];
-    if (c === '=' && name.length > 0) { i++; break; }
-    if (ws.test(c)) {
-      while (i < s.length && ws.test(s[i])) i++;
-      if (i >= s.length) return { abort: true };
-      if (s[i] !== '=') return { name, value: '', end: i };
-      i++;
-      break;
-    }
-    if (c === '/' || c === '>') return { name, value: '', end: i };
-    name += lower(c);
-    i++;
-  }
-  while (i < s.length && ws.test(s[i])) i++;
-  if (i >= s.length) return { abort: true };
-  const quote = s[i];
-  if (quote === '"' || quote === "'") {
-    i++;
-    for (;;) {
-      if (i >= s.length) return { abort: true };
-      if (s[i] === quote) return { name, value, end: i + 1 };
-      value += lower(s[i]);
-      i++;
-    }
-  }
-  if (quote === '>') return { name, value: '', end: i };
-  value += lower(s[i]);
-  i++;
-  for (;;) {
-    if (i >= s.length) return { abort: true };
-    if (ws.test(s[i]) || s[i] === '>') return { name, value, end: i };
-    value += lower(s[i]);
-    i++;
-  }
+// Browser ka asal meta scan (Wave 44 Task 283).
+//
+// Wave 42/43 guard HTML spec ke purane prescan algorithm
+// par tha. Asal browser (Blink/WebKit/Gecko) prescan
+// nahi, tokenizer wala meta scan chalate hain, aur
+// farak par purana guard PASS de deta tha jabki kagaz
+// par safed chhapta tha — har chhed synthetic café jaal
+// se saabit kiya gaya:
+//   - Attribute value mein entity: charset=
+//     "windows&#45;1252", http-equiv="content&#45;type"
+//     aur content mein charset=windows&#45;1252 parser
+//     entity decode karke windows-1252 maanta hai;
+//     prescan label anjaan maan kar utf-8 par ruk
+//     jaata tha.
+//   - Head ke andar 1024 byte ke baad wala meta (tag
+//     1024 ki seema paar karta ho tab bhi) browser
+//     maanta hai; prescan use dekhta hi nahi tha.
+//     (Wave 43 ka adhoora-meta pin isiliye ulta hai.)
+//   - Script/title/style/textarea string ya attribute
+//     value ke andar ka nakli meta browser nahi
+//     maanta — baad wala asal meta jeet-ta hai.
+//     Prescan nakli ko asal maan kar ruk jaata tha.
+//     (Wave 43 ka slash-tag pin isiliye ulta hai.)
+//   - <!-- ... --!> band comment hai; uske baad wala
+//     asal meta browser maanta hai, prescan --> na
+//     milne par abort ho jaata tha.
+//   - <?xml ... encoding="windows-1252"?> wali XML
+//     ghoshna browser maanta hai jab koi asal meta na
+//     ho; purana guard use bogus comment maan kar
+//     utf-8 par ruk jaata tha.
+// Noscript/template/SVG/MathML ke andar ka meta
+// browseron mein alag-alag hai (Blink/WebKit noscript
+// aur foreign meta maante hain, Gecko nahi; template
+// ke andar ka meta 1024 ke andar maana jaata hai).
+// Wahan guard fail-closed hai: ghoshna asal encoding
+// se alag ho to ullanghan, chupchaap pass nahi.
+// Head ke baad/body mein 1024 ke baad wala meta
+// browser nahi maanta (late meta sirf head mein).
+function normalizeMetaEncoding(enc) {
+  if (!enc) return null;
+  if (enc.startsWith('utf-16')) return 'utf-8';
+  if (enc === 'x-user-defined') return 'windows-1252';
+  return enc;
 }
-// HTML prescan (pehle 1024 byte), spec ka asal
-// algorithm (Wave 43). Purane guard se farak, har ek
-// synthetic case se saabit (purana PASS, kagaz par
-// safed chhapta):
-//   - <!--> aur <!---> band comment hain: --> ke do
-//     - wahi ho sakte hain jo <!-- mein hain. Purana
-//     guard comment ke andar dhundhta reh jaata tha aur
-//     baad wala asal meta use dikhta hi nahi tha.
-//   - Generic tag (<div...>, </div...>) mein tag naam
-//     sirf space/> par rukta hai, slash par nahi:
-//     <div/title="> <meta ...>"> mein prescan quote ke
-//     andar wale > par ruk kar meta ko asal dekhta hai,
-//     purana guard poora attribute chhod deta tha.
-//   - Meta ke attribute kram se chalte hain: charset
-//     attribute anjaan label de to woh failure hai aur
-//     usi meta ke content wali ghoshna nahi lagti,
-//     chahe content pehle aaya ho ya baad mein; purana
-//     guard content par gir jaata tha. Asal charset
-//     attribute content par jeet-ta hai, dono kram mein.
-//   - Meta mein x-user-defined ghoshna browser
-//     windows-1252 maanta hai (utf-16 -> utf-8 ki
-//     tarah). Wave 42 ne use private-use decode kiya
-//     tha; woh CSS @charset ke liye asal hai, meta ke
-//     liye nahi — meta x-user-defined + @charset
-//     x-user-defined shield nakli tha aur PASS deta tha.
-// Script/title/textarea ke andar ka <meta> prescan
-// sach mein dekhta hai (woh raw-text nahi jaanta) —
-// woh ghoshna asal rehti hai (Wave 42 pin).
-function prescanMetaEncoding(bytes) {
-  const s = new TextDecoder('iso-8859-1')
-    .decode(bytes.subarray(0, 1024));
-  let i = 0;
-  while (i < s.length) {
-    if (s.startsWith('<!--', i)) {
-      const end = s.indexOf('-->', i + 2);
-      if (end === -1) return null;
-      i = end + 3;
-      continue;
-    }
-    if (s[i] === '<' &&
-        s.slice(i + 1, i + 5).toLowerCase() === 'meta' &&
-        /[\t\n\f\r /]/.test(s[i + 5] || '')) {
-      let pos = i + 5;
-      const seen = new Set();
-      let gotPragma = false;
-      let needPragma = null;
-      // charset: undefined = abhi null, null = failure
-      // (anjaan label), string = asal encoding.
-      let charset;
-      for (;;) {
-        const attr = getPrescanAttribute(s, pos);
-        if (attr.abort) return null;
-        if (attr.none) { pos = attr.end; break; }
-        pos = attr.end;
-        if (seen.has(attr.name)) continue;
-        seen.add(attr.name);
-        if (attr.name === 'http-equiv' &&
-            attr.value === 'content-type') {
-          gotPragma = true;
-        } else if (attr.name === 'content') {
-          const enc = getEncoding(
-            extractContentCharset(attr.value)
-          );
-          if (enc && charset === undefined) {
-            charset = enc;
-            needPragma = true;
-          }
-        } else if (attr.name === 'charset') {
-          charset = getEncoding(attr.value);
-          needPragma = false;
-        }
-      }
-      if (needPragma === null || (needPragma && !gotPragma) ||
-          charset === null || charset === undefined) {
-        i = pos + 1;
-        continue;
-      }
-      if (charset.startsWith('utf-16')) return 'utf-8';
-      if (charset === 'x-user-defined') return 'windows-1252';
-      return charset;
-    }
-    if (/^<\/?[a-zA-Z]/.test(s.slice(i, i + 3))) {
-      let pos = i + 1;
-      while (pos < s.length && !/[\t\n\f\r >]/.test(s[pos])) pos++;
-      if (pos >= s.length) return null;
-      for (;;) {
-        const attr = getPrescanAttribute(s, pos);
-        if (attr.abort) return null;
-        pos = attr.end;
-        if (attr.none) break;
-      }
-      i = pos + 1;
-      continue;
-    }
-    if (s[i] === '<' && ['!', '?', '/'].includes(s[i + 1])) {
-      const end = s.indexOf('>', i);
-      if (end === -1) return null;
-      i = end + 1;
-      continue;
-    }
-    i++;
+// Meta tatva se ghoshna (parser ke niyam): charset
+// attribute ho to wahi, galat label ho to content par
+// nahi girte; warna http-equiv=content-type ke content
+// se. Attribute value entity decode hui hui hai.
+function metaDeclaration(attrs) {
+  if (attrs.has('charset')) {
+    return normalizeMetaEncoding(getEncoding(attrs.get('charset')));
+  }
+  if ((attrs.get('http-equiv') || '').toLowerCase() === 'content-type' &&
+      attrs.has('content')) {
+    return normalizeMetaEncoding(
+      getEncoding(extractContentCharset(attrs.get('content')))
+    );
   }
   return null;
 }
+// Tokenizer wala tag parse: naam, attribute (pehla
+// duplicate jeet-ta hai, value entity decode), self-
+// closing. Tag adhoora ho (EOF) to null.
+function parseTagAt(s, start) {
+  const ws = /[\t\n\f\r ]/;
+  const lower = (c) => (c >= 'A' && c <= 'Z'
+    ? String.fromCharCode(c.charCodeAt(0) + 32) : c);
+  let i = start + 1;
+  const isEnd = s[i] === '/';
+  if (isEnd) i++;
+  let name = '';
+  while (i < s.length && !ws.test(s[i]) && s[i] !== '/' && s[i] !== '>') {
+    name += s[i] === '\u0000' ? '\uFFFD' : lower(s[i]);
+    i++;
+  }
+  const attrs = new Map();
+  let selfClosing = false;
+  for (;;) {
+    while (i < s.length && ws.test(s[i])) i++;
+    if (i >= s.length) return null;
+    if (s[i] === '>') { i++; break; }
+    if (s[i] === '/') {
+      if (s[i + 1] === '>') { selfClosing = true; i += 2; break; }
+      i++;
+      continue;
+    }
+    let attrName = '';
+    if (s[i] === '=') { attrName = '='; i++; }
+    while (i < s.length && !ws.test(s[i]) &&
+           s[i] !== '=' && s[i] !== '/' && s[i] !== '>') {
+      attrName += s[i] === '\u0000' ? '\uFFFD' : lower(s[i]);
+      i++;
+    }
+    while (i < s.length && ws.test(s[i])) i++;
+    let value = '';
+    if (s[i] === '=') {
+      i++;
+      while (i < s.length && ws.test(s[i])) i++;
+      if (i >= s.length) return null;
+      const quote = s[i];
+      if (quote === '"' || quote === "'") {
+        const end = s.indexOf(quote, i + 1);
+        if (end === -1) return null;
+        value = s.slice(i + 1, end);
+        i = end + 1;
+      } else if (quote === '>') {
+        if (!attrs.has(attrName)) attrs.set(attrName, '');
+        i++;
+        return { name, isEnd, attrs, selfClosing, end: i };
+      } else {
+        const from = i;
+        while (i < s.length && !ws.test(s[i]) && s[i] !== '>') i++;
+        value = s.slice(from, i);
+      }
+    }
+    if (attrName && !attrs.has(attrName)) {
+      attrs.set(attrName, decodeEntities(value));
+    }
+  }
+  return { name, isEnd, attrs, selfClosing, end: i };
+}
+// XML ghoshna jaisi syntax page ke bilkul shuru mein:
+// <?xml ... encoding="label" ...?>. Asal meta ho to
+// meta jeet-ta hai, ye sirf meta na hone par lagti hai.
+function xmlDeclarationEncoding(s) {
+  const m = /^<\?xml[\t\n\f\r ]([\s\S]*?)\?>/.exec(s);
+  if (!m) return null;
+  const enc = /\bencoding[\t\n\f\r ]*=[\t\n\f\r ]*(?:"([^"]*)"|'([^']*)')/
+    .exec(m[1]);
+  if (!enc) return null;
+  return normalizeMetaEncoding(getEncoding(enc[1] ?? enc[2]));
+}
+const RAW_TEXT_TAGS = new Set([
+  'script', 'style', 'textarea', 'title', 'xmp',
+  'iframe', 'noembed', 'noframes',
+]);
+const HEAD_TAGS = new Set([
+  'html', 'head', 'base', 'basefont', 'bgsound', 'link',
+  'meta', 'title', 'noscript', 'noframes', 'script',
+  'style', 'template',
+]);
+// Meta scan: pehli asal ghoshna jeet-ti hai. Return
+// { encoding, ambiguous } — ambiguous woh ghoshna hai
+// jo browseron mein alag-alag lagti hai (noscript/
+// template/foreign) aur asal encoding se alag hai.
+function metaScanEncoding(bytes) {
+  const s = new TextDecoder('iso-8859-1').decode(bytes);
+  const xmlEnc = xmlDeclarationEncoding(s);
+  let i = 0;
+  let inHeadPhase = true;
+  let seenTemplate = false;
+  let templateDepth = 0;
+  let noscriptDepth = 0;
+  let foreignDepth = 0;
+  let ambiguous = null;
+  const finish = (encoding) => ({
+    encoding,
+    ambiguous: ambiguous && ambiguous !== encoding ? ambiguous : null,
+  });
+  while (i < s.length) {
+    const lt = s.indexOf('<', i);
+    if (lt === -1) break;
+    if (inHeadPhase && !templateDepth && !noscriptDepth &&
+        !foreignDepth && /[^\t\n\f\r ]/.test(s.slice(i, lt))) {
+      inHeadPhase = false;
+    }
+    i = lt;
+    if (s.startsWith('<!--', i)) {
+      const end = /--!?>/.exec(s.slice(i + 2));
+      if (!end) break;
+      i = i + 2 + end.index + end[0].length;
+      continue;
+    }
+    if (foreignDepth && s.startsWith('<![CDATA[', i)) {
+      const end = s.indexOf(']]>', i + 9);
+      if (end === -1) break;
+      i = end + 3;
+      continue;
+    }
+    if (/^<!doctype/i.test(s.slice(i, i + 9))) {
+      // Doctype: quote aur [ ] subset ke andar ka > tag
+      // khatm nahi karta, andar ka meta ghoshna nahi hai.
+      let j = i + 9;
+      let depth = 0;
+      while (j < s.length) {
+        const c = s[j];
+        if (c === '"' || c === "'") {
+          const end = s.indexOf(c, j + 1);
+          if (end === -1) { j = s.length; break; }
+          j = end + 1;
+          continue;
+        }
+        if (c === '[') depth++;
+        else if (c === ']') depth = Math.max(0, depth - 1);
+        else if (c === '>' && depth === 0) { j++; break; }
+        j++;
+      }
+      i = j;
+      continue;
+    }
+    if (!/^<\/?[a-zA-Z]/.test(s.slice(i, i + 3))) {
+      // Bogus comment (<?...>, <!...>, </ ...>) ya akela <.
+      if (['!', '?', '/'].includes(s[i + 1])) {
+        const end = s.indexOf('>', i);
+        if (end === -1) break;
+        i = end + 1;
+      } else i++;
+      continue;
+    }
+    const tag = parseTagAt(s, i);
+    if (!tag) break;
+    const tagStart = i;
+    i = tag.end;
+    if (tag.isEnd) {
+      if (tag.name === 'head' || tag.name === 'body' ||
+          tag.name === 'html') inHeadPhase = false;
+      if (tag.name === 'template') {
+        templateDepth = Math.max(0, templateDepth - 1);
+      } else if (tag.name === 'noscript') {
+        noscriptDepth = Math.max(0, noscriptDepth - 1);
+      } else if (tag.name === 'svg' || tag.name === 'math') {
+        foreignDepth = Math.max(0, foreignDepth - 1);
+      }
+      continue;
+    }
+    if (tag.name === 'plaintext' && !foreignDepth) break;
+    if (tag.name === 'meta') {
+      const decl = metaDeclaration(tag.attrs);
+      if (decl) {
+        const early = tagStart < 1024;
+        const lateInHead = inHeadPhase && !seenTemplate;
+        const ambiguousCtx = templateDepth > 0 ||
+          noscriptDepth > 0 || foreignDepth > 0;
+        if (ambiguousCtx) {
+          if ((early || lateInHead) && !ambiguous) ambiguous = decl;
+        } else if (early || lateInHead) {
+          return finish(decl);
+        }
+        // Late meta (head ke baad, 1024 ke paar) browser
+        // nahi maanta — aage ke meta bhi late hi hain.
+      }
+      continue;
+    }
+    if (tag.name === 'template') {
+      seenTemplate = true;
+      templateDepth++;
+      continue;
+    }
+    if (tag.name === 'noscript') { noscriptDepth++; continue; }
+    if (tag.name === 'svg' || tag.name === 'math') {
+      if (!tag.selfClosing) foreignDepth++;
+      inHeadPhase = false;
+      continue;
+    }
+    if (RAW_TEXT_TAGS.has(tag.name) && !foreignDepth) {
+      // Raw-text/RCDATA ke andar ka meta ghoshna nahi hai.
+      const close = new RegExp(`</${tag.name}(?=[\\t\\n\\f\\r />])`, 'i')
+        .exec(s.slice(i));
+      if (!close) break;
+      const closeTag = parseTagAt(s, i + close.index);
+      if (!closeTag) break;
+      i = closeTag.end;
+      continue;
+    }
+    if (inHeadPhase && !HEAD_TAGS.has(tag.name)) {
+      inHeadPhase = false;
+    }
+  }
+  if (ambiguous) return { encoding: ambiguous, ambiguous };
+  if (xmlEnc) return { encoding: xmlEnc, ambiguous: null };
+  return { encoding: null, ambiguous: null };
+}
 function decodeHtmlBytes(bytes) {
   const bom = bomEncoding(bytes);
-  if (bom) return decodeWithEncoding(bytes, bom);
-  return decodeWithEncoding(bytes, prescanMetaEncoding(bytes) || 'utf-8');
+  if (bom) return { ...decodeWithEncoding(bytes, bom), ambiguousMeta: null };
+  const scan = metaScanEncoding(bytes);
+  return {
+    ...decodeWithEncoding(bytes, scan.encoding || 'utf-8'),
+    ambiguousMeta: scan.ambiguous,
+  };
 }
 function decodeCssBytes(bytes, fallbackLabel) {
   const bom = bomEncoding(bytes);
@@ -2287,11 +2394,20 @@ function stripNonStyleHtml(html, keepTags = false) {
   return out;
 }
 function pageCss(page, base = root) {
-  const { text: html, encoding: htmlEncoding } =
+  const { text: html, encoding: htmlEncoding, ambiguousMeta } =
     decodeHtmlBytes(readFileSync(new URL(page.file, base)));
   const externalStylesheets = [];
   const missingStylesheets = [];
   const state = newState(null);
+  if (ambiguousMeta) {
+    // Noscript/template/foreign meta kuch browser
+    // maante hain, kuch nahi — encoding pakki nahi hai,
+    // fail-closed (Wave 44).
+    state.unresolvedImports.push(
+      `meta charset guard jaanch nahi sakta: noscript/template/foreign ` +
+      `meta se ${ambiguousMeta} ghoshna browseron mein alag-alag lagti hai`
+    );
+  }
   const pageUrl = new URL(page.file, base);
 
   // Ek CSS file/inline block parse karo; @import usi jagah
