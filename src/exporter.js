@@ -21,7 +21,8 @@ export function normalizeExportLang(lang) {
   return EXPORT_LANGS.includes(lang) ? lang : 'hi';
 }
 
-const EXPORT_UI = {
+// Exported so test/hindi-copy-guard.test.mjs can audit this copy too.
+export const EXPORT_UI = {
   hi: {
     htmlLang: 'hi',
     titleBrand: 'खेलुमा | Kheluma: make 2D games in your browser',
@@ -111,6 +112,9 @@ function transformModule(name, source) {
   const lines = source.split('\n');
   const out = [];
   const deps = [];
+  const imports = []; // { dep, exported, local } for shrink keep-sets
+  const reExports = []; // { dep, exported, as } re-exported from a dep
+  const exportMap = new Map(); // exported name -> local name (null: re-export)
   const exportEntries = []; // "exported: local" strings for the return object
   const unsupported = (what) => ({
     error: err(
@@ -137,6 +141,9 @@ function transformModule(name, source) {
       const trimmed = bindings.trim();
       if (trimmed.startsWith('*')) return unsupported('namespace import');
       if (!trimmed.startsWith('{')) return unsupported('default import');
+      for (const { first, second } of parseBindings(trimmed)) {
+        imports.push({ dep, exported: first, local: second });
+      }
       const pairs = parseBindings(trimmed).map(({ first, second }) =>
         first === second ? first : `${first}: ${second}`
       );
@@ -160,12 +167,15 @@ function transformModule(name, source) {
         const dep = normalizeModuleName(specifier);
         deps.push(dep);
         for (const { first, second } of parseBindings(`{${list}}`)) {
+          reExports.push({ dep, exported: first, as: second });
+          exportMap.set(second, null);
           exportEntries.push(
             `${second}: __kheluma_modules[${JSON.stringify(dep)}].${first}`
           );
         }
       } else {
         for (const { first, second } of parseBindings(`{${list}}`)) {
+          exportMap.set(second, first);
           exportEntries.push(first === second ? first : `${second}: ${first}`);
         }
       }
@@ -173,6 +183,7 @@ function transformModule(name, source) {
     }
     const exportDecl = line.match(EXPORT_DECL_RE);
     if (exportDecl) {
+      exportMap.set(exportDecl[3], exportDecl[3]);
       exportEntries.push(exportDecl[3]);
       out.push(line.replace(/^(\s*)export\s+/, '$1'));
       continue;
@@ -195,7 +206,7 @@ function transformModule(name, source) {
     }
   }
 
-  return { code: body, deps, exportEntries };
+  return { code: body, deps, imports, reExports, exportMap, exportEntries };
 }
 
 /** Topological order (deps first); deterministic tie-break. Null on cycle. */
@@ -423,7 +434,7 @@ function minifySeparator(prev, tok) {
   return '\n';
 }
 
-function minifyJs(source) {
+function tokenizeJs(source) {
   const src = String(source);
   const tokens = [];
   const braceStack = []; // 'block' | 'object' per open '{'
@@ -431,7 +442,8 @@ function minifyJs(source) {
   let prev = null;
   let i = 0;
   const push = (text, kind, extra) => {
-    const tok = { text, kind, newlineBefore: pendingNewline, ...extra };
+    const tok = { text, kind, index: i, end: i + text.length,
+      newlineBefore: pendingNewline, ...extra };
     tokens.push(tok);
     prev = tok;
     pendingNewline = false;
@@ -504,15 +516,23 @@ function minifyJs(source) {
         continue;
       }
     }
-    if (/[A-Za-z_$]/.test(c) || c.charCodeAt(0) >= 128) {
+    const code = c.charCodeAt(0);
+    if ((code >= 65 && code <= 90) || (code >= 97 && code <= 122) ||
+        c === '_' || c === '$' || code >= 128) {
       let j = i + 1;
-      while (j < src.length &&
-             (/[A-Za-z0-9_$]/.test(src[j]) || src.charCodeAt(j) >= 128)) j++;
+      while (j < src.length) {
+        const cj = src.charCodeAt(j);
+        if (!((cj >= 65 && cj <= 90) || (cj >= 97 && cj <= 122) ||
+              (cj >= 48 && cj <= 57) || src[j] === '_' || src[j] === '$' ||
+              cj >= 128)) break;
+        j++;
+      }
       push(src.slice(i, j), 'word');
       i = j;
       continue;
     }
-    if (/[0-9]/.test(c) || (c === '.' && /[0-9]/.test(src[i + 1] || ''))) {
+    if ((code >= 48 && code <= 57) ||
+        (c === '.' && src[i + 1] >= '0' && src[i + 1] <= '9')) {
       const text = src.slice(i).match(NUMBER_RE)[0];
       push(text, 'number');
       i += text.length;
@@ -530,6 +550,11 @@ function minifyJs(source) {
     i += text.length;
   }
 
+  return tokens;
+}
+
+function minifyJs(source) {
+  const tokens = tokenizeJs(source);
   let out = '';
   for (let k = 0; k < tokens.length; k++) {
     if (k > 0) out += minifySeparator(tokens[k - 1], tokens[k]);
@@ -594,6 +619,307 @@ function minifyCss(source) {
     i++;
   }
   return out.trim();
+}
+
+// --- Wave 30 Task 211: export runtime shrink (docs/EXPORT-RUNTIME-SHRINK-WAVE30.md)
+// Demo export was 146,626 B (143.2 KiB, ~15 KiB from the 160 KiB
+// gate) with editor-only code riding along. Export-only passes,
+// behaviour unchanged, demo ~91 KiB: (1) declaration-only module
+// the player never reaches is not inlined (schema; statements
+// always run). (2) Declarations unreachable from kept roots
+// dropped. (3) strings ROWS slimmed to PLAYER_STRING_KEYS when no
+// inlined module imports STRINGS/t/etc.
+// Bootstrap must keep M.<mod>.<name> form. Player STRINGS keys:
+const PLAYER_STRING_KEYS = ['score', 'won', 'dead', 'restart', 'sound'];
+const DEPTH_DELTA = { '{': [1, 0, 0], '}': [-1, 0, 0], '(': [0, 1, 0],
+  ')': [0, -1, 0], '[': [0, 0, 1], ']': [0, 0, -1] };
+
+// Declaration at tokens[k], null (not named), or 'failed' (unprovable span).
+function matchDecl(src, tokens, k) {
+  let j = k;
+  let kind = tokens[j].text;
+  if (kind === 'async') {
+    if (!tokens[j + 1] || tokens[j + 1].text !== 'function') return null;
+    kind = 'function'; j++;
+  }
+  if (kind === 'function' && tokens[j + 1] && tokens[j + 1].text === '*') j++;
+  const nameTok = tokens[j + 1];
+  if (!nameTok || nameTok.kind !== 'word') return null;
+  kind = kind === 'function' || kind === 'class' ? kind : 'var';
+  let brace = 0; let paren = 0; let bracket = 0; let enteredBody = false;
+  for (let m = k; m < tokens.length; m++) {
+    const t = tokens[m];
+    if (kind === 'var' && m > k && !brace && !paren && !bracket) {
+      if (t.text === ';') {
+        return { name: nameTok.text, kind, start: tokens[k].index, end: t.end };
+      }
+      if (t.text === ',') return 'failed'; // multi-declarator
+      if (t.newlineBefore) {
+        const p = tokens[m - 1];
+        const prevOperand = ['string', 'template', 'regex', 'number'].includes(p.kind) ||
+          (p.kind === 'word' && !REGEX_AFTER_KEYWORD.has(p.text) &&
+            !NEWLINE_AFTER_KEYWORD.has(p.text) &&
+            p.text !== 'else' && p.text !== 'do') ||
+          (p.kind === 'punct' && [')', ']', '}', '++', '--'].includes(p.text));
+        const continuation = t.kind === 'template' ||
+          (t.kind === 'punct' && '.?:+-*/%<>=&|^,;)]}(['.includes(t.text));
+        if (prevOperand && !continuation) return 'failed'; // ASI ends it
+      }
+    }
+    if (t.kind !== 'punct') continue;
+    if (kind !== 'var' && t.text === '{' && !brace && !paren && !bracket) {
+      enteredBody = true;
+    }
+    const d = DEPTH_DELTA[t.text];
+    if (d) { brace += d[0]; paren += d[1]; bracket += d[2]; }
+    if (kind !== 'var' && enteredBody && t.text === '}' && brace === 0) {
+      const semi = tokens[m + 1] && tokens[m + 1].text === ';';
+      return { name: nameTok.text, kind, start: tokens[k].index,
+        end: semi ? tokens[m + 1].end : t.end };
+    }
+  }
+  return 'failed';
+}
+
+function topDecls(src) {
+  const tokens = tokenizeJs(src);
+  const decls = []; let failed = false;
+  let brace = 0; let paren = 0; let bracket = 0;
+  for (let k = 0; k < tokens.length; k++) {
+    const t = tokens[k];
+    if (!brace && !paren && !bracket && t.kind === 'word' &&
+        (t.index === 0 || src[t.index - 1] === '\n') &&
+        /^(async|function|class|const|let|var)$/.test(t.text)) {
+      const decl = matchDecl(src, tokens, k);
+      if (decl === 'failed') failed = true;
+      else if (decl) decls.push(decl);
+    }
+    const d = t.kind === 'punct' && DEPTH_DELTA[t.text];
+    if (d) {
+      brace = Math.max(0, brace + d[0]);
+      paren = Math.max(0, paren + d[1]);
+      bracket = Math.max(0, bracket + d[2]);
+    }
+  }
+  return { decls, failed };
+}
+
+function blankLiterals(src, replacer) {
+  return tokenizeJs(src).map((t) =>
+    ['string', 'template', 'regex'].includes(t.kind)
+      ? replacer(t.kind, t.text) : t.text).join(' ');
+}
+
+function tplExprText(text) {
+  let out = ' '; let i = 1;
+  while (i < text.length - 1) {
+    if (text[i] === '\\') { i += 2; continue; }
+    if (text[i] === '$' && text[i + 1] === '{') {
+      const exprEnd = scanJsTemplateExpr(text, i + 2);
+      out += refText(text.slice(i + 2, exprEnd - 1)) + ' ';
+      i = exprEnd; continue;
+    }
+    i++;
+  }
+  return out;
+}
+
+// Actual references only: comments/string/regex blanked, ${...} kept.
+function refText(src) {
+  return blankLiterals(src, (kind, text) =>
+    kind === 'template' ? tplExprText(text) : '0');
+}
+
+// Droppable, no observable effect? Data/function values only: no
+// calls except tri/triTable/freeze, no new/await/yield/delete,
+// no extra '=', no ++/--, no tagged template.
+function pureVarDecl(src, decl) {
+  const text = blankLiterals(src.slice(decl.start, decl.end),
+    (kind) => (kind === 'template' ? '`0`' : '0'));
+  const eq = text.indexOf('=');
+  if (eq === -1) return true; // `let x;`
+  const init = text.slice(eq + 1).trim();
+  if (/^(async\s+)?function\b/.test(init)) return true; // body never runs
+  if (/^(async\s*)?(\([^()]*\)|[A-Za-z_$][\w$]*)\s*=>/.test(init)) return true;
+  if (/\b(new|await|yield|delete)\b/.test(text)) return false;
+  if (text.includes('++') || text.includes('--')) return false;
+  if (/[A-Za-z_$][\w$]*\s*`/.test(text)) return false; // tagged template
+  const eqs = text.match(/(?<![=!<>+\-*/%&|^])=(?![=>])/g);
+  if (!eqs || eqs.length !== 1) return false;
+  for (const call of text.matchAll(/([A-Za-z_$][\w$]*)\s*\(/g)) {
+    if (!/^(tri|triTable|freeze|if|for|while|switch|catch|function|return|typeof|new|delete|void|in|of|instanceof|else|do|async|await|yield)$/.test(call[1])) {
+      return false;
+    }
+  }
+  return true;
+}
+
+const wordSet = (text) => new Set(text.match(/[A-Za-z_$][\w$]*/g) || []);
+
+// Drop declarations unreachable from roots.
+function dropDeadDecls(code, keepNames) {
+  const { decls } = topDecls(code);
+  if (!decls.length) return code;
+  const byName = new Map(decls.map((d) => [d.name, d]));
+  let outside = code;
+  for (const d of [...decls].sort((a, b) => b.start - a.start)) {
+    outside = outside.slice(0, d.start) + outside.slice(d.end);
+  }
+  const live = new Set(); const queue = [];
+  const mark = (name) => {
+    if (byName.has(name) && !live.has(name)) { live.add(name); queue.push(name); }
+  };
+  for (const name of keepNames) mark(name);
+  for (const name of wordSet(refText(outside))) mark(name);
+  for (const d of decls) {
+    if (d.kind === 'class' || (d.kind === 'var' && !pureVarDecl(code, d))) {
+      mark(d.name);
+    }
+  }
+  while (queue.length) {
+    const d = byName.get(queue.shift());
+    for (const name of wordSet(refText(code.slice(d.start, d.end)))) mark(name);
+  }
+  let current = code;
+  for (const d of decls.filter((x) => !live.has(x.name))
+      .sort((a, b) => b.start - a.start)) {
+    current = current.slice(0, d.start) + current.slice(d.end);
+  }
+  return current;
+}
+
+const IMPORT_LINE_RE = /^const \{([^}]*)\} = __kheluma_modules\[("[^"]*")\];$/;
+
+function pruneImports(code, keepNames) {
+  const lines = code.split('\n');
+  let inHeader = true;
+  const out = [];
+  for (const line of lines) {
+    const match = inHeader ? line.match(IMPORT_LINE_RE) : null;
+    if (inHeader && !match && line.trim() !== '' &&
+        !/^\s*(\/\/|\/\*|\*)/.test(line)) inHeader = false;
+    if (!match) { out.push(line); continue; }
+    const restWords = wordSet(refText(lines.filter((l) => l !== line).join('\n')));
+    const kept = match[1].split(',').map((x) => x.trim()).filter((binding) => {
+      const local = binding.split(':').pop().trim();
+      return binding && (keepNames.has(local) || restWords.has(local));
+    });
+    if (kept.length) {
+      out.push(`const { ${kept.join(', ')} } = __kheluma_modules[${match[2]}];`);
+    }
+  }
+  return out.join('\n');
+}
+
+function pureModule(code) {
+  const { decls, failed } = topDecls(code);
+  if (failed) return false;
+  let rest = code;
+  for (const d of [...decls].sort((a, b) => b.start - a.start)) {
+    rest = rest.slice(0, d.start) + rest.slice(d.end);
+  }
+  rest = rest.split('\n').filter((l) => !IMPORT_LINE_RE.test(l)).join('\n');
+  return minifyJs(rest).replace(/;/g, '').trim() === '';
+}
+
+function bootRefs() {
+  const src = khelumaExportBootstrap.toString();
+  const refs = new Map();
+  for (const m of src.matchAll(/\bM\.([A-Za-z_$][\w$]*)(?:\.([A-Za-z_$][\w$]*))?/g)) {
+    if (!refs.has(m[1])) refs.set(m[1], new Set());
+    if (m[2]) refs.get(m[1]).add(m[2]);
+  }
+  return refs;
+}
+
+function slimStrings(code) {
+  const rows = topDecls(code).decls.find((d) => d.name === 'ROWS' && d.kind === 'var');
+  if (!rows) return code;
+  const span = code.slice(rows.start, rows.end);
+  const slim = {};
+  for (const key of PLAYER_STRING_KEYS) {
+    const match = span.match(new RegExp(`^\\s*${key}:\\s*(\\[.*\\]),?\\s*$`, 'm'));
+    if (!match) return code;
+    let values;
+    try { values = JSON.parse(match[1]); } catch { return code; }
+    if (!Array.isArray(values) || values.length !== 3 ||
+        values.some((v) => typeof v !== 'string')) return code;
+    slim[key] = values;
+  }
+  return code.slice(0, rows.start) +
+    `const ROWS = ${JSON.stringify(slim)};` + code.slice(rows.end);
+}
+
+function shrinkRuntime(transformed) {
+  const refs = bootRefs();
+  const inlined = new Set(); const queue = [];
+  const enqueue = (name) => {
+    if (transformed.has(name) && !inlined.has(name)) {
+      inlined.add(name); queue.push(name);
+    }
+  };
+  const drain = () => {
+    while (queue.length) {
+      for (const dep of transformed.get(queue.shift()).deps) enqueue(dep);
+    }
+  };
+  for (const name of refs.keys()) enqueue(name);
+  drain();
+  for (const [name, mod] of transformed) {
+    if (!inlined.has(name) && !pureModule(mod.code)) enqueue(name);
+  }
+  drain();
+
+  const usedExports = new Map();
+  const markUsed = (mod, exported) => {
+    if (!usedExports.has(mod)) usedExports.set(mod, new Set());
+    usedExports.get(mod).add(exported);
+  };
+  for (const [mod, names] of refs) {
+    for (const exported of names) markUsed(mod, exported);
+  }
+  const stringsImports = new Set();
+  for (const name of inlined) {
+    const mod = transformed.get(name);
+    for (const imp of [...mod.imports, ...mod.reExports]) {
+      if (inlined.has(imp.dep)) markUsed(imp.dep, imp.exported);
+    }
+    if (name !== 'strings') {
+      for (const imp of mod.imports) {
+        if (imp.dep === 'strings') stringsImports.add(imp.exported);
+      }
+    }
+  }
+  const canSlimStrings = [...stringsImports].every((n) => n === 'tri' || n === 'triTable');
+
+  const result = new Map();
+  for (const name of inlined) {
+    const mod = transformed.get(name);
+    const used = usedExports.get(name) || new Set();
+    const keepNames = new Set();
+    for (const exported of used) {
+      const local = mod.exportMap.get(exported);
+      if (local) keepNames.add(local);
+    }
+    let code = mod.code;
+    if (name === 'strings' && canSlimStrings) code = slimStrings(code);
+    code = pruneImports(dropDeadDecls(code, keepNames), keepNames);
+    const exportEntries = [];
+    for (const [exported, local] of mod.exportMap) {
+      if (!used.has(exported)) continue;
+      if (local === null) {
+        const re = mod.reExports.find((r) => r.as === exported);
+        if (re) {
+          exportEntries.push(
+            `${exported}: __kheluma_modules[${JSON.stringify(re.dep)}].${re.exported}`);
+        }
+      } else {
+        exportEntries.push(exported === local ? exported : `${exported}: ${local}`);
+      }
+    }
+    result.set(name, { code, exportEntries });
+  }
+  return result;
 }
 
 function khelumaExportBootstrap(exportLang) {
@@ -983,9 +1309,14 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
     });
   }
 
+  // Wave 30 Task 211: inline only what the player reaches, minus
+  // dead declarations (see shrinkRuntime). External-ref and
+  // URL-text scans above still cover every provided module.
+  const shrunk = shrinkRuntime(transformed);
   const moduleCode = ordered
+    .filter((name) => shrunk.has(name))
     .map((name) => {
-      const { code, exportEntries } = transformed.get(name);
+      const { code, exportEntries } = shrunk.get(name);
       return (
         `__kheluma_modules[${JSON.stringify(name)}]=(()=>{"use strict";` +
         escapeInlineJs(minifyJs(code)) +

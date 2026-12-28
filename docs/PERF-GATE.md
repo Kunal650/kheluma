@@ -2,7 +2,7 @@
 
 Re-measured 2026-12-28 (Task 131 shell shrink) from the files on disk
 (Node `gzipSync` level 9, per-file sums). Board:
-**Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 207/100,000 PASS.**
+**Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 212/100,000 PASS.**
 
 ## Budgets vs measured
 
@@ -11,9 +11,9 @@ Re-measured 2026-12-28 (Task 131 shell shrink) from the files on disk
 | Editor app shell total (index + styles + manifest + icons + sw + all `src/*.js`, raw) | ≤ 1.50 MiB | ~854 KiB (Task 131) | PASS |
 | Initial shell regression cap, raw (`SHELL_REGRESSION_BUDGETS.raw`; total minus lazy modules) | ≤ 700 KiB | 638.1 KiB (Wave 24; Task 171 lazy split ke baad) | PASS |
 | Initial shell, gzip sum | ≤ 245 KiB regression cap | 218.8 KiB (Wave 24) | PASS |
-| Total shell incl. lazy (`SHELL_TOTAL_RAW_BUDGET`) | ≤ 920 KiB (Wave 18 boss decision) | 899.9 KiB (headroom 20.1 KiB, Wave 24 comment shrink ke baad; cap nahi badhaya) | PASS |
-| Single-file HTML export, demo game | ≤ 160 KiB regression gate (≤ 2.00 MiB product cap) | 143.2 KiB (Wave 29 dobara naap; runtime badha, gate se ~15 KiB headroom — shrink flag docs/PERF-REMEASURE-WAVE29.md) | PASS |
-| Single-file HTML export, largest template (Bazaar) | ≤ 160 KiB regression gate | 145.3 KiB (Wave 29 dobara naap) | PASS |
+| Total shell incl. lazy (`SHELL_TOTAL_RAW_BUDGET`) | ≤ 920 KiB (Wave 18 boss decision) | 899.8 KiB (headroom 20.2 KiB, Wave 30 Task 211 exporter shrink code ke baad; cap nahi badhaya) | PASS |
+| Single-file HTML export, demo game | ≤ 160 KiB regression gate (≤ 2.00 MiB product cap) | 89.2 KiB (Wave 30 Task 211 runtime shrink; pehle 143.2 KiB — docs/EXPORT-RUNTIME-SHRINK-WAVE30.md) | PASS |
+| Single-file HTML export, largest template (pahadi-rasta) | ≤ 160 KiB regression gate | 91.3 KiB (Wave 30 Task 211 runtime shrink) | PASS |
 | Export external requests | 0 | 0 (no `http(s)://` in output, tested) | PASS |
 | Share link length, demo / templates | warn > 8,000 chars | 784 / 849–1,480 chars (Task 182 compression, sab QR-fit) | PASS |
 | Sim step cost (Node, 36,000 ticks, demo game) | — | 0.009 ms/tick | info only |

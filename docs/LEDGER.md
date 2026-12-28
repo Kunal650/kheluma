@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 207 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 212 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -508,3 +508,15 @@ Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/dow
 | 210 | Performance dobara naap | PASS | docs/PERF-REMEASURE-WAVE29.md naap table, koi timing regression nahi, sim dense-map door-cache fix (simHash identical), 3 naye size budget (precache/dense export/share), export runtime badha flag; real phone UNTESTED |
 
 Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **207 / 100,000 PASS**.
+
+## Wave 30 — export shrink/canvas tile/backup naam/Hindi guard/retrospective (Tasks 211-215 PASS)
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 211 | Export runtime shrink | PASS | demo export 146,626→91,363 B (−37.7%), pahadi 148,713→93,450, dense 170,858→115,595; dead-declaration elimination + strings slim export-time par, behaviour trace hi/en/hinglish byte-identical, external requests 0; test/export-shrink.test.mjs ≤100 KiB pin; docs/EXPORT-RUNTIME-SHRINK-WAVE30.md, real phone UNTESTED; shell headroom 20.2 KiB patla flag |
+| 212 | Canvas tile test aur + fix | PASS | test/canvas-tile-more.test.mjs 13 tests har level size/CSS-backing/zoom/pinch/DPR/drag 12 disha; 3 asal bug fix (3px border mapping, resize par atka pan clampZoomToGame, pinch center drift gesture-snapshot); docs/CANVAS-TILE-TEST-WAVE30.md, real phone UNTESTED |
+| 213 | Pilot backup file naam Hindi | PASS | naam ASCII kheluma-pilot-backup-YYYY-MM-DD.json barkarar (Devanagari mangling risk), page par Hindi mein exact naam + Downloads folder, parseBackupFile naam nahi dekhta — purana/badla/Devanagari/.txt naam content sahi to restore, sahi-naam-galat-content reject, naam leak nahi; 7 naye tests; asal phone download UNTESTED |
+| 214 | Hindi copy guard aur | PASS | test/hindi-copy-guard.test.mjs 11→15 tests, 679 entries/39 modules auto-discovery, Devanagari/placeholder/copy/docs button-naam guard, 3 mutation proof fail→restore; asal copy fix (हिन्दी canonical, static button label, मॉडल/सारांश); docs/HINDI-COPY-GUARD-WAVE30.md |
+| 215 | Wave 28-29 retrospective | PASS | docs/RETROSPECTIVE-WAVE28-29.md gate 0/10 sach, deferred 104/106/107 barkarar, Captain650 sign-off pending sach, UNTESTED list; 12 tests |
+
+Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **212 / 100,000 PASS**.

@@ -39,7 +39,7 @@ play-and-earn positioning (see §5).
 > **क्या-क्या है:**
 >
 > - हिन्दी-पहले एडिटर (English/Hinglish भी), टच और कीबोर्ड दोनों।
-> - तीन तैयार टेम्पलेट — बारिश वाली गली (आसान), हवेली से भागो
+> - तीन तैयार गेम — बारिश वाली गली (आसान), हवेली से भागो
 >   (मध्यम), बाज़ार सिक्का-दौड़ (कठिन) — खेलो, बदलो, अपना बनाओ।
 > - टाइल रंगो, सिक्के/चाबी/दरवाज़ा/दुश्मन/चेकपॉइंट लगाओ, बोर्ड पर
 >   अपना संदेश लिखो।
@@ -112,7 +112,7 @@ Ban gaye (`docs/assets/`):
    hai, player nahi). **Ismein editor ki palette/buttons nahi hain** —
    wo DOM UI hai, Node mein render nahi hoti; caption mein "editor
    canvas" hi likhna hoga, "editor screen" nahi.
-   Alt (Hindi): बारिश वाली गली टेम्पलेट का पूरा लेवल एडिटर कैनवस में —
+   Alt (Hindi): बारिश वाली गली तैयार गेम का पूरा लेवल एडिटर कैनवस में —
    सिक्के, काँटे, दुश्मन, चेकपॉइंट और मंज़िल का झंडा।
    Alt (English): The whole Monsoon Lane template level in the editor
    canvas — coins, spikes, an enemy, a checkpoint and the goal flag.

@@ -27,15 +27,38 @@ backup नहीं बनेगा — कुछ न मिले तो page �
 - फ़ोन/PC बदलने से पहले।
 
 तरीक़ा: `pilot-backup.html` खोलो → ऊपर list में देखो क्या-क्या मिला →
-**Backup JSON download करो** दबाओ → file
-(`kheluma-pilot-backup-YYYY-MM-DD.json`) अपने पास सुरक्षित रखो।
+**Backup JSON download करो** दबाओ → file अपने पास सुरक्षित रखो।
+
+## फ़ाइल का नाम — Hindi में समझो
+
+Download हुई file का नाम ऐसा होगा:
+`kheluma-pilot-backup-YYYY-MM-DD.json` — `YYYY-MM-DD` की जगह उस
+दिन की तारीख़ आएगी, जैसे `kheluma-pilot-backup-2026-12-28.json`।
+Page पर download से पहले आज की तारीख़ के साथ exact नाम Hindi में
+दिखता है, और download के बाद status में भी वही नाम आता है।
+
+- File फ़ोन/कंप्यूटर के **Downloads (डाउनलोड) फ़ोल्डर** में मिलेगी।
+  एक ही दिन दूसरी बार download करो तो browser नाम के पीछे `(1)`
+  जोड़ सकता है — वो भी वही backup है, घबराओ मत।
+- नाम अंग्रेज़ी अक्षरों (ASCII) में रखा है, Devanagari में नहीं:
+  कुछ फ़ोन/filesystem/share app Devanagari नाम बिगाड़ देते हैं या
+  file खोलने से मना कर देते हैं। नाम हर जगह safe चले, इसलिए
+  Hindi समझ page पर दी जाती है, file नाम simple रखा है।
+- नाम में सिर्फ़ तारीख़ है — किसी का नाम या फ़ोन नंबर कभी नहीं।
+  तारीख़ से पुरानी और नई file अलग पहचानी जाती है।
+- **नाम बदल भी दो तो restore चलेगा।** पुराना नाम (बिना तारीख़
+  वाला), बदला हुआ नाम, या ग़लत extension (`.txt`) वाली file भी
+  restore होगी, क्योंकि page नाम नहीं, file के अंदर का data
+  जाँचता है। उल्टा भी सच है: सही नाम वाली ग़लत file चुन ली तो
+  Hindi error आएगा और कुछ restore नहीं होगा।
 
 ## Restore कैसे करें
 
 1. उसी site से `pilot-backup.html` खोलो (नया फ़ोन/browser भी चलेगा,
    बस page वही होना चाहिए)।
-2. **Backup file चुनो** से JSON file चुनो। Page बताएगा file में
-   क्या-क्या है।
+2. **Backup file चुनो** से backup file चुनो — नाम बदला हुआ हो या
+   पुराना नाम हो, तब भी चलेगा; जाँच अंदर के data की होती है।
+   Page बताएगा file में क्या-क्या है।
 3. **Restore** दबाओ। पहले confirm पूछा जाएगा — पुराना data बिना
    पूछे नहीं बदलेगा। File में जो हिस्सा नहीं है, उसका पुराना data
    वैसा ही रहेगा।
@@ -63,7 +86,8 @@ Board (ईमानदारी से): users 0 · revenue ₹0 · cost ₹0 ·
 
 UNTESTED: असली फ़ोन पर download, file चुनना और restore अभी किसी
 इंसान ने आज़माया नहीं है — logic Node tests से verified है, पर
-फ़ोन के browser में download कहाँ जाता है और file picker कैसा दिखता
-है, ये pilot दिन पर ही पता चलेगा। Clipboard का इस page पर कोई
+फ़ोन के browser में download कहाँ जाता है (Downloads फ़ोल्डर ही
+होगा या कहीं और), file का नाम वहाँ वैसा ही दिखता है या नहीं, और
+file picker कैसा दिखता है, ये pilot दिन पर ही पता चलेगा। Clipboard का इस page पर कोई
 इस्तेमाल नहीं है। अगर फ़ोन पर download न हो तो summary/row copy
 वाला पुराना तरीक़ा (tracker page) ही भरोसा है — उसे छोड़ो मत।

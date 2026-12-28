@@ -34,6 +34,19 @@
 // section-bad se rukti hai; (3) exportedAt/savedAt sirf asli ISO
 // timestamp rakhta hai, naam/phone wali string gir jaati hai.
 //
+// Wave 30 Task 213 (file ka naam Hindi-friendly): download file
+// ka naam jaan-bujhkar ASCII hai —
+// kheluma-pilot-backup-YYYY-MM-DD.json. Devanagari naam kuch
+// phones/filesystems/share apps par mangled ya reject ho sakta
+// hai, isliye Hindi samjhaya page par jaata hai (describeBackup-
+// Filename: naam kya hoga, Downloads folder mein milegi), file
+// naam har jagah safe chalta hai. Naam mein sirf taareekh hai —
+// creator ka naam/phone kabhi nahi. Restore naam par nirbhar
+// bilkul nahi hai (parseBackupFile): purana naam, badla hua naam
+// ya galat extension wali file bhi chalegi agar andar ka content
+// sahi backup hai, aur sahi naam wali galat file bhi reject
+// hogi — jaanch hamesha content ki hoti hai.
+//
 // Pure functions; storage caller ka adapter hai (page mein
 // localStorage, tests mein Map/fake) — baaki pilot modules wala hi
 // pattern. pilot-backup.html ise ES module ki tarah load karta hai
@@ -107,7 +120,10 @@ export const BACKUP_LABELS = triTable({
   absent: ['इस ब्राउज़र में नहीं है', 'Not in this browser', 'Is browser me nahi hai'],
   corrupt: ['मिला, पर पढ़ा नहीं जा सका (खराब) — बैकअप में नहीं जाएगा', 'Found but unreadable (corrupt) — will not go into the backup', 'Mila, par padha nahi ja saka (corrupt) — backup me nahi jayega'],
   download: ['⬇ बैकअप JSON डाउनलोड करो', '⬇ Download backup JSON', '⬇ Backup JSON download karo'],
-  downloaded: ['बैकअप फ़ाइल बन गई — डाउनलोड शुरू हुआ। फ़ाइल अपने पास सुरक्षित रखो।', 'Backup file created — download started. Keep the file safe.', 'Backup file ban gayi — download shuru hua. File apne paas surakshit rakho.'],
+  downloaded: ['बैकअप फ़ाइल बन गई — डाउनलोड शुरू हुआ। फ़ाइल Downloads (डाउनलोड) फ़ोल्डर में मिलेगी, अपने पास सुरक्षित रखो।', 'Backup file created — download started. The file will be in the Downloads folder; keep it safe.', 'Backup file ban gayi — download shuru hua. File Downloads folder me milegi, apne paas surakshit rakho.'],
+  filenameWillBe: ['फ़ाइल का नाम ऐसा होगा', 'The file name will be', 'File ka naam aisa hoga'],
+  filenameWhere: ['ये फ़ाइल फ़ोन/कंप्यूटर के Downloads (डाउनलोड) फ़ोल्डर में मिलेगी। नाम अंग्रेज़ी अक्षरों में रखा है ताकि हर फ़ोन पर बिना गड़बड़ खुले — तारीख़ नाम में है, इसलिए पुरानी और नई फ़ाइल अलग पहचानी जाएगी।', 'The file will be in the Downloads folder on the phone/computer. The name uses English letters so it opens without trouble on every phone — the date is in the name, so old and new files are easy to tell apart.', 'Ye file phone/computer ke Downloads folder me milegi. Naam English aksharon me rakha hai taaki har phone par bina gadbad khule — taareekh naam me hai, isliye purani aur nayi file alag pehchani jayegi.'],
+  restoreNameHint: ['फ़ाइल का नाम बदला हुआ हो या पुराना नाम हो, तब भी रीस्टोर चलेगा — नाम नहीं, फ़ाइल के अंदर का डेटा जाँचा जाता है। ग़लत फ़ाइल चुन ली तो हिन्दी में ग़लती बताई जाएगी और कुछ नहीं बदलेगा।', 'Restore works even if the file was renamed or has the old name — the data inside the file is checked, not its name. Choosing a wrong file shows an error and changes nothing.', 'File ka naam badla hua ho ya purana naam ho, tab bhi restore chalega — naam nahi, file ke andar ka data jaancha jaata hai. Galat file chun li to galti batayi jayegi aur kuch nahi badlega.'],
   nothingToBackup: ['बैकअप बनाने के लिए इस ब्राउज़र में कोई पायलट डेटा नहीं मिला। पहले सेशन ट्रैकर या टैली में डेटा दर्ज करो, और ये पेज उसी ब्राउज़र/साइट से खोलो जहाँ सेशन चलाया था।', 'No pilot data found in this browser to back up. Record data in the session tracker or tally first, and open this page from the same browser/site where the session ran.', 'Backup banane ke liye is browser me koi pilot data nahi mila. Pehle session tracker ya tally me data darj karo, aur ye page usi browser/site se kholo jahan session chalaya tha.'],
   chooseFile: ['बैकअप फ़ाइल चुनो (JSON)', 'Choose the backup file (JSON)', 'Backup file chuno (JSON)'],
   restore: ['⬆ चुनी हुई फ़ाइल से रीस्टोर करो', '⬆ Restore from the chosen file', '⬆ Chuni hui file se restore karo'],
@@ -430,11 +446,35 @@ export function serializeBackup(backup) {
   return `${JSON.stringify(backup, null, 2)}\n`;
 }
 
-/** Download file ka naam: kheluma-pilot-backup-YYYY-MM-DD.json */
+/**
+ * Download file ka naam: kheluma-pilot-backup-YYYY-MM-DD.json
+ * (Wave 30 Task 213). Naam ASCII hi rakha hai: Devanagari naam
+ * kuch phones/filesystems/share apps par mangled ya reject ho
+ * sakta hai, aur file har jagah khulni chahiye. Hindi user ko
+ * naam page par Hindi mein samjhaya jaata hai
+ * (describeBackupFilename). Naam mein sirf taareekh hai — kisi
+ * ka naam/phone kabhi nahi, taaki file kahin bhi jaaye to naam
+ * se kuch personal na khule.
+ */
+export const BACKUP_FILENAME_RE = /^kheluma-pilot-backup-\d{4}-\d{2}-\d{2}\.json$/;
+
 export function backupFilename(date = new Date()) {
   const d = date instanceof Date && !Number.isNaN(date.getTime()) ? date : new Date();
   const pad = (n) => String(n).padStart(2, '0');
-  return `kheluma-pilot-backup-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`;
+  const year = String(d.getFullYear()).padStart(4, '0');
+  return `kheluma-pilot-backup-${year}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`;
+}
+
+/**
+ * Page ke liye Hindi (ya chuni bhasha) mein: file ka naam kya
+ * hoga aur kahan milegi. Naam aaj ki taareekh ke saath exact
+ * dikhta hai, taaki Downloads folder mein wahi file pehchani
+ * jaaye. Ek hi din doosra download ho to browser naam ke peeche
+ * (1) jod sakta hai — wo browser ka kaam hai, yahan daava nahi.
+ */
+export function describeBackupFilename(date = new Date(), lang = DEFAULT_BACKUP_LANG) {
+  const labels = backupLabels(lang);
+  return `${labels.filenameWillBe}: ${backupFilename(date)} — ${labels.filenameWhere}`;
 }
 
 function parseFail(code, lang) {
@@ -508,6 +548,28 @@ export function parseBackup(text, lang = DEFAULT_BACKUP_LANG) {
       sections,
     },
   };
+}
+
+/**
+ * Chuni hui file ({ name, text }) ko restore ke liye jaancho —
+ * naam bilkul nahi dekha jaata (Wave 30 Task 213). Purana naam
+ * (bina taareekh wala, ya browser ka joda (1) wala), badla hua
+ * naam, Devanagari naam, galat extension (.txt) ya bina
+ * extension wali file — sab chalegi agar andar ka content sahi
+ * backup hai. Ulta bhi sach hai: sahi naam wali galat file
+ * reject hogi, kyunki jaanch content ki hai, naam ki nahi.
+ * Naam result/message mein kabhi wapas nahi aata, taaki file
+ * naam mein kuch personal (naam/phone) ho to wo page par ya
+ * storage mein leak na ho. Sanitizer parseBackup wala hi hai.
+ */
+export function parseBackupFile(file, lang = DEFAULT_BACKUP_LANG) {
+  let text;
+  try {
+    text = file && typeof file === 'object' ? file.text : undefined;
+  } catch {
+    text = undefined; // hostile getter — galat file, Hindi error
+  }
+  return parseBackup(text, lang);
 }
 
 /**

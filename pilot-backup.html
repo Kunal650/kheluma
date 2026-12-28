@@ -22,6 +22,13 @@
   sirf wahi hai jo pehle se is device par hai, aur file kahin
   upload nahi hoti. Restore se pehle confirm, galat file par Hindi
   error aur kuch overwrite nahi.
+  Wave 30 Task 213: file ka naam ASCII hai
+  (kheluma-pilot-backup-YYYY-MM-DD.json) taaki har phone par
+  bina gadbad khule; Hindi mein naam aur Downloads folder page
+  par bataya jaata hai. Restore naam par nirbhar nahi hai —
+  isliye file input par accept pabandi nahi hai (badla hua naam /
+  galat extension wali sahi file bhi chuni ja sakti hai), jaanch
+  andar ke content ki hoti hai.
 -->
 <style>
   :root { color-scheme: light; }
@@ -113,18 +120,30 @@
     <p class="small">ऊपर जो data मिला है, वही एक JSON file में download
     होगा। जो हिस्सा इस browser में नहीं है, वो file में नहीं जाएगा —
     खाली backup नहीं बनेगा।</p>
+    <p class="small" id="filename-hint">फ़ाइल का नाम ऐसा होगा:
+    kheluma-pilot-backup-YYYY-MM-DD.json (YYYY-MM-DD की जगह आज की
+    तारीख़ आएगी) — ये फ़ाइल फ़ोन/कंप्यूटर के Downloads (डाउनलोड)
+    फ़ोल्डर में मिलेगी। नाम अंग्रेज़ी अक्षरों में रखा है ताकि हर फ़ोन
+    पर बिना गड़बड़ खुले।</p>
     <div class="row">
-      <button id="download-btn" type="button" class="primary">⬇ Backup JSON download करो</button>
+      <button id="download-btn" type="button" class="primary">⬇ बैकअप JSON डाउनलोड करो</button>
     </div>
   </section>
 
   <section class="box" aria-label="Backup restore">
     <h2>Restore — backup file से data वापस लाओ</h2>
     <label class="small" for="restore-file" id="choose-label">Backup file चुनो (JSON)</label>
-    <input type="file" id="restore-file" accept=".json,application/json">
+    <!-- accept pabandi jaan-bujhkar nahi: naam badla ho ya extension
+         galat ho, sahi backup file phir bhi chuni ja sakni chahiye.
+         Jaanch naam ki nahi, andar ke content ki hoti hai. -->
+    <input type="file" id="restore-file">
+    <p class="small" id="restore-name-hint">फ़ाइल का नाम बदला हुआ हो या
+    पुराना नाम हो, तब भी रीस्टोर चलेगा — नाम नहीं, फ़ाइल के अंदर का
+    डेटा जाँचा जाता है। ग़लत फ़ाइल चुन ली तो हिन्दी में ग़लती बताई
+    जाएगी और कुछ नहीं बदलेगा।</p>
     <ul class="data-list" id="restore-list"></ul>
     <div class="row">
-      <button id="restore-btn" type="button">⬆ चुनी हुई file से restore करो</button>
+      <button id="restore-btn" type="button">⬆ चुनी हुई फ़ाइल से रीस्टोर करो</button>
     </div>
     <p class="small">Restore दबाने पर पहले <strong>confirm</strong> पूछा
     जाएगा — पुराना data बिना पूछे नहीं बदलेगा। File में जो हिस्सा नहीं
@@ -169,7 +188,8 @@ import {
   buildBackup,
   serializeBackup,
   backupFilename,
-  parseBackup,
+  describeBackupFilename,
+  parseBackupFile,
   planRestore,
   restoreBackup,
   describeSections,
@@ -207,6 +227,10 @@ function renderLang() {
   $('download-btn').textContent = labels.download;
   $('restore-btn').textContent = labels.restore;
   $('choose-label').textContent = labels.chooseFile;
+  // Aaj ki taareekh ke saath exact naam, taaki Downloads folder
+  // mein wahi file pehchani jaaye (Wave 30 Task 213).
+  $('filename-hint').textContent = describeBackupFilename(new Date(), lang);
+  $('restore-name-hint').textContent = labels.restoreNameHint;
   for (const btn of document.querySelectorAll('[data-lang]')) {
     btn.setAttribute('aria-pressed', String(btn.dataset.lang === lang));
   }
@@ -232,13 +256,15 @@ $('download-btn').addEventListener('click', () => {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = backupFilename();
+  const filename = backupFilename();
+  a.download = filename;
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
   const lines = describeSections(result.backup, lang);
-  setStatus(`${labels.downloaded} ${lines.join(' · ')}`);
+  // Status mein exact naam, taaki Downloads mein wahi file mile.
+  setStatus(`${labels.downloaded} (${filename}) ${lines.join(' · ')}`);
 });
 
 $('restore-file').addEventListener('change', async (event) => {
@@ -254,7 +280,9 @@ $('restore-file').addEventListener('change', async (event) => {
     setStatus(labels.errNotJson, true);
     return;
   }
-  const result = parseBackup(text, lang);
+  // Naam jaan-bujhkar jaanch mein nahi jaata: purana/badla naam
+  // bhi chalega, sahi naam wali galat file bhi rukegi.
+  const result = parseBackupFile({ name: file.name, text }, lang);
   if (!result.ok) {
     setStatus(result.message, true);
     return;

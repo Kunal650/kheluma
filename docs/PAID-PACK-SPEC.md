@@ -18,7 +18,7 @@
 ## Pack / पैक
 
 - **Name (working):** Hindi Platformer Creator Pack /
-  हिंदी प्लेटफ़ॉर्मर क्रिएटर पैक
+  हिन्दी प्लेटफ़ॉर्मर क्रिएटर पैक
 - **Price in the locked plan: ₹499.** Pricing is already locked in
   the project plan (asset packs ₹199–₹499, bundle ₹999); this spec
   does **not** change pricing. ₹499 is the planned price for this

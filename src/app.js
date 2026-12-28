@@ -15,7 +15,7 @@ import { encodeShareLink, decodeShareHash, isShareHash, remixCopy, shareFlow } f
 import { registerServiceWorker, createInstallPrompt, createUpdatePrompt } from './pwa.js';
 import { createOnboarding, renderOnboardingHTML, prefersReducedMotion, highlightTourTarget, clearTourHighlight } from './onboarding.js';
 import { parseLandingHash, landingDecision, landingStrings, renderFirstVisit } from './landing.js';
-import { createZoom, zoomIn, zoomOut, resetZoom, zoomLabel, zoomCamera, zoomViewport, tileAtScreen, pinchDistance, pinchCenter, pinchRatio, applyPinch, panByScreen, playtestLabel } from './zoom.js';
+import { createZoom, zoomIn, zoomOut, resetZoom, zoomLabel, zoomCamera, zoomViewport, tileAtScreen, pinchDistance, pinchCenter, pinchRatio, applyPinch, panBy as panWorldBy, clampPan, playtestLabel } from './zoom.js';
 import { createAutosaveIndicator, applyHistoryButtons, applySaveIndicator } from './save-indicator.js';
 import { createEditorKeysState, handleEditorKey, helpText as editorKeysHelp } from './editor-keys.js';
 import { createSfx, soundForEvent, MUSIC_LOOPS } from './sfx.js';
@@ -193,6 +193,7 @@ export function boot(doc = document) {
   function adoptGame(game, projectId = null) {
     if (autosaver.pending) autosaver.flush().catch(() => { /* draft/indicator sach bolega */ });
     editor.game = game; activeTutorialId = null;
+    clampZoomToGame(); // Wave 30 Task 212: chhota game aaye to pan bahar na atke
     autosaver.reset(projectId); clearHistory(editor); syncHistoryButtons();
   }
   if (store.backend === 'memory') {
@@ -308,6 +309,28 @@ export function boot(doc = document) {
   }
   function zoomBounds() {
     return { levelW: editor.game.width * editor.game.tileSize, levelH: editor.game.height * editor.game.tileSize, viewW: canvas.width, viewH: canvas.height };
+  }
+  // Wave 30 Task 212: rect border (3px) samet aata hai, drawing
+  // content box mein hai — poora rect dene se kinare ke tile galat
+  // rangte the. Pointer mapping ko content-box rect do; ajeeb DOM
+  // par purana rect fallback.
+  function canvasRect() {
+    const r = canvas.getBoundingClientRect();
+    const bl = canvas.clientLeft, bt = canvas.clientTop;
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    if (Number.isFinite(bl) && Number.isFinite(bt) && bl >= 0 && bt >= 0
+        && Number.isFinite(w) && Number.isFinite(h) && w > 0 && h > 0
+        && w <= r.width && h <= r.height
+        && bl + w <= r.width + 1 && bt + h <= r.height + 1) {
+      return { left: r.left + bl, top: r.top + bt, width: w, height: h };
+    }
+    return r;
+  }
+  // Wave 30 Task 212: level chhota ho to pan naye level ke andar
+  // kheench lo, warna view khaali aasmaan par atka rehta tha.
+  function clampZoomToGame() {
+    const b = zoomBounds();
+    zoom = clampPan(zoom, b.levelW, b.levelH, b.viewW, b.viewH);
   }
   function syncZoomLabels() {
     const set = (id, key) => { const node = el(id); if (node) node.textContent = zoomLabel(lang, key); };
@@ -609,7 +632,7 @@ export function boot(doc = document) {
     // chhota 20x12) dene se drag dikhai dene wale tile se alag tile
     // rangta tha. Galat coord (NaN) par null — pehle {-1,-1} fallback
     // kone tak stray line kheench deta tha; caller null ko ignore kare.
-    return tileAtScreen(zoom, ev, canvas.getBoundingClientRect(),
+    return tileAtScreen(zoom, ev, canvasRect(),
       { w: canvas.width, h: canvas.height }, editor.game.tileSize);
   }
   let painting = false;
@@ -618,7 +641,15 @@ export function boot(doc = document) {
   let pinch = null;
   const startPinch = () => {
     const [a, b] = [...pointers.values()];
-    pinch = { startDist: pinchDistance(a, b), startScale: zoom.scale, lastCenter: pinchCenter(a, b) };
+    // Wave 30 Task 212: gesture-start snapshot; incremental pan
+    // se center drift hota tha (ungliyan ek-ek karke move hoti hain).
+    const c = pinchCenter(a, b);
+    const r = canvasRect();
+    pinch = {
+      startDist: pinchDistance(a, b), startScale: zoom.scale,
+      startZoom: { ...zoom },
+      startCenter: c ? { x: ((c.x - r.left) / r.width) * canvas.width, y: ((c.y - r.top) / r.height) * canvas.height } : null,
+    };
   };
   canvas.addEventListener('pointerdown', (ev) => {
     keysCursorVisible = false; // Wave 23: pointer aate hi keyboard cursor chhupe
@@ -681,21 +712,25 @@ export function boot(doc = document) {
     pointers.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
     if (pinch && pointers.size === 2) {
       const [a, b] = [...pointers.values()];
-      const r = canvas.getBoundingClientRect();
+      const r = canvasRect();
       const c = pinchCenter(a, b);
       const center = c ? { x: ((c.x - r.left) / r.width) * canvas.width, y: ((c.y - r.top) / r.height) * canvas.height } : null;
-      zoom = applyPinch(zoom, pinch.startScale, pinchRatio(pinch.startDist, pinchDistance(a, b)), center, zoomBounds());
-      if (c && pinch.lastCenter) {
-        zoom = panByScreen(zoom,
-          ((c.x - pinch.lastCenter.x) / r.width) * canvas.width,
-          ((c.y - pinch.lastCenter.y) / r.height) * canvas.height, zoomBounds());
-      }
-      pinch.lastCenter = c;
+      // Snapshot se hisaab: shuru-center ke neeche wala world point
+      // naye center ke neeche rahe. applyPinch startZoom par center
+      // anchor karta hai, phir center khiskne ka world-hissa ghatao;
+      // bounds clamp sirf aakhir mein (beech ka clamp drift laata).
+      zoom = applyPinch(pinch.startZoom, pinch.startScale,
+        pinchRatio(pinch.startDist, pinchDistance(a, b)), center, null);
+      zoom = (center && pinch.startCenter)
+        ? panWorldBy(zoom,
+          -(center.x - pinch.startCenter.x) / pinch.startScale,
+          -(center.y - pinch.startCenter.y) / pinch.startScale, zoomBounds())
+        : panWorldBy(zoom, 0, 0, zoomBounds());
       draw();
       return;
     }
     if (panning && prevPointer && shouldPan(panMode, pointers.size)) {
-      const r = canvas.getBoundingClientRect();
+      const r = canvasRect();
       zoom = panZoomBy(zoom, ((ev.clientX - prevPointer.x) / r.width) * canvas.width,
         ((ev.clientY - prevPointer.y) / r.height) * canvas.height, zoomBounds());
       draw();
@@ -864,7 +899,7 @@ export function boot(doc = document) {
   });
   el('level-size')?.addEventListener('change', (ev) => {
     const r = resizeGame(editor, ev.target.value);
-    if (r.ok) { queueAutosave(); syncWave9Controls(); draw(); }
+    if (r.ok) { clampZoomToGame(); queueAutosave(); syncWave9Controls(); draw(); }
   });
   el('hud-customize')?.addEventListener('click', () => {
     const cur = (editor.game.settings || {}).hud || {};

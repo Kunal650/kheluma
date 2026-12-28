@@ -29,9 +29,9 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => readFileSync(join(root, rel), "utf8");
 
-const CURRENT_LEDGER = 207;
-const CURRENT_TESTS = 1600;
-const CURRENT_WAVE = 29;
+const CURRENT_LEDGER = 212;
+const CURRENT_TESTS = 1640;
+const CURRENT_WAVE = 30;
 
 // Task 185 mein fix ki gayi files: purana stale number -> ab 192.
 const FIXED_FILES = [
@@ -62,6 +62,7 @@ const HISTORICAL_LEDGER = {
   "docs/RETROSPECTIVE-WAVE19-21.md": new Set([152, 167]),
   "docs/RETROSPECTIVE-WAVE22-24.md": new Set([167, 182]),
   "docs/RETROSPECTIVE-WAVE25-27.md": new Set([182, 197]), // shuruaat 182, ant 197 (Wave 27 ant, ab historical)
+  "docs/RETROSPECTIVE-WAVE28-29.md": new Set([197, 202, 207]), // shuruaat 197, Wave 28 ant 202, ant 207 (Wave 29 ant, ab historical)
 };
 // Historical test-count daave wali files (wave entries / shuruaat).
 const HISTORICAL_TEST_COUNTS = new Set([
@@ -74,6 +75,7 @@ const HISTORICAL_TEST_COUNTS = new Set([
   "docs/RETROSPECTIVE-WAVE19-21.md",
   "docs/RETROSPECTIVE-WAVE22-24.md",
   "docs/RETROSPECTIVE-WAVE25-27.md", // 1342/1419 merge-time counts, ant 1454 = current
+  "docs/RETROSPECTIVE-WAVE28-29.md", // 1454/1507/1600 merge-time counts (Wave 29 ant, ab historical)
 ]);
 
 // Historical "Waves 1–N" range daave: file -> us samay ke sahi N.
@@ -88,6 +90,7 @@ const HISTORICAL_WAVE_RANGES = {
   "docs/RETROSPECTIVE-WAVE19-21.md": new Set([21]),
   "docs/RETROSPECTIVE-WAVE22-24.md": new Set([24]),
   "docs/RETROSPECTIVE-WAVE25-27.md": new Set([24, 27]), // pichla retrospective 1–24, ye 1–27 (Wave 27 ant)
+  "docs/RETROSPECTIVE-WAVE28-29.md": new Set([27, 29]), // pichla retrospective 1–27, ye 1–29 (Wave 29 ant)
 };
 // 4-digit "N tests/pass" = full-suite scale daava; 3-digit subset counts
 // (107/227 tests pass) isse bahar hain. Historical snapshot allowlist:
@@ -106,7 +109,7 @@ const docFiles = [
   "CHANGELOG.md",
 ];
 
-test("BOARD/README current numbers pin: 207/100,000, users 0, ₹0", () => {
+test("BOARD/README current numbers pin: 212/100,000, users 0, ₹0", () => {
   for (const rel of ["docs/BOARD.md", "README.md"]) {
     const text = read(rel);
     assert.ok(
@@ -119,8 +122,8 @@ test("BOARD/README current numbers pin: 207/100,000, users 0, ₹0", () => {
   }
 });
 
-test("current tests pin 1600 hai (docs mein chhapa nahi, daava bhi alag nahi)", () => {
-  assert.equal(CURRENT_TESTS, 1600);
+test("current tests pin 1640 hai (docs mein chhapa nahi, daava bhi alag nahi)", () => {
+  assert.equal(CURRENT_TESTS, 1640);
   // "N/N tests|pass" ya "tests N/N" form ka current daava sirf 1454 ho sakta hai.
   const claim = /\b(\d{3,4})\/(\d{3,4})\s+(?:tests?\s+)?pass\b|\btests?\s+(\d{3,4})\/(\d{3,4})\b/gi;
   for (const rel of docFiles) {

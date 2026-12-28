@@ -1,4 +1,4 @@
-# खेलुमा हिंदी सैंपल पैक — मुफ़्त (Kheluma Hindi Sample Pack — Free)
+# खेलुमा हिन्दी सैंपल पैक — मुफ़्त (Kheluma Hindi Sample Pack — Free)
 
 खेलुमा (Kheluma: make 2D games in your browser) के लिए एक छोटा, मुफ़्त
 सैंपल पैक। इसमें सब कुछ **original** है — कोई copied art, कोई copied
@@ -17,7 +17,7 @@ is MIT** — the two licences are separate.
 | टाइल (SVG, 32×32) / Tiles | 9 | `tiles/tile-*.svg` |
 | स्प्राइट (SVG, 64×64) / Sprites | 10 | `sprites/*.svg` |
 | आवाज़ें (WebAudio synth params) / Sounds | 11 | `sounds/sounds.json` |
-| तैयार टेम्पलेट लेवल (JSON) / Template levels | 2 | `templates/*.json` |
+| तैयार गेम लेवल (JSON) / Template levels | 2 | `templates/*.json` |
 
 ### टाइल / Tiles
 
@@ -50,7 +50,7 @@ synth पैरामीटर हैं (freq, freqEnd, at, dur, type, gain)।
 No audio files — only WebAudio synth parameters, with names and
 values matching `SOUND_RECIPES` in Kheluma's `src/sfx.js`.
 
-### टेम्पलेट / Templates
+### तैयार गेम / Templates
 
 दोनों खेलुमा schema v1 के game JSON हैं और खेलुमा के level validator
 से PASS हैं (कोई error, कोई warning, कुछ भी unreachable नहीं):
@@ -69,7 +69,7 @@ in Kheluma, play it, then remix it into your own game.
 
 1. Zip डाउनलोड करो (repo में: `node tools/build-sample-pack.mjs`)
    या `assets/sample-pack/` फ़ोल्डर सीधे इस्तेमाल करो।
-2. टेम्पलेट JSON खेलुमा में import करो, खेलो, बदलकर अपना गेम बनाओ।
+2. तैयार गेम JSON खेलुमा में import करो, खेलो, बदलकर अपना गेम बनाओ।
 3. SVG टाइल/स्प्राइट अपने गेम या पेज में लगाओ — रंग और आकार बदलना
    भी ठीक है (CC BY 4.0)।
 4. आवाज़ के पैरामीटर WebAudio oscillator से बजाओ, या खेलुमा की

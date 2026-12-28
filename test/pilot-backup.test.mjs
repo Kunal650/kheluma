@@ -346,7 +346,10 @@ test('page: sach board, confirm wiring, koi external request nahi', () => {
   assert.doesNotMatch(html, /https?:\/\//);
   assert.doesNotMatch(html, /fetch\(|XMLHttpRequest|sendBeacon/);
   assert.match(html, /from '\.\/src\/pilot-backup\.js'/);
-  assert.match(html, /accept="\.json,application\/json"/);
+  // Wave 30 Task 213: restore naam par nirbhar nahi — file input
+  // par accept pabandi nahi, taaki badla naam/galat extension
+  // wali sahi file bhi chuni ja sake. Jaanch content ki hai.
+  assert.doesNotMatch(html, /<input type="file"[^>]*accept=/);
   // Tracker/tally standalone hain (koi href nahi, unke tests pin
   // karte hain) — wahan backup page ka naam text mein milta hai.
   assert.match(read('pilot-time-tracker.html'), /pilot-backup\.html/);

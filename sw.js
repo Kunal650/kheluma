@@ -7,7 +7,7 @@
 // the page's update prompt is accepted and posts SKIP_WAITING (below),
 // or all tabs close. First install still activates on its own.
 
-const CACHE_VERSION = 'v31'; // v31: Wave 29 (Tasks 206-210) board 207
+const CACHE_VERSION = 'v32'; // v32: Wave 30 (Tasks 211-215) board 212
 const CACHE_NAME = `kheluma-cache-${CACHE_VERSION}`;
 
 // App shell. MUST cover index, styles, manifest, icon and every src/*.js

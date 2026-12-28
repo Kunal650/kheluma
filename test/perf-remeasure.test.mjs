@@ -182,14 +182,12 @@ test('dense bada export size fits budget (not just the 2 MiB product cap)', (t) 
   assert.equal(out.externalRequests, 0);
   const gzip = gzipSync(out.html, { level: 9 }).length;
   // Measured 2026-12-28: 170,858 B raw (166.9 KiB), 44,866 B gzip.
-  // Wave 20 measured 168,827 B — runtime growth, +1.2%. Budget
-  // ~+11% raw / ~+14% gzip: catches a runtime-size jump on the
-  // biggest map, which the demo/template 160 KiB gate only sees
-  // indirectly. Note demo export itself is now ~143 KiB (was
-  // 104.4 KiB at Task 51 shrink) — headroom to that gate is thin;
-  // see docs/PERF-REMEASURE-WAVE29.md flag.
-  const RAW_BUDGET = 185 * 1024;
-  const GZIP_BUDGET = 50 * 1024;
+  // Wave 30 Task 211 export runtime shrink (editor-only code no
+  // longer inlined): 115,595 B raw (112.9 KiB), 28,874 B gzip.
+  // Budget re-tightened to ~+13% raw / ~+17% gzip; see
+  // docs/EXPORT-RUNTIME-SHRINK-WAVE30.md.
+  const RAW_BUDGET = 128 * 1024;
+  const GZIP_BUDGET = 33 * 1024;
   t.diagnostic(
     `dense export: ${out.bytes} B (${(out.bytes / 1024).toFixed(1)} KiB / budget ` +
     `${RAW_BUDGET / 1024} KiB), gzip ${gzip} B (${(gzip / 1024).toFixed(1)} KiB / ` +
