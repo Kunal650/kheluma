@@ -239,6 +239,11 @@ function drawEntity(ctx, entity, x, y, ts) {
       rect(ctx, "#6b4423", x + ts * 0.2, y + ts * 0.2, ts * 0.6, 3);
       rect(ctx, "#6b4423", x + ts * 0.2, y + ts * 0.34, ts * 0.42, 3);
       break;
+    case "switch":
+      rect(ctx, "#5a4632", x + ts * 0.15, y + ts * 0.78, ts * 0.7, ts * 0.14);
+      circle(ctx, entity.props?.active ? "#2e9e5b" : "#e0483e", cx, y + ts * 0.68, ts * 0.2);
+      circle(ctx, "#ffffff", cx - ts * 0.06, y + ts * 0.6, ts * 0.06);
+      break;
     case "start":
       // Edit-mode only (caller filters). Ring + arrow marker.
       circle(ctx, "#2e9e5b", cx, y + ts / 2, ts * 0.36);
@@ -335,11 +340,23 @@ export function drawGame(ctx, game, simState, viewport, opts = {}) {
       ? collectedRaw
       : new Set(Array.isArray(collectedRaw) ? collectedRaw : []);
   let entitiesDrawn = 0;
+  // Runtime state (Tasks 11-13): collected keys vanish, opened doors are
+  // drawn ajar (skipped), dead enemies vanish, enemies/platforms draw at
+  // their simulated pixel positions instead of their editor tile.
+  const collectedKeys = simState?.collectedKeys instanceof Set ? simState.collectedKeys : null;
+  const openedDoors = simState?.openedDoors instanceof Set ? simState.openedDoors : null;
+  const runtimeById = new Map();
+  for (const e of simState?.enemies || []) runtimeById.set(e.id, e);
+  for (const p of simState?.platforms || []) runtimeById.set(p.id, p);
   for (const entity of game?.entities || []) {
     if (!entity || collected.has(entity.id)) continue;
     if (entity.type === "start" && !opts.edit) continue;
-    const ex = entity.x * tileSize - camera.x;
-    const ey = entity.y * tileSize - camera.y;
+    if (!opts.edit && entity.type === "key" && collectedKeys?.has(entity.id)) continue;
+    if (!opts.edit && entity.type === "door" && openedDoors?.has(entity.id)) continue;
+    const rt = !opts.edit ? runtimeById.get(entity.id) : null;
+    if (rt && entity.type === "enemy" && rt.alive === false) continue;
+    const ex = (rt ? rt.x : entity.x * tileSize) - camera.x;
+    const ey = (rt ? rt.y : entity.y * tileSize) - camera.y;
     const span = entity.type === "movingPlatform" ? (entity.props?.wTiles || 3) * tileSize : tileSize;
     if (ex + span < -tileSize || ex > vw + tileSize || ey + tileSize < -tileSize || ey > vh + tileSize) {
       continue;

@@ -1,5 +1,6 @@
 // Kheluma game schema v1 — validation, creation, serialization.
 // Vanilla JS, no dependencies. Shared contract for all Wave 1 modules.
+import { validateRules } from "./rules.js";
 
 export const SCHEMA_VERSION = 1;
 export const MAX_JSON_BYTES = 512 * 1024;
@@ -16,6 +17,7 @@ export const ENTITY_TYPES = [
   "enemy",
   "movingPlatform",
   "signboard",
+  "switch",
 ];
 
 export const TILE = {
@@ -146,9 +148,25 @@ export function validateGame(game) {
     }
   }
 
-  // settings (optional object)
+  // settings (optional object; lives/timeLimitSec typed when present)
   if (game.settings !== undefined && !isPlainObject(game.settings)) {
     errors.push(err("BAD_SETTINGS", "settings", "settings must be an object when present"));
+  } else if (isPlainObject(game.settings)) {
+    const { lives, timeLimitSec } = game.settings;
+    if (lives !== undefined && (!Number.isInteger(lives) || lives < 1 || lives > 99)) {
+      errors.push(err("BAD_SETTINGS", "settings.lives", "lives must be an integer 1..99"));
+    }
+    if (timeLimitSec !== undefined &&
+        (typeof timeLimitSec !== "number" || !Number.isFinite(timeLimitSec) ||
+         timeLimitSec < 0 || timeLimitSec > 3600)) {
+      errors.push(err("BAD_SETTINGS", "settings.timeLimitSec", "timeLimitSec must be 0..3600 (0 = no timer)"));
+    }
+  }
+
+  // rules (optional Jab/Agar/Toh cards; whitelist-validated, no eval)
+  if (game.rules !== undefined) {
+    const rv = validateRules(game.rules);
+    for (const e of rv.errors) errors.push(err(e.code, e.path, e.message));
   }
 
   // serialized size cap

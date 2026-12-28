@@ -2,7 +2,7 @@
 ## 100,000 Agents, Ek Game Maker
 
 **Locked idea:** Browser Game Maker, picked by Kunal 2026-12-28. Captain650 co-boss PASS to build prototype, big build waits pilot proof, conditional on IDEA-LOCK.md terms. Pricing corrected by market research and passed by Captain650 with conditions 2026-12-28 (see IDEA-LOCK.md). Repo public since 2026-12-28.
-**Transparency board: Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 10 / 100,000 PASS · First public GitHub push 2026-12-28.**
+**Transparency board: Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 20 / 100,000 PASS · First public GitHub push 2026-12-28.**
 
 ## What it is
 **V1 target:** no-code 2D **platformer** maker in browser (one genre, one editor, one publish button), Hindi-first, touch-first, offline PWA, low-end phone, no account, no event limits, tiny single-file HTML export, shareable playable link + remix invitation on every game. Tutorial + templates are the product; first publish in 10–30 minutes. Items not yet built are listed in README honest limits.

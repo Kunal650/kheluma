@@ -3,13 +3,48 @@
 // Game JSON v1:
 //   { version:1, name, tileSize:32, width, height,
 //     layers:{ background, solid, foreground } (flat row-major int arrays),
-//     entities:[{ id, type, x, y, props? }] }   // entity x,y are tile coords
+//     entities:[{ id, type, x, y, props? }],   // entity x,y are tile coords
+//     settings?:{ lives?, timeLimitSec? } }
 // Tile ids: 0 empty, 1 solid, 2 one-way, 3-9 solid variants.
 // Collision rule: tile !== 0 && tile !== 2 is solid; tile === 2 is one-way.
 //
 // Player position (player.x / player.y) is the top-left corner in pixels.
 // The player spawns bottom-aligned inside the start entity's tile, so a
 // start tile directly above a floor means the player's feet touch that floor.
+//
+// Gameplay (Tasks 11-13):
+//   settings.lives default 3; settings.timeLimitSec default 0 (no timer).
+//   Hazard / fall / enemy side-touch costs one life and respawns the player
+//   at the last checkpoint (or spawn), keeping coins, score, keys and doors.
+//   Dead only when lives are exhausted (lostReason 'lives' or 'fall') or the
+//   timer expires (lostReason 'time'). Goal wins.
+//   coin props.value default 1. key props.keyId optional; door props.keyId
+//   optional — a door opens when the player is next to it holding a key with
+//   the matching keyId, or any key if the door has no keyId. Opening a door
+//   consumes nothing. A closed door is a solid tile-sized blocker.
+//   switch entity (props.targetId): stepping on it (edge-triggered, once per
+//   entry) toggles activeSwitches and opens/closes the door, or starts/stops
+//   the movingPlatform, whose id equals targetId.
+//   movingPlatform props: axis 'x'|'y' (default 'x'), distance tiles
+//   (default 2), speed px/s (default 60), wTiles (default 3). Ping-pongs
+//   deterministically from its tile position; solid on top only (landable,
+//   pass-through from below like a one-way tile); carries a standing player
+//   by its per-tick delta.
+//   enemy props: behaviour 'patrol'|'chase' (default 'patrol'), range tiles
+//   (default 3), speed px/s (default 60). Patrol ping-pongs horizontally
+//   around spawn within range. Chase moves toward the player horizontally
+//   while the player is within range (leashed to spawn ± range), otherwise
+//   patrols. No randomness anywhere. Falling onto an enemy's top stomps it
+//   (enemy removed, player bounces); side/bottom touch hurts. Enemies move
+//   horizontally at their spawn height — no gravity or wall collision for
+//   them, so patrol range is a level-design choice.
+//   checkpoint overlap sets the respawn point. signboard overlap emits an
+//   event once per entry. state.events holds the events emitted during the
+//   most recent stepSim call (cleared at the start of every call).
+//   After a respawn the player is invulnerable to enemy contact for ~1s
+//   (player.invuln, seconds remaining) so respawning next to an enemy does
+//   not chain-die. Hazards/falls always hurt, except a hazard that overlaps
+//   the respawn point itself is ignored until the player leaves it.
 
 export const PHYSICS = Object.freeze({
   gravity: 1800, // px / s^2
@@ -24,11 +59,35 @@ export const PHYSICS = Object.freeze({
 
 const PLAYER_W = 24;
 const PLAYER_H = 28;
+const ENEMY_W = 28;
+const ENEMY_H = 28;
 const EPS = 1e-6;
+const RESPAWN_INVULN = 1; // s of enemy-contact invulnerability after respawn
+const STOMP_BOUNCE = 420; // px/s upward velocity after stomping an enemy
+const DOOR_REACH = 6; // px: how close the player must be for a key to open a door
+// Kill plane this far below the map bottom: a brief dip below the bottom
+// edge (e.g. running off a bottom-row ledge) does not instantly cost a life.
+const FALL_MARGIN_TILES = 3;
 
 function deepCopy(value) {
   if (typeof structuredClone === 'function') return structuredClone(value);
   return JSON.parse(JSON.stringify(value));
+}
+
+function num(value, fallback) {
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
+}
+
+function propsOf(entity) {
+  return entity && entity.props && typeof entity.props === 'object' ? entity.props : {};
+}
+
+// Bottom-aligned, horizontally centred inside a tile (spawn / checkpoint).
+function tileSpawn(tileSize, tx, ty) {
+  return {
+    x: tx * tileSize + (tileSize - PLAYER_W) / 2,
+    y: ty * tileSize + tileSize - PLAYER_H,
+  };
 }
 
 /**
@@ -50,12 +109,58 @@ export function createSim(game) {
   const tileSize = copy.tileSize || 32;
   const width = copy.width || 0;
   const height = copy.height || 0;
+  const settings = copy.settings && typeof copy.settings === 'object' ? copy.settings : {};
+  const livesSetting = Math.floor(num(settings.lives, 3));
+  const timeLimitSec = Math.max(0, num(settings.timeLimitSec, 0));
 
-  // Bottom-aligned, horizontally centred inside the start tile.
-  const spawn = {
-    x: start.x * tileSize + (tileSize - PLAYER_W) / 2,
-    y: start.y * tileSize + tileSize - PLAYER_H,
-  };
+  const spawn = tileSpawn(tileSize, start.x, start.y);
+  const copyEntities = Array.isArray(copy.entities) ? copy.entities : [];
+
+  const platforms = copyEntities
+    .filter((e) => e && e.type === 'movingPlatform')
+    .map((e) => {
+      const props = propsOf(e);
+      const wTiles = Math.max(1, num(props.wTiles, 3));
+      return {
+        id: e.id,
+        x: e.x * tileSize,
+        y: e.y * tileSize,
+        w: wTiles * tileSize,
+        h: tileSize,
+        originX: e.x * tileSize,
+        originY: e.y * tileSize,
+        axis: props.axis === 'y' ? 'y' : 'x',
+        distancePx: Math.max(0, num(props.distance, 2)) * tileSize,
+        speed: Math.max(0, num(props.speed, 60)),
+        offset: 0,
+        dir: 1,
+        active: props.active !== false,
+        dx: 0,
+        dy: 0,
+      };
+    });
+
+  const enemies = copyEntities
+    .filter((e) => e && e.type === 'enemy')
+    .map((e) => {
+      const props = propsOf(e);
+      const x = e.x * tileSize + (tileSize - ENEMY_W) / 2;
+      const y = e.y * tileSize + tileSize - ENEMY_H;
+      return {
+        id: e.id,
+        x,
+        y,
+        w: ENEMY_W,
+        h: ENEMY_H,
+        originX: x,
+        originY: y,
+        behaviour: props.behaviour === 'chase' ? 'chase' : 'patrol',
+        rangePx: Math.max(0, num(props.range, 3)) * tileSize,
+        speed: Math.max(0, num(props.speed, 60)),
+        dir: props.dir === -1 ? -1 : 1,
+        alive: true,
+      };
+    });
 
   return {
     tick: 0,
@@ -75,12 +180,34 @@ export function createSim(game) {
       buffer: 0,
       facing: 1,
       jumpHeld: false,
+      invuln: 0,
     },
     collected: new Set(),
+    collectedKeys: new Set(),
     score: 0,
     dead: false,
     won: false,
     spawn,
+    // Gameplay state (Tasks 11-13).
+    lives: Math.max(1, livesSetting),
+    elapsed: 0,
+    timeLeft: timeLimitSec > 0 ? timeLimitSec : null,
+    lostReason: null,
+    respawnCount: 0,
+    checkpointId: null,
+    respawnPoint: { x: spawn.x, y: spawn.y },
+    keys: new Set(),
+    openedDoors: new Set(),
+    activeSwitches: new Set(),
+    enemies,
+    platforms,
+    events: [],
+    // Internal bookkeeping (not part of the observable contract).
+    _insideSwitches: new Set(),
+    _insideSignboards: new Set(),
+    _standingPlatformId: null,
+    _hazardGrace: false,
+    _prevBottom: spawn.y + PLAYER_H,
   };
 }
 
@@ -108,6 +235,27 @@ function overlappedTiles(state) {
   };
 }
 
+function overlapsRect(p, x, y, w, h) {
+  return p.x < x + w && p.x + p.w > x && p.y < y + h && p.y + p.h > y;
+}
+
+function overlapsEntity(state, e) {
+  const ts = state.tileSize;
+  return overlapsRect(state.player, e.x * ts, e.y * ts, ts, ts);
+}
+
+// Closed doors are solid tile-sized blockers.
+function closedDoors(state) {
+  const ts = state.tileSize;
+  const entities = (state.game && state.game.entities) || [];
+  const doors = [];
+  for (const e of entities) {
+    if (!e || e.type !== 'door' || state.openedDoors.has(e.id)) continue;
+    doors.push({ id: e.id, x: e.x * ts, y: e.y * ts, w: ts, h: ts });
+  }
+  return doors;
+}
+
 function moveX(state, dt) {
   const p = state.player;
   if (p.vx === 0) return;
@@ -123,6 +271,11 @@ function moveX(state, dt) {
       edge = p.vx > 0 ? Math.min(edge, tx * ts) : Math.max(edge, (tx + 1) * ts);
     }
   }
+  for (const door of closedDoors(state)) {
+    if (!overlapsRect(p, door.x, door.y, door.w, door.h)) continue;
+    hit = true;
+    edge = p.vx > 0 ? Math.min(edge, door.x) : Math.max(edge, door.x + door.w);
+  }
   if (hit) {
     p.x = p.vx > 0 ? edge - p.w : edge;
     p.vx = 0;
@@ -133,15 +286,18 @@ function moveY(state, dt) {
   const p = state.player;
   const ts = state.tileSize;
   const prevBottom = p.y + p.h;
+  state._prevBottom = prevBottom;
   p.y += p.vy * dt;
   const wasFalling = p.vy > 0;
   const wasRising = p.vy < 0;
   p.onGround = false;
+  state._standingPlatformId = null;
   if (!wasFalling && !wasRising) return;
 
   const { x0, x1, y0, y1 } = overlappedTiles(state);
   let hit = false;
   let edge = wasFalling ? Infinity : -Infinity;
+  let platformId = null;
   for (let ty = y0; ty <= y1; ty++) {
     for (let tx = x0; tx <= x1; tx++) {
       const tile = tileAt(state, tx, ty);
@@ -161,10 +317,35 @@ function moveY(state, dt) {
       }
     }
   }
+  for (const door of closedDoors(state)) {
+    if (!overlapsRect(p, door.x, door.y, door.w, door.h)) continue;
+    hit = true;
+    if (wasFalling) {
+      if (door.y < edge) platformId = null;
+      edge = Math.min(edge, door.y);
+    } else {
+      edge = Math.max(edge, door.y + door.h);
+    }
+  }
+  if (wasFalling) {
+    // Moving platforms: solid on top only, like one-way tiles.
+    for (const plat of state.platforms) {
+      const xOverlap = p.x < plat.x + plat.w && p.x + p.w > plat.x;
+      if (!xOverlap) continue;
+      if (prevBottom <= plat.y + 1 && p.y + p.h >= plat.y) {
+        if (plat.y < edge) {
+          edge = plat.y;
+          platformId = plat.id;
+        }
+        hit = true;
+      }
+    }
+  }
   if (hit) {
     if (wasFalling) {
       p.y = edge - p.h;
       p.onGround = true;
+      state._standingPlatformId = platformId;
     } else {
       p.y = edge;
     }
@@ -172,29 +353,250 @@ function moveY(state, dt) {
   }
 }
 
+// Move platforms ping-pong; carry a standing player by the platform delta.
+function updatePlatforms(state, dt) {
+  const p = state.player;
+  for (const plat of state.platforms) {
+    const oldX = plat.x;
+    const oldY = plat.y;
+    if (plat.active && plat.distancePx > 0 && plat.speed > 0) {
+      plat.offset += plat.dir * plat.speed * dt;
+      if (plat.offset >= plat.distancePx) {
+        plat.offset = plat.distancePx;
+        plat.dir = -1;
+      } else if (plat.offset <= 0) {
+        plat.offset = 0;
+        plat.dir = 1;
+      }
+      plat.x = plat.originX + (plat.axis === 'x' ? plat.offset : 0);
+      plat.y = plat.originY + (plat.axis === 'y' ? plat.offset : 0);
+    }
+    plat.dx = plat.x - oldX;
+    plat.dy = plat.y - oldY;
+    if (
+      state._standingPlatformId === plat.id &&
+      Math.abs(p.y + p.h - oldY) <= 2 &&
+      p.x < oldX + plat.w &&
+      p.x + p.w > oldX
+    ) {
+      p.x += plat.dx;
+      p.y += plat.dy;
+    }
+  }
+}
+
+function updateEnemies(state, dt) {
+  const p = state.player;
+  const playerCx = p.x + p.w / 2;
+  for (const enemy of state.enemies) {
+    if (!enemy.alive || enemy.speed <= 0) continue;
+    const enemyCx = enemy.x + enemy.w / 2;
+    const dx = playerCx - enemyCx;
+    if (enemy.behaviour === 'chase' && Math.abs(dx) <= enemy.rangePx && Math.abs(dx) > 2) {
+      enemy.dir = dx > 0 ? 1 : -1;
+      const step = Math.min(enemy.speed * dt, Math.abs(dx));
+      enemy.x += enemy.dir * step;
+      // Leash: never stray beyond spawn ± range.
+      enemy.x = Math.min(
+        enemy.originX + enemy.rangePx,
+        Math.max(enemy.originX - enemy.rangePx, enemy.x),
+      );
+    } else if (enemy.rangePx > 0) {
+      // Patrol: horizontal ping-pong around spawn within range.
+      enemy.x += enemy.dir * enemy.speed * dt;
+      if (enemy.x >= enemy.originX + enemy.rangePx) {
+        enemy.x = enemy.originX + enemy.rangePx;
+        enemy.dir = -1;
+      } else if (enemy.x <= enemy.originX - enemy.rangePx) {
+        enemy.x = enemy.originX - enemy.rangePx;
+        enemy.dir = 1;
+      }
+    }
+  }
+}
+
+function emit(state, type, id) {
+  const event = { type };
+  if (id !== undefined) event.id = id;
+  state.events.push(event);
+}
+
+function overlappingHazard(state) {
+  const entities = (state.game && state.game.entities) || [];
+  return entities.some((e) => e && e.type === 'hazard' && overlapsEntity(state, e));
+}
+
+// Cost one life. Respawn at checkpoint/spawn, or die when lives run out.
+// reason: 'lives' (hazard/enemy) or 'fall'. Returns true (state changed).
+function hurt(state, reason, sourceId) {
+  const p = state.player;
+  state.lives -= 1;
+  emit(state, 'hurt', sourceId);
+  if (state.lives <= 0) {
+    state.lives = 0;
+    state.dead = true;
+    state.lostReason = reason;
+    emit(state, 'lose', sourceId);
+    return true;
+  }
+  p.x = state.respawnPoint.x;
+  p.y = state.respawnPoint.y;
+  p.vx = 0;
+  p.vy = 0;
+  p.onGround = false;
+  p.coyote = 0;
+  p.buffer = 0;
+  p.invuln = RESPAWN_INVULN;
+  state._standingPlatformId = null;
+  state.respawnCount += 1;
+  // A hazard overlapping the respawn point is ignored until the player
+  // leaves it, so a checkpoint inside a hazard cannot chain-die.
+  state._hazardGrace = overlappingHazard(state);
+  // Edge-trigger sets restart from whatever the respawn point overlaps,
+  // so respawning on a switch/signboard does not re-fire it.
+  state._insideSwitches = insideIds(state, 'switch');
+  state._insideSignboards = insideIds(state, 'signboard');
+  emit(state, 'respawn', state.checkpointId ?? undefined);
+  return true;
+}
+
+function insideIds(state, type) {
+  const entities = (state.game && state.game.entities) || [];
+  const ids = new Set();
+  for (const e of entities) {
+    if (e && e.type === type && overlapsEntity(state, e)) ids.add(e.id);
+  }
+  return ids;
+}
+
+function toggleSwitchTarget(state, targetId) {
+  if (targetId === undefined || targetId === null) return;
+  const entities = (state.game && state.game.entities) || [];
+  const target = entities.find((e) => e && e.id === targetId);
+  if (target && target.type === 'door') {
+    if (state.openedDoors.has(targetId)) {
+      state.openedDoors.delete(targetId);
+    } else {
+      state.openedDoors.add(targetId);
+      emit(state, 'doorOpen', targetId);
+    }
+    return;
+  }
+  const plat = state.platforms.find((pl) => pl.id === targetId);
+  if (plat) plat.active = !plat.active;
+}
+
 function checkEntities(state) {
   const p = state.player;
   const ts = state.tileSize;
   const entities = (state.game && state.game.entities) || [];
+
+  // Pickups, checkpoints, signboards, switches, doors.
   for (const e of entities) {
-    if (!e || (e.type !== 'coin' && e.type !== 'goal' && e.type !== 'hazard')) continue;
-    const ex = e.x * ts;
-    const ey = e.y * ts;
-    const overlaps =
-      p.x < ex + ts && p.x + p.w > ex && p.y < ey + ts && p.y + p.h > ey;
-    if (!overlaps) continue;
-    if (e.type === 'coin') {
+    if (!e) continue;
+    if (e.type === 'coin' && overlapsEntity(state, e)) {
       if (!state.collected.has(e.id)) {
         state.collected.add(e.id);
-        state.score += 1;
+        const value = num(propsOf(e).value, 1);
+        state.score += value > 0 ? value : 1;
+        emit(state, 'coin', e.id);
       }
-    } else if (e.type === 'goal') {
-      state.won = true;
-    } else if (e.type === 'hazard') {
-      state.dead = true;
+    } else if (e.type === 'key' && overlapsEntity(state, e)) {
+      if (!state.collectedKeys.has(e.id)) {
+        state.collectedKeys.add(e.id);
+        // keys holds the keyId (or the entity id when no keyId is set).
+        state.keys.add(propsOf(e).keyId ?? e.id);
+        emit(state, 'key', e.id);
+      }
+    } else if (e.type === 'checkpoint' && overlapsEntity(state, e)) {
+      if (state.checkpointId !== e.id) {
+        state.checkpointId = e.id;
+        state.respawnPoint = tileSpawn(ts, e.x, e.y);
+        emit(state, 'checkpoint', e.id);
+      }
+    } else if (e.type === 'signboard') {
+      if (overlapsEntity(state, e)) {
+        if (!state._insideSignboards.has(e.id)) {
+          state._insideSignboards.add(e.id);
+          emit(state, 'signboard', e.id);
+        }
+      } else {
+        state._insideSignboards.delete(e.id);
+      }
+    } else if (e.type === 'switch') {
+      if (overlapsEntity(state, e)) {
+        if (!state._insideSwitches.has(e.id)) {
+          state._insideSwitches.add(e.id);
+          if (state.activeSwitches.has(e.id)) state.activeSwitches.delete(e.id);
+          else state.activeSwitches.add(e.id);
+          emit(state, 'switch', e.id);
+          toggleSwitchTarget(state, propsOf(e).targetId);
+        }
+      } else {
+        state._insideSwitches.delete(e.id);
+      }
+    } else if (e.type === 'door' && !state.openedDoors.has(e.id)) {
+      // A closed door blocks movement, so the player opens it from beside
+      // it: check overlap with a small reach margin around the door tile.
+      const near = overlapsRect(
+        p,
+        e.x * ts - DOOR_REACH,
+        e.y * ts - DOOR_REACH,
+        ts + DOOR_REACH * 2,
+        ts + DOOR_REACH * 2,
+      );
+      if (!near) continue;
+      const keyId = propsOf(e).keyId;
+      const hasKey = keyId === undefined || keyId === null
+        ? state.keys.size > 0
+        : state.keys.has(keyId);
+      if (hasKey) {
+        state.openedDoors.add(e.id);
+        emit(state, 'doorOpen', e.id);
+      }
     }
   }
-  if (p.y > state.height * ts) state.dead = true; // fell below the map
+
+  // Goal wins before hazards/enemies are checked on the same tick.
+  for (const e of entities) {
+    if (e && e.type === 'goal' && overlapsEntity(state, e)) {
+      state.won = true;
+      emit(state, 'win', e.id);
+      return;
+    }
+  }
+
+  // Enemies: stomp from above, otherwise hurt (unless invulnerable).
+  for (const enemy of state.enemies) {
+    if (!enemy.alive) continue;
+    if (!overlapsRect(p, enemy.x, enemy.y, enemy.w, enemy.h)) continue;
+    const stomping = p.vy > 0 && state._prevBottom <= enemy.y + enemy.h / 2;
+    if (stomping) {
+      enemy.alive = false;
+      p.vy = -STOMP_BOUNCE;
+      p.onGround = false;
+      emit(state, 'enemyStomp', enemy.id);
+    } else if (p.invuln <= 0) {
+      hurt(state, 'lives', enemy.id);
+      return;
+    }
+  }
+
+  // Hazards.
+  const hazard = entities.find(
+    (e) => e && e.type === 'hazard' && overlapsEntity(state, e),
+  );
+  if (!hazard) {
+    state._hazardGrace = false;
+  } else if (!state._hazardGrace) {
+    hurt(state, 'lives', hazard.id);
+    return;
+  }
+
+  // Fell below the map (past the kill plane under the bottom edge).
+  if (p.y > (state.height + FALL_MARGIN_TILES) * ts) {
+    hurt(state, 'fall', undefined);
+  }
 }
 
 function stepOnce(state, input, dt) {
@@ -205,6 +607,7 @@ function stepOnce(state, input, dt) {
   const jump = !!(input && input.jump);
 
   state.tick += 1;
+  state.elapsed += dt;
 
   const jumpPressed = jump && !p.jumpHeld;
   const jumpReleased = !jump && p.jumpHeld;
@@ -230,14 +633,29 @@ function stepOnce(state, input, dt) {
 
   p.vy = Math.min(p.vy + PHYSICS.gravity * dt, PHYSICS.maxFall);
 
+  updatePlatforms(state, dt);
   moveX(state, dt);
   moveY(state, dt);
+  updateEnemies(state, dt);
   checkEntities(state);
+
+  // Timer expires after movement, so reaching the goal on the final tick
+  // still wins. Already won/dead states never lose to the timer.
+  if (state.timeLeft !== null && !state.won && !state.dead) {
+    state.timeLeft -= dt;
+    if (state.timeLeft <= 0) {
+      state.timeLeft = 0;
+      state.dead = true;
+      state.lostReason = 'time';
+      emit(state, 'lose', undefined);
+    }
+  }
 
   // Timers decay at end of tick. Coyote is not decayed on the tick the
   // player leaves the ground, so the full coyote window is available.
   if (!p.onGround && !wasGrounded) p.coyote = Math.max(0, p.coyote - dt);
   if (p.buffer > 0) p.buffer = Math.max(0, p.buffer - dt);
+  if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
   if (jumped) p.coyote = 0;
 
   p.jumpHeld = jump;
@@ -248,8 +666,11 @@ function stepOnce(state, input, dt) {
  * where jump means "held" (press/release edges are detected internally).
  * A dt larger than the fixed step is substepped at PHYSICS.fixedDt, so
  * stepSim(s, input, 1/30) matches two stepSim(s, input, 1/60) calls.
+ * state.events is cleared at the start of each call and then holds every
+ * event emitted during this call (across all substeps).
  */
 export function stepSim(state, input, dt = PHYSICS.fixedDt) {
+  state.events = [];
   if (!(dt > 0)) return state;
   let remaining = dt;
   while (remaining > EPS) {
@@ -265,7 +686,9 @@ export function stepSim(state, input, dt = PHYSICS.fixedDt) {
 
 /**
  * Deterministic string hash of the observable state: tick, rounded player
- * position/velocity, score, sorted collected coin ids, dead/won.
+ * position/velocity, score, sorted collected coin ids, dead/won, lives,
+ * keys, opened doors, active switches, checkpoint, timeLeft, respawn
+ * count, lost reason, and enemy/platform runtime positions.
  */
 export function simHash(state) {
   const p = state.player;
@@ -273,14 +696,30 @@ export function simHash(state) {
     const r = Math.round(v * 1000) / 1000;
     return (r === 0 ? 0 : r).toFixed(3); // normalise -0
   };
-  const collected = [...state.collected].map(String).sort().join(',');
+  const sorted = (set) => [...(set || [])].map(String).sort().join(',');
+  const enemies = (state.enemies || [])
+    .map((e) => `${e.id}:${e.alive ? 1 : 0}:${round(e.x)},${round(e.y)},${e.dir}`)
+    .join(';');
+  const platforms = (state.platforms || [])
+    .map((pl) => `${pl.id}:${pl.active ? 1 : 0}:${round(pl.x)},${round(pl.y)},${pl.dir}`)
+    .join(';');
   const raw = [
     state.tick,
     round(p.x), round(p.y), round(p.vx), round(p.vy),
     state.score,
-    collected,
+    sorted(state.collected),
     state.dead ? 1 : 0,
     state.won ? 1 : 0,
+    state.lives,
+    sorted(state.keys),
+    sorted(state.openedDoors),
+    sorted(state.activeSwitches),
+    state.checkpointId ?? '',
+    state.timeLeft === null || state.timeLeft === undefined ? '' : round(state.timeLeft),
+    state.respawnCount,
+    state.lostReason ?? '',
+    enemies,
+    platforms,
   ].join('|');
 
   // FNV-1a 32-bit.

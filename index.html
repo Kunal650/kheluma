@@ -11,7 +11,7 @@
 <header>
   <h1>खेलुमा <span>— ब्राउज़र में 2D गेम बनाओ</span></h1>
   <p class="descriptor">Kheluma: make 2D games in your browser · Apna khel banao, link se sabko khilao.</p>
-  <p class="board">Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 10/100,000 PASS · Wave 1</p>
+  <p class="board">Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 20/100,000 PASS · Wave 1</p>
 </header>
 <main>
   <div class="toolbar" role="toolbar" aria-label="Editor">
@@ -37,7 +37,23 @@
   </div>
   <div id="palette" class="palette" aria-label="चीज़ें Entities"></div>
   <canvas id="game" width="1024" height="448" aria-label="Game canvas"></canvas>
+  <div id="card" hidden></div>
   <p id="status" role="status"></p>
+  <div class="toolbar" aria-label="जाँच और फ़ाइल Check and file">
+    <button id="validate" type="button">🔍 जाँचो</button>
+    <button id="export" type="button">⬇ JSON निकालो</button>
+    <button id="import" type="button">⬆ JSON लाओ</button>
+    <input id="import-file" type="file" accept="application/json,.json" hidden>
+    <select id="projects" aria-label="मेरे गेम My games"></select>
+    <span id="save-status" role="status"></span>
+  </div>
+  <section class="rules" aria-label="नियम Rules">
+    <h2>नियम — जब / अगर / तो</h2>
+    <label>जब <select id="rule-when"></select></label>
+    <label>तो <select id="rule-then"></select></label>
+    <button id="rule-add" type="button">नियम जोड़ो</button>
+    <ul id="rules-list"></ul>
+  </section>
   <div id="touch"></div>
   <p class="help">कीबोर्ड: ← → चलो, ↑ / Space कूदो। फ़ोन पर नीचे वाले बटन दबाओ। बनाओ मोड में कैनवस पर टैप करके टाइल/चीज़ रखो।<br>
   Keyboard: ← → move, ↑ / Space jump. Edit mode: tap canvas to paint tiles / place entities, then press खेलो.</p>

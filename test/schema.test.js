@@ -28,7 +28,7 @@ test("exports match contract", () => {
   assert.equal(MAX_JSON_BYTES, 512 * 1024);
   assert.deepEqual(ENTITY_TYPES, [
     "start", "coin", "key", "door", "checkpoint",
-    "goal", "hazard", "enemy", "movingPlatform", "signboard",
+    "goal", "hazard", "enemy", "movingPlatform", "signboard", "switch",
   ]);
   assert.deepEqual(TILE, { EMPTY: 0, SOLID: 1, ONE_WAY: 2 });
 });

@@ -22,7 +22,12 @@ export const STRINGS = {
     won: '🎉 मंज़िल मिल गई!',
     dead: '💥 ओह! फिर कोशिश करो — बनाओ दबाकर फिर खेलो',
     help: 'कीबोर्ड: ← → चलो, ↑ / Space कूदो। फ़ोन पर नीचे वाले बटन दबाओ। बनाओ मोड में कैनवस पर टैप करके टाइल/चीज़ रखो।',
-    board: 'Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 10/100,000',
+    board: 'Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 20/100,000',
+    validate: '🔍 जाँचो', levelOk: 'लेवल पूरा हो सकता है!', levelBad: 'लेवल में दिक्कत है',
+    ok: 'ठीक है', myProjects: 'मेरे गेम', saving: 'सेव हो रहा है…', saved: 'सेव हो गया',
+    saveFailed: 'सेव नहीं हुआ', export: '⬇ JSON निकालो', import: '⬆ JSON लाओ',
+    rules: 'नियम (जब/अगर/तो)', ruleAdd: 'नियम जोड़ो', noRules: 'अभी कोई नियम नहीं',
+    jab: 'जब', toh: 'तो',
   },
   en: {
     title: 'Kheluma — make 2D games in your browser',
@@ -46,7 +51,12 @@ export const STRINGS = {
     won: '🎉 You reached the goal!',
     dead: '💥 Ouch! Try again — press Edit, then Play',
     help: 'Keyboard: ← → move, ↑ / Space jump. On phone use the buttons below. In Edit mode tap the canvas to place tiles/entities.',
-    board: 'Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 10/100,000',
+    board: 'Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 20/100,000',
+    validate: '🔍 Check', levelOk: 'Level can be finished!', levelBad: 'Level has a problem',
+    ok: 'OK', myProjects: 'My games', saving: 'Saving…', saved: 'Saved',
+    saveFailed: 'Save failed', export: '⬇ Export JSON', import: '⬆ Import JSON',
+    rules: 'Rules (When/If/Then)', ruleAdd: 'Add rule', noRules: 'No rules yet',
+    jab: 'When', toh: 'then',
   },
 };
 export const t = (lang, key) => STRINGS[lang]?.[key] ?? STRINGS.hi[key] ?? key;

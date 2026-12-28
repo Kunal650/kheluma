@@ -180,7 +180,7 @@ test("start marker draws only in edit mode; off-screen entities culled", () => {
 
 test("every entity type draws without throwing on a fake ctx", () => {
   const game = makeGame(20, 12, 0);
-  const types = ["start", "coin", "key", "door", "checkpoint", "goal", "hazard", "enemy", "movingPlatform", "signboard"];
+  const types = ["start", "coin", "key", "door", "checkpoint", "goal", "hazard", "enemy", "movingPlatform", "signboard", "switch"];
   game.entities = types.map((type, i) => ({ id: `${type}-1`, type, x: i + 1, y: 5 }));
   const stats = drawGame(fakeCtx(), game, simAt(64, 160), { w: 640, h: 384 }, { edit: true });
   assert.equal(stats.entitiesDrawn, types.length);

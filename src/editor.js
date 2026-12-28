@@ -28,6 +28,7 @@ export const ENTITY_PALETTE = [
   { type: 'enemy', labelHi: 'दुश्मन', labelEn: 'Enemy' },
   { type: 'movingPlatform', labelHi: 'चलता प्लेटफ़ॉर्म', labelEn: 'Moving Platform' },
   { type: 'signboard', labelHi: 'बोर्ड', labelEn: 'Signboard' },
+  { type: 'switch', labelHi: 'बटन', labelEn: 'Switch' },
 ];
 
 const MAX_UNDO = 1000;

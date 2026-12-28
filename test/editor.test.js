@@ -37,12 +37,12 @@ function makeGame(width = 10, height = 8) {
 
 const at = (game, layer, x, y) => game.layers[layer][y * game.width + x];
 
-test('palette: exactly the 10 contract types, Hindi-first labels', () => {
+test('palette: exactly the 11 contract types (switch added Task 12), Hindi-first labels', () => {
   assert.deepEqual(ENTITY_TYPES, [
     'start', 'coin', 'key', 'door', 'checkpoint',
-    'goal', 'hazard', 'enemy', 'movingPlatform', 'signboard',
+    'goal', 'hazard', 'enemy', 'movingPlatform', 'signboard', 'switch',
   ]);
-  assert.equal(ENTITY_PALETTE.length, 10);
+  assert.equal(ENTITY_PALETTE.length, 11);
   assert.deepEqual(ENTITY_PALETTE.map((p) => p.type), ENTITY_TYPES);
   for (const entry of ENTITY_PALETTE) {
     assert.ok(entry.labelHi.length > 0, `${entry.type} has a Hindi label`);
@@ -162,7 +162,7 @@ test('every palette entity is placeable; ids unique; props kept', () => {
     assert.equal(placed.x, i);
     assert.equal(placed.y, 3);
   });
-  assert.equal(editor.game.entities.length, 10);
+  assert.equal(editor.game.entities.length, 11);
   assert.deepEqual(
     new Set(editor.game.entities.map((e) => e.type)),
     new Set(ENTITY_TYPES),
@@ -177,7 +177,7 @@ test('every palette entity is placeable; ids unique; props kept', () => {
   const a = placeEntity(editor, 'coin', 0, 0);
   const b = placeEntity(editor, 'coin', 1, 0);
   assert.notEqual(a.id, b.id);
-  assert.equal(new Set(editor.game.entities.map((e) => e.id)).size, 12);
+  assert.equal(new Set(editor.game.entities.map((e) => e.id)).size, 13);
 });
 
 test('start is unique: placing a second start moves it', () => {

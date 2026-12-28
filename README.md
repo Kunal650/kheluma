@@ -21,10 +21,11 @@ players or creators.
 | Users | 0 |
 | Revenue | ₹0 |
 | Cost | ₹0 |
-| Ledger | 10/100,000 PASS (Wave 1 tasks 1-10) |
+| Ledger | 20/100,000 PASS (Wave 1 tasks 1-20) |
 
-Zeros are shown on purpose. Nothing here is live for the public yet, no one
-has paid for anything, and no income is promised. The ledger counts
+Zeros are shown on purpose. The code is public on GitHub, but the product
+is not launched for the public yet, no one has paid for anything, and no
+income is promised. The ledger counts
 specialist agent-tasks in waves (100,000 total, built over time — not all
 at once), each checked PASS / REWORK / REJECT before it counts.
 
@@ -79,22 +80,37 @@ before commercial launch.
 ट्रेडमार्क, डोमेन और हैंडल की अंतिम जाँच बाकी है। वेब/GitHub पर कुछ न मिलना
 कानूनी मंज़ूरी नहीं है।
 
+## What works today / आज क्या चलता है (Wave 1 tasks 1-20)
+
+- Tile/entity editor (paint/erase/fill, 3 layers, 11 entity types incl.
+  switch, undo/redo), edit⇄play, keyboard + touch controls.
+- Gameplay: coins/score, lives, timer, win/lose, checkpoint respawn,
+  key+door, switch, moving + one-way platforms, patrol/chase/stomp enemies.
+- Hindi signboard cards; Jab/Agar/Toh rule cards (whitelist interpreter,
+  no eval) with tap-to-add builder.
+- Level validator: reachability, key-before-door, spawn safety, soft-lock
+  and unreachable report in Hindi + English (physics approximation, not
+  a proof — moving platforms/enemies are not simulated).
+- Autosave + project list (IndexedDB in browser; real-browser persistence
+  still needs a manual check), sanitised JSON export/import round-trip.
+- Not yet: share links, single-file HTML export, PWA, templates, sound
+  (Wave 1 tasks 21-30). Not yet tested on a real low-end phone.
+
 ## Honest limits / ईमानदार सीमाएँ (what is NOT built yet)
 
-This is an early prototype (Wave 1 tasks 1-10 of 30), not a finished maker:
+Early prototype (Wave 1 tasks 1-20 of 30), not a finished maker:
 
-- Key/door, checkpoint, enemy and moving-platform behaviours are **not built
-  yet** — those entities can be placed and drawn, but only coin/goal/hazard
-  are simulated today.
-- Save, share link, single-file HTML export, PWA install and templates are
-  **not built yet** (Wave 1 tasks 11-30).
-- **No real-phone test yet** — evidence so far is unit tests and local
-  browser checks, not a low-end phone in hand.
+- Share link, single-file HTML export, PWA install, templates and synth
+  sound are **not built yet** (Wave 1 tasks 21-30).
+- **No real-phone test yet**, and real-browser IndexedDB persistence is
+  not yet manually verified — evidence so far is unit tests and local
+  checks.
+- Validator is a physics approximation, not a proof: moving platforms and
+  enemies are not simulated, so false-unreachable warnings are possible.
 - No checkout and no pack is for sale yet; pricing above is a plan, not live.
 
-यह शुरुआती प्रोटोटाइप है, तैयार मेकर नहीं। चाबी-दरवाज़ा, दुश्मन, सेव,
-शेयर लिंक, एक्सपोर्ट और टेम्पलेट अभी नहीं बने हैं, और असली फ़ोन पर टेस्ट
-भी बाकी है।
+यह शुरुआती प्रोटोटाइप है, तैयार मेकर नहीं। शेयर लिंक, एक्सपोर्ट,
+टेम्पलेट और आवाज़ अभी नहीं बने हैं, और असली फ़ोन पर टेस्ट भी बाकी है।
 
 ## Run locally / अपने कंप्यूटर पर चलाओ
 

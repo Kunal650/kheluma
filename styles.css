@@ -16,5 +16,14 @@ canvas#game { display: block; width: 100%; height: auto; border: 3px solid #2b21
 .touch-controls { display: flex; justify-content: space-between; gap: 10px; margin: 8px 0; }
 .touch-btn { flex: 1; min-width: 48px; min-height: 64px; font-size: 22px; font-weight: 700; background: #ffe9b8; touch-action: none; user-select: none; -webkit-user-select: none; }
 .help { font-size: 14px; line-height: 1.5; }
+select { min-height: 48px; padding: 8px; border: 2px solid #c98f2e; border-radius: 12px; background: #fff; font: inherit; font-size: 15px; max-width: 100%; }
+#save-status { align-self: center; font-size: 13px; opacity: .8; }
+#card { margin: 8px 0; }
+.text-card, .signboard-card { border: 3px solid #6b4423; border-radius: 12px; background: #fff3d6; padding: 12px 14px; font-size: 17px; line-height: 1.5; }
+.text-card p, .signboard-card p { margin: 4px 0 10px; }
+.rules { margin: 10px 0; }
+.rules h2 { font-size: 18px; margin: 8px 0; }
+.rules label { display: inline-flex; align-items: center; gap: 6px; margin: 0 8px 8px 0; font-weight: 700; }
+#rules-list { margin: 6px 0; padding-left: 22px; line-height: 1.6; }
 footer { font-size: 13px; opacity: .85; }
 @media (max-width: 420px) { h1 { font-size: 23px; } button { padding: 8px 9px; font-size: 14px; } }
