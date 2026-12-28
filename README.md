@@ -21,7 +21,7 @@ players or creators.
 | Users | 0 |
 | Revenue | ₹0 |
 | Cost | ₹0 |
-| Ledger | 157/100,000 PASS (Wave 1-19; 104/106/107 deferred, not counted) |
+| Ledger | 162/100,000 PASS (Wave 1-20; 104/106/107 deferred, not counted) |
 
 Zeros are shown on purpose. The code is public on GitHub, but the product
 is not launched for the public yet, no one has paid for anything, and no
@@ -54,6 +54,37 @@ at once), each checked PASS / REWORK / REJECT before it counts.
 
 पायलट शुरू हुआ है, पर अभी कोई यूज़र या कमाई नहीं है — जवाबों का इंतज़ार है
 और असली फ़ोन पर टेस्ट बाकी है।
+
+## Demo video / डेमो वीडियो
+
+![Kheluma demo video thumbnail](docs/assets/demo-thumbnail.png)
+
+A short Hindi demo video (about 69 seconds) has been recorded. It shows
+opening a ready template and making your own copy, painting tiles, coins
+and a signboard in the editor, play-testing and fixing what gets stuck,
+and sharing the game as a link — ending with the honest pilot status.
+
+एक छोटा हिन्दी डेमो वीडियो (लगभग 69 सेकंड) रिकॉर्ड किया गया है। इसमें
+तैयार टेम्पलेट खोलकर अपनी कॉपी बनाना, एडिटर में ईंटें, सिक्के और बोर्ड
+लगाना, खेलकर जाँचना और अटकने पर ठीक करना, और गेम को लिंक से भेजना
+दिखाया गया है — आख़िर में पायलट की सच्ची स्थिति के साथ।
+
+**Honest status / सच्ची स्थिति:** the video is **not uploaded to any
+public link yet** and is **not committed in this repo** (it is a large
+binary file, about 7.9 MiB), so there is deliberately no "watch" link
+here yet. This section will be updated when a public link exists.
+वीडियो अभी किसी पब्लिक लिंक पर नहीं है और इस repo में भी नहीं है,
+इसलिए यहाँ कोई देखने का लिंक नहीं दिया गया है।
+
+- Voice-over script: [`docs/DEMO-VIDEO-VO-HINDI.md`](docs/DEMO-VIDEO-VO-HINDI.md)
+- Hindi captions (SRT): [`docs/assets/kheluma-demo-hindi.srt`](docs/assets/kheluma-demo-hindi.srt)
+
+Don't wait for the video — try the maker yourself at
+**https://kunal650.github.io/kheluma/** : open a template, change one
+thing, and send your game to a friend. (Real-phone testing is still
+owed — see Pilot status above.)
+वीडियो का इंतज़ार मत करो — खुद आज़माओ, एक चीज़ बदलो, और अपना गेम
+किसी दोस्त को भेजो।
 
 ## V1 scope / V1 का दायरा
 

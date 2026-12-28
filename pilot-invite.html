@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>खेलुमा Pilot Invite — 30 मिनट का free pilot session | Kheluma: make 2D games in your browser</title>
+<meta name="description" content="Kheluma: make 2D games in your browser. Tutor aur creator ke liye 1-page Hindi pilot invite — 30-minute free pilot session, safeguarding aur sach board ke saath.">
+<!--
+  Wave 20 Task 163: pilot invite — ek page A4 print-ready Hindi
+  invite tutor/creator ke liye (PDF banane ke liye print dialog se
+  "Save as PDF" chun sakte hain; file khud HTML hai).
+
+  Poster.html (Task 152) wala hi pattern: QR STATIC SVG hai,
+  src/qr.js encoder se generate karke embed — bina JavaScript,
+  bina internet, file:// par bhi khulta aur print hota hai.
+  Drift ka ilaaj: test/pilot-invite.test.mjs embedded SVG ko
+  src/qr.js ke qrToSVG() output se exact compare karta hai.
+  Zero external refs: koi src/href http nahi, koi font/image/link
+  nahi — site URL sirf print hone wala text hai, link nahi.
+  (SVG ka xmlns w3.org string namespace naam hai, fetch nahi hota.)
+  Sampark jaan-bujhkar generic hai: koi email/phone yahan sach
+  ke roop me confirm nahi, isliye koi fake sampark nahi likha.
+-->
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px;
+    font-family: system-ui, "Noto Sans Devanagari", "Segoe UI", sans-serif;
+    background: #eef3ee; color: #14201a; line-height: 1.45;
+  }
+  .toolbar { max-width: 190mm; margin: 0 auto 14px; text-align: center; }
+  .toolbar p { margin: 0 0 10px; }
+  .toolbar button {
+    padding: 12px 26px; font: inherit; font-weight: 700; font-size: 1.05rem;
+    background: #2e9e5b; color: #fff; border: 0; border-radius: 10px;
+    cursor: pointer;
+  }
+  .invite {
+    max-width: 190mm; margin: 0 auto; background: #fff;
+    border: 3px solid #2e9e5b; border-radius: 14px;
+    padding: 8mm 9mm 6mm;
+  }
+  .head { text-align: center; }
+  .kicker {
+    margin: 0; font-weight: 700; letter-spacing: 0.04em;
+    color: #1c6b3c; text-transform: uppercase; font-size: 0.95rem;
+  }
+  h1 { margin: 2px 0 0; font-size: 2.6rem; line-height: 1.15; }
+  .headline { margin: 4px 0 0; font-size: 1.55rem; font-weight: 800; line-height: 1.25; }
+  .descriptor { margin: 5px 0 0; font-size: 1rem; font-weight: 700; }
+  .dear { margin: 12px 0 0; font-size: 1.05rem; }
+  .cols { display: flex; gap: 14px; margin-top: 10px; align-items: flex-start; }
+  .main-col { flex: 1 1 auto; min-width: 0; }
+  .side-col {
+    flex: 0 0 58mm; text-align: center;
+    border: 2px solid #cfd8cf; border-radius: 10px; padding: 10px 8px;
+  }
+  h2 { margin: 12px 0 4px; font-size: 1.18rem; color: #1c6b3c; }
+  .main-col h2:first-child { margin-top: 0; }
+  p { margin: 4px 0; }
+  ul, ol { margin: 4px 0; padding-left: 1.35em; }
+  li { margin: 2px 0; }
+  #qr-box { width: 48mm; max-width: 100%; margin: 4px auto 0; }
+  #qr-box svg { display: block; width: 100%; height: auto; }
+  .scan-line { margin: 6px 0 0; font-weight: 800; }
+  .printed-link {
+    margin: 2px auto 0;
+    font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-size: 0.86rem; word-break: break-all;
+  }
+  .contact {
+    margin-top: 10px; text-align: left;
+    border-top: 2px dashed #8aa892; padding-top: 8px; font-size: 0.98rem;
+  }
+  .safe, .honest {
+    margin-top: 12px; border-radius: 10px; padding: 9px 13px;
+    font-size: 0.98rem;
+  }
+  .safe { border: 2px solid #d8b25c; background: #fdf8ec; }
+  .honest { border: 2px dashed #8aa892; background: #f4f8f4; }
+  .safe h2, .honest h2 { margin-top: 0; }
+  .board { font-weight: 800; }
+  .footer { margin: 10px 0 0; font-size: 0.88rem; color: #3c4a41; text-align: center; }
+  @media (max-width: 640px) {
+    h1 { font-size: 2.1rem; }
+    .headline { font-size: 1.3rem; }
+    .cols { flex-direction: column; }
+    .side-col { flex: none; width: 100%; }
+    .invite { padding: 6mm 5mm 5mm; }
+  }
+  @media print {
+    @page { size: A4; margin: 10mm; }
+    body { background: #fff; padding: 0; font-size: 10.5pt; }
+    .no-print { display: none !important; }
+    .invite {
+      max-width: none; border-width: 2.5pt; border-radius: 0;
+      padding: 5mm 6mm 4mm;
+      break-inside: avoid; page-break-inside: avoid;
+    }
+    h1 { font-size: 30pt; }
+    .headline { font-size: 19pt; }
+    .descriptor { font-size: 11.5pt; }
+    .dear { font-size: 11pt; }
+    h2 { font-size: 13pt; }
+    #qr-box { width: 46mm; max-width: none; }
+    .printed-link { font-size: 9.5pt; }
+    .safe, .honest { background: #fff; font-size: 10.5pt; }
+    .footer { font-size: 9.5pt; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar no-print">
+  <p>ये pilot invite है — <strong>Print karo</strong> dabao (ya Ctrl/Cmd+P),
+  A4 par ek hi page me print hoga; PDF chahiye to print dialog me
+  “Save as PDF” chuno. Bina internet ke bhi ye file khulti aur print hoti hai.</p>
+  <button id="print-btn" type="button">🖨️ Print karo (A4)</button>
+</div>
+
+<main class="invite" aria-label="खेलुमा pilot invite">
+  <div class="head">
+    <p class="kicker">🎮 Pilot invite — tutor aur creator ke liye</p>
+    <h1>खेलुमा</h1>
+    <p class="headline">30 मिनट का free pilot session — अपना पहला 2D गेम बनाओ</p>
+    <p class="descriptor">Kheluma: make 2D games in your browser</p>
+  </div>
+
+  <p class="dear"><strong>प्रिय tutor / creator,</strong> आपको खेलुमा के
+  शुरुआती pilot session में बुलाया जाता है। एक ही session में आप (और आपका
+  batch) फ़ोन के browser में अपना छोटा-सा 2D गेम बनाकर share कर सकेंगे —
+  और आपकी राय से ये tool बेहतर बनेगा।</p>
+
+  <div class="cols">
+    <div class="main-col">
+      <h2>खेलुमा क्या है?</h2>
+      <p>एक free, Hindi-first 2D game maker जो सीधे browser में चलता है —
+      <strong>कोई app download नहीं, कोई account नहीं</strong>। तैयार template
+      चुनो, रंगो, चीज़ें रखो, खुद खेलो, फिर share link बनाकर दोस्त को भेजो —
+      दोस्त खेल भी सकता है और remix करके अपना version भी बना सकता है।
+      पहली बार खोलने के लिए internet चाहिए; एक बार खुल जाए तो काम browser
+      में अपने-आप save होता है।</p>
+
+      <h2>30-minute free pilot session कैसा होगा?</h2>
+      <ol>
+        <li><strong>खेलो (5 मिनट):</strong> demo level खुद खेलकर समझो।</li>
+        <li><strong>बनाओ (15 मिनट):</strong> template चुनकर अपना level बदलो —
+        छोटा पूरा level ही लक्ष्य है, बड़ा अधूरा नहीं।</li>
+        <li><strong>भेजो (5 मिनट):</strong> share link बनाकर साथी को भेजो,
+        उसका गेम खेलो और remix करके देखो।</li>
+        <li><strong>बताओ (5 मिनट):</strong> क्या अच्छा लगा, कहाँ अटके —
+        यही feedback सबसे काम का है।</li>
+      </ol>
+      <p>Session <strong>बिल्कुल free</strong> है — pilot में कोई payment नहीं
+      माँगा जाएगा, कभी भी नहीं। सिर्फ़ एक फ़ोन और browser चाहिए।</p>
+
+      <h2>आपको क्या मिलेगा?</h2>
+      <ul>
+        <li>आपका <strong>अपना बनाया गेम और उसका share link</strong> — जो गेम
+        आप बनाओगे, वो आपका है।</li>
+        <li>Tutor के लिए: batch के साथ चलाने लायक एक free, Hindi-first
+        activity — account या payment का कोई setup नहीं।</li>
+        <li>शुरुआती pilot का हिस्सा बनने का मौका: आपकी राय सीधे tool के
+        अगले सुधार में जाएगी।</li>
+      </ul>
+    </div>
+
+    <div class="side-col">
+      <div id="qr-box"><svg xmlns="http://www.w3.org/2000/svg" width="370" height="370" viewBox="0 0 370 370" role="img" aria-label="QR कोड — फ़ोन कैमरे से स्कैन करके खेलुमा खोलो"><rect width="100%" height="100%" fill="#ffffff"/><path d="M40 40h10v10h-10zM50 40h10v10h-10zM60 40h10v10h-10zM70 40h10v10h-10zM80 40h10v10h-10zM90 40h10v10h-10zM100 40h10v10h-10zM140 40h10v10h-10zM150 40h10v10h-10zM160 40h10v10h-10zM190 40h10v10h-10zM200 40h10v10h-10zM220 40h10v10h-10zM230 40h10v10h-10zM240 40h10v10h-10zM260 40h10v10h-10zM270 40h10v10h-10zM280 40h10v10h-10zM290 40h10v10h-10zM300 40h10v10h-10zM310 40h10v10h-10zM320 40h10v10h-10zM40 50h10v10h-10zM100 50h10v10h-10zM140 50h10v10h-10zM160 50h10v10h-10zM210 50h10v10h-10zM220 50h10v10h-10zM240 50h10v10h-10zM260 50h10v10h-10zM320 50h10v10h-10zM40 60h10v10h-10zM60 60h10v10h-10zM70 60h10v10h-10zM80 60h10v10h-10zM100 60h10v10h-10zM120 60h10v10h-10zM130 60h10v10h-10zM140 60h10v10h-10zM160 60h10v10h-10zM180 60h10v10h-10zM200 60h10v10h-10zM220 60h10v10h-10zM240 60h10v10h-10zM260 60h10v10h-10zM280 60h10v10h-10zM290 60h10v10h-10zM300 60h10v10h-10zM320 60h10v10h-10zM40 70h10v10h-10zM60 70h10v10h-10zM70 70h10v10h-10zM80 70h10v10h-10zM100 70h10v10h-10zM120 70h10v10h-10zM130 70h10v10h-10zM160 70h10v10h-10zM210 70h10v10h-10zM220 70h10v10h-10zM240 70h10v10h-10zM260 70h10v10h-10zM280 70h10v10h-10zM290 70h10v10h-10zM300 70h10v10h-10zM320 70h10v10h-10zM40 80h10v10h-10zM60 80h10v10h-10zM70 80h10v10h-10zM80 80h10v10h-10zM100 80h10v10h-10zM120 80h10v10h-10zM140 80h10v10h-10zM150 80h10v10h-10zM160 80h10v10h-10zM170 80h10v10h-10zM180 80h10v10h-10zM190 80h10v10h-10zM210 80h10v10h-10zM220 80h10v10h-10zM230 80h10v10h-10zM240 80h10v10h-10zM260 80h10v10h-10zM280 80h10v10h-10zM290 80h10v10h-10zM300 80h10v10h-10zM320 80h10v10h-10zM40 90h10v10h-10zM100 90h10v10h-10zM120 90h10v10h-10zM130 90h10v10h-10zM150 90h10v10h-10zM170 90h10v10h-10zM180 90h10v10h-10zM190 90h10v10h-10zM200 90h10v10h-10zM210 90h10v10h-10zM260 90h10v10h-10zM320 90h10v10h-10zM40 100h10v10h-10zM50 100h10v10h-10zM60 100h10v10h-10zM70 100h10v10h-10zM80 100h10v10h-10zM90 100h10v10h-10zM100 100h10v10h-10zM120 100h10v10h-10zM140 100h10v10h-10zM160 100h10v10h-10zM180 100h10v10h-10zM200 100h10v10h-10zM220 100h10v10h-10zM240 100h10v10h-10zM260 100h10v10h-10zM270 100h10v10h-10zM280 100h10v10h-10zM290 100h10v10h-10zM300 100h10v10h-10zM310 100h10v10h-10zM320 100h10v10h-10zM120 110h10v10h-10zM140 110h10v10h-10zM150 110h10v10h-10zM160 110h10v10h-10zM170 110h10v10h-10zM200 110h10v10h-10zM220 110h10v10h-10zM40 120h10v10h-10zM60 120h10v10h-10zM70 120h10v10h-10zM80 120h10v10h-10zM90 120h10v10h-10zM100 120h10v10h-10zM130 120h10v10h-10zM160 120h10v10h-10zM180 120h10v10h-10zM210 120h10v10h-10zM230 120h10v10h-10zM260 120h10v10h-10zM270 120h10v10h-10zM280 120h10v10h-10zM290 120h10v10h-10zM300 120h10v10h-10zM70 130h10v10h-10zM90 130h10v10h-10zM110 130h10v10h-10zM140 130h10v10h-10zM210 130h10v10h-10zM220 130h10v10h-10zM230 130h10v10h-10zM240 130h10v10h-10zM250 130h10v10h-10zM260 130h10v10h-10zM270 130h10v10h-10zM280 130h10v10h-10zM320 130h10v10h-10zM50 140h10v10h-10zM80 140h10v10h-10zM100 140h10v10h-10zM110 140h10v10h-10zM120 140h10v10h-10zM130 140h10v10h-10zM150 140h10v10h-10zM190 140h10v10h-10zM200 140h10v10h-10zM220 140h10v10h-10zM260 140h10v10h-10zM270 140h10v10h-10zM280 140h10v10h-10zM40 150h10v10h-10zM80 150h10v10h-10zM90 150h10v10h-10zM110 150h10v10h-10zM120 150h10v10h-10zM140 150h10v10h-10zM160 150h10v10h-10zM180 150h10v10h-10zM190 150h10v10h-10zM240 150h10v10h-10zM250 150h10v10h-10zM280 150h10v10h-10zM290 150h10v10h-10zM310 150h10v10h-10zM60 160h10v10h-10zM70 160h10v10h-10zM80 160h10v10h-10zM90 160h10v10h-10zM100 160h10v10h-10zM110 160h10v10h-10zM120 160h10v10h-10zM140 160h10v10h-10zM150 160h10v10h-10zM190 160h10v10h-10zM210 160h10v10h-10zM240 160h10v10h-10zM250 160h10v10h-10zM290 160h10v10h-10zM300 160h10v10h-10zM70 170h10v10h-10zM80 170h10v10h-10zM90 170h10v10h-10zM130 170h10v10h-10zM150 170h10v10h-10zM170 170h10v10h-10zM180 170h10v10h-10zM200 170h10v10h-10zM210 170h10v10h-10zM220 170h10v10h-10zM230 170h10v10h-10zM240 170h10v10h-10zM260 170h10v10h-10zM270 170h10v10h-10zM280 170h10v10h-10zM320 170h10v10h-10zM40 180h10v10h-10zM70 180h10v10h-10zM80 180h10v10h-10zM90 180h10v10h-10zM100 180h10v10h-10zM110 180h10v10h-10zM120 180h10v10h-10zM160 180h10v10h-10zM170 180h10v10h-10zM180 180h10v10h-10zM190 180h10v10h-10zM200 180h10v10h-10zM210 180h10v10h-10zM240 180h10v10h-10zM290 180h10v10h-10zM300 180h10v10h-10zM40 190h10v10h-10zM50 190h10v10h-10zM60 190h10v10h-10zM80 190h10v10h-10zM120 190h10v10h-10zM150 190h10v10h-10zM160 190h10v10h-10zM170 190h10v10h-10zM190 190h10v10h-10zM200 190h10v10h-10zM250 190h10v10h-10zM260 190h10v10h-10zM270 190h10v10h-10zM310 190h10v10h-10zM40 200h10v10h-10zM60 200h10v10h-10zM70 200h10v10h-10zM90 200h10v10h-10zM100 200h10v10h-10zM110 200h10v10h-10zM130 200h10v10h-10zM140 200h10v10h-10zM150 200h10v10h-10zM160 200h10v10h-10zM180 200h10v10h-10zM210 200h10v10h-10zM220 200h10v10h-10zM230 200h10v10h-10zM250 200h10v10h-10zM290 200h10v10h-10zM300 200h10v10h-10zM40 210h10v10h-10zM50 210h10v10h-10zM60 210h10v10h-10zM80 210h10v10h-10zM90 210h10v10h-10zM120 210h10v10h-10zM130 210h10v10h-10zM150 210h10v10h-10zM160 210h10v10h-10zM200 210h10v10h-10zM210 210h10v10h-10zM220 210h10v10h-10zM230 210h10v10h-10zM240 210h10v10h-10zM260 210h10v10h-10zM270 210h10v10h-10zM280 210h10v10h-10zM300 210h10v10h-10zM320 210h10v10h-10zM40 220h10v10h-10zM80 220h10v10h-10zM90 220h10v10h-10zM100 220h10v10h-10zM110 220h10v10h-10zM150 220h10v10h-10zM190 220h10v10h-10zM200 220h10v10h-10zM210 220h10v10h-10zM240 220h10v10h-10zM270 220h10v10h-10zM280 220h10v10h-10zM300 220h10v10h-10zM40 230h10v10h-10zM60 230h10v10h-10zM90 230h10v10h-10zM110 230h10v10h-10zM130 230h10v10h-10zM150 230h10v10h-10zM180 230h10v10h-10zM190 230h10v10h-10zM200 230h10v10h-10zM230 230h10v10h-10zM240 230h10v10h-10zM270 230h10v10h-10zM280 230h10v10h-10zM310 230h10v10h-10zM40 240h10v10h-10zM60 240h10v10h-10zM70 240h10v10h-10zM100 240h10v10h-10zM130 240h10v10h-10zM140 240h10v10h-10zM190 240h10v10h-10zM200 240h10v10h-10zM210 240h10v10h-10zM240 240h10v10h-10zM250 240h10v10h-10zM260 240h10v10h-10zM270 240h10v10h-10zM280 240h10v10h-10zM300 240h10v10h-10zM310 240h10v10h-10zM320 240h10v10h-10zM120 250h10v10h-10zM130 250h10v10h-10zM150 250h10v10h-10zM160 250h10v10h-10zM170 250h10v10h-10zM180 250h10v10h-10zM200 250h10v10h-10zM210 250h10v10h-10zM220 250h10v10h-10zM240 250h10v10h-10zM280 250h10v10h-10zM290 250h10v10h-10zM300 250h10v10h-10zM310 250h10v10h-10zM320 250h10v10h-10zM40 260h10v10h-10zM50 260h10v10h-10zM60 260h10v10h-10zM70 260h10v10h-10zM80 260h10v10h-10zM90 260h10v10h-10zM100 260h10v10h-10zM150 260h10v10h-10zM160 260h10v10h-10zM170 260h10v10h-10zM180 260h10v10h-10zM190 260h10v10h-10zM210 260h10v10h-10zM220 260h10v10h-10zM230 260h10v10h-10zM240 260h10v10h-10zM260 260h10v10h-10zM280 260h10v10h-10zM290 260h10v10h-10zM300 260h10v10h-10zM40 270h10v10h-10zM100 270h10v10h-10zM120 270h10v10h-10zM160 270h10v10h-10zM170 270h10v10h-10zM190 270h10v10h-10zM200 270h10v10h-10zM230 270h10v10h-10zM240 270h10v10h-10zM280 270h10v10h-10zM320 270h10v10h-10zM40 280h10v10h-10zM60 280h10v10h-10zM70 280h10v10h-10zM80 280h10v10h-10zM100 280h10v10h-10zM120 280h10v10h-10zM130 280h10v10h-10zM140 280h10v10h-10zM160 280h10v10h-10zM180 280h10v10h-10zM210 280h10v10h-10zM240 280h10v10h-10zM250 280h10v10h-10zM260 280h10v10h-10zM270 280h10v10h-10zM280 280h10v10h-10zM300 280h10v10h-10zM310 280h10v10h-10zM40 290h10v10h-10zM60 290h10v10h-10zM70 290h10v10h-10zM80 290h10v10h-10zM100 290h10v10h-10zM120 290h10v10h-10zM130 290h10v10h-10zM170 290h10v10h-10zM200 290h10v10h-10zM210 290h10v10h-10zM220 290h10v10h-10zM240 290h10v10h-10zM250 290h10v10h-10zM270 290h10v10h-10zM290 290h10v10h-10zM300 290h10v10h-10zM310 290h10v10h-10zM320 290h10v10h-10zM40 300h10v10h-10zM60 300h10v10h-10zM70 300h10v10h-10zM80 300h10v10h-10zM100 300h10v10h-10zM120 300h10v10h-10zM130 300h10v10h-10zM150 300h10v10h-10zM160 300h10v10h-10zM170 300h10v10h-10zM190 300h10v10h-10zM200 300h10v10h-10zM220 300h10v10h-10zM230 300h10v10h-10zM240 300h10v10h-10zM260 300h10v10h-10zM270 300h10v10h-10zM280 300h10v10h-10zM290 300h10v10h-10zM300 300h10v10h-10zM310 300h10v10h-10zM40 310h10v10h-10zM100 310h10v10h-10zM140 310h10v10h-10zM160 310h10v10h-10zM170 310h10v10h-10zM180 310h10v10h-10zM190 310h10v10h-10zM200 310h10v10h-10zM220 310h10v10h-10zM240 310h10v10h-10zM250 310h10v10h-10zM270 310h10v10h-10zM290 310h10v10h-10zM310 310h10v10h-10zM40 320h10v10h-10zM50 320h10v10h-10zM60 320h10v10h-10zM70 320h10v10h-10zM80 320h10v10h-10zM90 320h10v10h-10zM100 320h10v10h-10zM120 320h10v10h-10zM130 320h10v10h-10zM140 320h10v10h-10zM180 320h10v10h-10zM190 320h10v10h-10zM210 320h10v10h-10zM250 320h10v10h-10zM300 320h10v10h-10z" fill="#000000"/></svg></div>
+      <p class="scan-line">📷 फ़ोन का कैमरा खोलो और QR कोड स्कैन करो</p>
+      <p class="printed-link">https://kunal650.github.io/kheluma/</p>
+      <p class="contact"><strong>सम्पर्क:</strong> pilot session के लिए
+      Kunal से बात करें — यही invite देने वाले से पूछें, वही session का
+      समय तय करेंगे।</p>
+    </div>
+  </div>
+
+  <div class="safe">
+    <h2>🛡️ Safeguarding — बच्चों की सुरक्षा पहले</h2>
+    <p>बच्चे सिर्फ़ <strong>guardian या tutor की मौजूदगी</strong> में हिस्सा लें —
+    18 साल से कम साथियों के लिए guardian/tutor की इजाज़त ज़रूरी है।
+    नाम/फ़ोटो/recording बिना इजाज़त (minors के लिए guardian की इजाज़त) के
+    कहीं इस्तेमाल नहीं होगा। Game या share link में अपना नाम, photo, school
+    या phone number कभी मत डालो। बच्चे कभी payer नहीं होते, और कोई भी
+    कभी भी रुक सकता है।</p>
+  </div>
+
+  <div class="honest">
+    <h2>🙏 सच board — ईमानदारी से</h2>
+    <p class="board">Board (ईमानदारी से): users 0 · revenue ₹0 · cost ₹0 · open source</p>
+    <p>ये अभी <strong>शुरुआती prototype</strong> (early prototype) है — कुछ टूट
+    सकता है, कुछ बटन समझ नहीं आ सकता; जहाँ अटको, वही बता देना।
+    ये <strong>play-and-earn बिल्कुल नहीं</strong> है — खेलने या गेम बनाने से
+    पैसे या कमाई का कोई वादा नहीं। कोई पैसे माँगे तो समझो वो खेलुमा नहीं है।</p>
+  </div>
+
+  <p class="footer">खेलुमा · open source · Hindi-first · touch-friendly ·
+  pilot के पहले साथियों को धन्यवाद! 🙏</p>
+</main>
+
+<script>
+// Sirf print button ki wiring hai; invite ka QR upar static SVG hai,
+// isliye JavaScript band ho tab bhi invite poora print hota hai.
+document.getElementById('print-btn').addEventListener('click', function () {
+  window.print();
+});
+</script>
+</body>
+</html>

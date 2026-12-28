@@ -7,7 +7,7 @@
 // the page's update prompt is accepted and posts SKIP_WAITING (below),
 // or all tabs close. First install still activates on its own.
 
-const CACHE_VERSION = 'v20'; // v20: Wave 19 share fallback + help entry
+const CACHE_VERSION = 'v21'; // v21: Wave 20 pilot invite precache
 const CACHE_NAME = `kheluma-cache-${CACHE_VERSION}`;
 
 // App shell. MUST cover index, styles, manifest, icon and every src/*.js
@@ -22,6 +22,7 @@ const PRECACHE_URLS = [
   './icon-512.png',
   './verify.html',
   './pilot-pack.html',
+  './pilot-invite.html',
   './scorecard-tally.html',
   './sample-pack.html',
   './docs/OFFLINE-INSTALL-HINDI.md',

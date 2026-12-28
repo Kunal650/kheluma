@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 157 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 162 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -84,6 +84,8 @@ Kunal "keep Working" 2026-12-28. Pilot gate unchanged: no new genres/accounts/ho
 | 49 | Keyboard-only editor path | PASS | editor-keys.js cursor/paint/erase/fill/layers/brush/entity/undo/help intents wired on canvas, aria announcements |
 | 50 | Pilot feedback local form | PASS | feedback.js validation + copy summary, no network/server, form wired in index |
 
+
+
 Honest limits: real low-end phone still UNTESTED (FPS/QR/install/airplane), export headroom thin, pilot replies awaited, users 0, revenue ₹0, cost ₹0.
 
 ## Wave 4 — Earning-prep + export shrink (Tasks 51-60 PASS)
@@ -101,6 +103,8 @@ Kunal "keep Working" 2026-12-28. Pilot replies awaited; no sale/launch/outreach,
 | 58 | Bug-report + issue templates | PASS | .github/ISSUE_TEMPLATE bug/feature/config, safeguarding note, no invented contacts |
 | 59 | CONTRIBUTING + code of conduct | PASS | Hindi/English, zero-dep + ledger PASS process, MIT vs CC BY, minors safety |
 | 60 | Release checklist + changelog | PASS | docs/RELEASE-CHECKLIST.md v0.1 gates PENDING honest, CHANGELOG.md unreleased/draft |
+
+
 
 Honest limits: real low-end phone/print/QR-scan still UNTESTED, minifier heuristic (probe-covered), paid pack/itch drafts only, pilot replies awaited, users 0, revenue ₹0, cost ₹0.
 
@@ -120,6 +124,8 @@ Kunal "keep Working" 2026-12-28. Pilot replies awaited; scale waits pilot proof.
 | 69 | Error recovery | PASS | corrupt record placeholder + baaki projects safe, load corrupt→null, IDB blocked→memory fallback no hang, quota named QUOTA_EXCEEDED + Hindi messages hi/en/hinglish, autosaver retry; fake-IDB evidence, real browser owed |
 | 70 | Pilot dry-run simulation | PASS | docs/PILOT-DRY-RUN.md clearly labelled SIMULATION, SIM-1 example row/tally, asal actual 0 har criterion, gate not started, no fake user data |
 
+
+
 Honest limits: real low-end phone still UNTESTED (FPS/320px render/QR/install/airplane/IDB), novice minutes are estimates, SFX paper-normalized not ear-checked, pilot replies awaited, users 0, revenue ₹0, cost ₹0.
 
 
@@ -138,6 +144,8 @@ Pilot replies awaited; Wave 6 fixes docs/NOVICE-AUDIT.md HIGH frictions so pilot
 | 78 | Playtest one tap | PASS | mode label ▶ खेलकर देखो / ✏️ वापस बनाओ, touch controls with canvas |
 | 79 | Loading skeleton | PASS | inline Hindi skeleton before app.js, aria-live, reduced-motion safe, hidden after first draw |
 | 80 | Novice audit re-check | PASS | docs/NOVICE-AUDIT.md Wave 6 section: HIGH F1-F5 all FIXED-in-code/docs, MEDIUM/LOW F6-F17 listed open, real phone UNTESTED |
+
+
 
 Honest limits: real low-end phone still UNTESTED (sticky layout/pinch/tour scroll/skeleton on device), shell 604.3 KiB raw/205.1 gzip caps raised consciously 680/240 KiB, pilot replies awaited, users 0, revenue ₹0, cost ₹0.
 
@@ -169,6 +177,8 @@ Pilot replies awaited; Wave 7 fixes docs/NOVICE-AUDIT.md ke 6 sabse bade MEDIUM 
 | 89 | Reserve outreach pack | PASS | docs/RESERVE-OUTREACH-PACK.md 6 reserve drafts, bheje nahi, identity standard |
 | 90 | Pilot reply playbook | PASS | docs/PILOT-REPLY-PLAYBOOK.md 7 reply kismein drafts + scheduling checklist, bheja nahi |
 
+
+
 Honest limits: real low-end phone still UNTESTED (palette/pan/signboard-edit/applyLang on device), shell 698.3 KiB raw/237.6 gzip caps consciously 760/270 KiB, F7/F15/F16/F17 abhi khule, pilot replies awaited, users 0, revenue ₹0, cost ₹0.
 
 ## Wave 8 — Bache frictions + naye templates (Tasks 91-100 PASS)
@@ -186,6 +196,8 @@ Pilot replies awaited; no genre/account/hosting/subscription/outreach/sale, clai
 | 98 | Template gallery 6 | PASS | docs/TEMPLATE-GALLERY.md Hindi desc, honest difficulty+why, ESTIMATE times aligned templates.js, Bazaar warning/Pahadi zero-warning sach |
 | 99 | Touch hinglish labels | PASS | Baayaan/Daayaan/Koodo visible+aria, exporter parity, app.js lang collapse fix, 48px unchanged |
 | 100 | Wave 1-8 retrospective + pilot checklist | PASS | docs/RETROSPECTIVE-WAVE1-8.md wave table, READY vs UNTESTED list, gate actual 0, replies awaited |
+
+
 
 Honest limits: real low-end phone still UNTESTED (sticky/pinch/SR/native share/QR/install/airplane/IDB), bot is scripted not human, tutorial minutes estimates, pilot replies awaited, users 0, revenue ₹0, cost ₹0. Ledger **100/100,000 PASS**.
 
@@ -207,6 +219,8 @@ padding) — kam PASS sach ke saath.
 | 109 | Game over/win screen apna text | PASS | endTextFor tests, defaults preserved, schema cap 120 |
 | 110 | Themes+music gallery preview template cards | PASS | templatePreview all 6 templates, swatch+label+listen button |
 
+
+
 Honest limits: real low-end phone still UNTESTED (themes/music on device,
 audio autoplay behaviour), pilot replies awaited, users 0, revenue ₹0,
 cost ₹0. Ledger **107/100,000 PASS**.
@@ -226,6 +240,8 @@ Koi outreach bheja nahi, claims/pricing unchanged.
 | 114 | Themes/music device risk audit + fallback | PASS | docs/THEMES-MUSIC-DEVICE-RISK.md HIGH mute-not-panic mila; coordinator fix: stop/mute gain 0, test wave10 |
 | 115 | Board/ledger consistency check script + test | PASS | tools/check-board.mjs CLI exit 0/1, test/board-check.test.js 13 tests, mismatch pakadta hai |
 
+
+
 Honest limits: real low-end phone still UNTESTED (phone guide taiyaar
 hai, check abhi hua nahi), pilot replies awaited, users 0, revenue
 ₹0, cost ₹0. Ledger **112/100,000 PASS**.
@@ -243,6 +259,8 @@ Koi outreach bheja nahi, claims/pricing unchanged.
 | 119 | Scorecard tally tool local HTML | PASS | scorecard-tally.html + src/scorecard-tally.js, default 0 fake data nahi, 12 tests |
 | 120 | README pilot status section | PASS | Wave A/B replies awaited, users 0, ₹0, gate criteria, UNTESTED |
 
+
+
 Honest limits: real low-end phone still UNTESTED, pilot replies
 awaited, users 0, revenue ₹0, cost ₹0. Ledger **117/100,000 PASS**.
 
@@ -259,6 +277,8 @@ coordinator, boss-check full suite re-run. Kuch bheja nahi.
 | 124 | Reddit lesson + reserve adjustment | PASS | docs/REDDIT-LESSON-RESERVE-ADJUSTMENT.md route band, priority reset |
 | 125 | Pilot gate dashboard | PASS | docs/PILOT-GATE-DASHBOARD.md score 0/10 sach |
 
+
+
 Honest limits: real phone UNTESTED, gate 0/10, users 0, revenue ₹0,
 cost ₹0. Ledger **122/100,000 PASS**.
 
@@ -272,6 +292,8 @@ cost ₹0. Ledger **122/100,000 PASS**.
 | 128 | Sample pack landing page | PASS | sample-pack.html counts assets se, CC BY 4.0 sach, zip commit nahi — build command sach |
 | 129 | Game thumbnail generator | PASS | src/thumbnail.js 1200x630/600x600 PNG, hostile naam sanitise, fake-ctx tests; asal PNG browser UNTESTED |
 | 130 | Pilot consent + notes template Hindi | PASS | docs/PILOT-CONSENT-NOTES-HINDI.md recording optional, guardian consent, privacy |
+
+
 
 Honest limits: real phone UNTESTED, pilot gate 0/10, users 0,
 revenue ₹0, cost ₹0. Ledger **127/100,000 PASS**.
@@ -287,6 +309,8 @@ revenue ₹0, cost ₹0. Ledger **127/100,000 PASS**.
 | 134 | Draft recovery banner crash ke baad | PASS | src/draft-recovery.js session flag + draft, Hindi banner dono options; real browser crash UNTESTED |
 | 135 | Hindi spellcheck saari strings | PASS | 862 Devanagari literals check, ~283 fixes, banned-term regression test |
 
+
+
 Honest limits: real phone UNTESTED, pilot gate 0/10, users 0,
 revenue ₹0, cost ₹0. Ledger **137/100,000 PASS**.
 
@@ -300,6 +324,8 @@ revenue ₹0, cost ₹0. Ledger **137/100,000 PASS**.
 | 138 | BYOG/GGJ Jan 2027 checklist | PASS | docs/GAME-JAM-JAN-2027-CHECKLIST.md dates verified, eligibility caveats flag, register nahi |
 | 139 | Screen-reader labels audit fixes | PASS | aria-pressed sync bug fix, Hindi labels, exporter parity, +7 tests; real SR device UNTESTED |
 | 140 | Wave 9-14 retrospective + gate | PASS | docs/RETROSPECTIVE-WAVE9-14.md gate NOT STARTED 0/10 sach |
+
+
 
 Honest limits: real phone + real screen-reader UNTESTED, pilot gate 0/10,
 users 0, revenue ₹0, cost ₹0. Ledger **137/100,000 PASS**.
@@ -315,6 +341,8 @@ users 0, revenue ₹0, cost ₹0. Ledger **137/100,000 PASS**.
 | 144 | Do-tab autosave conflict warning | PASS | src/tab-conflict.js BroadcastChannel + storage fallback, Hindi banner wired; real browser do-tab UNTESTED |
 | 145 | Share link expiry notice UI | PASS | src/share-notice.js hi/en/hinglish creator+player, share se pehle + landing par wired |
 
+
+
 Honest limits: real phone + real browser do-tab UNTESTED, pilot gate 0/10,
 users 0, revenue ₹0, cost ₹0. Ledger **142/100,000 PASS**.
 
@@ -329,6 +357,8 @@ users 0, revenue ₹0, cost ₹0. Ledger **142/100,000 PASS**.
 | 149 | Demo video Hindi VO script | PASS | docs/DEMO-VIDEO-VO-HINDI.md 7 scene ~80s estimate, record nahi |
 | 150 | Security re-audit naye modules | PASS | 12 Low findings fix+tests, docs/SECURITY-AUDIT-WAVE17.md |
 
+
+
 Honest limits: real phone UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **147/100,000 PASS**.
 
 ## Wave 18 — demo video/poster/share card/offline guide/board snapshot (Tasks 151-155 PASS)
@@ -341,6 +371,8 @@ Honest limits: real phone UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost
 | 153 | Game naam se share card auto | PASS | src/share-card.js 1200x630 PNG, download/native share, parity pin |
 | 154 | Offline install guide Hindi | PASS | docs/OFFLINE-INSTALL-HINDI.md screenshots bina, UNTESTED honest |
 | 155 | Daily board snapshot tool | PASS | tools/board-snapshot.mjs + docs/board-history.csv |
+
+
 
 Honest limits: real phone UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **152/100,000 PASS**.
 
@@ -355,4 +387,12 @@ Honest limits: real phone UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost
 | 159 | Board weekly snapshot cron-ready | PASS | tools/board-weekly-snapshot.mjs duplicate-week guard, seed row 152/0/0/0 sach, cron schedule nahi lagaya |
 | 160 | Wave 16-18 retrospective | PASS | docs/RETROSPECTIVE-WAVE16-18.md gate 0/10, UNTESTED list, sign-off invent nahi |
 
-Honest limits: real phone UNTESTED (QR scan/share/clipboard), pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **157/100,000 PASS**.
+
+
+| 161 | Weekly snapshot cron docs + pehla snapshot | PASS | docs/WEEKLY-SNAPSHOT-CRON.md runbook, asal row 2026-W53 ledger sach, cron laga NAHI |
+| 162 | Demo video thumbnail PNG | PASS | docs/assets/demo-thumbnail.png 1280x720 asal gameplay render + Devanagari title, reproducible script |
+| 163 | Pilot invite Hindi PDF-ready HTML | PASS | pilot-invite.html ek-page A4, QR inline, safeguarding + sach board, zero external |
+| 164 | Editor bade map performance test | PASS | 48x16 bhara map measured, validateLevel >1s + undo memory flag, real phone UNTESTED |
+| 165 | README demo video section | PASS | sach status, video repo/public link par nahi, koi fake link nahi |
+
+Honest limits: real phone UNTESTED (QR scan/share/clipboard), pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **162/100,000 PASS**.

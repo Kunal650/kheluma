@@ -9,11 +9,14 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 157/100,000 PASS
-(Waves 1–19; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 162/100,000 PASS
+(Waves 1–20; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 20 — weekly snapshot cron docs/thumbnail/pilot invite/big-map perf/README demo (tasks 161–165 PASS, 2026-12-28)
+- Weekly snapshot cron runbook + pehla asal snapshot row, demo thumbnail PNG 1280x720, pilot invite ek-page Hindi PDF-ready HTML QR ke saath, bade map (48x16) performance test + measured docs (validateLevel >1s flag, real phone UNTESTED), README demo video section sach bina fake link (video repo/public link par nahi). Users 0, revenue ₹0.
 
 ### Wave 19 — captions/QR scan/share fallback/weekly snapshot/retrospective (tasks 156–160 PASS, 2026-12-28)
 - Hindi SRT captions demo video ke liye, poster QR independent decode verify + phone-scan docs (UNTESTED), share card copy-link/manual fallback, weekly board snapshot script (cron schedule nahi), Wave 16–18 retrospective. Users 0, revenue ₹0.
