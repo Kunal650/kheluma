@@ -90,7 +90,7 @@ before commercial launch.
   no eval) with tap-to-add builder.
 - Level validator: reachability, key-before-door, spawn safety, soft-lock
   and unreachable report in Hindi + English (physics approximation, not
-  a proof — moving platforms/enemies are not simulated).
+  a proof — moving platforms are modelled as wait-for-pose approximations, enemies are not simulated).
 - Autosave + project list (IndexedDB in browser; real-browser persistence
   still needs a manual check), sanitised JSON export/import round-trip.
 - Share links (game compressed into the URL hash; opening one plays the
@@ -104,7 +104,7 @@ before commercial launch.
   `docs/PERF-GATE.md`.
 - Not yet proven: real low-end phone test (FPS, airplane-mode reload,
   IndexedDB persistence in a real browser), install prompt on Chrome
-  (SVG-only icon), founding pilot (0 creators so far — no outreach sent).
+  (PNG/maskable icons added, install prompt unverified on hardware), founding pilot (Wave A tutor outreach sent 2026-12-28, replies awaited, 0 creators so far).
 
 ## Honest limits / ईमानदार सीमाएँ
 
