@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>खेलुमा — ब्राउज़र में 2D गेम बनाओ | Kheluma: make 2D games in your browser</title>
+<meta name="description" content="Kheluma: make 2D games in your browser. No-code Hindi-first 2D platformer maker, offline, free and open source.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <h1>खेलुमा <span>— ब्राउज़र में 2D गेम बनाओ</span></h1>
+  <p class="descriptor">Kheluma: make 2D games in your browser · Apna khel banao, link se sabko khilao.</p>
+  <p class="board">Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 10/100,000 PASS · Wave 1</p>
+</header>
+<main>
+  <div class="toolbar" role="toolbar" aria-label="Editor">
+    <button id="mode" type="button" class="primary">▶ खेलो</button>
+    <button id="undo" type="button">↩ वापस</button>
+    <button id="redo" type="button">↪ फिर से</button>
+    <span class="group" aria-label="Tool">
+      <button type="button" data-tool="paint" class="on">रंगो</button>
+      <button type="button" data-tool="erase">मिटाओ</button>
+      <button type="button" data-tool="fill">भरो</button>
+      <button type="button" data-tool="entity">चीज़ रखो</button>
+    </span>
+    <span class="group" aria-label="परत Layer">
+      <button type="button" data-layer="background">पीछे</button>
+      <button type="button" data-layer="solid" class="on">ज़मीन</button>
+      <button type="button" data-layer="foreground">आगे</button>
+    </span>
+    <span class="group" aria-label="Tile">
+      <button type="button" data-tile="1" class="on">ईंट</button>
+      <button type="button" data-tile="2">पटरी</button>
+      <button type="button" data-tile="3">सजावट</button>
+    </span>
+  </div>
+  <div id="palette" class="palette" aria-label="चीज़ें Entities"></div>
+  <canvas id="game" width="1024" height="448" aria-label="Game canvas"></canvas>
+  <p id="status" role="status"></p>
+  <div id="touch"></div>
+  <p class="help">कीबोर्ड: ← → चलो, ↑ / Space कूदो। फ़ोन पर नीचे वाले बटन दबाओ। बनाओ मोड में कैनवस पर टैप करके टाइल/चीज़ रखो।<br>
+  Keyboard: ← → move, ↑ / Space jump. Edit mode: tap canvas to paint tiles / place entities, then press खेलो.</p>
+</main>
+<footer>
+  <p>MIT open source · Editor free forever · Maker tool — never play-and-earn. · <a href="docs/BOARD.md">Honest board</a></p>
+</footer>
+<script type="module" src="src/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+{"description":"Kheluma: make 2D games in your browser","license":"MIT","name":"kheluma","private":true,"scripts":{"test":"node --test"},"type":"module","version":"0.1.0"}
