@@ -202,7 +202,7 @@ test('export contains the Hindi title in <title> and <h1>', () => {
       `${id}: <title> must carry the Hindi game name`
     );
     assert.ok(
-      out.html.includes(`<h1>${game.name}</h1>`),
+      new RegExp(`<h1 lang="(hi|en|hi-Latn)">${game.name}</h1>`).test(out.html),
       `${id}: <h1> must carry the Hindi game name`
     );
     assert.ok(

@@ -23,8 +23,8 @@ import {
   EXPORT_REQUIRED_MODULES,
 } from '../src/exporter.js';
 
-/** Shrunk-export budget: largest template Wave 36 mein 103,524 B (101.1 KiB). */
-const SHRUNK_BUDGET_BYTES = 102 * 1024; // Wave 36: door-index fixes se largest template 103,524 B (101.1 KiB); pin consciously 100->102 KiB, 160 KiB gate se ab bhi ~60 KiB neeche
+/** Shrunk-export budget: largest template Wave 42 mein 104,584 B (102.1 KiB). */
+const SHRUNK_BUDGET_BYTES = 103 * 1024; // Wave 36: door-index fixes se largest template 103,524 B; Wave 42 Task 272: theme/music Hinglish label + signboard script-lang se largest (pahadi-rasta) 104,584 B (102.1 KiB); pin consciously 102->103 KiB, 160 KiB gate se ab bhi ~57 KiB neeche
 /** Sanity floor: an export missing its runtime would be far smaller. */
 const EXPORT_FLOOR_BYTES = 50 * 1024;
 

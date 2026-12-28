@@ -151,7 +151,7 @@ test("199 round-trip: rename -> autosave/storage reload -> share -> export/impor
     // HTML export: title/h1 mein poora emoji naam.
     const html = buildExportHtml(back.game, { jsModules });
     assert.equal(html.ok, true, JSON.stringify(html.errors));
-    assert.ok(html.html.includes(`<h1>${name}</h1>`), JSON.stringify(name));
+    assert.ok(new RegExp(`<h1 lang="(hi|en|hi-Latn)">${name}</h1>`).test(html.html), JSON.stringify(name));
 
     // Remix suffix ke saath bhi naam valid + grapheme poora.
     const remix = remixCopy(back.game);

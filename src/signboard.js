@@ -66,7 +66,7 @@ export function createTextCard(entity, lang = 'hi') {
   return { id, text: picked.text, lang: picked.lang };
 }
 
-// --- Dialogue-lite state machine (pure: inputs are never mutated) ---
+// Dialogue-lite state machine (pure).
 
 /**
  * Start a dialogue from an array of cards (null/empty cards are dropped).
@@ -116,9 +116,13 @@ export function signboardCardHTML(card, lang) {
   if (!card || typeof card.text !== 'string' || !card.text.trim()) return '';
   const raw = lang ?? card.lang;
   const u = raw === 'hinglish' || raw === 'hi-Latn' ? 'hinglish'
-    : normalizeLang(raw), cl = card.lang ?? u;
+    : normalizeLang(raw), cl = card.lang;
   // Task 252: hi-Latn bacha rahe, hinglish bhi hi-Latn bane.
-  const tl = cl === 'en' ? 'en' : cl[2] === '-' || cl === 'hinglish' ? 'hi-Latn' : 'hi';
+  // Wave 42 Task 272: card.lang na ho ya anjaan ho to UI
+  // bhasha andaza nahi — board text ki script hi sach hai
+  // (Devanagari board Hinglish UI mein hi-Latn na bane).
+  const tl = ['hi', 'en', 'hi-Latn'].includes(cl) ? cl
+    : cl === 'hinglish' ? 'hi-Latn' : scriptLang(card.text, u);
   const body = escapeHTML(cleanSignboardText(card.text)).replace(/\n/g, '<br>');
   const id = card.id ? ` data-signboard-id="${escapeHTML(card.id)}"` : '';
   return `<div class="signboard-card" role="dialog" aria-label="${AL[u]}"${id}><p class="signboard-text" lang="${tl}">${body}</p><button type="button" class="signboard-dismiss" data-action="dismiss-signboard">${DL[u]}</button></div>`;

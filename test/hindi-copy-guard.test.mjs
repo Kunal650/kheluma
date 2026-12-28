@@ -41,6 +41,7 @@ const IDENTICAL_OK = new Set([...HI_NO_DEVANAGARI_OK, 'strings:STRINGS.langHi'])
 const EN_HINGLISH_IDENTICAL_OK = new Set([
   '⬇ JSON backup', '⬇ HTML backup', 'Platform', 'Checkpoint',
   'Rating', 'Phone model', 'Pilot scorecard', 'Share link', 'Zoom', 'Tile',
+  'Haveli', // Wave 42: theme naam loanword, en/hinglish ek
   'Kheluma: make 2D games in your browser',
 ]);
 // Hindi string mein chal sakne wale Latin shabd: takneeki/brand naam,
@@ -55,16 +56,14 @@ const LATIN_OK = new Set([
 // Tutor-only Hindi label (milestone/gate) mein tutor jargon chalta
 // hai; naya Latin shabd yahan bhi fail karega.
 const HI_ONLY_LATIN_OK = new Set(['tile', 'playtest', 'Publish', 'share']);
-// Hinglish gayab wale purane label samooh: palette/theme/size/music
-// naam Hindi-first hain (hinglish mein bhi Hindi naam dikhta hai),
+// Hinglish gayab wale purane label samooh: palette naam
+// Hindi-first hain (theme/size/music ko Wave 42 mein Hinglish
+// label mila, isliye woh is lock se bahar hue),
 // template board-sandesh aur validator note hi/en hain. Count lock
 // hai: naya aisa label judega to ginati badlegi aur guard rokega,
 // taaki hinglish dena ya jaan-boojh kar count badhana pade.
 const MISSING_HINGLISH_LOCKS = new Map([
   ['editor:ENTITY_PALETTE', 13],
-  ['editor:LEVEL_SIZES', 3],
-  ['renderer:THEMES', 4],
-  ['sfx:MUSIC_LOOPS', 3],
   ['templates:TEMPLATES', 16],
   ['validator:VALIDATOR_MODEL', 1],
   ['tutorial-levels:tutorialLevels()', 10],
@@ -79,7 +78,10 @@ const HI_ONLY_LOCKS = new Map([
 // hota. Marker ginati lock hai — wahan nayi copy judegi to fail.
 // Task 216 comment shrink mein thumbnail ke ek comment se labelHi
 // mention gaya (asal copy/code same), isliye lock 25 -> 24.
-const STATIC_COPY_LOCKS = new Map([['thumbnail', 24]]);
+// Wave 42 Task 272: labelHinglish passthrough juda (marker regex
+// labelHi ko labelHinglish ke andar bhi ginta hai), lock 24 -> 40;
+// asal theme copy renderer:THEMES se jaanchi jaati hai.
+const STATIC_COPY_LOCKS = new Map([['thumbnail', 40]]);
 
 const entries = []; // { where, hi, en, hinglish } string ya function
 const tables = []; // { where, keys: { hi, en, hinglish } }

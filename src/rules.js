@@ -515,7 +515,11 @@ export function validateRuleParams(kind, id, params, context) {
   if (hasTargetContext(context)) {
     for (const param of found.entry.params) {
       const value = params[param.name];
-      if (!param.targetType || typeof value !== 'string' || !value) continue;
+      // Task 271: pattern hi galat ho (129-char/bad charset) to
+      // sirf BAD_PARAM — UNKNOWN_TARGET bhi jodna do galat
+      // sandesh deta tha; coerce se ek raay rakho.
+      if (!param.targetType || typeof value !== 'string' ||
+          !ENTITY_ID_PATTERN.test(value)) continue;
       const choices = ruleTargetChoices(param.targetType, context);
       if (!choices.some((choice) => choice.value === value)) {
         errors.push(err('UNKNOWN_TARGET', `${found.side}.${param.name}`,
@@ -640,7 +644,12 @@ export function ruleParamFormHTML(kind, id, options = {}) {
       }
       control = `<select ${attrs}>${optionsHtml.join('')}</select>`;
     } else {
-      control = `<input type="text" ${attrs} maxlength="${param.maxLength ?? MAX_RULE_TEXT_CHARS}" ` +
+      // Wave 42 Task 272: textHi/textEn dabba apni bhasha khud
+      // bole — Devanagari default (शाबाश!) en/hi-Latn UI mein
+      // galat awaaz mein na padha jaaye.
+      const inputLang = param.name === 'textHi' ? ' lang="hi"'
+        : param.name === 'textEn' ? ' lang="en"' : '';
+      control = `<input type="text" ${attrs}${inputLang} maxlength="${param.maxLength ?? MAX_RULE_TEXT_CHARS}" ` +
         `value="${escapeHTML(current)}">`;
     }
     return `<div class="rule-param">` +

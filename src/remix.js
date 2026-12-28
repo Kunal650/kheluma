@@ -22,6 +22,17 @@ export const REMIX_LABELS = triTable({
   aria: [(name) => `${name} का रीमिक्स शुरू करो — अपनी कॉपी बनाओ`, (name) => `Start a remix of ${name} — make your own copy`, (name) => `${name} ka remix shuru karo — apni copy banao`],
 });
 
+/** Wave 42 Task 274: 1 nayi validator error par "error", 2+ par
+ * purana "errors" roop byte-barkarar. Sankhya nahi jodi — code
+ * list hi sach hai, count invent nahi hota. */
+export function remixValidatorErrorMessage(templateId, newErrors) {
+  const codes = (Array.isArray(newErrors) ? newErrors : [])
+    .map((x) => x?.code).join(", ");
+  const noun = Array.isArray(newErrors) && newErrors.length === 1
+    ? "error" : "errors";
+  return `startRemix: remix of ${templateId} introduced validator ${noun}: ${codes}`;
+}
+
 function unknownTemplateError(templateId) {
   const e = new Error(
     `startRemix: unknown template id ${JSON.stringify(templateId ?? null)} ` +
@@ -79,7 +90,7 @@ export function startRemix(templateId, { lang = "hi", idGen, newId, validate = t
       : typeof idGen === "function"
         ? idGen()
         : undefined;
-  // templateCopy deep-copies and stamps `<id>-remix-<n>` when no id given.
+  // templateCopy: deep-copy + `<id>-remix-<n>` stamp.
   const game = templateCopy(templateId, chosenId);
   if (!game || typeof game.id !== "string" || !game.id || game.id === templateId) {
     // idGen handed back something unusable / the template's own id.
@@ -98,10 +109,7 @@ export function startRemix(templateId, { lang = "hi", idGen, newId, validate = t
     const after = validateLevel(game);
     const newErrors = after.errors.filter((e) => !before.has(e.code));
     if (newErrors.length > 0) {
-      const e = new Error(
-        `startRemix: remix of ${templateId} introduced validator errors: ` +
-          newErrors.map((x) => x.code).join(", "),
-      );
+      const e = new Error(remixValidatorErrorMessage(templateId, newErrors));
       e.name = "KhelumaRemixError";
       e.code = "REMIX_VALIDATION_FAILED";
       e.errors = newErrors;

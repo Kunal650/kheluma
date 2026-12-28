@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 267 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 272 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-29. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -652,3 +652,15 @@ Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/dow
 | 270 | Docs stale sweep + guard | PASS | 9 stale fix (size Wave 41 re-naap, Wave 39 supersede notes, guard header comment constants se bandha), guard sakht 4 naye test mutation proof; docs/DOCS-STALE-SWEEP-WAVE41.md |
 
 Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **267 / 100,000 PASS**. Coordinator: shell headroom pin toota tha — comment condense karke headroom wapas, cap nahi badhaya.
+
+## Wave 42 — rule dangling/lang aria/print encoding/count form/retrospective (Tasks 271-275 PASS)
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 271 | Rule dangling test aur + fix | PASS | test/rule-dangling-wave42.test.mjs 12 tests; 3 asal bug fix — preview dangling ref chupke se gira deta tha (when-dangling "koi bhi" jaisa, dono-dangling saaf sentence, add rukta tha; ab preview wahi formatErrors bole), game badalne (import/share/new/remix) par picker purane game ke dangling choice dikhaata tha (adoptGame picker refresh), validateRuleParams pattern-galti par double error (BAD_PARAM + UNKNOWN_TARGET); hash pins barkarar; docs/RULE-DANGLING-WAVE42.md, real phone UNTESTED |
+| 272 | Aria bhasha test aur + fix | PASS | test/lang-aria-wave42.test.mjs 11 tests; 6 tarah ke asal bug fix — bhasha-select stale option, rule Jab/Toh select Hinglish mein English, theme/music/size Hinglish label gayab (Devanagari lang="hi-Latn" ke neeche), user-text script-lang (projects option/export h1/signboard/rule text dabbe), tally page dynamic English line Hindi-mili + aria-valuetext, feedback-status stale aria-live; export pin 102→103 KiB conscious (largest 104,584 B, 160 KiB gate se ~57 KiB neeche); docs/LANG-ARIA-WAVE42.md, real screen-reader UNTESTED |
+| 273 | Print encoding test aur + guard fix | PASS | test/print-encoding-wave42.test.mjs 11 tests; 9 chhed synthetic saabit karke band — meta charset prescan (nakli meta/comment/data-charset/CDATA), anjaan/entity label par doosra meta, http-equiv asal roop, utf-16 alias label canonical, anjaan/escaped @charset fallback, x-user-defined asal WHATWG decode, der/escaped @charset ke baad @import ignore, null/control/FFFD kachra fail-closed, title ke baad inline style andha; mutation proof asal poster.html par, asal page leak koi nahi screen roop untouched; docs/PRINT-ENCODING-WAVE42.md, asal print UNTESTED |
+| 274 | Count form aur jagah + fix | PASS | test/count-form-wave42.test.mjs 20 tests; 1 asal copy bug fix — remix validator 1 nayi error par bhi "errors:" bolta tha, ab ekvachan helper, 2+ roop byte-barkarar; src status/exporter/verify/pilot inline/board snapshot count roop sahi pin, ank Latin sankhya invent nahi; docs/COUNT-FORM-WAVE42.md, real phone UNTESTED |
+| 275 | Wave 40-41 retrospective | PASS | docs/RETROSPECTIVE-WAVE40-41.md ledger 257→267 sach, gate 0/10, deferred 104/106/107 barkarar, Captain650 sign-off pending sach, UNTESTED list; 12 tests |
+
+Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **272 / 100,000 PASS**. Coordinator: shell headroom pin toota tha (49.3 KiB) — comment condense karke total 869.6 KiB headroom 50.4 KiB wapas, cap nahi badhaya, initial 615.1 KiB; export-regression h1 lang pin naye vyavhaar par update.

@@ -1,5 +1,4 @@
-// Kheluma canvas renderer: Game JSON v1 map + sim state, viewport
-// culling + parallax background. No deps, offline. Canvas2D ka
+// Kheluma canvas renderer: map + sim, culling + parallax.
 
 export const TILE_COLORS = {
   0: "rgba(0,0,0,0)", // empty
@@ -32,13 +31,13 @@ const PARALLAX_FACTOR = 0.5;
 
 // 4 background themes (settings.theme): pure shapes/colours code
 // mein, bahari art nahi. Default gali purana sky rakhta hai taaki
-const theme = (labelHi, labelEn, sky, far, near, sun, ground) =>
-  ({ labelHi, labelEn, sky, far, near, sun, ground });
+const theme = (labelHi, labelEn, labelHinglish, sky, far, near, sun, ground) =>
+  ({ labelHi, labelEn, labelHinglish, sky, far, near, sun, ground });
 export const THEMES = {
-  gali: theme("गली", "Lane", "#aee7ff", "#9fc7e8", "#7fb2dd", "#fff3b0", "#8a5a33"),
-  haveli: theme("हवेली", "Haveli", "#f6d9a8", "#d9a05b", "#b57a3e", "#ffdf8a", "#7a4a2a"),
-  mela: theme("मेला", "Fair", "#2b2a5e", "#4a478a", "#6b5ca5", "#f5f0d8", "#5a4632"),
-  pahad: theme("पहाड़", "Mountains", "#cdeffd", "#8fb8d8", "#5d8a6a", "#fff3b0", "#6a7a5a"),
+  gali: theme("गली", "Lane", "Gali", "#aee7ff", "#9fc7e8", "#7fb2dd", "#fff3b0", "#8a5a33"),
+  haveli: theme("हवेली", "Haveli", "Haveli", "#f6d9a8", "#d9a05b", "#b57a3e", "#ffdf8a", "#7a4a2a"),
+  mela: theme("मेला", "Fair", "Mela", "#2b2a5e", "#4a478a", "#6b5ca5", "#f5f0d8", "#5a4632"),
+  pahad: theme("पहाड़", "Mountains", "Pahad", "#cdeffd", "#8fb8d8", "#5d8a6a", "#fff3b0", "#6a7a5a"),
 };
 export function themeFor(game) {
   const id = game && game.settings && game.settings.theme;

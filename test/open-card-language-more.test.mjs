@@ -630,10 +630,11 @@ test('share-card panel: caption bhasha chakkar, focus bacha, band ke baad dobara
     assert.equal(doc.activeElement, downloadBtn, 'focus panel button par bacha');
     assert.equal(panel.hidden, false);
     setLangKeepFocus('hinglish');
-    assert.match(caption.textContent, /• गली/, 'hinglish mein theme Hindi label (field nahi hai)');
+    assert.match(caption.textContent, /• Gali/, 'hinglish mein theme Hinglish label (Wave 42)');
     caption.clearLogs();
     setLangKeepFocus('hi');
-    assert.deepEqual(caption.textWrites, [], 'hinglish->hi caption wahi, shunya write');
+    assert.deepEqual(caption.textWrites.length, 1, 'hinglish->hi caption Gali->गली, ek write');
+    caption.clearLogs();
     setLangKeepFocus('hi');
     assert.deepEqual(caption.textWrites, [], 'wahi bhasha shunya write');
     // Tez chakkar.

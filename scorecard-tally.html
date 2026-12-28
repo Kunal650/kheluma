@@ -417,6 +417,7 @@ function clearTally(storage = null) {
     bar.setAttribute('aria-valuemin', '0');
     bar.setAttribute('aria-valuemax', String(criterion.target));
     bar.setAttribute('aria-valuenow', '0');
+    bar.setAttribute('aria-valuetext', '0 / ' + criterion.target);
     var fill = document.createElement('div');
     fill.className = 'bar-fill';
     fill.id = 'bar-' + criterion.key;
@@ -464,18 +465,19 @@ function clearTally(storage = null) {
       fills[c.key].style.width = c.percent + '%';
       fills[c.key].classList.toggle('met', c.met);
       bars[c.key].setAttribute('aria-valuenow', String(Math.min(c.actual, c.target)));
+      bars[c.key].setAttribute('aria-valuetext', c.actual + ' / ' + c.target);
       statuses[c.key].classList.toggle('met', c.met);
       statuses[c.key].textContent = c.met
         ? '✓ पूरा — ' + c.actual + ' / ' + c.target
         : 'अभी बाकी — ' + c.actual + ' / ' + c.target + ' (' + c.remaining + ' और चाहिए)';
     });
-    gateLine.innerHTML = 'Pilot gate (पाँचों criteria): <strong>' +
+    gateLine.innerHTML = 'पायलट गेट Pilot gate (पाँचों criteria): <strong>' +
       (result.gatePass ? 'PASS ✓' : 'pending') + '</strong>';
-    phoneLine.innerHTML = 'Real-phone check: <strong>' +
+    phoneLine.innerHTML = 'असली फ़ोन जाँच Real-phone check: <strong>' +
       (result.realPhonePass ? 'PASS ✓' : 'pending') + '</strong>';
     overallLine.textContent = result.overallPass
-      ? 'Overall: PASS ✓'
-      : 'Overall: pending';
+      ? 'कुल मिलाकर Overall: PASS ✓'
+      : 'कुल मिलाकर Overall: pending';
     overallLine.classList.toggle('pass', result.overallPass);
     metLine.textContent = 'पूरे हुए criteria: ' + result.metCount + ' / 5' +
       (result.overallPass

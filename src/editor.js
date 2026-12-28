@@ -414,11 +414,12 @@ export function exportJSON(editor) {
 
 // Wave 9 Task 103: level size options. Resize preserves overlapping
 // tiles; entities outside the new bounds are dropped (reported count),
-export const LEVEL_SIZES = [ // [id, labelHi, labelEn, width, height]
-  ["chhota", "छोटा", "Small", 20, 12],
-  ["beech", "बीच वाला", "Medium", 32, 14],
-  ["bada", "बड़ा", "Large", 48, 16],
-].map(([id, labelHi, labelEn, width, height]) => ({ id, labelHi, labelEn, width, height }));
+export const LEVEL_SIZES = [ // [id, labelHi, labelEn, labelHinglish, width, height]
+  ["chhota", "छोटा", "Small", "Chhota", 20, 12],
+  ["beech", "बीच वाला", "Medium", "Beech wala", 32, 14],
+  ["bada", "बड़ा", "Large", "Bada", 48, 16],
+].map(([id, labelHi, labelEn, labelHinglish, width, height]) =>
+  ({ id, labelHi, labelEn, labelHinglish, width, height }));
 export function resizeGame(editor, sizeId) {
   const size = LEVEL_SIZES.find((z) => z.id === sizeId);
   if (!size) return { ok: false, dropped: 0 };

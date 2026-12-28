@@ -1,5 +1,4 @@
-// Kheluma thumbnail/share-card: canvas PNG card — naam, theme rang
-// + naam, level preview, QR, chhota link text. Wiring: share-card.js.
+// Kheluma thumbnail/share-card PNG. Wiring: share-card.js.
 import { TILE_COLORS, themeFor } from "./renderer.js";
 import { encodeQR } from "./qr.js";
 import { truncateGameName } from "./schema.js";
@@ -86,7 +85,7 @@ export function thumbnailFilename(game, sizeOption) {
 }
 // Hostile theme/tile id ('__proto__') par rang string jaancho, warna fallback.
 const FALLBACK_THEME = Object.freeze({
-  id: "gali", labelHi: "गली", labelEn: "Lane",
+  id: "gali", labelHi: "गली", labelEn: "Lane", labelHinglish: "Gali",
   sky: "#aee7ff", far: "#9fc7e8", near: "#7fb2dd", sun: "#fff3b0", ground: "#8a5a33",
 });
 function safeTheme(game) {
@@ -101,15 +100,16 @@ function safeTheme(game) {
     for (const key of ["sky", "far", "near", "sun", "ground"]) {
       if (typeof raw[key] === "string" && raw[key]) theme[key] = raw[key];
     }
-    // Theme naam tabhi lo jab asal label ho — hostile id
-    // ('__proto__'/'constructor') par themeFor label nahi deta,
-    // isliye card par fallback 'गली' hi chhapta hai, id kabhi nahi.
+    // Hostile theme id par fallback 'गली', id kabhi nahi.
     if (typeof raw.labelHi === "string" && raw.labelHi.trim() &&
         typeof raw.labelEn === "string" && raw.labelEn.trim() &&
         typeof raw.id === "string" && /^[a-z]+$/.test(raw.id)) {
       theme.id = raw.id;
       theme.labelHi = sanitizeThumbnailName(raw.labelHi, FALLBACK_THEME.labelHi);
       theme.labelEn = sanitizeThumbnailName(raw.labelEn, FALLBACK_THEME.labelEn);
+      theme.labelHinglish = typeof raw.labelHinglish === "string" && raw.labelHinglish.trim()
+        ? sanitizeThumbnailName(raw.labelHinglish, FALLBACK_THEME.labelHinglish)
+        : FALLBACK_THEME.labelHinglish;
     }
   }
   return theme;
@@ -441,8 +441,7 @@ export function drawThumbnail(ctx, game, opts = {}) {
       )
     );
   }
-  // Task 153: theme naam + chhota link text ek line mein. Link na ho
-  // (ya file:// jaisa private path ho) to sirf theme line banti hai.
+  // Task 153: theme + chhota link ek line; private path par sirf theme.
   const linkText = shareCardLinkText(opts?.shareUrl);
   const metaLine = `${THUMBNAIL_THEME_LABEL}: ${theme.labelHi}` +
     (linkText ? ` • ${linkText}` : "");
@@ -469,7 +468,7 @@ export function drawThumbnail(ctx, game, opts = {}) {
     : qrPlan;
   return {
     width, height, name,
-    theme: { id: theme.id, labelHi: theme.labelHi, labelEn: theme.labelEn },
+    theme: { id: theme.id, labelHi: theme.labelHi, labelEn: theme.labelEn, labelHinglish: theme.labelHinglish },
     linkText, tilesDrawn, entitiesDrawn, qr,
   };
 }
@@ -483,14 +482,14 @@ export function thumbnailCard(game, opts = {}) {
     const theme = safeTheme(game);
     meta = {
       name: sanitizeThumbnailName(opts?.title ?? game?.name),
-      theme: { id: theme.id, labelHi: theme.labelHi, labelEn: theme.labelEn },
+      theme: { id: theme.id, labelHi: theme.labelHi, labelEn: theme.labelEn, labelHinglish: theme.labelHinglish },
       linkText: shareCardLinkText(opts?.shareUrl),
       filename: thumbnailFilename(game, opts?.size),
     };
   } catch {
     meta = {
       name: FALLBACK_THUMBNAIL_NAME,
-      theme: { id: FALLBACK_THEME.id, labelHi: FALLBACK_THEME.labelHi, labelEn: FALLBACK_THEME.labelEn },
+      theme: { id: FALLBACK_THEME.id, labelHi: FALLBACK_THEME.labelHi, labelEn: FALLBACK_THEME.labelEn, labelHinglish: FALLBACK_THEME.labelHinglish },
       linkText: "",
       filename: "kheluma-game-share.png",
     };

@@ -66,15 +66,15 @@ export const EVENT_TO_SOUND = Object.freeze({
   signboard: 'tap',
 });
 
-const loop = (labelHi, labelEn, bpm, wave, notes, bass) => Object.freeze({
-  labelHi, labelEn, bpm, wave, notes: Object.freeze(notes), bass: Object.freeze(bass),
+const loop = (labelHi, labelEn, labelHinglish, bpm, wave, notes, bass) => Object.freeze({
+  labelHi, labelEn, labelHinglish, bpm, wave, notes: Object.freeze(notes), bass: Object.freeze(bass),
 });
 export const MUSIC_LOOPS = Object.freeze({
-  "gali-dhun": loop("गली धुन", "Lane Tune", 112, "square",
+  "gali-dhun": loop("गली धुन", "Lane Tune", "Gali dhun", 112, "square",
     [[72,1],[74,1],[76,1],[79,1],[76,1],[74,1],[72,2],[69,1],[72,1],[74,2],[71,2],[72,4]], [[60,2],[67,2],[65,2],[67,2],[60,2],[67,2],[62,2],[67,2]]),
-  "mela-dhun": loop("मेला धुन", "Fair Tune", 132, "triangle",
+  "mela-dhun": loop("मेला धुन", "Fair Tune", "Mela dhun", 132, "triangle",
     [[79,1],[76,1],[72,1],[76,1],[79,1],[84,1],[79,2],[81,1],[79,1],[76,1],[74,1],[72,4]], [[60,1],[64,1],[67,1],[64,1],[65,1],[69,1],[67,2],[60,4]]),
-  "pahad-dhun": loop("पहाड़ धुन", "Mountain Tune", 84, "sine",
+  "pahad-dhun": loop("पहाड़ धुन", "Mountain Tune", "Pahad dhun", 84, "sine",
     [[69,2],[72,2],[76,2],[74,2],[72,2],[69,2],[67,2],[69,4]], [[57,4],[53,4],[55,4],[57,4]]),
 });
 export const MUSIC_LOOP_IDS = Object.freeze(Object.keys(MUSIC_LOOPS));

@@ -1,4 +1,4 @@
-// Kheluma app wiring — Wave 1 complete (Tasks 1-30).
+// Kheluma app wiring.
 import { createEmptyGame, validateGame, MAX_JSON_BYTES, MAX_ENTITIES } from './schema.js';
 import { createEditor, paintTile, eraseTile, tileLineInBounds, fillTiles, placeEntity, removeEntityAt, undo, redo, clearHistory, ENTITY_PALETTE, LEVEL_SIZES, resizeGame, setGameSetting } from './editor.js';
 import { createSession, enterPlay, exitToEdit, stepSession } from './session.js';
@@ -9,7 +9,7 @@ import { createTextCard, signboardCardHTML, escapeHTML, setSignboardText, SIGNBO
 import { RULE_EVENTS, RULE_ACTIONS, MAX_RULES, createRuleDraft, setWhen, setThen, draftToRule, nextRuleId, ruleSentence, createRuleEngine, ruleParamFormHTML, collectRuleParams, updateRuleDraftParams, defaultRuleParams } from './rules.js';
 import { createProjectStore, createAutosaver } from './storage.js';
 import { exportGameJSON, importGameJSON } from './transfer.js';
-import { STRINGS, LANGS, normalizeLang, CB_SAFE_CLASS, CB_SAFE_STORAGE_KEY } from './strings.js';
+import { STRINGS, normalizeLang, CB_SAFE_CLASS, CB_SAFE_STORAGE_KEY } from './strings.js';
 import { encodeShareLink, decodeShareHash, isShareHash, remixCopy, shareFlow } from './share.js';
 import { registerServiceWorker, createInstallPrompt, createUpdatePrompt } from './pwa.js';
 import { createOnboarding, renderOnboardingHTML, prefersReducedMotion, highlightTourTarget, clearTourHighlight } from './onboarding.js';
@@ -21,7 +21,7 @@ import { createSfx, soundForEvent, MUSIC_LOOPS } from './sfx.js';
 import { hudText, endTextFor } from './sim.js';
 import { createBlankGame, renameGame, NEW_GAME_LABELS, DEFAULT_GAME_NAME } from './new-game.js';
 import { paletteVisibility } from './palette-visibility.js';
-import { applyLangTo, descriptorHTML } from './apply-lang.js';
+import { applyLangTo, descriptorHTML, langOptionsHTML, userTextLang } from './apply-lang.js';
 import { eraseAt, eraseLabel } from './erase-entity.js';
 import { removeRule, ruleSummary, ruleDeleteLabels, ruleDeleteConfirmText } from './rule-delete.js';
 import { formatError, formatErrors, formatRulesImportNotice } from './error-messages.js';
@@ -91,6 +91,8 @@ export function boot(doc = document) {
   let entityType = 'coin';
   let entityProps = undefined;
   let ruleEngine = null;
+  // Task 271: picker-ready jhanda (adoptGame boot se pehle bhi).
+  let ruleParamsReady = false;
   let stomps = 0;
   let cardOpen = false;
   let keysState = createEditorKeysState({ width: editor.game.width, height: editor.game.height, lang });
@@ -136,7 +138,7 @@ export function boot(doc = document) {
     try {
       const list = await store.listProjects();
       projectSelect.innerHTML = `<option value="">${escapeHTML(S.myProjects)}</option>` +
-        list.map((p) => `<option value="${escapeHTML(p.id)}">${escapeHTML(p.name)}</option>`).join('');
+        list.map((p) => `<option value="${escapeHTML(p.id)}" lang="${userTextLang(p.name, lang)}">${escapeHTML(p.name)}</option>`).join('');
     } catch { /* storage unavailable: editor still works */ }
   }
   let localStore = null;
@@ -200,6 +202,8 @@ export function boot(doc = document) {
   function adoptGame(game, projectId = null) {
     if (autosaver.pending) autosaver.flush().catch(() => { /* draft/indicator sach bolega */ });
     editor.game = game; activeTutorialId = null;
+    // Task 271: naya game = picker usi ke entities se bharo.
+    if (ruleParamsReady) renderRuleParams();
     clampZoomToGame(); // Wave 30 Task 212: chhota game aaye to pan bahar na atke
     autosaver.reset(projectId); clearHistory(editor); syncHistoryButtons();
   }
@@ -583,9 +587,9 @@ export function boot(doc = document) {
   const rulesList = el('rules-list');
   if (whenSelect && thenSelect) {
     whenSelect.innerHTML = RULE_EVENTS.map((e) =>
-      `<option value="${e.id}">${escapeHTML(lang === 'hi' ? e.labelHi : e.labelEn)}</option>`).join('');
+      `<option value="${e.id}">${escapeHTML(lang === 'en' ? e.labelEn : lang === 'hinglish' ? e.labelHinglish : e.labelHi)}</option>`).join('');
     thenSelect.innerHTML = RULE_ACTIONS.map((a) =>
-      `<option value="${a.id}">${escapeHTML(lang === 'hi' ? a.labelHi : a.labelEn)}</option>`).join('');
+      `<option value="${a.id}">${escapeHTML(lang === 'en' ? a.labelEn : lang === 'hinglish' ? a.labelHinglish : a.labelHi)}</option>`).join('');
   }
   function renderRules() {
     if (!rulesList) return;
@@ -616,7 +620,9 @@ export function boot(doc = document) {
   }
   function updateRulePreview() {
     if (!rulePreview) return;
-    const { draft } = currentDraft();
+    const { draft, errors } = currentDraft();
+    // Task 271: dangling preview wahi bole jo add bolega.
+    if (errors.length) { setLiveText(rulePreview, formatErrors(errors, lang)); return; }
     setLiveText(rulePreview, ruleSentence(draftToRule(draft, 'preview').rule ?? { when: draft.when, then: draft.then }, lang));
   }
   whenSelect?.addEventListener('change', renderRuleParams);
@@ -624,6 +630,7 @@ export function boot(doc = document) {
   whenParamsEl?.addEventListener('input', updateRulePreview);
   thenParamsEl?.addEventListener('input', updateRulePreview);
   renderRuleParams();
+  ruleParamsReady = true;
   el('rule-add')?.addEventListener('click', () => {
     const { draft, errors: paramErrors } = currentDraft();
     if (paramErrors.length) { setStatus(formatErrors(paramErrors, lang)); return; }
@@ -953,6 +960,7 @@ export function boot(doc = document) {
     if (tutorialView && el('tutorial') && !el('tutorial').hidden) renderTutorial();
     // Task 241: khula card/dialog (validate/help/signboard/rule
     if (langChanged) rerenderOpenCard();
+    if (langChanged) setLiveText(el('feedback-status'), '');
     if (langChanged) updatePrompt?.setLang?.(lang);
     if (langChanged && lastShareCard && el('share-card') && !el('share-card').hidden) {
       setLiveText(el('share-card-caption'), shareCardCaption(lastShareCard.card));
@@ -960,18 +968,18 @@ export function boot(doc = document) {
     if (whenSelect && thenSelect) {
       const wv = whenSelect.value; const tv = thenSelect.value;
       whenSelect.innerHTML = RULE_EVENTS.map((e) =>
-        `<option value="${e.id}">${escapeHTML(lang === 'hi' ? e.labelHi : e.labelEn)}</option>`).join('');
+        `<option value="${e.id}">${escapeHTML(lang === 'en' ? e.labelEn : lang === 'hinglish' ? e.labelHinglish : e.labelHi)}</option>`).join('');
       thenSelect.innerHTML = RULE_ACTIONS.map((a) =>
-        `<option value="${a.id}">${escapeHTML(lang === 'hi' ? a.labelHi : a.labelEn)}</option>`).join('');
+        `<option value="${a.id}">${escapeHTML(lang === 'en' ? a.labelEn : lang === 'hinglish' ? a.labelHinglish : a.labelHi)}</option>`).join('');
       if (wv) whenSelect.value = wv;
       if (tv) thenSelect.value = tv;
       renderRuleParams();
     }
+    if (langSelect) { langSelect.innerHTML = langOptionsHTML(lang); langSelect.value = lang; }
     syncMute(); syncWave9Controls(); renderTemplates(); renderRules(); refreshProjects(); draw();
   }
   if (langSelect) {
-    langSelect.innerHTML = LANGS.map((l) =>
-      `<option value="${l.code}">${escapeHTML(STRINGS[lang][l.labelKey] || l.label)}</option>`).join('');
+    langSelect.innerHTML = langOptionsHTML(lang);
     langSelect.value = lang;
     langSelect.addEventListener('change', () => {
       lang = normalizeLang(langSelect.value);
@@ -985,20 +993,20 @@ export function boot(doc = document) {
     const themeSel = el('theme-select');
     if (themeSel) {
       themeSel.innerHTML = Object.entries(THEMES).map(([id, t]) =>
-        `<option value="${id}">${escapeHTML(lang === 'en' ? t.labelEn : t.labelHi)}</option>`).join('');
+        `<option value="${id}">${escapeHTML(lang === 'en' ? t.labelEn : lang === 'hinglish' ? t.labelHinglish : t.labelHi)}</option>`).join('');
       themeSel.value = THEMES[st.theme] ? st.theme : 'gali';
     }
     const musicSel = el('music-select');
     if (musicSel) {
       musicSel.innerHTML = `<option value="none">${escapeHTML(S.musicNone)}</option>` +
         Object.entries(MUSIC_LOOPS).map(([id, m]) =>
-          `<option value="${id}">${escapeHTML(lang === 'en' ? m.labelEn : m.labelHi)}</option>`).join('');
+          `<option value="${id}">${escapeHTML(lang === 'en' ? m.labelEn : lang === 'hinglish' ? m.labelHinglish : m.labelHi)}</option>`).join('');
       musicSel.value = MUSIC_LOOPS[st.music] ? st.music : 'none';
     }
     const sizeSel = el('level-size');
     if (sizeSel) {
       sizeSel.innerHTML = LEVEL_SIZES.map((z) =>
-        `<option value="${z.id}">${escapeHTML(lang === 'en' ? z.labelEn : z.labelHi)} (${z.width}×${z.height})</option>`).join('');
+        `<option value="${z.id}">${escapeHTML(lang === 'en' ? z.labelEn : lang === 'hinglish' ? z.labelHinglish : z.labelHi)} (${z.width}×${z.height})</option>`).join('');
       const cur = LEVEL_SIZES.find((z) => z.width === editor.game.width && z.height === editor.game.height);
       if (cur) sizeSel.value = cur.id;
     }
@@ -1119,11 +1127,11 @@ export function boot(doc = document) {
       const preview = templatePreview(tpl);
       const theme = THEMES[preview.theme] || THEMES.gali;
       const musicLabel = MUSIC_LOOPS[preview.music]
-        ? (lang === 'en' ? MUSIC_LOOPS[preview.music].labelEn : MUSIC_LOOPS[preview.music].labelHi)
+        ? (lang === 'en' ? MUSIC_LOOPS[preview.music].labelEn : lang === 'hinglish' ? MUSIC_LOOPS[preview.music].labelHinglish : MUSIC_LOOPS[preview.music].labelHi)
         : S.musicNone;
       card.innerHTML = `<strong>${escapeHTML(name)}</strong><p>${escapeHTML(desc)}</p>` +
         `<p class="template-preview"><span class="theme-swatch" style="background:linear-gradient(180deg,${theme.sky} 55%,${theme.near} 56%,${theme.ground})" aria-hidden="true"></span> ` +
-        `${escapeHTML(S.themeLabel)}: ${escapeHTML(lang === 'en' ? theme.labelEn : theme.labelHi)} · ${escapeHTML(S.musicLabel)}: ${escapeHTML(musicLabel)}</p>` +
+        `${escapeHTML(S.themeLabel)}: ${escapeHTML(lang === 'en' ? theme.labelEn : lang === 'hinglish' ? theme.labelHinglish : theme.labelHi)} · ${escapeHTML(S.musicLabel)}: ${escapeHTML(musicLabel)}</p>` +
         `<p class="template-meta">${escapeHTML(S.difficultyLabel)}: ${escapeHTML(difficulty)} · ~${tpl.tutorialEstimateMinutes} min*</p>` +
         `<p class="template-buttons-hint">${escapeHTML(S.templateButtonsHint)}</p>`;
       if (MUSIC_LOOPS[preview.music]) {
@@ -1265,7 +1273,7 @@ export function boot(doc = document) {
   }
   // Task 241: caption ek jagah, taaki khula share-card panel
   function shareCardCaption(card) {
-    return `${card.name} • ${lang === 'en' ? card.theme.labelEn : card.theme.labelHi}` +
+    return `${card.name} • ${lang === 'en' ? card.theme.labelEn : lang === 'hinglish' ? (card.theme.labelHinglish || card.theme.labelHi) : card.theme.labelHi}` +
       (card.linkText ? ` • ${card.linkText}` : '');
   }
   async function showShareCard(link) {

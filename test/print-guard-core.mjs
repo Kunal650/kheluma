@@ -17,11 +17,19 @@
 // CSS-whitespace-na-hone wale akshar (VT/NBSP), textarea/
 // title/bogus-comment/script-double-escape ke andar nakli
 // shield, aur BOM/UTF-16/@charset/meta-charset encoding.
+// Wave 42 Task 273 mein encoding kinare aur band kiye
+// gaye: meta charset ka asal prescan (comment/attribute
+// ke andar nakli meta, data-charset, bina http-equiv wala
+// content, anjaan label ke baad doosra meta), utf-16 ke
+// alias label (unicode/ucs-2), anjaan @charset par page
+// encoding fallback, x-user-defined ka asal decode,
+// der se/escaped @charset ke baad @import, aur null/
+// U+FFFD/control akshar wala nakli shield.
 // Sach: asal print UNTESTED hai, users 0, revenue ₹0 —
 // ye CSS-level sim hai, kagaz ka saboot nahi.
 // Detail: docs/PRINT-CASCADE-WAVE38.md,
 // docs/PRINT-LAYER-WAVE39.md, docs/PRINT-ESCAPED-WAVE40.md,
-// docs/PRINT-ESCAPE-WAVE41.md.
+// docs/PRINT-ESCAPE-WAVE41.md, docs/PRINT-ENCODING-WAVE42.md.
 import {
   readFileSync, readdirSync, mkdtempSync, mkdirSync,
   writeFileSync, rmSync,
@@ -681,7 +689,7 @@ function parseAtPrelude(prelude) {
 // escape aur url(...) ke andar ka escape (url(w\.css))
 // asal hai, woh nahi ginna jaata. Aisi declaration
 // fail-closed ullanghan hai aur shield kabhi nahi banti.
-function hasInvalidEscape(raw) {
+function hasInvalidEscape(raw, allowReplacement = false) {
   let prev = '';
   let prevWasEscape = false;
   for (let i = 0; i < raw.length; i++) {
@@ -711,12 +719,28 @@ function hasInvalidEscape(raw) {
     if (/[\u000b\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]/.test(c)) {
       return true;
     }
+    // Null/control/U+FFFD (Wave 42): tooti encoding se bana
+    // akshar value mein kachra ident/delim hai — browser
+    // declaration phenk deta hai, par guard rang nikaal kar
+    // use kaala shield maan leta tha (color:<FFFD>#000,
+    // opacity:1<FFFD>, display:none<null> inline chhupana).
+    // Media query mein U+FFFD feature value ka asal ident
+    // ho sakta hai ((unknown:<FFFD>) lag sakta hai), isliye
+    // wahan allowReplacement hai; type ka milaan token se
+    // hota hai (print<FFFD> print nahi hai).
+    if (/[\u0001-\u0008\u000e-\u001f\u007f]/.test(c) ||
+        (c === '\uFFFD' && !allowReplacement)) {
+      return true;
+    }
     if (c === '\\') {
       const esc = decodeEscapeAt(raw, i);
       if (!esc) return true; // newline/EOF ke baad escape
       const v = esc.value;
       const identSafe = /[a-zA-Z0-9_-]/.test(v) || v.codePointAt(0) >= 0x80;
       if (!identSafe) return true;
+      // \0 / \fffd escape bhi wahi kachra ident hai (Wave 42).
+      if (/[\u0001-\u0008\u000b\u000e-\u001f\u007f]/.test(v) ||
+          (v === '\uFFFD' && !allowReplacement)) return true;
       if (/[0-9]/.test(v) && !prevWasEscape &&
           !/[a-zA-Z0-9_#-]/.test(prev)) return true;
       prev = v; prevWasEscape = true;
@@ -814,7 +838,17 @@ function featurePrintState(inner) {
 // query ("print layer", "supports (display:grid)") browser
 // "not all" maan kar kabhi nahi lagata — purana guard type
 // dekh kar use pakka print shield bana deta tha (Wave 39).
-function validMediaQuery(q) {
+// Media ident token: CSS mein escape decode hota hai,
+// HTML media attribute mein guard escape decode nahi
+// karta (Wave 41 fail-closed: media="pr\69nt" shield
+// nahi banta).
+function mediaIdentToken(q, i, cssEscapes) {
+  if (cssEscapes) return parseIdentToken(q, i);
+  const m = /^-{0,2}[a-zA-Z_\u0080-\uFFFF][a-zA-Z0-9_\-\u0080-\uFFFF]*/
+    .exec(q.slice(i));
+  return m ? { value: m[0], end: i + m[0].length } : null;
+}
+function validMediaQuery(q, cssEscapes = true) {
   const tokens = [];
   let i = 0;
   while (i < q.length) {
@@ -830,7 +864,7 @@ function validMediaQuery(q) {
       i = j + 1;
       continue;
     }
-    const ident = parseIdentToken(q, i);
+    const ident = mediaIdentToken(q, i, cssEscapes);
     if (!ident) return false;
     tokens.push(ident.value.toLowerCase());
     i = ident.end;
@@ -860,20 +894,29 @@ function classifyQuery(query, cssEscapes = true) {
   // HTML media attribute mein CSS escape hota hi nahi:
   // media="pr\69nt" browser ke liye anjaan type hai,
   // guard use print shield maan leta tha (Wave 41).
-  if (cssEscapes && hasInvalidEscape(query)) {
+  if (cssEscapes && hasInvalidEscape(query, true)) {
     return { canPrint: false, printOnly: false, sure: false };
   }
   let q = cssTrim(cssEscapes ? decodeCssEscapes(cssTrim(query)) : cssTrim(query))
     .toLowerCase();
-  if (!validMediaQuery(q)) {
+  if (!validMediaQuery(q, cssEscapes)) {
     return { canPrint: false, printOnly: false, sure: false };
   }
+  // Type/modifier poora ident token hai (Wave 42):
+  // print<FFFD> aur not<FFFD>print print nahi hain —
+  // purana \b milaan unhe print shield maan leta tha,
+  // jabki browser ke liye woh anjaan media type hai,
+  // kabhi nahi lagta. Null byte bhi HTML/CSS mein
+  // U+FFFD ban kar yahi karta hai.
   let negate = false;
-  if (/^not\b/.test(q)) { negate = true; q = cssTrim(q.replace(/^not\b/, '')); }
-  if (/^only\b/.test(q)) q = cssTrim(q.replace(/^only\b/, ''));
+  let head = mediaIdentToken(q, 0, cssEscapes);
+  if (head && (head.value === 'not' || head.value === 'only')) {
+    negate = head.value === 'not';
+    q = cssTrim(q.slice(head.end));
+    head = mediaIdentToken(q, 0, cssEscapes);
+  }
   let type = null;
-  const typeMatch = /^([a-z][a-z-]*)\b/.exec(q);
-  if (typeMatch && !['and', 'or'].includes(typeMatch[1])) type = typeMatch[1];
+  if (head && !['and', 'or'].includes(head.value)) type = head.value;
   const features = [];
   for (let i = 0; i < q.length; i++) {
     if (q[i] === '(') {
@@ -1009,16 +1052,22 @@ function parseStylesheet(cssRaw, ctxObj, state, nested = false, layer = null) {
   const css = stripComments(cssRaw.replace(/\u0000/g, '\uFFFD'));
   let i = 0;
   let seenRule = false;
+  let firstItem = true;
   while (i < css.length) {
     const item = scanItem(css, i);
     const prelude = cssTrim(css.slice(i, item.at));
     if (item.kind === 'eof') {
-      if (prelude) handleStatement(prelude, ctxObj, state, nested, seenRule, layer);
+      if (prelude) {
+        handleStatement(prelude, ctxObj, state, nested, seenRule, layer, firstItem);
+      }
       break;
     }
     if (item.kind === ';' || item.kind === '}') {
       if (prelude) {
-        if (handleStatement(prelude, ctxObj, state, nested, seenRule, layer)) seenRule = true;
+        if (handleStatement(
+          prelude, ctxObj, state, nested, seenRule, layer, firstItem
+        )) seenRule = true;
+        firstItem = false;
       }
       i = item.at + 1;
       continue;
@@ -1029,16 +1078,31 @@ function parseStylesheet(cssRaw, ctxObj, state, nested = false, layer = null) {
     i = close + 1;
     if (!prelude) continue;
     seenRule = true;
+    firstItem = false;
     handleBlock(prelude, body, ctxObj, state, layer);
   }
 }
 // Statement (@import/@charset/...) — true agar ye "rule" gina
 // jaaye (iske baad @import browser ignore karta hai).
-function handleStatement(prelude, ctxObj, state, nested, seenRule, layer = null) {
+function handleStatement(
+  prelude, ctxObj, state, nested, seenRule, layer = null, firstItem = false
+) {
   const parsed = parseAtPrelude(prelude);
   if (!parsed) return true;
   const { at, rest } = parsed;
-  if (at === 'charset') return false;
+  if (at === 'charset') {
+    // Sirf stylesheet ke bilkul shuru ka asal roop
+    // @charset "..."; hi @import se pehle chal sakta hai
+    // (Wave 42). Der se aaya, escaped naam wala
+    // (@charse\74), bina-quote wala ya nested @charset
+    // browser ke liye anjaan/galati rule hai — uske baad
+    // wala @import der se hai, browser ignore karta hai.
+    // Purana guard har @charset ko chhod deta tha, isliye
+    // imported kaala shield nakli ban jaata tha.
+    const asal = firstItem && !nested &&
+      /^@charset[ \t\n\f\r]*("[^"\n\r\f]*"|'[^'\n\r\f]*')$/i.test(prelude);
+    return !asal;
+  }
   if (at === 'import') {
     if (state.onImport) state.onImport(prelude, ctxObj, nested || seenRule, layer);
     else state.unresolvedImports?.push(prelude);
@@ -1857,20 +1921,65 @@ function decodeEntities(s) {
     }
   );
 }
-// Encoding (Wave 41): BOM wala UTF-16 page/CSS browser
-// padh kar lagata hai, purana guard utf8 padh kar kuch
-// nahi dekhta tha aur safed rang PASS de deta tha.
-// @charset (CSS) aur meta charset (HTML) bhi asal
-// encoding tay karte hain; bina unke CSS page ki
-// encoding leti hai.
-function decodeWithLabel(bytes, label) {
-  let enc = String(label || 'utf-8').trim().toLowerCase();
-  if (enc === 'x-user-defined') enc = 'windows-1252';
+// Encoding (Wave 41 + 42): BOM wala UTF-16 page/CSS
+// browser padh kar lagata hai; @charset (CSS) aur meta
+// charset (HTML) bhi asal encoding tay karte hain; bina
+// unke CSS page ki encoding leti hai. Wave 42 mein ye
+// kinare band hue, har ek synthetic case se saabit
+// (purana guard PASS, kagaz par safed chhapta):
+//   - Meta charset regex se padha jaata tha: comment ya
+//     attribute value ke andar nakli <meta>, data-charset,
+//     <meta-charset>, bina http-equiv wala content aur
+//     <meta\0 ...> sab asal ghoshna maan liye jaate the.
+//     Ab browser wala prescan hai (pehle 1024 byte,
+//     comment chhod kar, tag/attribute asal parse karke;
+//     script/title ke andar ka <meta> prescan sach mein
+//     dekhta hai, woh asal rehta hai).
+//   - Anjaan label wala pehla meta browser chhod kar
+//     doosra meta padhta hai; purana guard utf-8 par ruk
+//     jaata tha. Entity/escape wala label (windows&#45;1252)
+//     prescan mein decode nahi hota, anjaan hai.
+//   - http-equiv="Content-Type" wala content asal roop
+//     mein padha jaata hai (charset ke aas-paas space,
+//     quote, bina-quote) aur http-equiv galat ho to
+//     content ki ghoshna nahi lagti.
+//   - utf-16 ke alias label (unicode, ucs-2,
+//     iso-10646-ucs-2, unicodefffe...) meta/@charset mein
+//     browser utf-8 maanta hai; purana guard sirf
+//     "utf-16" prefix dekh kar page ko utf-16 decode
+//     kar deta tha aur safed rang adrishya ho jaata tha.
+//   - Anjaan @charset label par browser page ki encoding
+//     (fallback) leta hai, utf-8 nahi; escaped label
+//     ("windows\2d1252") bhi anjaan hai.
+//   - x-user-defined windows-1252 nahi hai (0x80-0xFF
+//     private-use akshar bante hain); purana guard use
+//     windows-1252 decode karke nakli shield bana deta
+//     tha. Ab TextDecoder ka asal WHATWG decode hai.
+// UTF-32 browser encoding hai hi nahi: FF FE 00 00 BOM
+// utf-16le hai (null akshar samet), @charset "utf-32"
+// anjaan label hai — dono pin kiye gaye hain.
+// Seema: bina BOM/meta wala page guard utf-8 maanta hai
+// (asal mein HTTP charset header/locale tay karta hai);
+// hamari har page mein meta charset hai.
+function getEncoding(label) {
+  // WHATWG "get an encoding": aas-paas ka ASCII whitespace
+  // hatao, label ka canonical naam; anjaan/replacement
+  // label par null (TextDecoder wahi niyam lagata hai).
+  const clean = String(label ?? '')
+    .replace(/^[\t\n\f\r ]+|[\t\n\f\r ]+$/g, '');
+  if (!clean) return null;
   try {
-    return { text: new TextDecoder(enc).decode(bytes), encoding: enc };
+    return new TextDecoder(clean).encoding;
   } catch {
-    return { text: new TextDecoder('utf-8').decode(bytes), encoding: 'utf-8' };
+    return null;
   }
+}
+function decodeWithEncoding(bytes, encoding) {
+  const enc = getEncoding(encoding) || 'utf-8';
+  // Null byte HTML/CSS dono mein U+FFFD banta hai.
+  const text = new TextDecoder(enc).decode(bytes)
+    .replace(/\u0000/g, '\uFFFD');
+  return { text, encoding: enc };
 }
 function bomEncoding(bytes) {
   if (bytes[0] === 0xff && bytes[1] === 0xfe) return 'utf-16le';
@@ -1878,33 +1987,146 @@ function bomEncoding(bytes) {
   if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) return 'utf-8';
   return null;
 }
+// Meta ke content se charset nikaalo (HTML spec ka
+// "extract a character encoding from a meta element"):
+// "charset" ke baad space, =, space, phir quote wala ya
+// ;/space tak ka label. Na mile to aage dhundho.
+function extractContentCharset(content) {
+  const lower = content.toLowerCase();
+  let i = 0;
+  for (;;) {
+    const at = lower.indexOf('charset', i);
+    if (at === -1) return null;
+    let j = at + 'charset'.length;
+    while (j < content.length && /[\t\n\f\r ]/.test(content[j])) j++;
+    if (content[j] !== '=') { i = at + 1; continue; }
+    j++;
+    while (j < content.length && /[\t\n\f\r ]/.test(content[j])) j++;
+    if (j >= content.length) return null;
+    const quote = content[j];
+    if (quote === '"' || quote === "'") {
+      const end = content.indexOf(quote, j + 1);
+      return content.slice(j + 1, end === -1 ? content.length : end);
+    }
+    let end = j;
+    while (end < content.length && !/[\t\n\f\r ;]/.test(content[end])) end++;
+    return content.slice(j, end);
+  }
+}
+// Prescan ke liye tag ke attribute asal parse karo:
+// quote wala value > ko tag ka ant nahi banata, bina-
+// quote value space/> par rukta hai (slash samet, jaise
+// charset=utf-8/ anjaan label hai), dohra attribute
+// pehla jeet-ta hai, naam chhota akshar mein.
+function prescanAttributes(s, start) {
+  const attrs = new Map();
+  let i = start;
+  while (i < s.length) {
+    while (i < s.length && /[\t\n\f\r ]/.test(s[i])) i++;
+    if (i >= s.length) break;
+    if (s[i] === '>') { i++; break; }
+    if (s[i] === '/') { i++; continue; }
+    let j = i;
+    while (j < s.length && !/[\t\n\f\r =/>]/.test(s[j])) j++;
+    const name = s.slice(i, j).toLowerCase();
+    i = j;
+    while (i < s.length && /[\t\n\f\r ]/.test(s[i])) i++;
+    let value = '';
+    if (s[i] === '=') {
+      i++;
+      while (i < s.length && /[\t\n\f\r ]/.test(s[i])) i++;
+      const quote = s[i];
+      if (quote === '"' || quote === "'") {
+        const end = s.indexOf(quote, i + 1);
+        value = s.slice(i + 1, end === -1 ? s.length : end);
+        i = end === -1 ? s.length : end + 1;
+      } else {
+        let end = i;
+        while (end < s.length && !/[\t\n\f\r >]/.test(s[end])) end++;
+        value = s.slice(i, end);
+        i = end;
+      }
+    }
+    if (name && !attrs.has(name)) attrs.set(name, value);
+    // Khaali naam par aage badho, par > ko mat khao —
+    // <meta charset> ke baad wala meta alag tag hai.
+    if (!name && s[i] !== '>') i++;
+  }
+  return { attrs, end: i };
+}
+// HTML prescan (pehle 1024 byte): comment chhodo, tag
+// parse karo, meta mile to charset/http-equiv dekho;
+// anjaan label par aage badho. Script/title/textarea ke
+// andar ka <meta> prescan sach mein dekhta hai (woh
+// raw-text nahi jaanta) — woh ghoshna asal hai.
+function prescanMetaEncoding(bytes) {
+  const s = new TextDecoder('iso-8859-1')
+    .decode(bytes.subarray(0, 1024));
+  let i = 0;
+  while (i < s.length) {
+    if (s.startsWith('<!--', i)) {
+      const end = s.indexOf('-->', i + 4);
+      if (end === -1) return null;
+      i = end + 3;
+      continue;
+    }
+    if (s[i] === '<' && /[a-zA-Z]/.test(s[i + 1] || '')) {
+      let j = i + 1;
+      while (j < s.length && !/[\t\n\f\r />]/.test(s[j])) j++;
+      const tag = s.slice(i + 1, j).toLowerCase();
+      const { attrs, end } = prescanAttributes(s, j);
+      if (tag === 'meta') {
+        let enc = attrs.has('charset')
+          ? getEncoding(attrs.get('charset')) : null;
+        if (!enc &&
+            (attrs.get('http-equiv') || '').toLowerCase() ===
+              'content-type' &&
+            attrs.has('content')) {
+          enc = getEncoding(extractContentCharset(attrs.get('content')));
+        }
+        if (enc) {
+          // Meta mein utf-16 ghoshna (alias samet) browser
+          // utf-8 maanta hai.
+          return enc.startsWith('utf-16') ? 'utf-8' : enc;
+        }
+      }
+      i = Math.max(end, i + 1);
+      continue;
+    }
+    if (s[i] === '<' && ['!', '?', '/'].includes(s[i + 1])) {
+      const end = s.indexOf('>', i);
+      if (end === -1) return null;
+      i = end + 1;
+      continue;
+    }
+    i++;
+  }
+  return null;
+}
 function decodeHtmlBytes(bytes) {
   const bom = bomEncoding(bytes);
-  if (bom) return decodeWithLabel(bytes, bom);
-  const head = new TextDecoder('iso-8859-1')
-    .decode(bytes.subarray(0, 1024));
-  const m = /<meta\b[^>]*\bcharset\s*=\s*["']?\s*([a-zA-Z0-9._-]+)/i
-    .exec(head) ||
-    /<meta\b[^>]*content\s*=\s*["'][^"']*charset=([a-zA-Z0-9._-]+)/i
-      .exec(head);
-  let label = m ? m[1] : 'utf-8';
-  // Meta mein utf-16 ghoshna browser utf-8 maanta hai.
-  if (/^utf-16/i.test(label)) label = 'utf-8';
-  return decodeWithLabel(bytes, label);
+  if (bom) return decodeWithEncoding(bytes, bom);
+  return decodeWithEncoding(bytes, prescanMetaEncoding(bytes) || 'utf-8');
 }
 function decodeCssBytes(bytes, fallbackLabel) {
   const bom = bomEncoding(bytes);
-  if (bom) return decodeWithLabel(bytes, bom);
+  if (bom) return decodeWithEncoding(bytes, bom);
   const head = new TextDecoder('iso-8859-1')
     .decode(bytes.subarray(0, 128));
   const m = /^@charset "([^"]*)";/.exec(head);
   if (m) {
-    // @charset ke byte ASCII-compatible hain, isliye
-    // utf-16 ghoshna asal mein utf-8 hoti hai.
-    const label = /^utf-16/i.test(m[1]) ? 'utf-8' : m[1];
-    return decodeWithLabel(bytes, label);
+    const enc = getEncoding(m[1]);
+    if (enc) {
+      // @charset ke byte ASCII-compatible hain, isliye
+      // utf-16 ghoshna (alias samet) asal mein utf-8 hai.
+      return decodeWithEncoding(
+        bytes, enc.startsWith('utf-16') ? 'utf-8' : enc
+      );
+    }
+    // Anjaan label: browser fallback (page ki encoding)
+    // leta hai, utf-8 nahi (Wave 42).
   }
-  return decodeWithLabel(bytes, fallbackLabel || 'utf-8');
+  return decodeWithEncoding(bytes, fallbackLabel || 'utf-8');
 }
 // Jo HTML hissa browser stylesheet ke roop mein nahi
 // lagata, use scan se hatao (Wave 38 + 41): comment
@@ -1926,13 +2148,23 @@ function stripNonStyleHtml(html, keepTags = false) {
   out = out.replace(/<template\b[^>]*>[\s\S]*?<\/template\s*>/gi, ' ');
   out = out.replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript\s*>/gi, ' ');
   const rawText = 'textarea|title|xmp|noembed|noframes';
+  // keepTags mein khulne wala tag rakho (style attribute
+  // ke liye) par naam badal kar: asal naam rakha to
+  // neeche wala bina-band regex use hi bina-band tatva
+  // maan kar baaki poora page kha jaata tha (Wave 42
+  // mutation mein mila: <title> ke baad ka har inline
+  // style guard ko dikhta hi nahi tha).
+  const keptTag = (whole) => {
+    const open = whole.slice(0, whole.indexOf('>') + 1);
+    return open.replace(/^<([a-z]+)/i, '<guard-kept-$1');
+  };
   out = out.replace(
     new RegExp(`<(${rawText})\\b[^>]*>[\\s\\S]*?<\\/\\1\\s*>`, 'gi'),
-    (whole) => keepTags ? whole.slice(0, whole.indexOf('>') + 1) : ' '
+    (whole) => keepTags ? keptTag(whole) : ' '
   );
   out = out.replace(
     new RegExp(`<(${rawText})\\b[^>]*>[\\s\\S]*$`, 'i'),
-    (whole) => keepTags ? whole.slice(0, whole.indexOf('>') + 1) : ' '
+    (whole) => keepTags ? keptTag(whole) : ' '
   );
   out = out.replace(/<\?[^>]*>/g, ' ');
   out = out.replace(/<![^>]*>/g, ' ');
@@ -2147,7 +2379,9 @@ function parseImport(prelude) {
 function inlineStyleViolations(htmlRaw, rules = []) {
   // Script/style ke andar ka text HTML attribute nahi hai
   // (JS ka `text = await ...` presentation attribute nahi).
-  const html = stripNonStyleHtml(htmlRaw, true)
+  // Null byte HTML mein U+FFFD banta hai (Wave 42:
+  // display:none<null> chhupana nahi hai).
+  const html = stripNonStyleHtml(htmlRaw.replace(/\u0000/g, '\uFFFD'), true)
     .replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, ' ');
   const violations = [];
   const varDefs = [];

@@ -1,10 +1,9 @@
-// Kheluma apply-lang coverage: app.js applyLang() kuch hi
-// elements re-label karta tha, static index.html text (tool/layer/
+// Kheluma apply-lang: static index.html text coverage.
 
-import { STRINGS, normalizeLang } from './strings.js';
+import { STRINGS, LANGS, normalizeLang } from './strings.js';
 
 const aria = (target, key) => ({ ...target, key, attr: 'aria-label' });
-// Task 171 shell shrink: text() = visible text, both() = text + aria pair.
+// Task 171: text() visible, both() text+aria.
 const text = (target, key) => ({ ...target, key });
 const both = (target, key) => [text(target, key), aria(target, key)];
 const byId = (id) => ({ id });
@@ -32,7 +31,7 @@ export const LANG_BINDINGS = Object.freeze([
   aria(bySel('section.templates'), 'templatesAria'),
   aria(byId('template-list'), 'templateListAria'),
 
-  // --- Editor toolbar: aria for state/dynamic buttons, text+aria else ---
+  // Editor toolbar: aria for state/dynamic buttons, text+aria else
   aria(byId('mode'), 'modeAria'),
   aria(byId('lang'), 'language'),
   aria(byId('mute'), 'muteAria'),
@@ -52,7 +51,7 @@ export const LANG_BINDINGS = Object.freeze([
   ...both(byId('zoom-out'), 'zoomOut'),
   ...both(byId('zoom-reset'), 'zoomReset'),
 
-  // --- Tool / layer / tile button groups (data-* selectors, no ids) ---
+  // Tool / layer / tile button groups (data-* selectors, no ids)
   ...both(bySel('[data-tool="paint"]'), 'paint'),
   ...both(bySel('[data-tool="erase"]'), 'erase'),
   ...both(bySel('[data-tool="fill"]'), 'fill'),
@@ -66,7 +65,7 @@ export const LANG_BINDINGS = Object.freeze([
   ...both(bySel('[data-tile="2"]'), 'tileOneWay'),
   ...both(bySel('[data-tile="3"]'), 'tileDecor'),
 
-  // --- Entity palette (generated buttons, index order = ENTITY_PALETTE) ---
+  // Entity palette (generated buttons, index order = ENTITY_PALETTE)
   aria(byId('palette'), 'paletteAria'),
   ...PALETTE_KEYS.flatMap((key, index) => [
     { selector: '#palette button', index, key },
@@ -77,7 +76,7 @@ export const LANG_BINDINGS = Object.freeze([
   aria(byId('game'), 'canvasLabel'),
   aria(byId('touch'), 'touchAria'),
 
-  // --- Check/file toolbar aria (visible text already in applyLang) ---
+  // Check/file toolbar aria (visible text already in applyLang)
   aria(byId('validate'), 'validate'),
   aria(byId('export'), 'export'),
   aria(byId('import'), 'import'),
@@ -132,7 +131,7 @@ export const LANG_BINDINGS = Object.freeze([
   text(bySel('footer a[href="docs/CREATOR-GUIDE.md"]'), 'guideLink'),
   text(bySel('footer a[href="docs/PERF-GATE.md"]'), 'perfGate'),
 
-  // --- needsId: no-op until coordinator adds the id/span (see header) ---
+  // needsId: no-op until coordinator adds the id/span (see header)
   // Group aria-labels: four identical span.group elements.
   { id: 'group-zoom', key: 'zoomGroupAria', attr: 'aria-label' },
   { id: 'group-tool', key: 'toolGroupAria', attr: 'aria-label' },
@@ -174,6 +173,37 @@ export function descriptorHTML(lang) {
   const [head, ...rest] = tagline.split(' · ');
   const tail = rest.length ? ` · ${escText(rest.join(' · '))}` : '';
   return `<span lang="en">${escText(head)}</span>${tail}`;
+}
+
+/** User ke likhe text (game naam aadi) ka lang script se:
+ * Devanagari zyada to hi, Roman zyada to English UI mein en
+ * warna hi-Latn, barabar/ank-matra to UI bhasha. Wave 42
+ * Task 272: projects select ke option par yahi lagta hai,
+ * taaki Devanagari naam English UI mein en awaaz na le. */
+export function userTextLang(text, uiLang) {
+  const t = String(text ?? '');
+  const dev = (t.match(/[\u0900-\u097F]/g) || []).length;
+  const lat = (t.match(/[A-Za-z]/g) || []).length;
+  const ui = normalizeLang(uiLang);
+  if (dev > lat) return 'hi';
+  if (lat > dev) return ui === 'en' ? 'en' : 'hi-Latn';
+  return ui === 'hinglish' ? 'hi-Latn' : ui;
+}
+
+/** Bhasha-select ke option HTML: har option apna lang khud
+ * leta hai (हिन्दी = hi, English = en, Hinglish = hi-Latn),
+ * aur label UI bhasha ka hota hai. Wave 42 Task 272: pehle
+ * option sirf boot par bante the, bhasha badalne par purani
+ * bhasha ke label naye html lang ke neeche reh jaate the. */
+export function langOptionsHTML(lang) {
+  const code = normalizeLang(lang);
+  const table = STRINGS[code] ?? STRINGS.hi;
+  return LANGS.map((l) => {
+    const label = table[l.labelKey] || l.label;
+    const attr = /[\u0900-\u097F]/.test(label) ? 'hi'
+      : l.code === 'en' ? 'en' : 'hi-Latn';
+    return `<option value="${l.code}" lang="${attr}">${escText(label)}</option>`;
+  }).join('');
 }
 
 function resolve(doc, binding) {

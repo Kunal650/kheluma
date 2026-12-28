@@ -53,7 +53,7 @@ test("card par game naam + theme naam + link text (sab theme)", () => {
     const ctx = fakeCtx();
     const out = drawThumbnail(ctx, game, { shareUrl: link.url });
     assert.equal(out.name, game.name);
-    assert.deepEqual(out.theme, { id, labelHi: theme.labelHi, labelEn: theme.labelEn });
+    assert.deepEqual(out.theme, { id, labelHi: theme.labelHi, labelEn: theme.labelEn, labelHinglish: theme.labelHinglish }); // Wave 42: Hinglish label bhi
     assert.equal(out.linkText, "kunal650.github.io/kheluma/");
     const meta = texts(ctx).find((t) => t.startsWith(`${THUMBNAIL_THEME_LABEL}:`));
     assert.equal(meta, `नज़ारा: ${theme.labelHi} • kunal650.github.io/kheluma/`);

@@ -17,6 +17,15 @@ export function normalizeExportLang(lang) {
   return EXPORT_LANGS.includes(lang) ? lang : 'hi';
 }
 
+// Task 272: h1 lang game-naam ki script ka, export bhasha ka nahi.
+function nameLang(name, lang) {
+  const dev = (String(name).match(/[\u0900-\u097F]/g) || []).length;
+  const lat = (String(name).match(/[A-Za-z]/g) || []).length;
+  if (dev > lat) return 'hi';
+  if (lat > dev) return lang === 'en' ? 'en' : 'hi-Latn';
+  return lang === 'hinglish' ? 'hi-Latn' : lang;
+}
+
 // Exported so test/hindi-copy-guard.test.mjs can audit this copy too.
 export const EXPORT_UI = {
   hi: {
@@ -1380,9 +1389,8 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
     '</head>',
     '<body>',
     '<header>',
-    `<h1>${title}</h1>`,
-    // Task 252: descriptor ka English hissa lang="en" le, baaki
-    // hissa page ki bhasha (hi/hi-Latn/en) mein rahe.
+    `<h1 lang="${nameLang(clean.name, lang)}">${title}</h1>`,
+    // Task 252: descriptor English hissa lang="en".
     `<p class="descriptor"><span lang="en">${escapeHTML(ui.descriptorLine.split(' · ')[0])}</span> · ${escapeHTML(ui.descriptorLine.split(' · ').slice(1).join(' · '))}</p>`,
     '</header>',
     '<main>',
