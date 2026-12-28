@@ -761,6 +761,7 @@ function khelumaExportBootstrap(exportLang) {
       var syncMute = function () {
         muteBtn.textContent = sfx.isMuted() ? '🔇' : '🔊';
         muteBtn.setAttribute('aria-label', S.sound);
+        muteBtn.setAttribute('aria-pressed', String(sfx.isMuted()));
       };
       muteBtn.addEventListener('click', function () {
         sfx.setMuted(!sfx.isMuted());
@@ -1126,15 +1127,15 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
     `<p class="descriptor">${escapeHTML(ui.descriptorLine)}</p>`,
     '</header>',
     '<main>',
-    `<canvas id="game" width="1024" height="448" aria-label="${escapeHTML(ui.canvasAria)}"></canvas>`,
-    '<div id="card" hidden></div>',
-    '<p id="status" role="status"></p>',
+    `<canvas id="game" width="1024" height="448" role="img" tabindex="0" aria-describedby="help" aria-label="${escapeHTML(ui.canvasAria)}"></canvas>`,
+    '<div id="card" hidden aria-live="polite"></div>',
+    '<p id="status" role="status" aria-live="polite"></p>',
     '<div class="export-bar">',
     `<button id="restart" type="button">${escapeHTML(ui.restart)}</button>`,
-    `<button id="mute" type="button" aria-label="${escapeHTML(ui.sound)}">🔊</button>`,
+    `<button id="mute" type="button" aria-pressed="false" aria-label="${escapeHTML(ui.sound)}">🔊</button>`,
     '</div>',
     '<div id="touch"></div>',
-    `<p class="help">${escapeHTML(ui.help)}</p>`,
+    `<p class="help" id="help">${escapeHTML(ui.help)}</p>`,
     '</main>',
     '<footer>',
     `<p>${escapeHTML(ui.footer)}</p>`,

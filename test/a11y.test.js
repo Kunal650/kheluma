@@ -109,3 +109,81 @@ test('verify status is never colour-only (word + colour, cb overrides)', () => {
   assert.match(css, /body\.cb-safe \.verify-fail \{[^}]*var\(--cb-orange\)/);
   assert.match(read('src/verify.js'), /\[?\$?\{?r\.status/, 'status word rendered');
 });
+
+// --- Wave 15 Task 139: screen-reader labels audit fixes ---
+// Real screen-reader device (TalkBack/VoiceOver/NVDA) par abhi bhi
+// UNTESTED — ye tests sirf markup/state-sync ke contracts pakadte hain.
+import { qrToSVG } from '../src/qr.js';
+import { ruleParamFormHTML } from '../src/rules.js';
+
+const appJs = read('src/app.js');
+
+test('index.html: Hindi-first labels, no Roman-only aria-label leftovers', () => {
+  assert.match(html, /id="first-visit" role="group" aria-label="3 कदम/);
+  assert.match(html, /<section class="templates" aria-label="तैयार गेम Templates">/);
+  assert.match(html, /<section class="feedback" aria-label="पायलट राय Pilot feedback">/);
+  assert.match(html, /id="thumbnail"[^>]*aria-label="थंबनेल बनाओ/);
+  assert.match(html, /id="share-qr" role="img" aria-label="QR कोड — स्कैन करके गेम खेलो"/);
+  for (let n = 1; n <= 5; n += 1) {
+    assert.match(html, new RegExp(`aria-label="रेटिंग ${n} / Rating ${n}"`));
+  }
+  // aria-label on a bare div is ignored by screen readers: every
+  // labelled div must carry a role that accepts a name.
+  for (const tag of html.match(/<div\b[^>]*aria-label="[^"]*"[^>]*>/g) ?? []) {
+    assert.match(tag, /role="(group|img|status|dialog|toolbar)"/, tag);
+  }
+});
+
+test('app.js: layer/tile/palette/tool selection syncs aria-pressed, not just .on', () => {
+  assert.match(appJs, /function syncPressed\(selector, isOn\)/);
+  assert.match(appJs, /syncPressed\('\[data-layer\]'/);
+  assert.match(appJs, /syncPressed\('\[data-tile\]'/);
+  // tile/palette chunne se tool badalta hai — tool buttons bhi sync hon
+  assert.ok((appJs.match(/syncPressed\('\[data-tool\]'/g) ?? []).length >= 2);
+  assert.match(appJs, /b\.setAttribute\('aria-pressed', 'false'\)/);
+  assert.match(appJs, /x\.setAttribute\('aria-pressed', String\(x === b\)\)/);
+});
+
+test('app.js: every role=dialog card carries an aria-label', () => {
+  const dialogs = appJs.match(/role="dialog"[^>]*>/g) ?? [];
+  assert.ok(dialogs.length >= 2, `dialogs: ${dialogs.length}`);
+  for (const tag of dialogs) assert.match(tag, /aria-label=/, tag);
+});
+
+test('app.js: template music preview toggles aria-pressed + label', () => {
+  assert.match(appJs, /listenBtn\.setAttribute\('aria-pressed', 'false'\)/);
+  assert.match(appJs, /listenBtn\.setAttribute\('aria-pressed', 'true'\)/);
+  assert.match(appJs, /listenBtn\.setAttribute\('aria-label', `\$\{name\} — \$\{S\.musicStop\}`\)/);
+});
+
+test('qr.js: label opts escaped, decorative hides from screen reader', () => {
+  const plain = qrToSVG('https://example.com/g');
+  assert.match(plain.svg, /role="img" aria-label="QR code"/);
+  const hindi = qrToSVG('https://example.com/g', { label: 'QR कोड — स्कैन करो' });
+  assert.match(hindi.svg, /aria-label="QR कोड — स्कैन करो"/);
+  const evil = qrToSVG('https://example.com/g', { label: '"><script>' });
+  assert.ok(!evil.svg.includes('"><script>'), 'label escaped');
+  const deco = qrToSVG('https://example.com/g', { decorative: true });
+  assert.match(deco.svg, /aria-hidden="true" focusable="false"/);
+  assert.ok(!deco.svg.includes('role="img"'), 'decorative: no img role');
+  // share flow: bahar wala #share-qr labelled hai, andar decorative
+  assert.match(appJs, /qrToSVG\(link\.url, \{ scale: 4, decorative: true \}\)/);
+});
+
+test('rules.js: int param hint linked via aria-describedby', () => {
+  const form = ruleParamFormHTML('when', 'coinCollected', { lang: 'hi' });
+  const described = form.match(/aria-describedby="([^"]+)"/);
+  assert.ok(described, 'aria-describedby present');
+  assert.ok(form.includes(`id="${described[1]}"`), 'hint id matches');
+  assert.match(form, /class="rule-param-hint" id="[^"]+-hint"/);
+});
+
+test('exporter.js: exported player canvas/card/status/mute labelled like index', () => {
+  const exporter = read('src/exporter.js');
+  assert.match(exporter, /<canvas id="game"[^>]*role="img" tabindex="0" aria-describedby="help"/);
+  assert.match(exporter, /<div id="card" hidden aria-live="polite"><\/div>/);
+  assert.match(exporter, /<p id="status" role="status" aria-live="polite"><\/p>/);
+  assert.match(exporter, /<p class="help" id="help">/);
+  assert.match(exporter, /id="mute" type="button" aria-pressed="false"/);
+  assert.match(exporter, /muteBtn\.setAttribute\('aria-pressed', String\(sfx\.isMuted\(\)\)\)/);
+});

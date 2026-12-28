@@ -528,7 +528,10 @@ export function encodeQR(text) {
 /**
  * Render `text` as a standalone SVG string (quiet zone included).
  * opts: { scale = 8 (px per module), border = 4 (modules),
- *         dark = '#000000', light = '#ffffff' }
+ *         dark = '#000000', light = '#ffffff',
+ *         label = 'QR code' (screen-reader name, escaped),
+ *         decorative = false (true: aria-hidden, jab bahar wala
+ *         element pehle se labelled ho — do baar announce na ho) }
  * Colours are inserted verbatim — pass only trusted literals.
  */
 export function qrToSVG(text, opts = {}) {
@@ -548,9 +551,16 @@ export function qrToSVG(text, opts = {}) {
       }
     }
   }
+  const label = typeof opts.label === 'string' && opts.label.trim()
+    ? opts.label.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+    : 'QR code';
+  const a11y = opts.decorative
+    ? 'aria-hidden="true" focusable="false"'
+    : `role="img" aria-label="${label}"`;
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${dim}" height="${dim}" ` +
-    `viewBox="0 0 ${dim} ${dim}" role="img" aria-label="QR code">` +
+    `viewBox="0 0 ${dim} ${dim}" ${a11y}>` +
     `<rect width="100%" height="100%" fill="${light}"/>` +
     `<path d="${path}" fill="${dark}"/></svg>`;
   return { ...encoded, svg };

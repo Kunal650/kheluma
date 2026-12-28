@@ -830,7 +830,7 @@ export function ruleParamFormHTML(kind, id, options = {}) {
     if (param.type === 'int') {
       control = `<input type="number" inputmode="numeric" ${attrs} ` +
         `min="${param.min}" max="${param.max}" step="${param.step ?? 1}" ` +
-        `value="${escapeHTML(current)}">`;
+        `value="${escapeHTML(current)}" aria-describedby="${escapeHTML(fieldId)}-hint">`;
       hint = `${param.min}–${param.max}` +
         (param.required ? '' : ` · ${FORM_TEXT.emptyEveryTime[lang]}`);
     } else if (param.type === 'id' || param.type === 'sound') {
@@ -859,7 +859,7 @@ export function ruleParamFormHTML(kind, id, options = {}) {
     return `<div class="rule-param">` +
       `<label for="${escapeHTML(fieldId)}">${escapeHTML(labelOf(param))}</label>` +
       control +
-      (hint ? `<span class="rule-param-hint">${escapeHTML(hint)}</span>` : '') +
+      (hint ? `<span class="rule-param-hint" id="${escapeHTML(fieldId)}-hint">${escapeHTML(hint)}</span>` : '') +
       `</div>`;
   });
   return `<div class="rule-params" data-rule-side="${found.side}">${fields.join('')}</div>`;

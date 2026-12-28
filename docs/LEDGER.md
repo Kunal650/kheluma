@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 132 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 137 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -274,7 +274,7 @@ cost ₹0. Ledger **122/100,000 PASS**.
 | 130 | Pilot consent + notes template Hindi | PASS | docs/PILOT-CONSENT-NOTES-HINDI.md recording optional, guardian consent, privacy |
 
 Honest limits: real phone UNTESTED, pilot gate 0/10, users 0,
-revenue ₹0, cost ₹0. Ledger **132/100,000 PASS**.
+revenue ₹0, cost ₹0. Ledger **127/100,000 PASS**.
 
 ## Wave 14 — shell shrink/tutorial progress/share QR/draft recovery/spellcheck (Tasks 131-135 PASS)
 5 specialists, boss-check full suite re-run 920/920.
@@ -288,4 +288,18 @@ revenue ₹0, cost ₹0. Ledger **132/100,000 PASS**.
 | 135 | Hindi spellcheck saari strings | PASS | 862 Devanagari literals check, ~283 fixes, banned-term regression test |
 
 Honest limits: real phone UNTESTED, pilot gate 0/10, users 0,
-revenue ₹0, cost ₹0. Ledger **132/100,000 PASS**.
+revenue ₹0, cost ₹0. Ledger **137/100,000 PASS**.
+
+## Wave 15 — slots/WhatsApp draft/jam checklist/screen-reader/retrospective (Tasks 136-140 PASS)
+5 specialists, boss-check full suite re-run 927/927. Kuch bheja/register nahi.
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 136 | Pilot 10 creator slots tracker | PASS | docs/PILOT-CREATOR-SLOTS.md C-01..C-10 sab awaiting sach, privacy code-naam only |
+| 137 | Tutor WhatsApp intro draft | PASS | docs/TUTOR-WHATSAPP-INTRO-DRAFT.md 2 variants draft only, bhejna nahi, two-key approval |
+| 138 | BYOG/GGJ Jan 2027 checklist | PASS | docs/GAME-JAM-JAN-2027-CHECKLIST.md dates verified, eligibility caveats flag, register nahi |
+| 139 | Screen-reader labels audit fixes | PASS | aria-pressed sync bug fix, Hindi labels, exporter parity, +7 tests; real SR device UNTESTED |
+| 140 | Wave 9-14 retrospective + gate | PASS | docs/RETROSPECTIVE-WAVE9-14.md gate NOT STARTED 0/10 sach |
+
+Honest limits: real phone + real screen-reader UNTESTED, pilot gate 0/10,
+users 0, revenue ₹0, cost ₹0. Ledger **137/100,000 PASS**.

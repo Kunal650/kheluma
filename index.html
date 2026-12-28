@@ -27,8 +27,8 @@
   <h1>खेलुमा <span>— ब्राउज़र में 2D गेम बनाओ</span></h1>
   <p class="descriptor">Kheluma: make 2D games in your browser · Apna khel banao, link se sabko khilao.</p>
   <!-- Honest board: numbers yahin hain, coordinator yahin se bump karta
-       hai (Ledger 132/100,000). Explainer line sirf matlab samjhati hai. -->
-  <p class="board">Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 132/100,000 PASS · Wave 1-13</p>
+       hai (Ledger 137/100,000). Explainer line sirf matlab samjhati hai. -->
+  <p class="board">Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 137/100,000 PASS · Wave 1-15</p>
   <p class="board-explainer" id="board-explainer">ऊपर वाली लाइन खेलुमा की सच्ची रिपोर्ट है — कितने यूज़र हैं, कितनी कमाई हुई, कितना काम हुआ। गेम बनाने या खेलने के लिए इसे पढ़ना ज़रूरी नहीं है।</p>
 </header>
 <main>
@@ -43,11 +43,11 @@
       <li id="landing-offline">इंटरनेट के बिना भी चलता है</li>
       <li id="landing-noaccount">खाता बनाने की ज़रूरत नहीं</li>
     </ul>
-    <div id="first-visit" aria-label="3 kadam — 3 steps"></div>
+    <div id="first-visit" role="group" aria-label="3 कदम — 3 steps"></div>
     <p class="pilot"><strong id="pilot-title">पायलट</strong> <span id="pilot-body"></span> <span id="pilot-note"></span>
     <a href="docs/CREATOR-GUIDE.md" id="guide-link">बनाने की गाइड</a> · <a href="sample-pack.html">मुफ़्त सैंपल पैक</a> · <a href="docs/PILOT-SCORECARD.md">Pilot scorecard</a></p>
   </section>
-  <section class="templates" aria-label="Templates">
+  <section class="templates" aria-label="तैयार गेम Templates">
     <h2 id="templates-title">🎮 तैयार गेम</h2>
     <div id="template-list" class="template-list" role="group" aria-label="तैयार गेम सूची Template list"></div>
     <div id="tutorial" class="tutorial" hidden aria-live="polite"></div>
@@ -114,10 +114,10 @@
     <input id="import-file" type="file" accept="application/json,.json" hidden aria-label="JSON फ़ाइल चुनो — Choose JSON file">
     <button id="share" type="button" aria-label="शेयर करो — Share">🔗 शेयर करो</button>
     <button id="remix" type="button" hidden aria-label="रीमिक्स करो — Remix, make your own copy">♻️ रीमिक्स करो — अपनी कॉपी बनाओ</button>
-    <button id="thumbnail" type="button" aria-label="Thumbnail banao — Make share thumbnail">🖼 Thumbnail</button>
+    <button id="thumbnail" type="button" aria-label="थंबनेल बनाओ — Make share thumbnail">🖼 Thumbnail</button>
     <button id="export-html" type="button" aria-label="HTML गेम निकालो — Export HTML game">⬇ HTML गेम निकालो</button>
     <input id="share-link" type="text" readonly hidden aria-label="शेयर लिंक Share link">
-    <div id="share-qr" role="img" aria-label="QR कोड — scan karke game khelo" hidden></div>
+    <div id="share-qr" role="img" aria-label="QR कोड — स्कैन करके गेम खेलो" hidden></div>
     <select id="projects" aria-label="मेरे गेम My games"></select>
     <span id="save-status" role="status" aria-live="polite"></span>
   </div>
@@ -129,18 +129,18 @@
     <button id="rule-add" type="button" aria-label="नियम जोड़ो — Add rule">नियम जोड़ो</button>
     <ul id="rules-list" aria-label="बने नियम Rules list"></ul>
   </section>
-  <section class="feedback" aria-label="Pilot feedback">
+  <section class="feedback" aria-label="पायलट राय Pilot feedback">
     <details class="feedback-details" id="feedback-details">
     <summary id="feedback-summary">💬 पायलट राय दो (चाहो तो बाद में)</summary>
     <h2>पायलट राय — Pilot feedback</h2>
     <p>राय सिर्फ़ इसी फ़ोन पर रहती है, कहीं भेजी नहीं जाती। Summary copy करके tutor को दे सकते हो।</p>
     <p id="feedback-optional-note">ये भरना ज़रूरी नहीं है। पहले गेम बनाओ और खेलो — राय बाद में भी दे सकते हो।</p>
     <fieldset><legend>कितना अच्छा लगा? (1-5)</legend>
-      <label><input type="radio" name="fb-rating" value="1" aria-label="Rating 1">1</label>
-      <label><input type="radio" name="fb-rating" value="2" aria-label="Rating 2">2</label>
-      <label><input type="radio" name="fb-rating" value="3" aria-label="Rating 3">3</label>
-      <label><input type="radio" name="fb-rating" value="4" aria-label="Rating 4">4</label>
-      <label><input type="radio" name="fb-rating" value="5" aria-label="Rating 5">5</label>
+      <label><input type="radio" name="fb-rating" value="1" aria-label="रेटिंग 1 / Rating 1">1</label>
+      <label><input type="radio" name="fb-rating" value="2" aria-label="रेटिंग 2 / Rating 2">2</label>
+      <label><input type="radio" name="fb-rating" value="3" aria-label="रेटिंग 3 / Rating 3">3</label>
+      <label><input type="radio" name="fb-rating" value="4" aria-label="रेटिंग 4 / Rating 4">4</label>
+      <label><input type="radio" name="fb-rating" value="5" aria-label="रेटिंग 5 / Rating 5">5</label>
     </fieldset>
     <label><span id="fb-easy-label">क्या आसान था?</span> <input id="fb-easy" type="text" maxlength="500" aria-label="क्या आसान था What was easy"></label>
     <label><span id="fb-hard-label">क्या मुश्किल था?</span> <input id="fb-hard" type="text" maxlength="500" aria-label="क्या मुश्किल था What was hard"></label>

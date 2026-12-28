@@ -477,22 +477,36 @@ export function boot(doc = document) {
     });
     panOff(); applyPalette();
   }));
+  // Wave 15 Task 139 (a11y): .on class ke saath aria-pressed bhi sync —
+  // warna screen reader purani parat/tile/tool ko hi chuna hua batata hai.
+  function syncPressed(selector, isOn) {
+    doc.querySelectorAll(selector).forEach((x) => {
+      x.classList.toggle('on', isOn(x));
+      x.setAttribute('aria-pressed', String(isOn(x)));
+    });
+  }
   doc.querySelectorAll('[data-layer]').forEach((b) => b.addEventListener('click', () => {
     layer = b.dataset.layer;
-    doc.querySelectorAll('[data-layer]').forEach((x) => x.classList.toggle('on', x === b));
+    syncPressed('[data-layer]', (x) => x === b);
   }));
   doc.querySelectorAll('[data-tile]').forEach((b) => b.addEventListener('click', () => {
     tile = Number(b.dataset.tile); tool = 'paint';
-    doc.querySelectorAll('[data-tile]').forEach((x) => x.classList.toggle('on', x === b));
+    syncPressed('[data-tile]', (x) => x === b);
+    syncPressed('[data-tool]', (x) => x.dataset.tool === tool);
     panOff(); applyPalette();
   }));
   const palette = doc.getElementById('palette');
   for (const item of ENTITY_PALETTE) {
     const b = doc.createElement('button');
     b.type = 'button'; b.textContent = item.labelHi; b.title = item.labelEn; b.dataset.entityType = item.type;
+    b.setAttribute('aria-pressed', 'false');
     b.addEventListener('click', () => {
       entityType = item.type; entityProps = item.props; tool = 'entity';
-      palette.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+      palette.querySelectorAll('button').forEach((x) => {
+        x.classList.toggle('on', x === b);
+        x.setAttribute('aria-pressed', String(x === b));
+      });
+      syncPressed('[data-tool]', (x) => x.dataset.tool === tool);
       panOff(); applyPalette();
     });
     palette.appendChild(b);
@@ -809,9 +823,17 @@ export function boot(doc = document) {
         listenBtn.dataset.action = 'template-listen';
         listenBtn.textContent = '🎵 ' + S.musicPreview;
         listenBtn.setAttribute('aria-label', `${name} — ${S.musicPreview}`);
+        listenBtn.setAttribute('aria-pressed', 'false');
         listenBtn.addEventListener('click', () => {
-          if (sfx.musicPlaying() === preview.music) { sfx.stopMusic(); listenBtn.textContent = '🎵 ' + S.musicPreview; }
-          else { sfx.unlock(); sfx.startMusic(preview.music, 0.6); listenBtn.textContent = '⏹ ' + S.musicStop; }
+          if (sfx.musicPlaying() === preview.music) {
+            sfx.stopMusic(); listenBtn.textContent = '🎵 ' + S.musicPreview;
+            listenBtn.setAttribute('aria-label', `${name} — ${S.musicPreview}`);
+            listenBtn.setAttribute('aria-pressed', 'false');
+          } else {
+            sfx.unlock(); sfx.startMusic(preview.music, 0.6); listenBtn.textContent = '⏹ ' + S.musicStop;
+            listenBtn.setAttribute('aria-label', `${name} — ${S.musicStop}`);
+            listenBtn.setAttribute('aria-pressed', 'true');
+          }
         });
         card.appendChild(listenBtn);
       }
@@ -936,7 +958,7 @@ export function boot(doc = document) {
     if (qrEl) {
       try {
         const { qrToSVG } = await import('./qr.js'); // Task 131: lazy
-        const qr = qrToSVG(link.url, { scale: 4 });
+        const qr = qrToSVG(link.url, { scale: 4, decorative: true });
         if (qr.ok) { qrEl.innerHTML = qr.svg; qrEl.hidden = false; }
         else { qrEl.hidden = true; status.textContent += ' ' + formatError(qr.error?.code, lang); }
       } catch { qrEl.hidden = true; /* QR optional hai, share link upar mil gaya */ }
@@ -1085,7 +1107,7 @@ export function boot(doc = document) {
     }
     else if (it.type === 'undo') undo(editor);
     else if (it.type === 'redo') redo(editor);
-    else if (it.type === 'help') { showCard(`<div class="text-card" role="dialog"><pre>${escapeHTML(editorKeysHelp(lang))}</pre><button type="button" data-dismiss>${escapeHTML(S.ok)}</button></div>`); return; }
+    else if (it.type === 'help') { showCard(`<div class="text-card" role="dialog" aria-label="${escapeHTML(S.helpSummary)}"><pre>${escapeHTML(editorKeysHelp(lang))}</pre><button type="button" data-dismiss>${escapeHTML(S.ok)}</button></div>`); return; }
     if (['paint','erase','fill','placeEntity','removeEntity','undo','redo'].includes(it.type)) queueAutosave();
     draw();
     if (r.announcement) status.textContent = r.announcement;
