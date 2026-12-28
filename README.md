@@ -21,7 +21,7 @@ players or creators.
 | Users | 0 |
 | Revenue | ₹0 |
 | Cost | ₹0 |
-| Ledger | 117/100,000 PASS (Wave 1-11; 104/106/107 deferred, not counted) |
+| Ledger | 122/100,000 PASS (Wave 1-12; 104/106/107 deferred, not counted) |
 
 Zeros are shown on purpose. The code is public on GitHub, but the product
 is not launched for the public yet, no one has paid for anything, and no
@@ -34,9 +34,13 @@ at once), each checked PASS / REWORK / REJECT before it counts.
 
 ## Pilot status / पायलट की स्थिति (2026-12-28)
 
-- **Wave A:** outreach sent to 5 tutors on 2026-12-28 — replies awaited.
-  No one from this outreach is counted as a user yet.
-- **Wave B:** 4 community asks sent — replies awaited.
+- **Wave A:** outreach sent to 5 tutors on 2026-12-28 — replies still
+  pending. No one from this outreach is counted as a user yet.
+- **Wave B replies (2026-12-28):** GameDev India admin gave #promo
+  permission (post live, replies handled by co-boss); Godot India staff
+  is asking their admins; r/GameDevelopersOfIndia mod said AI-written
+  messages are ignored — that route is closed, no retry; Indian
+  Scratchverse studio — no reply yet.
 - **Users: 0. Revenue: ₹0.** Nothing is for sale yet and no paid
   commitment has been received.
 - **Real phone: UNTESTED.** Low-end Android checks (FPS, touch,
@@ -186,7 +190,7 @@ Kheluma contributors.
 
 ## Honest limits / ईमानदार सीमाएँ
 
-Prototype (Wave 1-11, 117 tasks; multi-level/power-ups/magnet deferred by pilot gate), not a finished product:
+Prototype (Wave 1-12, 117 tasks; multi-level/power-ups/magnet deferred by pilot gate), not a finished product:
 
 - **No real low-end phone test yet**: FPS, airplane-mode PWA reload,
   real-browser IndexedDB, QR scan/print and install prompt are unverified on

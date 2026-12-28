@@ -13,7 +13,7 @@ product, and no income is promised to anyone.
 | Users | 0 |
 | Revenue | ₹0 |
 | Cost | ₹0 |
-| Ledger | 117/100,000 PASS (Wave 1-11; Wave 9 tasks 101-103, 105, 108-110 PASS, 104/106/107 deferred) |
+| Ledger | 122/100,000 PASS (Wave 1-12; Wave 9 tasks 101-103, 105, 108-110 PASS, 104/106/107 deferred) |
 
 ## How this board updates
 
@@ -26,6 +26,14 @@ product, and no income is promised to anyone.
   and taxes; it is arithmetic, not earnings.
 - बोर्ड तभी अपडेट होता है जब तथ्य जाँचने योग्य हों। शून्य तब तक दिखेंगे जब
   तक वे सच में न बदलें।
+
+## Pilot channel status (2026-12-28)
+
+- GameDev India: admin permission for #promo, post live.
+- Godot India: staff asking admins, no answer yet.
+- r/GameDevelopersOfIndia: mod declined AI-written messages — route closed.
+- Indian Scratchverse: no reply yet. Tutor emails: replies pending.
+- Pilot gate score: 0/10 creators. Users 0, revenue ₹0.
 
 ## Pilot gate summary
 

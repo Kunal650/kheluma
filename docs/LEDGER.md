@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 117 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 122 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -245,3 +245,19 @@ Koi outreach bheja nahi, claims/pricing unchanged.
 
 Honest limits: real low-end phone still UNTESTED, pilot replies
 awaited, users 0, revenue ₹0, cost ₹0. Ledger **117/100,000 PASS**.
+
+## Wave 12 — pilot replies status (Tasks 121-125 PASS)
+Pilot replies aa gaye: GameDev India #promo permission, Godot smv admins
+se pooch raha, Reddit route band, Scratch/tutor pending. 5 specialists/
+coordinator, boss-check full suite re-run. Kuch bheja nahi.
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 121 | README/board pilot status replies update | PASS | GameDev permission, Godot pending, Reddit closed, Scratch/tutor pending; 0/₹0 |
+| 122 | GameDev #promo reply playbook | PASS | docs/GAMEDEV-PROMO-REPLY-PLAYBOOK.md drafts only, Captain owner |
+| 123 | Godot showcase draft | PASS | docs/GODOT-SHOWCASE-DRAFT.md draft only, two-key lagega |
+| 124 | Reddit lesson + reserve adjustment | PASS | docs/REDDIT-LESSON-RESERVE-ADJUSTMENT.md route band, priority reset |
+| 125 | Pilot gate dashboard | PASS | docs/PILOT-GATE-DASHBOARD.md score 0/10 sach |
+
+Honest limits: real phone UNTESTED, gate 0/10, users 0, revenue ₹0,
+cost ₹0. Ledger **122/100,000 PASS**.
