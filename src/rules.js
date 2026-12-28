@@ -106,14 +106,6 @@ function isThresholdRule(rule) {
 
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 // Wave 40 Task 261: entity-reference param (doorId/switchId/
-// checkpointId) entity id ki taraf ishara hai, rule id nahi.
-// Entity id cap schema mein 128 hai aur editor import ki lambi
-// suffix ke baad 65..128-char id khud mint kar sakta hai —
-// pehle ye param bhi 64 par rukta tha, isliye editor ka banaya
-// darwaza rule target ban hi nahi sakta tha: picker khaali,
-// game+rule invalid, share encode fail, import rule chupke se
-// drop. Charset waisa hi hai (../etc ab bhi BAD_PARAM), sirf
-// lambai entity cap tak hai. Rule ki apni id 64 hi rehti hai.
 const ENTITY_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const DANGEROUS_STRING =
@@ -672,10 +664,6 @@ function fillPhrase(template, values) {
 }
 
 // Wave 38 Task 254: count=1 par ekvachan, addLife 2+ par
-// bahuvachan kriya (doc: docs/HINDI-ANK-COPY-WAVE38.md).
-// Entry phrase aam (bahuvachan) roop hai; yahan sirf woh shabd
-// badalte hain jahan sankhya se kriya/sangya badalni chahiye.
-// अंक/सेकंड/second jaise aparivartit shabd waise hi rehte hain.
 const SINGULAR = {
   सिक्के: 'सिक्का', 'दबे हों': 'दबा हो', मिलें: 'मिले', हों: 'हो',
   sikke: 'sikka', 'dabe hon': 'daba ho', milen: 'mile', hon: 'ho',
@@ -822,16 +810,6 @@ function applyAction(rule, simState) {
     case 'openDoor': {
       applied.doorId = then.doorId;
       // Wave 37 Task 247: ghost id mat kholo. Rule kisi aise
-      // darwaze ki ore ishara kar sakta hai jo game mein hai hi
-      // nahi (darwaza delete, rule reh gaya; import bhi aisa
-      // dangling rule validateGame se nikal jata hai) ya jo id
-      // kisi coin/switch ki hai. Pehle woh id openedDoors mein
-      // hamesha ke liye ghost ban jati thi — simHash control se
-      // alag, aur wahi id ka darwaza baad mein aaye to bina
-      // chaabi khula resurrect. Game entities pata hon to sirf
-      // asal door entity khulegi; plain state (bina game) par
-      // purana vyavhaar waisa hi hai. Pending ghost har haal
-      // mein saaf hota hai.
       const entities =
         simState.game && Array.isArray(simState.game.entities)
           ? simState.game.entities
@@ -846,11 +824,6 @@ function applyAction(rule, simState) {
         } else simState.openedDoors = new Set([then.doorId]);
       } else {
         // Wave 38 Task 251: ghost id par pehle se ghusa stale
-        // opened id bhi saaf karo (pending ki tarah). Darwaza
-        // khula tha, hata, tick se pehle dangling rule fire hua
-        // to purana opened id reh jata tha aur wahi id ka
-        // darwaza turant re-add hone par khula resurrect hota
-        // tha. closeDoor ghost pehle se yahi saaf karta tha.
         if (simState.openedDoors instanceof Set) simState.openedDoors.delete(then.doorId);
         else if (Array.isArray(simState.openedDoors)) {
           simState.openedDoors = simState.openedDoors.filter((id) => id !== then.doorId);
@@ -864,10 +837,6 @@ function applyAction(rule, simState) {
     case 'closeDoor': {
       applied.doorId = then.doorId;
       // Wave 36 Task 242: pending-hold sirf khule darwaze ke liye
-      // hai. Pehle already-closed darwaze par player overlap ho
-      // (spawn stack / mid-sim add) to closeDoor use khol deta
-      // tha — player doorway mein gir jata tha. Band darwaza band
-      // hi rahega, pending bhi nahi banega.
       const overlaps = playerOverlapsDoor(simState, then.doorId);
       const isOpen =
         simState.openedDoors instanceof Set

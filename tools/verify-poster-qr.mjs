@@ -523,6 +523,24 @@ export function verifyPosterQr(html, expected = EXPECTED_POSTER_URL) {
 }
 
 // ------------------------------------------------------------------ CLI
+// CLI count roop (Wave 41 Task 269): block count 1 ho to "block 1"
+// (poster ka asal QR abhi 1 block ka hai), 2+ par purana "blocks N"
+// waisa hi. Modules hamesha 21x21 ya bade hain, isliye bahuvachan
+// sahi jagah hai; "format copies BCH-ok N/2" jode ka label hai.
+export function qrInfoLine(r) {
+  return (
+    `  QR: version ${r.version}, ${r.size}x${r.size} modules, EC level ${r.ecLevel}, ` +
+    `mask ${r.mask}, format copies BCH-ok ${r.formatCopiesOk}/2, ` +
+    `block${r.blockCount === 1 ? "" : "s"} ${r.blockCount}`
+  );
+}
+
+// Decoded payload 1 byte ka ho sakta hai (--expect ek akshar wala
+// QR): "1 byte", 0 aur 2+ par purana "N bytes" waisa hi.
+export function decodedLine(byteLength, decoded) {
+  return `  Decoded (${byteLength} byte${byteLength === 1 ? "" : "s"}): ${decoded}`;
+}
+
 function main(argv) {
   let file = null;
   let expected = EXPECTED_POSTER_URL;
@@ -562,16 +580,13 @@ function main(argv) {
   const r = verifyPosterQr(html, expected);
   console.log(`Poster QR decode verify — ${file ?? "poster.html"}`);
   if (r.version !== null) {
-    console.log(
-      `  QR: version ${r.version}, ${r.size}x${r.size} modules, EC level ${r.ecLevel}, ` +
-        `mask ${r.mask}, format copies BCH-ok ${r.formatCopiesOk}/2, blocks ${r.blockCount}`
-    );
+    console.log(qrInfoLine(r));
     console.log(
       `  Reed-Solomon syndrome: ${r.rsOk ? "sab zero (codewords sahi)" : "FAIL"}` +
         ` · padding: ${r.paddingOk ? "sahi" : "FAIL"}` +
         ` · remainder bits: ${r.remainderOk ? "zero" : "FAIL"}`
     );
-    console.log(`  Decoded (${r.byteLength} bytes): ${r.decoded}`);
+    console.log(decodedLine(r.byteLength, r.decoded));
   }
   console.log(`  Expected:               ${r.expected}`);
   console.log(`  Printed link on poster: ${r.printedLink ?? "(nahi mila)"}`);

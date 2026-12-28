@@ -9,11 +9,14 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 262/100,000 PASS
-(Waves 1–40; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 267/100,000 PASS
+(Waves 1–41; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 41 — rule entity ref/lang aria/print escape/count form CLI/docs sweep (tasks 266–270 PASS, 2026-12-29)
+- Rule entity ref jaanch mein asal bug fix — picker ka dangling when-ref error nigal jaata tha aur rule bina ref ke jud jaata tha, ab dono side ke errors laute hain, hash pins barkarar; lang aria jaanch mein 4 tarah ke bug fix (chhote English aria-label, bhasha par update na hone wale 13 aria-label, signboard Hinglish Devanagari label, palette hint galat button-naam — real screen-reader UNTESTED); print guard mein 8 naye escape/encoding chhed synthetic saabit karke band, mutation proof, asal print UNTESTED; count form CLI — 10 tools jaanche, 3 jagah ekvachan copy fix; docs stale sweep 9 fix + guard sakht. Shell comment condense headroom wapas cap nahi badhaya. Real phone UNTESTED. Users 0, revenue ₹0.
 
 ### Wave 40 — entity id huge/lang guard naya page/print escaped/count form/retrospective (tasks 261–265 PASS, 2026-12-29)
 - Entity id huge jaanch mein asal bug fix — editor 65..128-char id mint karta tha par rule entity-reference 64-char par rukta tha, rule schema-invalid hokar import par chupke se drop ho jaata tha, ab pattern entity cap tak, hash pins barkarar; lang guard naya page mutation proof — .HTML/.htm/symlink/script-lang/aria-label samet 7 chhed band, descriptor English span mitne ka bug fix (real screen-reader UNTESTED); print escaped kinare — escaped rang/!important/selector/@import chhed synthetic saabit karke band, mutation proof, asal print UNTESTED; count form aur jagah — 7 copy bug fix teeno bhasha jahan laagu; Wave 38–39 retrospective gate 0/10 sach. Shell comment condense headroom 51.3 KiB cap nahi badhaya. Real phone UNTESTED. Users 0, revenue ₹0.

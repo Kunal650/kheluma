@@ -113,12 +113,15 @@ test('null/undefined/non-string hostile input crash nahi karta, palette nahi kho
 
 // ---- Hint teeno bhasha -------------------------------------------------------
 
-test('chhupi palette ka hint teeno bhasha mein चीज़ रखो button ki taraf ishara karta hai', () => {
+test('chhupi palette ka hint teeno bhasha mein asal button ki taraf ishara karta hai', () => {
+  // Wave 41: button text bhasha ke saath badalta hai, isliye
+  // hint har bhasha mein usi bhasha ka button-naam leta hai.
+  const buttonName = { hi: 'चीज़ रखो', en: 'Place', hinglish: 'Cheez rakho' };
   for (const lang of PALETTE_LANGS) {
     const v = paletteVisibility('paint', lang);
     assert.equal(v.lang, lang);
     assert.equal(v.hint, PALETTE_HINTS.hidden[lang]);
-    assert.ok(v.hint.includes('चीज़ रखो'), `${lang} hint asal button text naam deta hai`);
+    assert.ok(v.hint.includes(buttonName[lang]), `${lang} hint asal button text naam deta hai`);
     assert.deepEqual(v.hints, { ...PALETTE_HINTS.hidden });
   }
   assert.equal(paletteVisibility('paint', 'hi').hint, 'चीज़ रखने के लिए चीज़ रखो दबाओ');

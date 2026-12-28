@@ -279,13 +279,6 @@ function checkDoorEntitiesChanged(state) {
   const snapshot =
     state._doorRects && state._doorSnapshot ? state._doorSnapshot : null;
   // Wave 37 Task 247: ghost opened/pending id har tick saaf karo,
-  // sirf index rebuild par nahi. Wave 36 ka prune rebuild par tha,
-  // isliye bina entity-change ke ghusa ghost id (dangling rule
-  // openDoor, seedha add) hamesha rehta tha — simHash mein dikhta
-  // tha aur wahi id ka darwaza baad mein add/flip hone par khula
-  // resurrect ho jata tha. Live id set sirf tab banta hai jab
-  // kuch khula/pending ho, band-darwaza aam raaste par kharcha
-  // waisa hi hai jaisa snapshot scan ka tha.
   const opened = state.openedDoors instanceof Set ? state.openedDoors : null;
   const pending =
     state._pendingDoorCloses instanceof Set ? state._pendingDoorCloses : null;

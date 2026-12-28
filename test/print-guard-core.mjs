@@ -8,10 +8,20 @@
 // mein escaped/encoded kinare aur band kiye gaye: value
 // aur selector ke escape decode hote hain (string ke
 // andar nahi), comment hex-escape ko jod nahi sakta.
+// Wave 41 Task 268 mein aur kinare band kiye gaye:
+// punctuation/digit escape se bana nakli shield
+// (\!important, \#000, rgb\(0,0,0), opacity:\31),
+// media attribute mein CSS escape (browser decode nahi
+// karta), HTML entity ke kinare (&#X..;, bina-semicolon),
+// bad-string newline ke baad comment mein ghula shield,
+// CSS-whitespace-na-hone wale akshar (VT/NBSP), textarea/
+// title/bogus-comment/script-double-escape ke andar nakli
+// shield, aur BOM/UTF-16/@charset/meta-charset encoding.
 // Sach: asal print UNTESTED hai, users 0, revenue ₹0 —
 // ye CSS-level sim hai, kagaz ka saboot nahi.
 // Detail: docs/PRINT-CASCADE-WAVE38.md,
-// docs/PRINT-LAYER-WAVE39.md, docs/PRINT-ESCAPED-WAVE40.md.
+// docs/PRINT-LAYER-WAVE39.md, docs/PRINT-ESCAPED-WAVE40.md,
+// docs/PRINT-ESCAPE-WAVE41.md.
 import {
   readFileSync, readdirSync, mkdtempSync, mkdirSync,
   writeFileSync, rmSync,
@@ -135,10 +145,11 @@ const SYSTEM_COLORS = new Set([
 function extractColors(value, resolveVar, depth = 0) {
   const colors = [];
   const unresolved = [];
+  const varIdents = [];
   let rest = ` ${value} `;
   const cut = (start, end) => { rest = `${rest.slice(0, start)} ${rest.slice(end)}`; };
   // String aur url(...) ke andar ka text rang nahi hai.
-  rest = rest.replace(/"[^"]*"|'[^']*'/g, ' ');
+  rest = rest.replace(/"[^"\n\r\f]*"|'[^'\n\r\f]*'/g, ' ');
   // var(...) — balanced, fallback samet.
   for (;;) {
     const m = /\bvar\s*\(/i.exec(rest);
@@ -171,12 +182,14 @@ function extractColors(value, resolveVar, depth = 0) {
         const sub = extractColors(value, resolveVar, depth + 1);
         colors.push(...sub.colors);
         unresolved.push(...sub.unresolved);
+        varIdents.push(...sub.idents);
       }
       if (resolved.maybeUndefined) {
         if (fallback) {
           const sub = extractColors(fallback, resolveVar, depth + 1);
           colors.push(...sub.colors);
           unresolved.push(...sub.unresolved);
+          varIdents.push(...sub.idents);
         } else {
           unresolved.push(`var(${name}) kuch print mahaul mein bina paribhasha`);
         }
@@ -185,6 +198,7 @@ function extractColors(value, resolveVar, depth = 0) {
       const sub = extractColors(fallback, resolveVar, depth + 1);
       colors.push(...sub.colors);
       unresolved.push(...sub.unresolved);
+      varIdents.push(...sub.idents);
     } else {
       unresolved.push(`var(${name}) bina paribhasha`);
     }
@@ -250,7 +264,10 @@ function extractColors(value, resolveVar, depth = 0) {
     else if (SYSTEM_COLORS.has(word)) unresolved.push(`system rang ${word}`);
     else idents.push(word);
   }
-  return { colors, unresolved, idents };
+    // Var ke andar ke anjaan shabd bhi ullanghan hain
+  // (Wave 41: --ink:banana wala var nakli shield tha,
+  // sub.idents gir jaate the).
+  return { colors, unresolved, idents: [...idents, ...varIdents] };
 }
 function parseRgbHsl(fn, argsRaw) {
   const args = argsRaw.replace('/', ' / ').split(/[\s,]+/).filter(Boolean);
@@ -310,19 +327,45 @@ function parseRgbHsl(fn, argsRaw) {
 //              max-width:640px A4 chaudaai par, hover:hover)
 // Leak + print dono ke winner declaration cascade
 // (!important, phir order) se tay hote hain.
+// CSS whitespace sirf tab/LF/FF/CR/space hai. VT, NBSP,
+// U+2028 aadi JS ke \s/trim mein aate hain par CSS mein
+// woh ident/delim akshar hain — trim karne se nakli
+// shield banta tha (Wave 41: color:\v#000, @media\vprint,
+// !\u00a0important browser mein galat hain, guard unhe
+// sahi maan kar PASS deta tha).
+const CSS_WS = '[ \t\n\f\r]';
+const cssTrim = (s) =>
+  s.replace(new RegExp(`^${CSS_WS}+|${CSS_WS}+$`, 'g'), '');
+// String token ka ant: band quote ke baad wala index.
+// Bina-escape newline string ko wahi khatm kar deta hai
+// (bad-string token, Wave 41) — uske baad wala /* asal
+// comment hai aur shield ko ghula sakta hai; purana
+// scanner agle quote tak string maan kar shield bacha
+// leta tha. Escape ke baad newline line-continuation hai.
+function skipString(s, i) {
+  const quote = s[i];
+  let j = i + 1;
+  while (j < s.length) {
+    const c = s[j];
+    if (c === quote) return j + 1;
+    if (c === '\n' || c === '\r' || c === '\f') return j;
+    if (c === '\\') {
+      j += s[j + 1] === '\r' && s[j + 2] === '\n' ? 3 : 2;
+      continue;
+    }
+    j++;
+  }
+  return j;
+}
 function stripComments(css) {
   let out = '';
   let i = 0;
   while (i < css.length) {
     const c = css[i];
     if (c === '"' || c === "'") {
-      let j = i + 1;
-      while (j < css.length && css[j] !== c) {
-        if (css[j] === '\\') j++;
-        j++;
-      }
-      out += css.slice(i, Math.min(j + 1, css.length));
-      i = j + 1;
+      const j = skipString(css, i);
+      out += css.slice(i, j);
+      i = j;
     } else if (c === '\\' && i + 1 < css.length && !/[\n\r\f]/.test(css[i + 1])) {
       // Escaped slash comment shuru nahi karta (\/ ident ka
       // hissa hai); \\ ke baad wala /* asal comment hai.
@@ -354,8 +397,7 @@ function topLevelIndex(s, ch) {
   for (let i = 0; i < s.length; i++) {
     const c = s[i];
     if (c === '"' || c === "'") {
-      i++;
-      while (i < s.length && s[i] !== c) { if (s[i] === '\\') i++; i++; }
+      i = skipString(s, i) - 1;
     } else if (c === '\\') i++; // escaped char structural nahi hai (Wave 40)
     else if (c === '(' || c === '[') d++;
     else if (c === ')' || c === ']') d--;
@@ -370,8 +412,7 @@ function splitTopLevel(s, ch) {
   for (let i = 0; i < s.length; i++) {
     const c = s[i];
     if (c === '"' || c === "'") {
-      i++;
-      while (i < s.length && s[i] !== c) { if (s[i] === '\\') i++; i++; }
+      i = skipString(s, i) - 1;
     } else if (c === '\\') i++; // escaped char structural nahi hai (Wave 40)
     else if (c === '(' || c === '[') d++;
     else if (c === ')' || c === ']') d--;
@@ -386,8 +427,7 @@ function scanItem(css, i) {
   for (let j = i; j < css.length; j++) {
     const c = css[j];
     if (c === '"' || c === "'") {
-      j++;
-      while (j < css.length && css[j] !== c) { if (css[j] === '\\') j++; j++; }
+      j = skipString(css, j) - 1;
     } else if (c === '\\') j++; // \{ \; \} block nahi kholte/band karte
     else if (c === '(' || c === '[') d++;
     else if (c === ')' || c === ']') d--;
@@ -401,8 +441,7 @@ function matchingBrace(css, open) {
   for (let j = open; j < css.length; j++) {
     const c = css[j];
     if (c === '"' || c === "'") {
-      j++;
-      while (j < css.length && css[j] !== c) { if (css[j] === '\\') j++; j++; }
+      j = skipString(css, j) - 1;
     } else if (c === '\\') j++;
     else if (c === '{') d++;
     else if (c === '}' && --d === 0) return j;
@@ -410,11 +449,13 @@ function matchingBrace(css, open) {
   return css.length;
 }
 const normSel = (s) =>
-  canonicalizeSelectorEscapes(s.trim()).replace(/\s+/g, ' ')
-    .replace(/\s*([>+~])\s*/g, '$1')
-    .replace(/\[\s+/g, '[').replace(/\s+\]/g, ']')
-    .replace(/\s*=\s*/g, '=')
-    .replace(/(^|[\s>+~])([a-zA-Z][a-zA-Z0-9-]*)/g,
+  canonicalizeSelectorEscapes(cssTrim(s))
+    .replace(new RegExp(`${CSS_WS}+`, 'g'), ' ')
+    .replace(new RegExp(`${CSS_WS}*([>+~])${CSS_WS}*`, 'g'), '$1')
+    .replace(new RegExp(`\\[${CSS_WS}+`, 'g'), '[')
+    .replace(new RegExp(`${CSS_WS}+\\]`, 'g'), ']')
+    .replace(new RegExp(`${CSS_WS}*=${CSS_WS}*`, 'g'), '=')
+    .replace(/(^|[ \t\n\f\r>+~])([a-zA-Z][a-zA-Z0-9-]*)/g,
       (m, pre, el) => pre + el.toLowerCase())
     .replace(/::?([a-zA-Z][a-zA-Z-]*)/g,
       (m, p) => m.slice(0, m.length - p.length) + p.toLowerCase());
@@ -492,13 +533,9 @@ function decodeValueEscapes(s) {
   for (let i = 0; i < s.length; i++) {
     const c = s[i];
     if (c === '"' || c === "'") {
-      let j = i + 1;
-      while (j < s.length && s[j] !== c) {
-        if (s[j] === '\\') j++;
-        j++;
-      }
-      out += s.slice(i, Math.min(j + 1, s.length));
-      i = j;
+      const j = skipString(s, i);
+      out += s.slice(i, j);
+      i = j - 1;
     } else if (c === '\u0000') {
       out += ' '; // comment-sentinel: separator, jod nahi
     } else if (c === '\\') {
@@ -525,17 +562,14 @@ function canonicalizeSelectorEscapes(s) {
   for (let i = 0; i < s.length; i++) {
     const c = s[i];
     if (c === '"' || c === "'") {
-      let j = i + 1;
-      while (j < s.length && s[j] !== c) {
-        if (s[j] === '\\') j++;
-        j++;
-      }
-      const raw = s.slice(i, Math.min(j + 1, s.length));
-      const inner = j < s.length ? s.slice(i + 1, j) : s.slice(i + 1);
+      const j = skipString(s, i);
+      const closed = j > i + 1 && s[j - 1] === c;
+      const raw = s.slice(i, j);
+      const inner = s.slice(i + 1, closed ? j - 1 : j);
       const decoded = decodeStringEscapes(inner);
       out += /["\\]/.test(decoded) || /[\u0000-\u001f]/.test(decoded)
         ? raw : `"${decoded}"`;
-      i = j;
+      i = j - 1;
     } else if (c === '\\') {
       const esc = decodeEscapeAt(s, i);
       if (!esc) { out += c; continue; }
@@ -597,12 +631,12 @@ function parseLayerNameAt(s, start) {
   }
   return { segments, end: i };
 }
-const skipWs = (s, i) => { while (i < s.length && /[\s\u0000]/.test(s[i])) i++; return i; };
+const skipWs = (s, i) => { while (i < s.length && /[ \t\n\f\r\u0000]/.test(s[i])) i++; return i; };
 // @layer block ka naam: khaali = anonymous, warna ek hi
 // layer-name aur kuch nahi (@layer a b / @layer a, b {}
 // galat hain). null = galat, fail-closed.
 function parseLayerBlockName(rest) {
-  const s = rest.trim();
+  const s = cssTrim(rest);
   if (!s) return { segments: null };
   const name = parseLayerNameAt(s, 0);
   if (!name || skipWs(s, name.end) !== s.length) return null;
@@ -634,10 +668,70 @@ function parseAtPrelude(prelude) {
   return { at: ident.value.toLowerCase(), rest: prelude.slice(ident.end) };
 }
 
+// Value/media mein woh escape jo browser mein token ka
+// roop badal deta hai (Wave 41): punctuation ka escape
+// ident akshar hai, structural nahi — \!important
+// important nahi hai, \#000 hash rang nahi hai,
+// rgb\(0,0,0) function nahi hai, rgb(0\,0\,0) aur
+// opacity:100\% galat hain; browser poori declaration
+// phenk deta hai. Guard decode karke unhe asal kaala
+// shield maan leta tha aur safed chhapta tha. Waisa hi
+// ank ka escape token ki shuruaat mein ident hai, number
+// nahi: opacity:\31, rgb(\30,0,0). String ke andar ka
+// escape aur url(...) ke andar ka escape (url(w\.css))
+// asal hai, woh nahi ginna jaata. Aisi declaration
+// fail-closed ullanghan hai aur shield kabhi nahi banti.
+function hasInvalidEscape(raw) {
+  let prev = '';
+  let prevWasEscape = false;
+  for (let i = 0; i < raw.length; i++) {
+    const c = raw[i];
+    if (c === '"' || c === "'") {
+      i = skipString(raw, i) - 1;
+      prev = '"'; prevWasEscape = false;
+      continue;
+    }
+    if ((c === 'u' || c === 'U') &&
+        /^url\(/i.test(raw.slice(i, i + 4)) &&
+        !/[a-zA-Z0-9_-]/.test(prev)) {
+      // url token ke andar escape asal file-naam hai.
+      let j = i + 4;
+      while (j < raw.length && raw[j] !== ')') {
+        if (raw[j] === '"' || raw[j] === "'") j = skipString(raw, j);
+        else if (raw[j] === '\\') j += 2;
+        else j++;
+      }
+      i = j;
+      prev = ')'; prevWasEscape = false;
+      continue;
+    }
+    // VT/NBSP/U+2028 aadi CSS whitespace nahi hain —
+    // value mein woh ident/delim hain, declaration galat
+    // hai (color:\v#000 nakli shield tha, Wave 41).
+    if (/[\u000b\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]/.test(c)) {
+      return true;
+    }
+    if (c === '\\') {
+      const esc = decodeEscapeAt(raw, i);
+      if (!esc) return true; // newline/EOF ke baad escape
+      const v = esc.value;
+      const identSafe = /[a-zA-Z0-9_-]/.test(v) || v.codePointAt(0) >= 0x80;
+      if (!identSafe) return true;
+      if (/[0-9]/.test(v) && !prevWasEscape &&
+          !/[a-zA-Z0-9_#-]/.test(prev)) return true;
+      prev = v; prevWasEscape = true;
+      i = esc.end - 1;
+      continue;
+    }
+    prev = c === '\u0000' ? ' ' : c;
+    prevWasEscape = false;
+  }
+  return false;
+}
 function parseDeclaration(chunk, state) {
   const colon = topLevelIndex(chunk, ':');
   if (colon === -1) return null;
-  const propRaw = chunk.slice(0, colon).trim();
+  const propRaw = cssTrim(chunk.slice(0, colon));
   if (!propRaw) return null;
   const ident = parseIdentToken(propRaw, 0);
   let prop = ident && ident.end === propRaw.length ? ident.value : propRaw;
@@ -645,11 +739,13 @@ function parseDeclaration(chunk, state) {
   // Value escape decode (string ke andar nahi) taaki
   // escaped rang/keyword/!important asal roop mein
   // jaancha jaaye (Wave 40).
-  let value = decodeValueEscapes(chunk.slice(colon + 1).trim());
+  const rawValue = cssTrim(chunk.slice(colon + 1));
+  const invalidEscape = hasInvalidEscape(rawValue);
+  let value = decodeValueEscapes(rawValue);
   let important = false;
-  const imp = /!\s*important\s*$/i.exec(value);
-  if (imp) { important = true; value = value.slice(0, imp.index).trim(); }
-  return { prop, value, important, order: state.order++ };
+  const imp = /![ \t\n\f\r]*important[ \t\n\f\r]*$/i.exec(value);
+  if (imp) { important = true; value = cssTrim(value.slice(0, imp.index)); }
+  return { prop, value, important, invalidEscape, order: state.order++ };
 }
 
 // Media query list -> 'print' | 'leak' | 'screen'
@@ -667,7 +763,7 @@ function lengthPx(s) {
 // Feature A4 portrait print (chaudaai ~700-794px, unchaai
 // ~1000-1123px) par: 'always' | 'never' | 'maybe'
 function featurePrintState(inner) {
-  const s = inner.trim().toLowerCase();
+  const s = cssTrim(inner).toLowerCase();
   // Range roop: (width >= 700px), (700px <= width)
   const range = /^([a-z-]+)\s*(>=|<=|>|<)\s*([\d.]+[a-z%]*)$/.exec(s) ||
     /^([\d.]+[a-z%]*)\s*(>=|<=|>|<)\s*([a-z-]+)$/.exec(s);
@@ -682,8 +778,8 @@ function featurePrintState(inner) {
     value = range[1];
   } else {
     const colon = s.indexOf(':');
-    name = colon === -1 ? s : s.slice(0, colon).trim();
-    value = colon === -1 ? null : s.slice(colon + 1).trim();
+    name = colon === -1 ? s : cssTrim(s.slice(0, colon));
+    value = colon === -1 ? null : cssTrim(s.slice(colon + 1));
   }
   const dim = (min, max, lo, hi) => {
     const v = lengthPx(value || '');
@@ -722,7 +818,7 @@ function validMediaQuery(q) {
   const tokens = [];
   let i = 0;
   while (i < q.length) {
-    if (/\s/.test(q[i])) { i++; continue; }
+    if (/[ \t\n\f\r]/.test(q[i])) { i++; continue; }
     if (q[i] === '(') {
       let d = 0; let j = i;
       for (; j < q.length; j++) {
@@ -755,16 +851,26 @@ function validMediaQuery(q) {
   }
   return true;
 }
-function classifyQuery(query) {
+function classifyQuery(query, cssEscapes = true) {
   // @media pr\69nt = print hai; escape decode na ho to
   // anjaan type maan kar print ka safed adrishya ho jaata.
-  let q = decodeCssEscapes(query.trim()).trim().toLowerCase();
+  // Par punctuation/ank escape token badal deta hai
+  // ((max-width\:2000px), (max-width:\32 000px) galat
+  // query hain, kabhi nahi lagti — Wave 41 nakli shield).
+  // HTML media attribute mein CSS escape hota hi nahi:
+  // media="pr\69nt" browser ke liye anjaan type hai,
+  // guard use print shield maan leta tha (Wave 41).
+  if (cssEscapes && hasInvalidEscape(query)) {
+    return { canPrint: false, printOnly: false, sure: false };
+  }
+  let q = cssTrim(cssEscapes ? decodeCssEscapes(cssTrim(query)) : cssTrim(query))
+    .toLowerCase();
   if (!validMediaQuery(q)) {
     return { canPrint: false, printOnly: false, sure: false };
   }
   let negate = false;
-  if (/^not\b/.test(q)) { negate = true; q = q.replace(/^not\b/, '').trim(); }
-  if (/^only\b/.test(q)) q = q.replace(/^only\b/, '').trim();
+  if (/^not\b/.test(q)) { negate = true; q = cssTrim(q.replace(/^not\b/, '')); }
+  if (/^only\b/.test(q)) q = cssTrim(q.replace(/^only\b/, ''));
   let type = null;
   const typeMatch = /^([a-z][a-z-]*)\b/.exec(q);
   if (typeMatch && !['and', 'or'].includes(typeMatch[1])) type = typeMatch[1];
@@ -813,9 +919,10 @@ function classifyQuery(query) {
 // Context ab {ctx, sure} hai: ctx print/leak/screen, sure
 // matlab ye shart har print mahaul mein sach hai (A4
 // portrait maan kar). Bina media wali stylesheet pakki hai.
-function mediaCtx(list) {
-  if (!list || !list.trim()) return { ctx: 'leak', sure: true };
-  const results = splitTopLevel(list, ',').map(classifyQuery);
+function mediaCtx(list, cssEscapes = true) {
+  if (!list || !cssTrim(list)) return { ctx: 'leak', sure: true };
+  const results = splitTopLevel(list, ',')
+    .map((q) => classifyQuery(q, cssEscapes));
   if (!results.some((r) => r.canPrint)) return { ctx: 'screen', sure: false };
   const printOnly = results.every((r) => !r.canPrint || r.printOnly);
   return {
@@ -897,12 +1004,14 @@ function layerInfoFor(state, parentLayer, segments, ctxObj) {
   return registerLayer(state, segs, layerMode(ctxObj));
 }
 function parseStylesheet(cssRaw, ctxObj, state, nested = false, layer = null) {
-  const css = stripComments(cssRaw);
+  // CSS preprocessing: null akshar U+FFFD banta hai
+  // (comment-sentinel se takraav bhi nahi hota).
+  const css = stripComments(cssRaw.replace(/\u0000/g, '\uFFFD'));
   let i = 0;
   let seenRule = false;
   while (i < css.length) {
     const item = scanItem(css, i);
-    const prelude = css.slice(i, item.at).trim();
+    const prelude = cssTrim(css.slice(i, item.at));
     if (item.kind === 'eof') {
       if (prelude) handleStatement(prelude, ctxObj, state, nested, seenRule, layer);
       break;
@@ -952,14 +1061,14 @@ function handleStatement(prelude, ctxObj, state, nested, seenRule, layer = null)
   return true;
 }
 const SKIP_BLOCKS = new Set([
-  'font-face', 'counter-style', 'font-feature-values',
-  'viewport', '-ms-viewport', 'color-profile', 'font-palette-values',
+  'counter-style', 'font-feature-values',
+  'viewport', '-ms-viewport', 'color-profile',
 ]);
 function handleBlock(prelude, body, ctxObj, state, layer = null) {
   const parsed = parseAtPrelude(prelude);
   if (parsed) {
     const { at } = parsed;
-    const rest = parsed.rest.trim();
+    const rest = cssTrim(parsed.rest);
     if (at === 'media') {
       parseStylesheet(body, combineCtx(ctxObj, mediaCtx(rest)), state, true, layer);
     } else if (at === 'layer') {
@@ -994,7 +1103,10 @@ function handleBlock(prelude, body, ctxObj, state, layer = null) {
           state.rules.push({
             sel: ':root', selList: ':root', ctx: ctxObj.ctx,
             sure: ctxObj.sure, layer,
-            decls: [{ prop: name, value: decl.value, important: false, order: decl.order }],
+            decls: [{
+              prop: name, value: decl.value, important: false,
+              invalidEscape: decl.invalidEscape, order: decl.order,
+            }],
           });
         }
       }
@@ -1009,6 +1121,38 @@ function handleBlock(prelude, body, ctxObj, state, layer = null) {
       // bura keyframe rang fail-closed ullanghan hai.
       const kfName = parseIdentToken(rest, 0);
       parseKeyframeBody(body, kfName ? kfName.value : '?', ctxObj, state, layer);
+    } else if (at === 'font-face') {
+      // Wave 41: src wala @font-face (unicode-range samet)
+      // saara text aise font mein daal sakta hai jiske
+      // glyph khaali/safed hon — rang kaala hote hue bhi
+      // kagaz khaali chhapta hai. Guard font binary naap
+      // nahi sakta, fail-closed ullanghan hai. Bina src
+      // wala block inert hai.
+      if (ctxObj.ctx !== 'screen') {
+        const decls = splitTopLevel(body, ';')
+          .map((chunk) => parseDeclaration(cssTrim(chunk), state))
+          .filter(Boolean);
+        if (decls.some((d) => d.prop === 'src')) {
+          state.unresolvedImports?.push(
+            '@font-face guard jaanch nahi sakta: src/unicode-range wala font kagaz par khaali glyph chhaap sakta hai'
+          );
+        }
+      }
+    } else if (at === 'font-palette-values') {
+      // override-colors rang-font ke rang badal deta hai —
+      // safed override kagaz par adrishya hai (Wave 41).
+      if (ctxObj.ctx !== 'screen') {
+        for (const chunk of splitTopLevel(body, ';')) {
+          const decl = parseDeclaration(cssTrim(chunk), state);
+          if (decl && decl.prop === 'override-colors') {
+            state.rules.push({
+              sel: '@font-palette-values', selList: '@font-palette-values',
+              ctx: ctxObj.ctx, sure: ctxObj.sure, layer,
+              decls: [{ ...decl, prop: 'color' }],
+            });
+          }
+        }
+      }
     } else if (SKIP_BLOCKS.has(at)) {
       // Font aadi: kagaz par rang nahi laata.
     } else {
@@ -1031,7 +1175,7 @@ function parseKeyframeBody(body, name, ctxObj, state, layer) {
     const inner = body.slice(item.at + 1, close);
     i = close + 1;
     const decls = splitTopLevel(inner, ';')
-      .map((chunk) => parseDeclaration(chunk.trim(), state)).filter(Boolean);
+      .map((chunk) => parseDeclaration(cssTrim(chunk), state)).filter(Boolean);
     if (decls.length) {
       state.rules.push({
         sel: `@keyframes ${name}`, selList: `@keyframes ${name}`,
@@ -1055,7 +1199,7 @@ function parsePageBody(body, sel, ctxObj, state, layer) {
   let i = 0;
   while (i < body.length) {
     const item = scanItem(body, i);
-    const chunk = body.slice(i, item.at).trim();
+    const chunk = cssTrim(body.slice(i, item.at));
     if (item.kind === '{') {
       const close = matchingBrace(body, item.at);
       const inner = body.slice(item.at + 1, close);
@@ -1102,7 +1246,7 @@ function parseRuleBody(body, selectors, selListRaw, ctxObj, state, layer = null)
   };
   while (i < body.length) {
     const item = scanItem(body, i);
-    const chunk = body.slice(i, item.at).trim();
+    const chunk = cssTrim(body.slice(i, item.at));
     if (item.kind === '{') {
       const close = matchingBrace(body, item.at);
       const inner = body.slice(item.at + 1, close);
@@ -1131,7 +1275,7 @@ function parseRuleBody(body, selectors, selListRaw, ctxObj, state, layer = null)
         const nestedSels = [];
         for (const parent of selectors) {
           for (const part of splitTopLevel(chunk, ',')) {
-            const n = part.trim();
+            const n = cssTrim(part);
             if (!n) continue;
             nestedSels.push(normSel(n.includes('&') ? n.replaceAll('&', parent) : `${parent} ${n}`));
           }
@@ -1319,7 +1463,11 @@ function findViolationsFromRules(rules, hidden = {}) {
         forSel.startsWith(`${d.sel}.`) || forSel.startsWith(`${d.sel}:`) ||
         forSel.startsWith(`${d.sel}#`) || forSel.startsWith(`${d.sel}[`)));
     return {
-      values: [...new Set(possible.map((d) => d.decl.value))],
+      // Galat-escape wali paribhasha (\#000) asal rang
+      // nahi hai — anjaan shabd jod kar fail-closed rakho
+      // taaki woh kaala shield na bane (Wave 41).
+      values: [...new Set(possible.map((d) =>
+        d.decl.invalidEscape ? `${d.decl.value} guard-invalid-escape` : d.decl.value))],
       maybeUndefined: !guaranteed,
     };
   };
@@ -1381,25 +1529,68 @@ function findViolationsFromRules(rules, hidden = {}) {
   // woh kisi mahaul mein lag sakti hai — usi se naapo.
   for (const [key, cands] of bySelProp) {
     const [sel, prop] = key.split('\0');
-    if (prop !== 'opacity' && prop !== 'filter') continue;
+    if (!['opacity', 'filter', 'backdrop-filter',
+      'mix-blend-mode', 'background-blend-mode'].includes(prop)) continue;
     if (hiddenSels.has(sel) || PRINT_INVISIBLE_SEL.test(sel)) continue;
     const parseOpacity = (cand) => {
+      if (cand.decl.invalidEscape) return null;
       if (prop === 'opacity') {
-        const v = cand.decl.value.trim();
+        const v = cssTrim(cand.decl.value);
         return v.endsWith('%') ? parseFloat(v) / 100 : parseFloat(v);
       }
-      const m = /opacity\(\s*([\d.]+)(%?)\s*\)/.exec(cand.decl.value);
+      const m = /opacity\([ \t\n\f\r]*([\d.]+)(%?)[ \t\n\f\r]*\)/
+        .exec(cand.decl.value);
       return m ? (m[2] ? parseFloat(m[1]) / 100 : parseFloat(m[1])) : null;
     };
+    // Wave 41: filter ke invert/brightness/contrast/blur
+    // aur blend-mode kaala text kagaz par safed/faded kar
+    // sakte hain (filter:invert(1), mix-blend-mode:
+    // difference) — escaped keyword samet jaancho. Pakka
+    // neutral (none/normal) override hi shield hai.
+    const nonNeutral = (cand) => {
+      const v = cand.decl.value.toLowerCase();
+      if (prop.endsWith('blend-mode')) {
+        return v.split(/[, \t\n\f\r]+/).filter(Boolean)
+          .some((t) => t !== 'normal');
+      }
+      if (/\b(var|url)\s*\(/.test(v)) return true;
+      for (const m of v.matchAll(/([a-z-]+)\(([^()]*)\)/g)) {
+        const arg = parseFloat(m[2]);
+        const pct = cssTrim(m[2]).endsWith('%');
+        const ratio = pct ? arg / 100 : arg;
+        if (m[1] === 'invert' && ratio !== 0) return true;
+        if (m[1] === 'brightness' && ratio !== 1) return true;
+        if (m[1] === 'contrast' && ratio !== 1) return true;
+        if (m[1] === 'blur' && arg !== 0) return true;
+      }
+      return false;
+    };
     for (const cand of cands) {
+      if (prop !== 'opacity') {
+        const shieldedNeutral = cands.some((g) =>
+          g !== cand && g.sure && !g.decl.invalidEscape &&
+          !nonNeutral(g) && beats(g, cand));
+        if (!shieldedNeutral &&
+            (cand.decl.invalidEscape || nonNeutral(cand))) {
+          violations.push(
+            `${sel} ${prop}:${cand.decl.value} (print mein rang ulta/faded ho sakta hai, pakka neutral override nahi)`
+          );
+          if (prop !== 'filter') continue;
+        }
+      }
+      if (prop !== 'opacity' && prop !== 'filter') continue;
       const opacity = parseOpacity(cand);
-      if (opacity == null) continue; // filter bina opacity ke
       const shielded = cands.some((g) => {
         if (g === cand || !g.sure || !beats(g, cand)) return false;
         const go = parseOpacity(g);
         return go != null && !Number.isNaN(go) && go >= 1;
       });
       if (shielded) continue;
+      if (cand.decl.invalidEscape) {
+        violations.push(`${sel} ${prop}:${cand.decl.value} (galat escape — guard naap nahi sakta)`);
+        continue;
+      }
+      if (opacity == null) continue; // filter bina opacity ke
       if (Number.isNaN(opacity)) {
         violations.push(`${sel} ${prop}:${cand.decl.value} (opacity guard naap nahi sakta)`);
         continue;
@@ -1435,10 +1626,13 @@ function findViolationsFromRules(rules, hidden = {}) {
     const [sel, prop] = key.split('\0');
     if (prop !== 'background-clip' && prop !== '-webkit-background-clip') continue;
     if (hiddenSels.has(sel)) continue;
+    const isTextClip = (cand) =>
+      cand.decl.value.toLowerCase().split(/[^a-z-]+/).includes('text');
     for (const cand of cands) {
-      if (!/\btext\b/.test(cand.decl.value)) continue;
+      if (!isTextClip(cand)) continue;
       const shielded = cands.some((g) =>
-        g !== cand && g.sure && !/\btext\b/.test(g.decl.value) && beats(g, cand));
+        g !== cand && g.sure && !g.decl.invalidEscape &&
+        !isTextClip(g) && beats(g, cand));
       if (!shielded) {
         violations.push(`${sel} background-clip:text (gradient text print mein gayab ho sakta hai)`);
       }
@@ -1450,11 +1644,12 @@ function findViolationsFromRules(rules, hidden = {}) {
 function isSureHiddenFrom(bySelProp, sel) {
   const sureBeatsAll = (prop, isHiddenValue) => {
     const cands = bySelProp.get(`${sel}\0${prop}`) || [];
-    return cands.some((h) => h.sure && isHiddenValue(h.decl.value) &&
+    return cands.some((h) => h.sure && !h.decl.invalidEscape &&
+      isHiddenValue(h.decl.value) &&
       cands.every((d) => d === h || isHiddenValue(d.decl.value) || beats(h, d)));
   };
-  return sureBeatsAll('display', (v) => v.trim().toLowerCase() === 'none') ||
-    sureBeatsAll('visibility', (v) => /^(hidden|collapse)$/.test(v.trim().toLowerCase()));
+  return sureBeatsAll('display', (v) => cssTrim(v).toLowerCase() === 'none') ||
+    sureBeatsAll('visibility', (v) => /^(hidden|collapse)$/.test(cssTrim(v).toLowerCase()));
 }
 function isSureHidden(rules, sel) {
   const bySelProp = new Map();
@@ -1472,6 +1667,9 @@ function isSureHidden(rules, sel) {
 function checkColorWinner(sel, family, win, rules, resolveVar) {
   const { decl } = win;
   const label = `${sel} ${decl.prop}:${decl.value}`;
+  if (decl.invalidEscape) {
+    return [`${label} (galat escape — browser declaration phenk dega, guard naap nahi sakta)`];
+  }
   if (family === 'bg-image' && /url\s*\(/i.test(decl.value)) {
     return [`${label} (background image guard naap nahi sakta — print mein safed rakho)`];
   }
@@ -1526,10 +1724,10 @@ function checkColorWinner(sel, family, win, rules, resolveVar) {
     }
     const barFillOk = (sel.includes('.bar-fill') || sel.includes(':checked')) &&
       colors.some((c) => contrastRgb(c.r, c.g, c.b, c.a) >= 7) &&
-      adjustCands.some((h) => h.sure &&
-        h.decl.value.trim().toLowerCase() === 'exact' &&
+      adjustCands.some((h) => h.sure && !h.decl.invalidEscape &&
+        cssTrim(h.decl.value).toLowerCase() === 'exact' &&
         adjustCands.every((d) => d === h ||
-          d.decl.value.trim().toLowerCase() === 'exact' || beats(h, d)));
+          cssTrim(d.decl.value).toLowerCase() === 'exact' || beats(h, d)));
     if (!barFillOk) {
       for (const c of colors) {
         if (!isWhiteRgb(c)) {
@@ -1590,8 +1788,14 @@ function colorSchemeViolations(rules) {
   // Pakki light pin chahiye jo har dark wali declaration ko
   // haraye; shart wali light pin pakki nahi hai (Wave 38).
   const isLightPin = (c) => {
-    const v = c.decl.value.toLowerCase();
-    return /\blight\b/.test(v) && !/\bdark\b/.test(v);
+    // Token jaanch (Wave 41): "light junk", "light\u00a0junk"
+    // aur "\-light" asal pin nahi hain — browser unhe
+    // phenk deta hai, purana \blight\b unhe pin maan leta tha.
+    if (c.decl.invalidEscape) return false;
+    const tokens = c.decl.value.toLowerCase()
+      .split(/[ \t\n\f\r]+/).filter(Boolean);
+    return tokens.includes('light') &&
+      tokens.every((t) => t === 'light' || t === 'only');
   };
   const pinned = cands.some((h) => h.sure && isLightPin(h) &&
     cands.every((d) => d === h || isLightPin(d) || beats(h, d)));
@@ -1610,15 +1814,134 @@ function colorSchemeViolations(rules) {
 // data) @import ya stylesheet, gayab file, cycle, aur der
 // se aaya @import (browser ignore karta hai) fail-closed
 // soochi mein aate hain.
+// HTML attribute ke entity (Wave 41): &#X3A; bada X bhi
+// colon hai (purana guard use nahi padhta tha —
+// style="color&#X3A;white" safed chhapta, guard PASS).
+// Ulta, bina-semicolon wala reference attribute mein
+// agle akshar ke alphanumeric/= hone par decode nahi
+// hota: media="&#112rint" print nahi hai, purana guard
+// use print shield maan leta tha. Ek hi pass mein decode
+// hota hai taaki &#38;colon; do baar na khule.
+const NAMED_ENTITIES = {
+  excl: '!', quot: '"', QUOT: '"', num: '#', dollar: '$',
+  percnt: '%', amp: '&', AMP: '&', apos: "'", lpar: '(',
+  rpar: ')', ast: '*', plus: '+', comma: ',', hyphen: '-',
+  period: '.', sol: '/', colon: ':', semi: ';', lt: '<',
+  LT: '<', equals: '=', gt: '>', GT: '>', quest: '?',
+  commat: '@', lsqb: '[', bsol: '\\', rsqb: ']', hat: '^',
+  lowbar: '_', grave: '`', lcub: '{', vert: '|', rcub: '}',
+  tilde: '~', Tab: '\t', NewLine: '\n', nbsp: '\u00a0',
+  NonBreakingSpace: '\u00a0',
+};
+const LEGACY_ENTITIES = new Set([
+  'amp', 'AMP', 'lt', 'LT', 'gt', 'GT', 'quot', 'QUOT', 'nbsp',
+]);
 function decodeEntities(s) {
-  return s
-    .replace(/&#x([0-9a-fA-F]+);?/g, (m, h) => String.fromCodePoint(parseInt(h, 16)))
-    .replace(/&#(\d+);?/g, (m, d) => String.fromCodePoint(parseInt(d, 10)))
-    .replace(/&colon;/gi, ':').replace(/&quot;/gi, '"')
-    .replace(/&apos;/gi, "'").replace(/&amp;/gi, '&');
+  return s.replace(
+    /&#([xX][0-9a-fA-F]+|\d+)(;?)|&([a-zA-Z][a-zA-Z0-9]+)(;?)/g,
+    (whole, num, numSemi, name, nameSemi, offset, full) => {
+      const next = full[offset + whole.length] || '';
+      if (num !== undefined) {
+        if (!numSemi && /[a-zA-Z0-9=]/.test(next)) return whole;
+        const cp = /^[xX]/.test(num)
+          ? parseInt(num.slice(1), 16) : parseInt(num, 10);
+        return cp === 0 || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)
+          ? '\uFFFD' : String.fromCodePoint(cp);
+      }
+      if (!(name in NAMED_ENTITIES)) return whole;
+      if (!nameSemi &&
+          (!LEGACY_ENTITIES.has(name) || /[a-zA-Z0-9=]/.test(next))) {
+        return whole;
+      }
+      return NAMED_ENTITIES[name];
+    }
+  );
+}
+// Encoding (Wave 41): BOM wala UTF-16 page/CSS browser
+// padh kar lagata hai, purana guard utf8 padh kar kuch
+// nahi dekhta tha aur safed rang PASS de deta tha.
+// @charset (CSS) aur meta charset (HTML) bhi asal
+// encoding tay karte hain; bina unke CSS page ki
+// encoding leti hai.
+function decodeWithLabel(bytes, label) {
+  let enc = String(label || 'utf-8').trim().toLowerCase();
+  if (enc === 'x-user-defined') enc = 'windows-1252';
+  try {
+    return { text: new TextDecoder(enc).decode(bytes), encoding: enc };
+  } catch {
+    return { text: new TextDecoder('utf-8').decode(bytes), encoding: 'utf-8' };
+  }
+}
+function bomEncoding(bytes) {
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return 'utf-16le';
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return 'utf-16be';
+  if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) return 'utf-8';
+  return null;
+}
+function decodeHtmlBytes(bytes) {
+  const bom = bomEncoding(bytes);
+  if (bom) return decodeWithLabel(bytes, bom);
+  const head = new TextDecoder('iso-8859-1')
+    .decode(bytes.subarray(0, 1024));
+  const m = /<meta\b[^>]*\bcharset\s*=\s*["']?\s*([a-zA-Z0-9._-]+)/i
+    .exec(head) ||
+    /<meta\b[^>]*content\s*=\s*["'][^"']*charset=([a-zA-Z0-9._-]+)/i
+      .exec(head);
+  let label = m ? m[1] : 'utf-8';
+  // Meta mein utf-16 ghoshna browser utf-8 maanta hai.
+  if (/^utf-16/i.test(label)) label = 'utf-8';
+  return decodeWithLabel(bytes, label);
+}
+function decodeCssBytes(bytes, fallbackLabel) {
+  const bom = bomEncoding(bytes);
+  if (bom) return decodeWithLabel(bytes, bom);
+  const head = new TextDecoder('iso-8859-1')
+    .decode(bytes.subarray(0, 128));
+  const m = /^@charset "([^"]*)";/.exec(head);
+  if (m) {
+    // @charset ke byte ASCII-compatible hain, isliye
+    // utf-16 ghoshna asal mein utf-8 hoti hai.
+    const label = /^utf-16/i.test(m[1]) ? 'utf-8' : m[1];
+    return decodeWithLabel(bytes, label);
+  }
+  return decodeWithLabel(bytes, fallbackLabel || 'utf-8');
+}
+// Jo HTML hissa browser stylesheet ke roop mein nahi
+// lagata, use scan se hatao (Wave 38 + 41): comment
+// (--!> aur <!--> band roop samet), bogus comment
+// (<?...>, <!- ...>, </ ...>), script (double-escape
+// samet), template, noscript, aur raw-text/RCDATA
+// tatva textarea/title/xmp/noembed/noframes/plaintext
+// ke andar ka nakli <style> shield. keepTags ho to
+// khulne wala tag rehta hai (uske style attribute ke
+// liye, inline jaanch mein).
+function stripNonStyleHtml(html, keepTags = false) {
+  let out = html.replace(/<plaintext\b[\s\S]*$/i, ' ');
+  out = out.replace(/<!--(?:>|->|[\s\S]*?(?:-->|--!>))/g, ' ');
+  out = out.replace(
+    /<script\b[^>]*>[\s\S]*?<!--[\s\S]*?<script\b[\s\S]*?<\/script>[\s\S]*?<\/script>/gi,
+    ' '
+  );
+  out = out.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, ' ');
+  out = out.replace(/<template\b[^>]*>[\s\S]*?<\/template\s*>/gi, ' ');
+  out = out.replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript\s*>/gi, ' ');
+  const rawText = 'textarea|title|xmp|noembed|noframes';
+  out = out.replace(
+    new RegExp(`<(${rawText})\\b[^>]*>[\\s\\S]*?<\\/\\1\\s*>`, 'gi'),
+    (whole) => keepTags ? whole.slice(0, whole.indexOf('>') + 1) : ' '
+  );
+  out = out.replace(
+    new RegExp(`<(${rawText})\\b[^>]*>[\\s\\S]*$`, 'i'),
+    (whole) => keepTags ? whole.slice(0, whole.indexOf('>') + 1) : ' '
+  );
+  out = out.replace(/<\?[^>]*>/g, ' ');
+  out = out.replace(/<![^>]*>/g, ' ');
+  out = out.replace(/<\/[^a-zA-Z][^>]*>/g, ' ');
+  return out;
 }
 function pageCss(page, base = root) {
-  const html = read(page.file, base);
+  const { text: html, encoding: htmlEncoding } =
+    decodeHtmlBytes(readFileSync(new URL(page.file, base)));
   const externalStylesheets = [];
   const missingStylesheets = [];
   const state = newState(null);
@@ -1626,7 +1949,8 @@ function pageCss(page, base = root) {
 
   // Ek CSS file/inline block parse karo; @import usi jagah
   // (order samet) resolve hota hai.
-  const loadCss = (css, ctxObj, cssUrl, stack, layer = null) => {
+  const loadCss = (css, ctxObj, cssUrl, stack, layer = null,
+    cssEncoding = htmlEncoding) => {
     const prevOnImport = state.onImport;
     state.onImport = (prelude, importCtx, late, importLayer) => {
       const parsed = parseImport(prelude);
@@ -1662,12 +1986,13 @@ function pageCss(page, base = root) {
       }
       let imported;
       try {
-        imported = readFileSync(target, 'utf8');
+        imported = decodeCssBytes(readFileSync(target), cssEncoding);
       } catch {
         missingStylesheets.push(href);
         return;
       }
-      loadCss(imported, ctx2, target, [...stack, target.href], layer2);
+      loadCss(imported.text, ctx2, target, [...stack, target.href],
+        layer2, imported.encoding);
     };
     parseStylesheet(css, ctxObj, state, false, layer);
     state.onImport = prevOnImport;
@@ -1682,26 +2007,25 @@ function pageCss(page, base = root) {
   // string/template/noscript ke andar wali, alternate ya
   // disabled link, text/css ke alawa type — woh achha
   // override bankar buri declaration ko nahi dhak sakti.
-  const scanHtml = html
-    .replace(/<!--[\s\S]*?-->/g, ' ')
-    .replace(/<script\b[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<template\b[\s\S]*?<\/template>/gi, ' ')
-    .replace(/<noscript\b[\s\S]*?<\/noscript>/gi, ' ');
+  const scanHtml = stripNonStyleHtml(html);
   const hasAttr = (tag, name) =>
     new RegExp(`\\b${name}(\\s*=|\\s|>|/)`, 'i').test(tag);
   for (const m of scanHtml.matchAll(/<link\b[^>]*>|<style\b([^>]*)>([\s\S]*?)<\/style>/gi)) {
     if (m[2] !== undefined) {
-      const type = attr(m[1], 'type').trim().toLowerCase();
+      const type = cssTrim(attr(m[1], 'type')).toLowerCase();
       if (type && type !== 'text/css') continue;
-      loadCss(m[2], mediaCtx(attr(m[1], 'media')), pageUrl, [pageUrl.href]);
+      // media attribute HTML hai, CSS nahi: escape decode
+      // nahi hota (Wave 41).
+      loadCss(m[2], mediaCtx(attr(m[1], 'media'), false),
+        pageUrl, [pageUrl.href]);
       continue;
     }
     const rel = attr(m[0], 'rel').toLowerCase();
     if (!/\bstylesheet\b/.test(rel) || /\balternate\b/.test(rel)) continue;
     if (hasAttr(m[0], 'disabled')) continue;
-    const linkType = attr(m[0], 'type').trim().toLowerCase();
+    const linkType = cssTrim(attr(m[0], 'type')).toLowerCase();
     if (linkType && linkType !== 'text/css') continue;
-    const href = attr(m[0], 'href').trim();
+    const href = cssTrim(attr(m[0], 'href'));
     if (!href) continue;
     if (/^(https?:)?\/\//i.test(href) || /^data:/i.test(href)) {
       externalStylesheets.push(href);
@@ -1713,16 +2037,17 @@ function pageCss(page, base = root) {
       : new URL(hrefPath, pageUrl);
     let css;
     try {
-      css = readFileSync(cssUrl, 'utf8');
+      css = decodeCssBytes(readFileSync(cssUrl), htmlEncoding);
     } catch {
       missingStylesheets.push(href);
       continue;
     }
-    loadCss(css, mediaCtx(attr(m[0], 'media')), cssUrl, [cssUrl.href]);
+    loadCss(css.text, mediaCtx(attr(m[0], 'media'), false),
+      cssUrl, [cssUrl.href], null, css.encoding);
   }
 
   const printText = [
-    ...state.pageRules.map((b) => `@page { ${b.body.trim()} }`),
+    ...state.pageRules.map((b) => `@page { ${cssTrim(b.body)} }`),
     serializeRules(state.rules, 'print'),
   ].filter(Boolean).join('\n');
   return {
@@ -1749,7 +2074,7 @@ function parseImport(prelude) {
   // beech whitespace ho to function token banta hi nahi.
   const at = parseAtPrelude(prelude);
   if (!at || at.at !== 'import') return null;
-  let rest = at.rest.trim();
+  let rest = cssTrim(at.rest);
   let href = null;
   // url shabd escaped ho sakta hai (\75rl(...)); string ke
   // andar escaped quote string khatm nahi karta (Wave 40).
@@ -1758,8 +2083,8 @@ function parseImport(prelude) {
       rest[urlHead.end] === '(') {
     rest = `url${rest.slice(urlHead.end)}`;
   }
-  const urlMatch = /^url\(\s*(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)'|([^)]*))\)/i.exec(rest);
-  const strMatch = /^(?:"((?:\\.|[^"\\])*)"|'((?:\\.|[^'\\])*)')/.exec(rest);
+  const urlMatch = /^url\([ \t\n\f\r]*(?:"((?:\\.|[^"\\\n\r\f])*)"|'((?:\\.|[^'\\\n\r\f])*)'|([^)]*))\)/i.exec(rest);
+  const strMatch = /^(?:"((?:\\.|[^"\\\n\r\f])*)"|'((?:\\.|[^'\\\n\r\f])*)')/.exec(rest);
   if (urlMatch) {
     // href ke escape asal file naam hain: url(w\.css),
     // url(\77.css) aur "w\2e css" sab w.css hain (Wave 40;
@@ -1768,12 +2093,12 @@ function parseImport(prelude) {
     // Dhyaan: "w\2ecss" w.css nahi hai — \2ec ek hi
     // codepoint hai kyunki c hex ank hai.
     href = urlMatch[3] !== undefined
-      ? decodeCssEscapes(urlMatch[3].trim())
+      ? decodeCssEscapes(cssTrim(urlMatch[3]))
       : decodeStringEscapes(urlMatch[1] ?? urlMatch[2] ?? '');
-    rest = rest.slice(urlMatch[0].length).trim();
+    rest = cssTrim(rest.slice(urlMatch[0].length));
   } else if (strMatch) {
     href = decodeStringEscapes(strMatch[1] ?? strMatch[2]);
-    rest = rest.slice(strMatch[0].length).trim();
+    rest = cssTrim(rest.slice(strMatch[0].length));
   } else {
     return null;
   }
@@ -1790,10 +2115,10 @@ function parseImport(prelude) {
       i = skipWs(rest, name.end);
       if (rest[i] !== ')') return null;
       layer = name.segments;
-      rest = rest.slice(i + 1).trim();
+      rest = cssTrim(rest.slice(i + 1));
     } else {
       layer = null;
-      rest = rest.slice(headIdent.end).trim();
+      rest = cssTrim(rest.slice(headIdent.end));
     }
   }
   const supIdent = parseIdentToken(rest, 0);
@@ -1806,7 +2131,7 @@ function parseImport(prelude) {
       else if (rest[j] === ')' && --d === 0) break;
     }
     if (j >= rest.length) return null;
-    rest = rest.slice(j + 1).trim();
+    rest = cssTrim(rest.slice(j + 1));
   }
   // Media ki jagah layer()/supports() dobara aaye to woh
   // galat media query hai — mediaCtx use kabhi-na-lagne
@@ -1822,10 +2147,8 @@ function parseImport(prelude) {
 function inlineStyleViolations(htmlRaw, rules = []) {
   // Script/style ke andar ka text HTML attribute nahi hai
   // (JS ka `text = await ...` presentation attribute nahi).
-  const html = htmlRaw
-    .replace(/<script\b[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<style\b[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<!--[\s\S]*?-->/g, ' ');
+  const html = stripNonStyleHtml(htmlRaw, true)
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, ' ');
   const violations = [];
   const varDefs = [];
   for (const rule of rules) {
@@ -1847,7 +2170,11 @@ function inlineStyleViolations(htmlRaw, rules = []) {
     const guaranteed = defs.some((d) => d.sure &&
       [':root', 'html', 'body', '*', ':host'].includes(d.sel));
     return {
-      values: [...new Set(possible.map((d) => d.decl.value))],
+      // Galat-escape wali paribhasha (\#000) asal rang
+      // nahi hai — anjaan shabd jod kar fail-closed rakho
+      // taaki woh kaala shield na bane (Wave 41).
+      values: [...new Set(possible.map((d) =>
+        d.decl.invalidEscape ? `${d.decl.value} guard-invalid-escape` : d.decl.value))],
       maybeUndefined: !guaranteed,
     };
   };
@@ -1858,12 +2185,14 @@ function inlineStyleViolations(htmlRaw, rules = []) {
   for (const styleText of styleAttrs) {
     const state = { order: 0 };
     const decls = splitTopLevel(stripComments(styleText), ';')
-      .map((chunk) => parseDeclaration(chunk.trim(), state))
+      .map((chunk) => parseDeclaration(cssTrim(chunk), state))
       .filter(Boolean);
     const display = winnerOf(decls.filter((d) => d.prop === 'display').map((decl) => ({ decl })));
-    if (display && display.decl.value.trim().toLowerCase() === 'none') continue;
+    if (display && !display.decl.invalidEscape &&
+        cssTrim(display.decl.value).toLowerCase() === 'none') continue;
     const visibility = winnerOf(decls.filter((d) => d.prop === 'visibility').map((decl) => ({ decl })));
-    if (visibility && /^(hidden|collapse)$/.test(visibility.decl.value.trim().toLowerCase())) continue;
+    if (visibility && !visibility.decl.invalidEscape &&
+        /^(hidden|collapse)$/.test(cssTrim(visibility.decl.value).toLowerCase())) continue;
     // Family winner (ek hi style attribute ke andar cascade).
     const families = new Map();
     for (const decl of decls) {
@@ -1879,9 +2208,9 @@ function inlineStyleViolations(htmlRaw, rules = []) {
     }
     const opacityDecl = winnerOf(decls.filter((d) => d.prop === 'opacity').map((decl) => ({ decl })));
     if (opacityDecl) {
-      const v = opacityDecl.decl.value.trim();
+      const v = cssTrim(opacityDecl.decl.value);
       const opacity = v.endsWith('%') ? parseFloat(v) / 100 : parseFloat(v);
-      if (Number.isNaN(opacity)) {
+      if (opacityDecl.decl.invalidEscape || Number.isNaN(opacity)) {
         violations.push(`inline opacity:${v} (guard naap nahi sakta)`);
       } else if (opacity < 0.66) {
         violations.push(`inline opacity:${v} (print mein faded)`);
@@ -1889,8 +2218,30 @@ function inlineStyleViolations(htmlRaw, rules = []) {
     }
     const clip = decls.find((d) =>
       (d.prop === 'background-clip' || d.prop === '-webkit-background-clip') &&
-      /\btext\b/.test(d.value));
+      d.value.toLowerCase().split(/[^a-z-]+/).includes('text'));
     if (clip) violations.push('inline background-clip:text (gradient text print mein gayab ho sakta hai)');
+    // filter invert/blend inline bhi kagaz par rang ulta
+    // kar sakta hai (Wave 41).
+    for (const d of decls) {
+      const v = d.value.toLowerCase();
+      if (d.prop === 'filter' || d.prop === 'backdrop-filter') {
+        const badFn = [...v.matchAll(/([a-z-]+)\(([^()]*)\)/g)].some((m) => {
+          const arg = parseFloat(m[2]);
+          const ratio = cssTrim(m[2]).endsWith('%') ? arg / 100 : arg;
+          return (m[1] === 'invert' && ratio !== 0) ||
+            (m[1] === 'brightness' && ratio !== 1) ||
+            (m[1] === 'contrast' && ratio !== 1) ||
+            (m[1] === 'blur' && arg !== 0);
+        });
+        if (badFn || /\b(var|url)\s*\(/.test(v)) {
+          violations.push(`inline ${d.prop}:${d.value} (print mein rang ulta/faded ho sakta hai)`);
+        }
+      }
+      if ((d.prop === 'mix-blend-mode' || d.prop === 'background-blend-mode') &&
+          v.split(/[, \t\n\f\r]+/).filter(Boolean).some((t) => t !== 'normal')) {
+        violations.push(`inline ${d.prop}:${d.value} (print mein rang ulta/faded ho sakta hai)`);
+      }
+    }
   }
   // (dedupe neeche return par hai)
   // Presentation attribute: fill/stroke (SVG), bgcolor, text
@@ -1902,9 +2253,8 @@ function inlineStyleViolations(htmlRaw, rules = []) {
     // Presentation attribute CSS value ki tarah padha
     // jaata hai — escaped rang (fill="wh\69te") bhi
     // safed hai (Wave 40).
-    const value = decodeValueEscapes(
-      decodeEntities(m[2] ?? m[3] ?? m[4] ?? '').trim()
-    );
+    const rawValue = cssTrim(decodeEntities(m[2] ?? m[3] ?? m[4] ?? ''));
+    const value = decodeValueEscapes(rawValue);
     if (!value || value.includes('${')) continue;
     if (/^(none|currentcolor|inherit|transparent)$/i.test(value)) continue;
     const family = attrName === 'bgcolor' ? 'bg-color'
@@ -1912,7 +2262,10 @@ function inlineStyleViolations(htmlRaw, rules = []) {
         ? 'text' : attrName;
     violations.push(...checkColorWinner(
       `${attrName}=`, family,
-      { decl: { prop: attrName, value, important: false, order: 0 }, ctx: 'leak', sure: true, layer: null, sel: `${attrName}=` },
+      { decl: {
+          prop: attrName, value, important: false, order: 0,
+          invalidEscape: hasInvalidEscape(rawValue),
+        }, ctx: 'leak', sure: true, layer: null, sel: `${attrName}=` },
       rules, resolveVar
     ));
     }

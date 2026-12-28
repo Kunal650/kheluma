@@ -874,7 +874,7 @@ function printQrLinkCheck(rawLink) {
       return;
     }
     link = check.link;
-    var result = qrToSVG(link, { scale: 10, border: 4 });
+    var result = qrToSVG(link, { scale: 10, border: 4, label: 'QR कोड — फ़ोन कैमरे से स्कैन करके गेम खोलो' }); // Wave 41: label Hindi, default English 'QR code' lang=hi sheet mein galat tha
     if (!result.ok) {
       box.innerHTML = '';
       printed.textContent = '';

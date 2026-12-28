@@ -601,11 +601,13 @@ export function boot(doc = document) {
   function currentDraft() {
     let draft = setThen(setWhen(createRuleDraft(), whenSelect.value, {}), thenSelect.value, {});
     const ctx = { entities: editor.game.entities, lang };
+    // Task 266: dono side ke errors (dangling when-ref na nigle).
+    const errors = [];
     let r = updateRuleDraftParams(draft, 'when', whenParamsEl ? collectRuleParams(whenParamsEl.querySelectorAll('[data-rule-param]')) : {}, ctx);
-    if (r.ok) draft = r.draft;
+    if (r.ok) draft = r.draft; else errors.push(...(r.errors ?? []));
     r = updateRuleDraftParams(draft, 'then', thenParamsEl ? collectRuleParams(thenParamsEl.querySelectorAll('[data-rule-param]')) : {}, ctx);
-    if (r.ok) draft = r.draft;
-    return { draft, errors: r.errors ?? [] };
+    if (r.ok) draft = r.draft; else errors.push(...(r.errors ?? []));
+    return { draft, errors };
   }
   function renderRuleParams() {
     if (whenParamsEl) whenParamsEl.innerHTML = ruleParamFormHTML('when', whenSelect.value, { lang, entities: editor.game.entities, values: defaultRuleParams('when', whenSelect.value, { entities: editor.game.entities }) });
@@ -669,6 +671,8 @@ export function boot(doc = document) {
       panBtn.setAttribute('aria-pressed', String(isPanMode(panMode)));
       panBtn.classList.toggle('on', isPanMode(panMode));
       panBtn.textContent = panLabel(lang, 'toggle');
+      // Wave 41: aria-label bhi UI bhasha ka, static bilingual nahi.
+      panBtn.setAttribute('aria-label', panLabel(lang, 'toggle'));
     }
     setLiveText(panHintEl, isPanMode(panMode) ? panHint(panMode, lang) : '');
   }
@@ -934,6 +938,11 @@ export function boot(doc = document) {
     } catch { /* descriptor na mile to bhasha badalna na ruke */ }
     const ng = NEW_GAME_LABELS[lang] ?? NEW_GAME_LABELS.hi;
     setText('new-game', ng.newGameButton); setText('rename-game', ng.renameButton);
+    // Task 267: aria-label bhi UI bhasha ka.
+    el('new-game')?.setAttribute?.('aria-label', ng.newGameButton);
+    el('rename-game')?.setAttribute?.('aria-label', ng.renameButton);
+    doc.querySelectorAll?.('input[name="fb-rating"]')?.forEach?.((r) =>
+      r.setAttribute?.('aria-label', `${S.ratingWord} ${r.value}`));
     applyPalette(); syncPan(); syncCb(); renderDraftBanner();
     if (langChanged && backupBanner && !backupBanner.hidden) maybeBackupReminder(backupTrigger, true);
     renderShareNotice(el('share-notice'), lang, 'creator', doc);

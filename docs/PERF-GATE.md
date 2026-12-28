@@ -1,19 +1,19 @@
 # Kheluma — Performance / Accessibility Gate (Tasks 29, 64, 65, 131)
 
-Re-measured 2026-12-29 (Wave 40 integration re-naap — Wave 40 src badlaav + comment condense ke baad; pehle Wave 39 Task 260 sweep, pehle Wave 38 integration re-naap, Wave 37 Task 250 sweep, Wave 35 Task 240 sweep, Task 230/220 sweep, Task 131 shell shrink) from the files on disk
+Re-measured 2026-12-29 (Wave 41 Task 270 docs stale sweep re-naap — parallel Wave 41 src badlaav ke baad; pehle Wave 40 integration re-naap, Wave 39 Task 260 sweep, pehle Wave 38 integration re-naap, Wave 37 Task 250 sweep, Wave 35 Task 240 sweep, Task 230/220 sweep, Task 131 shell shrink) from the files on disk
 (Node `gzipSync` level 9, per-file sums). Board:
-**Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 262/100,000 PASS.**
+**Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 267/100,000 PASS.**
 
 ## Budgets vs measured
 
 | Gate | Budget | Measured | Verdict |
 | --- | ---: | ---: | --- |
-| Editor app shell total (index + styles + manifest + icons + sw + `src/*.js` minus pilot-page modules, raw) | ≤ 1.50 MiB | 868.7 KiB (Wave 40 re-naap) | PASS |
-| Initial shell regression cap, raw (`SHELL_REGRESSION_BUDGETS.raw`; total minus lazy modules) | ≤ 700 KiB | 614.9 KiB (Wave 40 re-naap; Task 171 lazy split ke baad) | PASS |
-| Initial shell, gzip sum | ≤ 245 KiB regression cap | 205.7 KiB (Wave 40 re-naap) | PASS |
-| Total shell incl. lazy (`SHELL_TOTAL_RAW_BUDGET`) | ≤ 920 KiB (Wave 18 boss decision) | 868.7 KiB (headroom 51.3 KiB, Wave 40 re-naap; cap nahi badhaya) | PASS |
-| Single-file HTML export, demo game | ≤ 160 KiB regression gate (≤ 2.00 MiB product cap) | 99.9 KiB, sabse bada template 101.9 KiB (Wave 40 re-naap; Wave 30 Task 211 shrink par 89.2 KiB tha — docs/EXPORT-RUNTIME-SHRINK-WAVE30.md) | PASS |
-| Single-file HTML export, largest template (pahadi-rasta) | ≤ 160 KiB regression gate | 101.9 KiB (Wave 40 re-naap; Wave 30 shrink par 91.3 KiB tha) | PASS |
+| Editor app shell total (index + styles + manifest + icons + sw + `src/*.js` minus pilot-page modules, raw) | ≤ 1.50 MiB | 865.9 KiB (Wave 41 re-naap) | PASS |
+| Initial shell regression cap, raw (`SHELL_REGRESSION_BUDGETS.raw`; total minus lazy modules) | ≤ 700 KiB | 612.1 KiB (Wave 41 re-naap; Task 171 lazy split ke baad) | PASS |
+| Initial shell, gzip sum | ≤ 245 KiB regression cap | 204.2 KiB (Wave 41 re-naap) | PASS |
+| Total shell incl. lazy (`SHELL_TOTAL_RAW_BUDGET`) | ≤ 920 KiB (Wave 18 boss decision) | 865.9 KiB (headroom 54.1 KiB, Wave 41 re-naap; cap nahi badhaya — comment condense se headroom wapas) | PASS |
+| Single-file HTML export, demo game | ≤ 160 KiB regression gate (≤ 2.00 MiB product cap) | 99.9 KiB, sabse bada template 102.0 KiB (Wave 41 re-naap; Wave 30 Task 211 shrink par 89.2 KiB tha — docs/EXPORT-RUNTIME-SHRINK-WAVE30.md) | PASS |
+| Single-file HTML export, largest template (pahadi-rasta) | ≤ 160 KiB regression gate | 102.0 KiB (Wave 41 re-naap; Wave 30 shrink par 91.3 KiB tha) | PASS |
 | Export external requests | 0 | 0 (no `http(s)://` in output, tested) | PASS |
 | Share link length, demo / templates | warn > 8,000 chars | 784 / 849–1,482 chars (Task 182 compression, Wave 28 +2; sab QR-fit) | PASS |
 | Sim step cost (Node, 36,000 ticks, demo game) | — | 0.009 ms/tick | info only |
@@ -25,14 +25,14 @@ ki gayi): kam-use modules `exporter`, `feedback`, `help-overlay`,
 (`LAZY_SHELL_MODULES` in `tools/perf.js`) `src/app.js` mein static
 import nahi hote — apne button
 ya band help-details par dynamic `import()` se lazy load hote hain,
-isliye initial shell (page khulte hi load/parse) 614.9 KiB raw /
-205.7 KiB gzip-sum hai, 700 KiB cap ke neeche (Task 171 re-tighten). Lazy modules service
+isliye initial shell (page khulte hi load/parse) 612.1 KiB raw /
+204.2 KiB gzip-sum hai, 700 KiB cap ke neeche (Task 171 re-tighten). Lazy modules service
 worker precache mein rehte hain taaki offline bhi milein; load fail ho
-to handler Hindi status dikhata hai. Total (initial + lazy) 868.7 KiB
+to handler Hindi status dikhata hai. Total (initial + lazy) 865.9 KiB
 par 920 KiB cap hai (Wave 18), taaki growth lazy mein chhup na sake. Largest
-initial-shell files (Wave 40 naap): `src/app.js` 74.0 KiB,
-`src/rules.js` 42.9 KiB, `src/share.js` 30.8 KiB, `src/sim.js`
-32.8 KiB, `src/strings.js` 27.2 KiB (validator/templates ab lazy
+initial-shell files (Wave 41 naap): `src/app.js` 74.6 KiB,
+`src/rules.js` 41.1 KiB, `src/share.js` 30.8 KiB, `src/sim.js`
+32.4 KiB, `src/strings.js` 26.4 KiB (validator/templates ab lazy
 hain). The regression caps in `tools/perf.js`
 (`SHELL_REGRESSION_BUDGETS` + `SHELL_TOTAL_RAW_BUDGET`) are enforced
 by `test/perf-wave5.test.js` against the files on disk on every test
@@ -88,8 +88,8 @@ exists yet, and none is claimed.
 - Gzip figures are per-file sums, not a served bundle measurement;
   GitHub Pages compression of the real responses is unmeasured.
 - Shell size grew since Task 29 (288.9 KiB then, ~816 KiB Wave 13) as
-  waves added modules; Task 171 lazy split + shrink se initial shell 614.9 KiB
-  (700 KiB cap ke neeche) hai, lekin total 868.7 KiB ab bhi bada hai —
+  waves added modules; Task 171 lazy split + shrink se initial shell 612.1 KiB
+  (700 KiB cap ke neeche) hai, lekin total 865.9 KiB ab bhi bada hai —
   920 KiB total cap aur 700 KiB initial cap dono growth ko notice
   karne ke liye hain. Lazy load ka asal phone par fayda (parse time)
   UNTESTED hai; sirf byte size measured hai.

@@ -21,7 +21,7 @@ players or creators.
 | Users | 0 |
 | Revenue | ₹0 |
 | Cost | ₹0 |
-| Ledger | 262/100,000 PASS (Wave 1-40; 104/106/107 deferred, not counted) |
+| Ledger | 267/100,000 PASS (Wave 1-41; 104/106/107 deferred, not counted) |
 
 Zeros are shown on purpose. The code is public on GitHub, but the product
 is not launched for the public yet, no one has paid for anything, and no
@@ -150,7 +150,7 @@ before commercial launch.
   still needs a manual check), sanitised JSON export/import round-trip.
 - Share links (game compressed into the URL hash; opening one plays the
   game and offers a remix copy), single-file HTML export (99.9 KiB for the
-  demo, Wave 30 runtime shrink ke baad; Wave 40 re-measure, zero external requests, plays offline; regression gate ≤160 KiB), PWA manifest + service
+  demo, Wave 30 runtime shrink ke baad; Wave 41 re-measure, zero external requests, plays offline; regression gate ≤160 KiB), PWA manifest + service
   worker, Hindi/English/Hinglish UI, 6 validator-passed templates with
   tutorials (Monsoon Gali, Haveli escape, Bazaar coin-run, School ki
   Chhat, Mela ki Raat, Pahadi Rasta), WebAudio synth
@@ -173,8 +173,8 @@ before commercial launch.
   sirf entity tool par, poori UI bhasha badalti hai, erase se entity,
   rule delete, Hindi error messages; pilot reserve drafts + reply
   playbook taiyaar (bheje nahi).
-- Performance/accessibility gate measured: initial editor shell 614.9 KiB raw /
-  205.7 KiB gzip-sum, total incl. lazy 868.7 KiB (920 KiB cap), all contrast pairs AA — see
+- Performance/accessibility gate measured: initial editor shell 612.1 KiB raw /
+  204.2 KiB gzip-sum, total incl. lazy 865.9 KiB (920 KiB cap), all contrast pairs AA — see
   `docs/PERF-GATE.md`.
 - Not yet proven: real low-end phone test (FPS, airplane-mode reload,
   IndexedDB persistence in a real browser), install prompt on Chrome

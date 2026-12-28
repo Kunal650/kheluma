@@ -165,9 +165,11 @@ test('hi -> en -> hinglish switches the whole static UI on a fake doc', () => {
     const r = applyLangTo(p.doc, lang);
     assert.equal(r.lang, lang);
     // Fake page mein group/label-span ids nahi hain (asal index.html mein
-    // Wave 7 coordinator ne jod diye); sirf wahi 12 miss ho sakte hain.
-    assert.equal(r.missing.length, 12, `${lang} missing: ${r.missing.map((b) => b.id || b.selector)}`);
-    assert.equal(r.applied, LANG_BINDINGS.length - 12);
+    // Wave 7 coordinator ne jod diye); Wave 41 ke 6 aria binding
+    // (theme/music/volume/size/hud/endtext) bhi fake page mein
+    // nahi hain — kul 18 miss ho sakte hain.
+    assert.equal(r.missing.length, 18, `${lang} missing: ${r.missing.map((b) => b.id || b.selector)}`);
+    assert.equal(r.applied, LANG_BINDINGS.length - 18);
     const S = STRINGS[lang];
     assert.equal(p.h1.textContent, S.title);
     assert.equal(p.descriptor.textContent, S.headerTagline);

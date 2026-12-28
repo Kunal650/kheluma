@@ -1,5 +1,11 @@
 # Print Layer Kinare — Wave 39 Task 258
 
+> **Wave 41 sweep note:** neeche wala print guard naam ke escape
+> decode karta tha, par value/selector ke escape nahi — poori-escaped
+> safed value chupchaap nikal jaati thi. Ye Wave 40 Task 263 mein
+> band ho gaya hai (`docs/PRINT-ESCAPED-WAVE40.md`). Ye doc us samay
+> ka record hai; asal print ab bhi UNTESTED hai.
+
 Wave 37 ka print guard (`docs/PRINT-GUARD-CSS-WAVE37.md`)
 aur Wave 38 ka cascade model
 (`docs/PRINT-CASCADE-WAVE38.md`) layer precedence naapta

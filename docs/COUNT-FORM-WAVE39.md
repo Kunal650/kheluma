@@ -1,5 +1,12 @@
 # Count Form Sab Jagah — Wave 39 Task 259
 
+> **Wave 41 sweep note:** neeche exporter ke `source(s)`/`import(s)`
+> roop ko "sankhya dikhti hi nahi" kehkar chhoda gaya tha — Wave 40
+> Task 264 mein woh bhi asal count roop mein fix ho gaya, saath mein
+> verify missing icons, pilot-backup confirm ekvachan, board-check
+> tool aur sample-pack CLI (`docs/COUNT-FORM-WAVE40.md`). Ye doc us
+> samay ka record hai, current seema nahi; real phone UNTESTED hai.
+
 Wave 38 mein rule vaakya ka ekvachan/bahuvachan `countForm` se
 fix hua tha (`docs/HINDI-ANK-COPY-WAVE38.md`). Is task mein poore
 repo ki har sankhya+shabd wali copy jaanchi: HUD, warnings, caps,

@@ -1,5 +1,12 @@
 # Kheluma — Door Id Reuse Aur Kinare (Wave 39, Task 256)
 
+> **Wave 41 sweep note:** neeche editor-mint lambi (65–128 char) id
+> ka ek kinara bacha tha — woh darwaza rule target ban hi nahi sakta
+> tha kyunki rule entity-reference pattern 64 char par rukta tha.
+> Ye Wave 40 Task 261 mein fix ho gaya hai
+> (`docs/ENTITY-ID-HUGE-WAVE40.md`) — ye doc us samay ka record hai,
+> current seema nahi; real phone UNTESTED hai.
+
 Wave 35–38 ke door ghost/resurrect fix ke aage editor/import
 raaste ki jaanch: id delete karke reuse, rule
 `openDoor`/`closeDoor` dangling id, import/share decode se

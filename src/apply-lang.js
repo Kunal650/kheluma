@@ -36,12 +36,18 @@ export const LANG_BINDINGS = Object.freeze([
   aria(byId('mode'), 'modeAria'),
   aria(byId('lang'), 'language'),
   aria(byId('mute'), 'muteAria'),
+  // Task 267: sirf aria (select par text option mita dega).
+  aria(byId('theme-select'), 'themeLabel'),
+  aria(byId('music-select'), 'musicLabel'),
+  aria(byId('music-volume'), 'musicVolume'),
+  aria(byId('level-size'), 'levelSizeLabel'),
+  aria(byId('hud-customize'), 'hudCustomize'),
+  aria(byId('endtext-customize'), 'endTextCustomize'),
   aria(byId('cb-toggle'), 'cbSafeAria'),
   ...both(byId('install'), 'install'),
   ...both(byId('undo'), 'undo'),
   ...both(byId('redo'), 'redo'),
-  // Zoom text duplicates src/zoom.js ZOOM_LABELS wording exactly, so
-  // calling this before/after syncZoomLabels() gives the same label.
+  // Zoom text = src/zoom.js ZOOM_LABELS exact.
   ...both(byId('zoom-in'), 'zoomIn'),
   ...both(byId('zoom-out'), 'zoomOut'),
   ...both(byId('zoom-reset'), 'zoomReset'),

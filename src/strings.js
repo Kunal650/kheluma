@@ -1,7 +1,4 @@
-// Kheluma UI strings — Hindi first (default), English, Hinglish (Roman Hindi).
-// Task 24 (i18n): all three tables MUST carry identical key sets.
-// Existing API preserved: STRINGS + t(lang, key). Added: LANGS, DEFAULT_LANG,
-// isLang, normalizeLang, missingKeys/findMissingKeys, allKeys.
+// UI strings: Hindi, English, Hinglish.
 
 export const DEFAULT_LANG = 'hi';
 
@@ -12,11 +9,6 @@ export const LANGS = [
 ];
 
 // Task 171 (shell shrink): one row per key — [hi, en, hinglish] —
-// instead of three tables repeating every key. STRINGS below is built
-// from these rows with the exact same shape/key order as before, and a
-// missing translation is now impossible to write by accident (a row
-// always carries all three). tri/triTable are the same compact form
-// for the label tables in other modules.
 export const tri = (hi, en, hinglish) => Object.freeze({ hi, en, hinglish });
 export function triTable(rows) {
   const out = { hi: {}, en: {}, hinglish: {} };
@@ -49,7 +41,7 @@ const ROWS = {
   won: ["🎉 मंज़िल मिल गई!", "🎉 You reached the goal!", "🎉 Manzil mil gayi!"],
   dead: ["💥 ओह! फिर कोशिश करो — बनाओ दबाकर फिर खेलो", "💥 Ouch! Try again — press Edit, then Play", "💥 Oh! Phir koshish karo — Banao dabakar phir khelo"],
   help: ["फ़ोन पर नीचे वाले बटन दबाओ। बनाओ मोड में गेम पर टैप करके टाइल या चीज़ रखो, फिर ▶ खेलो दबाओ। कीबोर्ड: ← → चलो, ↑ / Space कूदो। कीबोर्ड की पूरी मदद के लिए पहले गेम पर टैप या क्लिक करके उसे चुनो, फिर ? दबाओ — बिना चुने ? काम नहीं करेगा।", "On a phone use the buttons below the game. In Edit mode tap the canvas to place tiles/entities, then press ▶ Play. Keyboard: ← → move, ↑ / Space jump. For full keyboard help, first tap or click the game (canvas) to select it, then press ? — ? will not work until the game is selected.", "Phone par game ke neeche wale button dabao. Banao mode me game par tap karke tile ya cheez rakho, phir ▶ Khelo dabao. Keyboard: ← → chalo, ↑ / Space koodo. Keyboard ki poori madad ke liye pehle game par tap ya click karke use chuno, phir ? dabao — bina chune ? kaam nahi karega."],
-  board: ["Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 262/100,000", "Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 262/100,000", "Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 262/100,000"],
+  board: ["Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 267/100,000", "Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 267/100,000", "Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 267/100,000"],
   validate: ["🔍 जाँचो", "🔍 Check", "🔍 Jaancho"],
   levelOk: ["लेवल पूरा हो सकता है!", "Level can be finished!", "Level poora ho sakta hai!"],
   levelBad: ["लेवल में दिक्कत है", "Level has a problem", "Level me dikkat hai"],
@@ -184,6 +176,7 @@ const ROWS = {
   feedbackTitle: ["पायलट राय", "Pilot feedback", "Pilot raay"],
   feedbackIntro: ["राय सिर्फ़ इसी फ़ोन पर रहती है, कहीं भेजी नहीं जाती। सारांश कॉपी करके सिखाने वाले को दे सकते हो।", "Your feedback stays only on this phone; it is not sent anywhere. Copy the summary and give it to your tutor.", "Raay sirf isi phone par rehti hai, kahin bheji nahi jaati. Saaransh copy karke sikhane wale ko de sakte ho."],
   feedbackRating: ["कितना अच्छा लगा? (1-5)", "How much did you like it? (1-5)", "Kitna achha laga? (1-5)"],
+  ratingWord: ["रेटिंग", "Rating", "Rating"],
   fbEasy: ["क्या आसान था?", "What was easy?", "Kya aasan tha?"],
   fbHard: ["क्या मुश्किल था?", "What was hard?", "Kya mushkil tha?"],
   fbPhone: ["फ़ोन मॉडल (चाहो तो)", "Phone model (optional)", "Phone model (chaaho to)"],
@@ -274,9 +267,5 @@ export function missingKeys(table = STRINGS) {
 export const findMissingKeys = missingKeys;
 
 // Accessibility palette toggle contract (Wave 2 Task 38).
-// Coordinator wiring: toggle CB_SAFE_CLASS on <body>, persist the choice
-// under CB_SAFE_STORAGE_KEY ('1'/'0'), set aria-pressed on #cb-toggle and
-// its label from strings.cbSafe. Palette itself lives in styles.css
-// (body.cb-safe, Okabe-Ito based) so it works with zero JS colour maths.
 export const CB_SAFE_CLASS = 'cb-safe';
 export const CB_SAFE_STORAGE_KEY = 'kheluma-cb-safe';

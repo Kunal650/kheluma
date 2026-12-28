@@ -5,20 +5,14 @@ import { tri, triTable } from './strings.js';
 
 export const MAX_SIGNBOARD_CHARS = 280;
 
-const DISMISS_LABEL = { hi: 'ठीक है', en: 'OK' };
-const DIALOG_LABEL = { hi: 'बोर्ड का संदेश', en: 'Signboard message' };
+const DL = { hi: 'ठीक है', en: 'OK', hinglish: 'Theek hai' };
+const AL = { hi: 'बोर्ड का संदेश', en: 'Signboard message', hinglish: 'Board ka sandesh' };
 
 function normalizeLang(lang) {
   return lang === 'en' ? 'en' : 'hi';
 }
 
-// Task 252: card text ka lang attribute asal text ka ho. textHi/
-// textEn field apni bhasha khud batate hain; generic props.text
-// (user ka likha board) ki bhasha koi field nahi batata — script
-// se pehchano: Devanagari zyada to hi, Roman zyada to English UI
-// mein en warna hi-Latn (Roman Hindi), akshar hi na hon to UI
-// bhasha (hinglish = hi-Latn). Pehle generic text UI bhasha le
-// leta tha: Roman board lang="hi", Devanagari board lang="en".
+// Task 252: generic text ka lang script se pehchano.
 function scriptLang(t, u) {
   const c = (r) => (t.match(r) || []).length, d = c(/[\u0900-\u097F]/g), l = c(/[A-Za-z]/g);
   return d > l ? 'hi' : l > d || u !== 'hi' ? (u === 'en' ? 'en' : 'hi-Latn') : 'hi';
@@ -117,17 +111,17 @@ export function advanceDialogue(dialogue) {
 
 // --- Safe HTML rendering ---
 
-/** Ek card ki HTML string: board text escaped (markup inert
- * text banta hai), khaali card par ''. lang dismiss label chunta
- * hai ('ठीक है'/'OK'). */
+/** Card HTML: text escaped; hinglish label Roman (Task 267). */
 export function signboardCardHTML(card, lang) {
   if (!card || typeof card.text !== 'string' || !card.text.trim()) return '';
-  const u = normalizeLang(lang ?? card.lang), cl = card.lang ?? u;
+  const raw = lang ?? card.lang;
+  const u = raw === 'hinglish' || raw === 'hi-Latn' ? 'hinglish'
+    : normalizeLang(raw), cl = card.lang ?? u;
   // Task 252: hi-Latn bacha rahe, hinglish bhi hi-Latn bane.
   const tl = cl === 'en' ? 'en' : cl[2] === '-' || cl === 'hinglish' ? 'hi-Latn' : 'hi';
   const body = escapeHTML(cleanSignboardText(card.text)).replace(/\n/g, '<br>');
   const id = card.id ? ` data-signboard-id="${escapeHTML(card.id)}"` : '';
-  return `<div class="signboard-card" role="dialog" aria-label="${DIALOG_LABEL[u]}"${id}><p class="signboard-text" lang="${tl}">${body}</p><button type="button" class="signboard-dismiss" data-action="dismiss-signboard">${DISMISS_LABEL[u]}</button></div>`;
+  return `<div class="signboard-card" role="dialog" aria-label="${AL[u]}"${id}><p class="signboard-text" lang="${tl}">${body}</p><button type="button" class="signboard-dismiss" data-action="dismiss-signboard">${DL[u]}</button></div>`;
 }
 
 // Board text likhna: naya board rakhte hi caller prompt karke

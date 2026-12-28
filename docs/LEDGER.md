@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 262 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 267 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-29. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -640,3 +640,15 @@ Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/dow
 | 265 | Wave 38-39 retrospective | PASS | docs/RETROSPECTIVE-WAVE38-39.md ledger 247→257 sach, gate 0/10, deferred 104/106/107 barkarar, Captain650 sign-off pending sach, UNTESTED list; 12 tests |
 
 Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **262 / 100,000 PASS**. Coordinator: shell headroom pin toota tha (50,327 B) — comment condense karke total 868.7 KiB headroom 51.3 KiB wapas, cap nahi badhaya, initial 614.9 KiB.
+
+## Wave 41 — rule entity ref/lang aria/print escape/count form CLI/docs sweep (Tasks 266-270 PASS)
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 266 | Rule entity ref test aur + fix | PASS | test/rule-entity-ref-wave41.test.mjs 10 tests; asal bug fix — picker ka dangling when-ref (switch/checkpoint jo ab game mein nahi) ka UNKNOWN_TARGET error nigal jaata tha, rule bina ref ke "koi bhi" bankar jud jaata tha, ab dono side ke errors laute hain; 128-char ref round-trip, hash pins barkarar; docs/RULE-ENTITY-REF-WAVE41.md, real phone UNTESTED |
+| 267 | Lang aria test aur + fix | PASS | test/lang-aria-wave41.test.mjs 10 tests; 4 tarah ke asal bug fix — chhote English aria-label lang="hi" ke neeche (9 label), index ke 13 aria-label bhasha badalne par update nahi hote the, signboard Hinglish mein Devanagari aria/dismiss, palette hint galat button-naam quote; docs/LANG-ARIA-WAVE41.md, real screen-reader UNTESTED |
+| 268 | Print escape aur + guard fix | PASS | test/print-escape-wave41.test.mjs 10 tests; 8 naye escape/encoding chhed synthetic saabit karke band (punctuation escape nakli shield, escaped media feature, HTML entity, bad-string, CSS whitespace, raw-text nakli shield, UTF-16 encoding, font/filter), mutation proof asal poster.html par, asal page leak koi nahi; docs/PRINT-ESCAPE-WAVE41.md, asal print UNTESTED |
+| 269 | Count form CLI + fix | PASS | test/count-form-cli-wave41.test.mjs 14 tests; tools/ ke 10 CLI jaanche, 3 jagah asal copy bug fix (check-board PASS/FAIL line, verify-poster-qr blocks/bytes ekvachan), 2+ roop byte-barkarar; docs/COUNT-FORM-CLI-WAVE41.md |
+| 270 | Docs stale sweep + guard | PASS | 9 stale fix (size Wave 41 re-naap, Wave 39 supersede notes, guard header comment constants se bandha), guard sakht 4 naye test mutation proof; docs/DOCS-STALE-SWEEP-WAVE41.md |
+
+Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **267 / 100,000 PASS**. Coordinator: shell headroom pin toota tha — comment condense karke headroom wapas, cap nahi badhaya.

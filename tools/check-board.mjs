@@ -188,6 +188,24 @@ export function readBoardFiles(rootDir) {
   return files;
 }
 
+// CLI summary line (Wave 41 Task 269): PASS row count 1 ho to
+// "row 1", 0 aur 2+ par purana "rows N" roop waisa hi. Baaki
+// Users/Revenue/Cost/DEFERRED label hain, count-vaakya nahi.
+export function boardCheckPassLine(s) {
+  return (
+    `Board check PASS: Ledger ${s.ledger}/100,000 · Users ${s.users} · ` +
+    `Revenue ₹${s.revenue} · Cost ₹${s.cost} · ` +
+    `LEDGER PASS row${s.passRows === 1 ? "" : "s"} ${s.passRows} (DEFERRED ${s.deferredRows}) — ` +
+    `README.md, docs/BOARD.md, index.html, docs/LEDGER.md sab consistent`
+  );
+}
+
+// FAIL header: ek hi problem ho to "mismatch:", 2+ par purana
+// "mismatches:" roop waisa hi.
+export function boardCheckFailHeader(problemCount) {
+  return `Board check FAIL — mismatch${problemCount === 1 ? "" : "es"}:`;
+}
+
 function main() {
   const rootDir = join(dirname(fileURLToPath(import.meta.url)), "..");
   let result;
@@ -199,15 +217,10 @@ function main() {
   }
   const s = result.summary;
   if (result.ok) {
-    console.log(
-      `Board check PASS: Ledger ${s.ledger}/100,000 · Users ${s.users} · ` +
-        `Revenue ₹${s.revenue} · Cost ₹${s.cost} · ` +
-        `LEDGER PASS rows ${s.passRows} (DEFERRED ${s.deferredRows}) — ` +
-        `README.md, docs/BOARD.md, index.html, docs/LEDGER.md sab consistent`,
-    );
+    console.log(boardCheckPassLine(s));
     process.exit(0);
   }
-  console.error("Board check FAIL — mismatches:");
+  console.error(boardCheckFailHeader(result.problems.length));
   for (const p of result.problems) console.error(`  - ${p}`);
   process.exit(1);
 }

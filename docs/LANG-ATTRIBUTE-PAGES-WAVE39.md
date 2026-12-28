@@ -1,5 +1,13 @@
 # Sab Pages Lang Attribute Jaanch — Wave 39 (Task 257)
 
+> **Wave 41 sweep note:** neeche wala lang guard poora nahi tha —
+> Wave 40 Task 262 ki mutation jaanch mein saat chhed mile
+> (.HTML/.htm/symlink page, script lang literal, chhote English
+> block, aria-label, single-quote lang) aur do asal bug fix hue
+> (descriptor span, verify.html aria-label)
+> (`docs/LANG-GUARD-NEW-PAGE-WAVE40.md`). Ye doc us samay ka record
+> hai; real screen-reader UNTESTED hai.
+
 Wave 38 (`docs/CARD-LANG-ATTRIBUTE-WAVE38.md`) ne card/dialog
 ka `lang` bandha tha. Is task mein sab HTML pages (recursive
 auto-discover, print guard wala tareeka — 13 pages) aur export

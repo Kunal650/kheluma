@@ -28,11 +28,9 @@ export const TOOL_LABELS = Object.freeze({
   entity: tri('चीज़ रखो', 'Place', 'Cheez rakho'),
 });
 
-// Hidden hint har bhasha mein asal button text (चीज़ रखो) naam
-// leta hai: toolbar labels bhasha badalne par bhi Hindi rehte
-// hain, English-only "tap Place" woh button nahi dikhayega.
+// Task 267: hint usi bhasha ka asal button-naam leta hai.
 export const PALETTE_HINTS = Object.freeze({
-  hidden: tri('चीज़ रखने के लिए चीज़ रखो दबाओ', 'To place a thing, tap चीज़ रखो (Place)', 'Cheez rakhne ke liye चीज़ रखो (Cheez rakho) dabao'),
+  hidden: tri('चीज़ रखने के लिए चीज़ रखो दबाओ', 'To place a thing, tap Place', 'Cheez rakhne ke liye Cheez rakho dabao'),
   visible: tri('चीज़ चुनो, फिर गेम पर टैप करो', 'Pick a thing, then tap the game', 'Cheez chuno, phir game par tap karo'),
 });
 

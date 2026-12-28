@@ -329,16 +329,17 @@ test('signboard card: hi->en->hinglish->hi (aakhri shunya write), focus bacha, d
   setLangKeepFocus('hinglish');
   assert.equal(card.htmlWrites.length, 2);
   assert.match(card.innerHTML, /कूदकर सिक्के लो/);
-  assert.match(card.innerHTML, />ठीक है</);
-  // hinglish->hi: HTML bilkul wahi, isliye shunya write.
+  assert.match(card.innerHTML, />Theek hai</);
+  // hinglish->hi: sandesh wahi, dismiss Roman->Devanagari, ek write.
   card.clearLogs();
   setLangKeepFocus('hi');
-  assert.deepEqual(card.htmlWrites, [], 'wahi HTML par write nahi');
+  assert.equal(card.htmlWrites.length, 1, 'dismiss badla isliye ek write');
+  assert.match(card.innerHTML, />ठीक है</);
   assert.equal(doc.activeElement, card.querySelector('[data-action="dismiss-signboard"]'),
-    'shunya write par focus bhi na hile');
+    'focus naye dismiss par bacha');
   // Tez chakkar: en, hi, en — teen write, aakhir English.
   setLang('en'); setLang('hi'); setLang('en');
-  assert.equal(card.htmlWrites.length, 3);
+  assert.equal(card.htmlWrites.length, 4);
   assert.match(card.innerHTML, /Jump for coins/);
   // Band karo, bhasha badlo (card band rahe), play dobara shuru
   // karke board tak jao: card hinglish (=Hindi board) mein khule.
@@ -374,7 +375,7 @@ test('signboard sirf Hindi text: en mein bhi Hindi sandesh, button/aria English,
   assert.match(card.innerHTML, /lang="hi"/, 'text ki bhasha sach likhi hai');
   setLang('hinglish');
   assert.match(card.innerHTML, /कूदकर सिक्के लो/);
-  assert.match(card.innerHTML, />ठीक है</);
+  assert.match(card.innerHTML, />Theek hai</);
 });
 
 // ----------------------------------------------------------------- rule
@@ -404,14 +405,15 @@ test('rule card: hi->en->hinglish->hi signboard jaisa (hinglish=hi), focus bacha
   assert.equal(card.htmlWrites.length, 2);
   assert.match(card.innerHTML, /शाबाश दोस्त/, 'hinglish mein Hindi sandesh');
   assert.doesNotMatch(card.innerHTML, /Well done/);
-  assert.match(card.innerHTML, />ठीक है</);
+  assert.match(card.innerHTML, />Theek hai</);
   card.clearLogs();
   setLangKeepFocus('hi');
-  assert.deepEqual(card.htmlWrites, [], 'hinglish->hi wahi HTML, shunya write');
+  assert.equal(card.htmlWrites.length, 1, 'hinglish->hi dismiss badla, ek write');
+  assert.match(card.innerHTML, />ठीक है</);
   // Tez chakkar aur band/dobara: en mein band, hinglish mein
   // play dobara shuru to rule card Hindi sandesh se khule.
   setLang('en'); setLang('hi'); setLang('en');
-  assert.equal(card.htmlWrites.length, 3);
+  assert.equal(card.htmlWrites.length, 4);
   card.querySelector('[data-action="dismiss-signboard"]').click();
   assert.equal(card.hidden, true);
   card.clearLogs();
