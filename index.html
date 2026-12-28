@@ -16,7 +16,7 @@
 <header>
   <h1>खेलुमा <span>— ब्राउज़र में 2D गेम बनाओ</span></h1>
   <p class="descriptor">Kheluma: make 2D games in your browser · Apna khel banao, link se sabko khilao.</p>
-  <p class="board">Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 60/100,000 PASS · Wave 1-4</p>
+  <p class="board">Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 70/100,000 PASS · Wave 1-5</p>
 </header>
 <main>
   <section class="landing" aria-label="Kheluma">
@@ -31,15 +31,15 @@
     <a href="docs/CREATOR-GUIDE.md" id="guide-link">बनाने की गाइड</a> · <a href="docs/PILOT-SCORECARD.md">Pilot scorecard</a></p>
   </section>
   <section class="templates" aria-label="Templates">
-    <h2 id="templates-title">🎮 तैयार गेम (टेम्पलेट)</h2>
-    <div id="template-list" class="template-list" role="group" aria-label="टेम्पलेट सूची Template list"></div>
+    <h2 id="templates-title">🎮 तैयार गेम</h2>
+    <div id="template-list" class="template-list" role="group" aria-label="तैयार गेम सूची Template list"></div>
     <div id="tutorial" class="tutorial" hidden aria-live="polite"></div>
   </section>
   <div class="toolbar" role="toolbar" aria-label="Editor">
     <button id="mode" type="button" class="primary" aria-label="खेलो या बनाओ — Play or Edit mode">▶ खेलो</button>
     <select id="lang" aria-label="भाषा Language"></select>
     <button id="mute" type="button" aria-pressed="false" aria-label="आवाज़ चालू या बंद करो — Sound on or off">🔊 आवाज़</button>
-    <button id="cb-toggle" type="button" aria-pressed="false" aria-label="रंग-पहचान आसान रंग — Colour-blind safe colours">🎨 रंग-पहचान आसान रंग</button>
+    <button id="cb-toggle" type="button" aria-pressed="false" aria-label="आसान रंग-पहचान — Colour-blind safe colours">🎨 आसान रंग-पहचान</button>
     <button id="install" type="button" hidden aria-label="ऐप लगाओ — Install app">📲 ऐप लगाओ</button>
     <button id="undo" type="button" aria-label="वापस — Undo">↩ वापस</button>
     <button id="redo" type="button" aria-label="फिर से — Redo">↪ फिर से</button>
@@ -56,7 +56,7 @@
     </span>
     <span class="group" role="group" aria-label="टाइल Tile">
       <button type="button" data-tile="1" aria-pressed="true" aria-label="ईंट टाइल Brick tile" class="on">ईंट</button>
-      <button type="button" data-tile="2" aria-pressed="false" aria-label="पटरी टाइल Platform tile">पटरी</button>
+      <button type="button" data-tile="2" aria-pressed="false" aria-label="प्लेटफ़ॉर्म टाइल Platform tile">प्लेटफ़ॉर्म</button>
       <button type="button" data-tile="3" aria-pressed="false" aria-label="सजावट टाइल Decor tile">सजावट</button>
     </span>
   </div>
@@ -70,7 +70,7 @@
     <button id="export" type="button" aria-label="JSON निकालो — Export JSON">⬇ JSON निकालो</button>
     <button id="import" type="button" aria-label="JSON लाओ — Import JSON">⬆ JSON लाओ</button>
     <input id="import-file" type="file" accept="application/json,.json" hidden aria-label="JSON फ़ाइल चुनो — Choose JSON file">
-    <button id="share" type="button" aria-label="साझा करो — Share">🔗 साझा करो</button>
+    <button id="share" type="button" aria-label="शेयर करो — Share">🔗 शेयर करो</button>
     <button id="remix" type="button" hidden aria-label="रीमिक्स करो — Remix, make your own copy">♻️ रीमिक्स करो — अपनी कॉपी बनाओ</button>
     <button id="export-html" type="button" aria-label="HTML गेम निकालो — Export HTML game">⬇ HTML गेम निकालो</button>
     <input id="share-link" type="text" readonly hidden aria-label="साझा लिंक Share link">
@@ -104,7 +104,7 @@
     <p id="feedback-status" role="status" aria-live="polite"></p>
   </section>
   <div id="touch" role="group" aria-label="फ़ोन बटन Touch controls"></div>
-  <p class="help" id="help-text">कीबोर्ड: ← → चलो, ↑ / Space कूदो। फ़ोन पर नीचे वाले बटन दबाओ। बनाओ मोड में कैनवस पर टैप करके टाइल/चीज़ रखो।<br>
+  <p class="help" id="help-text">कीबोर्ड: ← → चलो, ↑ / Space कूदो। फ़ोन पर नीचे वाले बटन दबाओ। बनाओ मोड में गेम पर टैप करके टाइल/चीज़ रखो।<br>
   Keyboard: ← → move, ↑ / Space jump. Edit mode: tap canvas to paint tiles / place entities, then press खेलो.</p>
 </main>
 <footer>

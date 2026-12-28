@@ -1,6 +1,10 @@
 // Kheluma game schema v1 — validation, creation, serialization.
 // Vanilla JS, no dependencies. Shared contract for all Wave 1 modules.
-import { validateRules } from "./rules.js";
+// Wave 5 Task 63 hardening: validateGame never throws (hostile getters /
+// proxies included), error lists are capped, entity ids are length-capped,
+// and error path/message strings are truncated so a hostile id/type/key
+// cannot amplify into a megabyte-sized error report.
+import { validateRules, MAX_RULES } from "./rules.js";
 
 export const SCHEMA_VERSION = 1;
 export const MAX_JSON_BYTES = 512 * 1024;
@@ -31,9 +35,25 @@ const MIN_SIZE = 4;
 const MAX_SIZE = 256;
 const MAX_ENTITIES = 2000;
 const MAX_NAME_CHARS = 80;
+/** Entity ids are `<type>-N` in the editor; 128 is generous headroom. */
+export const MAX_ENTITY_ID_CHARS = 128;
+/**
+ * Cap on reported validation errors. No truncation-marker code yet:
+ * a new code needs hi/en/hinglish entries in validator.js
+ * VALIDATOR_MESSAGES first (coordinator follow-up), otherwise the
+ * Hindi validator would show a code with no beginner message.
+ */
+export const MAX_VALIDATION_ERRORS = 100;
+const MAX_ERROR_TEXT_CHARS = 256;
 
 function err(code, path, message) {
-  return { code, path, message };
+  // Truncate: path/message may interpolate hostile strings (entity id,
+  // type, rule key) — never echo them back at full length.
+  return {
+    code,
+    path: String(path ?? "").slice(0, MAX_ERROR_TEXT_CHARS),
+    message: String(message ?? "").slice(0, MAX_ERROR_TEXT_CHARS),
+  };
 }
 
 function isPlainObject(v) {
@@ -42,10 +62,26 @@ function isPlainObject(v) {
 
 /**
  * Validate a game object against schema v1.
- * Returns { ok, errors: [{ code, path, message }] } — never throws.
+ * Returns { ok, errors: [{ code, path, message }] } — never throws,
+ * even for hostile objects (throwing getters, proxies, circular refs).
+ * At most MAX_VALIDATION_ERRORS errors are reported.
  */
 export function validateGame(game) {
+  try {
+    return validateGameInner(game);
+  } catch {
+    return {
+      ok: false,
+      errors: [err("BAD_GAME", "", "game could not be read safely")],
+    };
+  }
+}
+
+function validateGameInner(game) {
   const errors = [];
+  const pushErr = (e) => {
+    if (errors.length < MAX_VALIDATION_ERRORS) errors.push(e);
+  };
 
   if (!isPlainObject(game)) {
     return { ok: false, errors: [err("BAD_GAME", "", "game must be an object")] };
@@ -53,19 +89,19 @@ export function validateGame(game) {
 
   // version
   if (game.version !== SCHEMA_VERSION) {
-    errors.push(err("BAD_VERSION", "version", `version must be ${SCHEMA_VERSION}`));
+    pushErr(err("BAD_VERSION", "version", `version must be ${SCHEMA_VERSION}`));
   }
 
   // name
   if (typeof game.name !== "string" || game.name.length === 0) {
-    errors.push(err("BAD_NAME", "name", "name must be a non-empty string"));
+    pushErr(err("BAD_NAME", "name", "name must be a non-empty string"));
   } else if (game.name.length > MAX_NAME_CHARS) {
-    errors.push(err("BAD_NAME", "name", `name must be at most ${MAX_NAME_CHARS} chars`));
+    pushErr(err("BAD_NAME", "name", `name must be at most ${MAX_NAME_CHARS} chars`));
   }
 
   // tileSize (contract fixes it at 32; tolerate absence? No — contract says tileSize:32)
   if (game.tileSize !== TILE_SIZE) {
-    errors.push(err("BAD_TILE_SIZE", "tileSize", `tileSize must be ${TILE_SIZE}`));
+    pushErr(err("BAD_TILE_SIZE", "tileSize", `tileSize must be ${TILE_SIZE}`));
   }
 
   // width / height
@@ -73,33 +109,39 @@ export function validateGame(game) {
   const widthOk = sizeOk(game.width);
   const heightOk = sizeOk(game.height);
   if (!widthOk) {
-    errors.push(err("BAD_SIZE", "width", `width must be an integer ${MIN_SIZE}..${MAX_SIZE}`));
+    pushErr(err("BAD_SIZE", "width", `width must be an integer ${MIN_SIZE}..${MAX_SIZE}`));
   }
   if (!heightOk) {
-    errors.push(err("BAD_SIZE", "height", `height must be an integer ${MIN_SIZE}..${MAX_SIZE}`));
+    pushErr(err("BAD_SIZE", "height", `height must be an integer ${MIN_SIZE}..${MAX_SIZE}`));
   }
 
   // layers
   if (!isPlainObject(game.layers)) {
-    errors.push(err("BAD_LAYERS", "layers", "layers must be an object"));
+    pushErr(err("BAD_LAYERS", "layers", "layers must be an object"));
   } else {
     for (const layerName of LAYER_NAMES) {
       const layer = game.layers[layerName];
       const path = `layers.${layerName}`;
       if (!Array.isArray(layer)) {
-        errors.push(err("LAYER_LENGTH", path, `${path} must be an array`));
+        pushErr(err("LAYER_LENGTH", path, `${path} must be an array`));
         continue;
       }
       if (widthOk && heightOk && layer.length !== game.width * game.height) {
-        errors.push(
+        pushErr(
           err("LAYER_LENGTH", path, `${path} length must be width*height (${game.width * game.height}), got ${layer.length}`)
         );
+        continue;
+      }
+      if (layer.length > MAX_SIZE * MAX_SIZE) {
+        // No legal map is bigger than this; don't tile-scan a hostile
+        // mega-array just because width/height were also invalid.
+        pushErr(err("LAYER_LENGTH", path, `${path} length exceeds ${MAX_SIZE * MAX_SIZE}`));
         continue;
       }
       for (let i = 0; i < layer.length; i++) {
         const t = layer[i];
         if (!Number.isInteger(t) || t < 0 || t > 99) {
-          errors.push(err("BAD_TILE", `${path}[${i}]`, "tile id must be an integer 0..99"));
+          pushErr(err("BAD_TILE", `${path}[${i}]`, "tile id must be an integer 0..99"));
           break; // one error per layer is enough signal
         }
       }
@@ -108,75 +150,93 @@ export function validateGame(game) {
 
   // entities
   if (!Array.isArray(game.entities)) {
-    errors.push(err("BAD_ENTITIES", "entities", "entities must be an array"));
+    pushErr(err("BAD_ENTITIES", "entities", "entities must be an array"));
   } else {
     if (game.entities.length > MAX_ENTITIES) {
-      errors.push(err("TOO_MANY_ENTITIES", "entities", `entities max ${MAX_ENTITIES}`));
+      pushErr(err("TOO_MANY_ENTITIES", "entities", `entities max ${MAX_ENTITIES}`));
     }
     const seenIds = new Set();
     let startCount = 0;
-    game.entities.forEach((e, i) => {
+    // Over-cap entity lists are already invalid; only the first
+    // MAX_ENTITIES get per-entity checks so hostile counts stay cheap.
+    const entitiesToCheck =
+      game.entities.length > MAX_ENTITIES
+        ? game.entities.slice(0, MAX_ENTITIES)
+        : game.entities;
+    entitiesToCheck.forEach((e, i) => {
       const path = `entities[${i}]`;
       if (!isPlainObject(e)) {
-        errors.push(err("BAD_ENTITY", path, "entity must be an object"));
+        pushErr(err("BAD_ENTITY", path, "entity must be an object"));
         return;
       }
-      if (typeof e.id !== "string" || e.id.length === 0) {
-        errors.push(err("BAD_ENTITY_ID", `${path}.id`, "entity id must be a non-empty string"));
+      if (
+        typeof e.id !== "string" ||
+        e.id.length === 0 ||
+        e.id.length > MAX_ENTITY_ID_CHARS
+      ) {
+        pushErr(err("BAD_ENTITY_ID", `${path}.id`,
+          `entity id must be a non-empty string of at most ${MAX_ENTITY_ID_CHARS} chars`));
       } else if (seenIds.has(e.id)) {
-        errors.push(err("DUPLICATE_ID", `${path}.id`, `duplicate entity id "${e.id}"`));
+        pushErr(err("DUPLICATE_ID", `${path}.id`, `duplicate entity id "${e.id}"`));
       } else {
         seenIds.add(e.id);
       }
       if (!ENTITY_TYPES.includes(e.type)) {
-        errors.push(err("BAD_ENTITY_TYPE", `${path}.type`, `unknown entity type "${e.type}"`));
+        pushErr(err("BAD_ENTITY_TYPE", `${path}.type`, `unknown entity type "${e.type}"`));
       }
       if (e.type === "start") startCount++;
       const xOk = typeof e.x === "number" && Number.isFinite(e.x);
       const yOk = typeof e.y === "number" && Number.isFinite(e.y);
       if (!xOk || !yOk) {
-        errors.push(err("BAD_ENTITY_POS", path, "entity x,y must be finite numbers (tile coordinates)"));
+        pushErr(err("BAD_ENTITY_POS", path, "entity x,y must be finite numbers (tile coordinates)"));
       } else if (widthOk && heightOk && (e.x < 0 || e.x >= game.width || e.y < 0 || e.y >= game.height)) {
-        errors.push(err("ENTITY_OUT_OF_BOUNDS", path, "entity x,y must be within map bounds"));
+        pushErr(err("ENTITY_OUT_OF_BOUNDS", path, "entity x,y must be within map bounds"));
       }
       if (e.props !== undefined && !isPlainObject(e.props)) {
-        errors.push(err("BAD_ENTITY_PROPS", `${path}.props`, "props must be an object when present"));
+        pushErr(err("BAD_ENTITY_PROPS", `${path}.props`, "props must be an object when present"));
       }
     });
     if (startCount !== 1) {
-      errors.push(err("START_COUNT", "entities", `exactly one start entity required, got ${startCount}`));
+      pushErr(err("START_COUNT", "entities", `exactly one start entity required, got ${startCount}`));
     }
   }
 
   // settings (optional object; lives/timeLimitSec typed when present)
   if (game.settings !== undefined && !isPlainObject(game.settings)) {
-    errors.push(err("BAD_SETTINGS", "settings", "settings must be an object when present"));
+    pushErr(err("BAD_SETTINGS", "settings", "settings must be an object when present"));
   } else if (isPlainObject(game.settings)) {
     const { lives, timeLimitSec } = game.settings;
     if (lives !== undefined && (!Number.isInteger(lives) || lives < 1 || lives > 99)) {
-      errors.push(err("BAD_SETTINGS", "settings.lives", "lives must be an integer 1..99"));
+      pushErr(err("BAD_SETTINGS", "settings.lives", "lives must be an integer 1..99"));
     }
     if (timeLimitSec !== undefined &&
         (typeof timeLimitSec !== "number" || !Number.isFinite(timeLimitSec) ||
          timeLimitSec < 0 || timeLimitSec > 3600)) {
-      errors.push(err("BAD_SETTINGS", "settings.timeLimitSec", "timeLimitSec must be 0..3600 (0 = no timer)"));
+      pushErr(err("BAD_SETTINGS", "settings.timeLimitSec", "timeLimitSec must be 0..3600 (0 = no timer)"));
     }
   }
 
   // rules (optional Jab/Agar/Toh cards; whitelist-validated, no eval)
   if (game.rules !== undefined) {
-    const rv = validateRules(game.rules);
-    for (const e of rv.errors) errors.push(err(e.code, e.path, e.message));
+    // Over-cap rule lists are already invalid; validate only the first
+    // MAX_RULES in detail so a hostile list cannot amplify errors/work.
+    let rulesToCheck = game.rules;
+    if (Array.isArray(game.rules) && game.rules.length > MAX_RULES) {
+      pushErr(err("TOO_MANY_RULES", "rules", `at most ${MAX_RULES} rules are allowed`));
+      rulesToCheck = game.rules.slice(0, MAX_RULES);
+    }
+    const rv = validateRules(rulesToCheck);
+    for (const e of rv.errors) pushErr(err(e.code, e.path, e.message));
   }
 
   // serialized size cap
   try {
     const bytes = new TextEncoder().encode(JSON.stringify(game)).length;
     if (bytes > MAX_JSON_BYTES) {
-      errors.push(err("TOO_LARGE", "", `serialized game exceeds ${MAX_JSON_BYTES} bytes`));
+      pushErr(err("TOO_LARGE", "", `serialized game exceeds ${MAX_JSON_BYTES} bytes`));
     }
   } catch {
-    errors.push(err("TOO_LARGE", "", "game is not JSON-serializable"));
+    pushErr(err("TOO_LARGE", "", "game is not JSON-serializable"));
   }
 
   return { ok: errors.length === 0, errors };
@@ -222,6 +282,15 @@ export function serializeGame(game) {
 export function parseGame(text) {
   if (typeof text !== "string") {
     return { ok: false, game: null, errors: [err("BAD_JSON", "", "input must be a string")] };
+  }
+  // UTF-8 bytes >= code units, so an over-cap length is over-cap bytes:
+  // reject before encoding (encoding a hostile mega-string allocates it).
+  if (text.length > MAX_JSON_BYTES) {
+    return {
+      ok: false,
+      game: null,
+      errors: [err("TOO_LARGE", "", `input exceeds ${MAX_JSON_BYTES} bytes`)],
+    };
   }
   const bytes = new TextEncoder().encode(text).length;
   if (bytes > MAX_JSON_BYTES) {

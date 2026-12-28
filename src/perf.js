@@ -252,3 +252,26 @@ export function fpsEstimate(frameTimes) {
     jankFrames: times.filter((t) => t > 1000 / 30).length,
   };
 }
+
+// --- Wave 5 Task 64: shell regression + frame budget ----------------------
+// Tighter than BUDGETS.editor (1.5 MiB product ceiling): measured
+// 2026-12-28 shell (index + styles + manifest + icons + sw + src/*.js)
+// was 519.2 KiB raw / 177.9 KiB gzip-sum, so these caps leave roughly
+// 15% headroom — growth past them is a conscious review decision,
+// not silent drift. test/perf-wave5.test.js measures the files on disk.
+export const SHELL_REGRESSION_BUDGETS = Object.freeze({
+  raw: 600 * 1024,
+  gzip: 210 * 1024,
+});
+
+// 60 fps frame budget. The split is a planning estimate, NOT a
+// measurement: sim is measured in Node only (~0.01 ms/tick on the dev
+// machine, docs/PERF-GATE.md); canvas render on a low-end phone is
+// UNTESTED. Slices must sum to <= FRAME_BUDGET_MS (tested).
+export const FRAME_BUDGET_MS = 1000 / 60; // 16.666... ms
+export const FRAME_BUDGET_SPLIT_MS = Object.freeze({
+  sim: 2, // fixed 1/60 steps, usually 1 per frame (app.js accumulator)
+  render: 8, // canvas draw, DPR capped at 2 (renderer capDpr)
+  inputLayout: 3, // touch/keyboard handling, DOM status updates
+  headroom: 3.6, // GC, browser compositing, slower CPUs
+});

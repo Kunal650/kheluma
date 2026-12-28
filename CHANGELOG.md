@@ -9,11 +9,30 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 60/100,000 PASS
-(Waves 1–4, tasks 1–60). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 70/100,000 PASS
+(Waves 1–5, tasks 1–70). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 5 — quality audits + fixes (tasks 61–70 PASS, 2026-12-28)
+
+- Novice audit (docs/NOVICE-AUDIT.md): first-visit→share ESTIMATE 7–15 min,
+  17 frictions, top HIGH touch-buttons-at-bottom / tour below canvas /
+  no zoom; creator guide rewritten against actual features.
+- Hindi copy: 40 strings fixed, one term per thing (गेम, प्लेटफ़ॉर्म,
+  लेवल जाँच, तैयार गेम, शेयर).
+- Security: hostile-input caps (errors/warnings ≤100, entity id ≤128,
+  pre-cap allocation bounded, exporter scan widened); error recovery:
+  corrupt project no longer hides the list, quota/IDB failures get Hindi
+  messages and graceful fallback.
+- Performance: shell measured 519.2 KiB raw / 177.9 KiB gzip with
+  regression caps; 320px mobile CSS fixes (48px targets, no overflow).
+- Templates: Monsoon Gali unfair first-jump trap fixed (bot-verified);
+  11 SFX loudness normalized. Pilot dry-run simulation doc (labelled,
+  counts toward nothing).
+- Coordinator re-ran full suite 533/533. Users 0, revenue ₹0, cost ₹0;
+  pilot replies awaited, real-phone still UNTESTED.
 
 ### Wave 4 — earning-prep + export shrink (tasks 51–60 PASS, 2026-12-28)
 

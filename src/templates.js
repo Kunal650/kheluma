@@ -101,8 +101,13 @@ const monsoonGali = buildGame({
       "Welcome to Monsoon Lane! Grab coins and jump over the puddles."),
     coin("coin-1", 5, 12),
     coin("coin-2", 6, 11),
-    { id: "hazard-1", type: "hazard", x: 8, y: 12 }, // puddle
-    coin("coin-3", 10, 12),
+    // Wave 5 balance: the puddle sits at x=10, not x=8. A full-speed jump
+    // over the x=6 brick step lands around x=8-9, so a hazard there
+    // punished the very first jump of the easy template (scripted sim:
+    // every jump timing died in it). x=7..9 is now landing runway, and
+    // the coin just past the puddle rewards clearing it.
+    { id: "hazard-1", type: "hazard", x: 10, y: 12 }, // puddle
+    coin("coin-3", 11, 12),
     coin("coin-4", 13, 10),
     coin("coin-5", 14, 10),
     { id: "enemy-1", type: "enemy", x: 16, y: 12, props: { behaviour: "patrol", range: 1, speed: 40 } },

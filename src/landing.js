@@ -160,6 +160,21 @@ export function parseLandingHash(hash, options = {}) {
     });
   }
 
+  // Raw-length cap before trim() copies a hostile mega-string; the
+  // trimmed cap below still applies exactly as before.
+  if (hash.length > LANDING_MAX_HASH_CHARS + 4096) {
+    return result({
+      mode: 'invalid',
+      lang: preferredLang ?? 'hi',
+      errors: [
+        landingError(
+          'SHARE_TOO_LARGE',
+          `share link exceeds ${LANDING_MAX_HASH_CHARS} chars`
+        ),
+      ],
+    });
+  }
+
   const input = hash.trim();
   if (input === '' || input === '#') {
     return result({ mode: 'edit', lang: preferredLang ?? 'hi' });
@@ -339,7 +354,12 @@ export function landingDecision(hashOrParsed, options = {}) {
     return {
       ...base,
       screen: 'play',
-      title: parsed.game?.name || strings.title,
+      // Title is rendered as text by callers; only ever hand them a
+      // real string, even if a caller forged the parsed object.
+      title:
+        typeof parsed.game?.name === 'string' && parsed.game.name
+          ? parsed.game.name
+          : strings.title,
       autoPlay: true,
       primaryAction: 'play',
       actions: ['play', 'remix'],

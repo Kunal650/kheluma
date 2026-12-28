@@ -55,6 +55,12 @@ import { sanitizeGame, gameFilename } from './transfer.js';
 import { escapeHTML } from './signboard.js';
 
 export const EXPORT_MAX_BYTES = 2 * 1024 * 1024;
+/**
+ * Hard cap on total runtime source (css + jsModules) accepted for
+ * minification. The real player runtime is ~150 KB; anything near
+ * this cap is not a Kheluma runtime and must not hang the exporter.
+ */
+export const EXPORT_MAX_RUNTIME_CHARS = 8 * 1024 * 1024;
 
 /** Languages the exported player UI can speak. Hindi is the fallback. */
 export const EXPORT_LANGS = ['hi', 'en', 'hinglish'];
@@ -285,12 +291,19 @@ function orderModules(transformed) {
 const EXTERNAL_PATTERNS = [
   { re: /@import\b/, what: '@import' },
   { re: /url\(\s*['"]?\s*(?:https?:)?\/\//i, what: 'url(//...)' },
+  { re: /url\(\s*['"]?\s*(?:javascript|vbscript):/i, what: 'url(javascript:...)' },
   { re: /\b(?:src|href)\s*=\s*['"]\s*(?:https?:)?\/\//i, what: 'src/href to external URL' },
   { re: /\bfetch\s*\(/, what: 'fetch()' },
   { re: /\bXMLHttpRequest\b/, what: 'XMLHttpRequest' },
   { re: /\bWebSocket\s*\(/, what: 'WebSocket' },
   { re: /\bimportScripts\s*\(/, what: 'importScripts()' },
   { re: /\bsendBeacon\s*\(/, what: 'sendBeacon()' },
+  // Dynamic-code / DOM-injection constructs have no place in the
+  // offline player runtime and are classic external-load bypasses.
+  { re: /\beval\s*\(/, what: 'eval()' },
+  { re: /\bFunction\s*\(/, what: 'Function()' },
+  { re: /\bdocument\.write(?:ln)?\s*\(/, what: 'document.write()' },
+  { re: /\bnew\s+Image\s*\(/, what: 'new Image() (external load)' },
 ];
 
 function scanExternal(text, where, findings) {
@@ -956,6 +969,19 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
   const provided = new Map();
   for (const [key, source] of Object.entries(jsModules)) {
     if (typeof source === 'string') provided.set(normalizeModuleName(key), source);
+  }
+  let runtimeChars = typeof sources.css === 'string' ? sources.css.length : 0;
+  for (const source of provided.values()) runtimeChars += source.length;
+  if (runtimeChars > EXPORT_MAX_RUNTIME_CHARS) {
+    return fail(
+      [
+        err(
+          'EXPORT_TOO_LARGE',
+          `runtime sources exceed ${EXPORT_MAX_RUNTIME_CHARS} chars`
+        ),
+      ],
+      warnings
+    );
   }
   const missing = EXPORT_REQUIRED_MODULES.filter((name) => !provided.has(name));
   if (missing.length) {

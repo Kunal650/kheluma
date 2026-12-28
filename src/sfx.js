@@ -25,49 +25,61 @@ export const DEFAULT_VOLUME = 0.18;
 // and docs can assert exactly what will sound. The first six names match
 // RULE_SOUNDS in rules.js; the rest cover sim events (hurt, checkpoint,
 // switch, key, enemy stomp).
+//
+// Loudness normalisation (Wave 5 audit): gains are set per waveform so
+// every sound's peak lands in one band — raw peak 0.52-0.72 of master,
+// and RMS-weighted peak (gain x wave RMS factor: square 1, sine ~0.71,
+// triangle/sawtooth ~0.58) 0.38-0.52. Square waves therefore carry lower
+// raw gains than triangle/sawtooth ones. Before this, hurt peaked at
+// 0.40 raw / 0.23 RMS-weighted while door/win/stomp peaked at 0.80 /
+// 0.46 — hurt was roughly half as loud as the rest. The only overlapping
+// notes (door) decay exponentially, so the summed envelope still peaks
+// at the first note; with the master capped at MAX_VOLUME (0.25) a
+// single sound's absolute peak is at most 0.72 x 0.25 = 0.18, far from
+// clipping at 1.0 even if several sounds fire on the same tick.
 export const SOUND_RECIPES = Object.freeze({
   jump: Object.freeze([
-    Object.freeze({ freq: 320, freqEnd: 720, at: 0, dur: 0.16, type: 'square', gain: 0.5 }),
+    Object.freeze({ freq: 320, freqEnd: 720, at: 0, dur: 0.16, type: 'square', gain: 0.52 }),
   ]),
   coin: Object.freeze([
-    Object.freeze({ freq: 988, at: 0, dur: 0.07, type: 'square', gain: 0.45 }),
-    Object.freeze({ freq: 1319, at: 0.07, dur: 0.22, type: 'square', gain: 0.45 }),
+    Object.freeze({ freq: 988, at: 0, dur: 0.07, type: 'square', gain: 0.52 }),
+    Object.freeze({ freq: 1319, at: 0.07, dur: 0.22, type: 'square', gain: 0.52 }),
   ]),
   door: Object.freeze([
-    Object.freeze({ freq: 196, freqEnd: 147, at: 0, dur: 0.28, type: 'triangle', gain: 0.8 }),
-    Object.freeze({ freq: 392, at: 0.18, dur: 0.18, type: 'triangle', gain: 0.6 }),
+    Object.freeze({ freq: 196, freqEnd: 147, at: 0, dur: 0.28, type: 'triangle', gain: 0.70 }),
+    Object.freeze({ freq: 392, at: 0.18, dur: 0.18, type: 'triangle', gain: 0.60 }),
   ]),
   win: Object.freeze([
-    Object.freeze({ freq: 523, at: 0, dur: 0.14, type: 'triangle', gain: 0.7 }),
-    Object.freeze({ freq: 659, at: 0.14, dur: 0.14, type: 'triangle', gain: 0.7 }),
-    Object.freeze({ freq: 784, at: 0.28, dur: 0.14, type: 'triangle', gain: 0.7 }),
-    Object.freeze({ freq: 1047, at: 0.42, dur: 0.34, type: 'triangle', gain: 0.8 }),
+    Object.freeze({ freq: 523, at: 0, dur: 0.14, type: 'triangle', gain: 0.68 }),
+    Object.freeze({ freq: 659, at: 0.14, dur: 0.14, type: 'triangle', gain: 0.68 }),
+    Object.freeze({ freq: 784, at: 0.28, dur: 0.14, type: 'triangle', gain: 0.68 }),
+    Object.freeze({ freq: 1047, at: 0.42, dur: 0.34, type: 'triangle', gain: 0.72 }),
   ]),
   lose: Object.freeze([
-    Object.freeze({ freq: 392, at: 0, dur: 0.18, type: 'triangle', gain: 0.7 }),
-    Object.freeze({ freq: 330, at: 0.18, dur: 0.18, type: 'triangle', gain: 0.7 }),
-    Object.freeze({ freq: 262, freqEnd: 196, at: 0.36, dur: 0.36, type: 'triangle', gain: 0.7 }),
+    Object.freeze({ freq: 392, at: 0, dur: 0.18, type: 'triangle', gain: 0.66 }),
+    Object.freeze({ freq: 330, at: 0.18, dur: 0.18, type: 'triangle', gain: 0.66 }),
+    Object.freeze({ freq: 262, freqEnd: 196, at: 0.36, dur: 0.36, type: 'triangle', gain: 0.66 }),
   ]),
   tap: Object.freeze([
-    Object.freeze({ freq: 660, at: 0, dur: 0.05, type: 'sine', gain: 0.5 }),
+    Object.freeze({ freq: 660, at: 0, dur: 0.05, type: 'sine', gain: 0.60 }),
   ]),
   hurt: Object.freeze([
-    Object.freeze({ freq: 440, freqEnd: 165, at: 0, dur: 0.22, type: 'sawtooth', gain: 0.4 }),
+    Object.freeze({ freq: 440, freqEnd: 165, at: 0, dur: 0.22, type: 'sawtooth', gain: 0.68 }),
   ]),
   checkpoint: Object.freeze([
-    Object.freeze({ freq: 659, at: 0, dur: 0.1, type: 'sine', gain: 0.6 }),
-    Object.freeze({ freq: 880, at: 0.1, dur: 0.2, type: 'sine', gain: 0.6 }),
+    Object.freeze({ freq: 659, at: 0, dur: 0.1, type: 'sine', gain: 0.60 }),
+    Object.freeze({ freq: 880, at: 0.1, dur: 0.2, type: 'sine', gain: 0.60 }),
   ]),
   switch: Object.freeze([
-    Object.freeze({ freq: 220, at: 0, dur: 0.05, type: 'square', gain: 0.5 }),
-    Object.freeze({ freq: 440, at: 0.05, dur: 0.09, type: 'square', gain: 0.5 }),
+    Object.freeze({ freq: 220, at: 0, dur: 0.05, type: 'square', gain: 0.52 }),
+    Object.freeze({ freq: 440, at: 0.05, dur: 0.09, type: 'square', gain: 0.52 }),
   ]),
   key: Object.freeze([
-    Object.freeze({ freq: 1175, at: 0, dur: 0.08, type: 'triangle', gain: 0.6 }),
-    Object.freeze({ freq: 1568, at: 0.08, dur: 0.18, type: 'triangle', gain: 0.6 }),
+    Object.freeze({ freq: 1175, at: 0, dur: 0.08, type: 'triangle', gain: 0.70 }),
+    Object.freeze({ freq: 1568, at: 0.08, dur: 0.18, type: 'triangle', gain: 0.70 }),
   ]),
   stomp: Object.freeze([
-    Object.freeze({ freq: 300, freqEnd: 90, at: 0, dur: 0.14, type: 'triangle', gain: 0.8 }),
+    Object.freeze({ freq: 300, freqEnd: 90, at: 0, dur: 0.14, type: 'triangle', gain: 0.70 }),
   ]),
 });
 

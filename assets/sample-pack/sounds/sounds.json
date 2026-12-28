@@ -15,7 +15,7 @@
           "at": 0,
           "dur": 0.16,
           "type": "square",
-          "gain": 0.5
+          "gain": 0.52
         }
       ]
     },
@@ -28,14 +28,14 @@
           "at": 0,
           "dur": 0.07,
           "type": "square",
-          "gain": 0.45
+          "gain": 0.52
         },
         {
           "freq": 1319,
           "at": 0.07,
           "dur": 0.22,
           "type": "square",
-          "gain": 0.45
+          "gain": 0.52
         }
       ]
     },
@@ -49,7 +49,7 @@
           "at": 0,
           "dur": 0.28,
           "type": "triangle",
-          "gain": 0.8
+          "gain": 0.7
         },
         {
           "freq": 392,
@@ -69,28 +69,28 @@
           "at": 0,
           "dur": 0.14,
           "type": "triangle",
-          "gain": 0.7
+          "gain": 0.68
         },
         {
           "freq": 659,
           "at": 0.14,
           "dur": 0.14,
           "type": "triangle",
-          "gain": 0.7
+          "gain": 0.68
         },
         {
           "freq": 784,
           "at": 0.28,
           "dur": 0.14,
           "type": "triangle",
-          "gain": 0.7
+          "gain": 0.68
         },
         {
           "freq": 1047,
           "at": 0.42,
           "dur": 0.34,
           "type": "triangle",
-          "gain": 0.8
+          "gain": 0.72
         }
       ]
     },
@@ -103,14 +103,14 @@
           "at": 0,
           "dur": 0.18,
           "type": "triangle",
-          "gain": 0.7
+          "gain": 0.66
         },
         {
           "freq": 330,
           "at": 0.18,
           "dur": 0.18,
           "type": "triangle",
-          "gain": 0.7
+          "gain": 0.66
         },
         {
           "freq": 262,
@@ -118,7 +118,7 @@
           "at": 0.36,
           "dur": 0.36,
           "type": "triangle",
-          "gain": 0.7
+          "gain": 0.66
         }
       ]
     },
@@ -131,7 +131,7 @@
           "at": 0,
           "dur": 0.05,
           "type": "sine",
-          "gain": 0.5
+          "gain": 0.6
         }
       ]
     },
@@ -145,7 +145,7 @@
           "at": 0,
           "dur": 0.22,
           "type": "sawtooth",
-          "gain": 0.4
+          "gain": 0.68
         }
       ]
     },
@@ -178,14 +178,14 @@
           "at": 0,
           "dur": 0.05,
           "type": "square",
-          "gain": 0.5
+          "gain": 0.52
         },
         {
           "freq": 440,
           "at": 0.05,
           "dur": 0.09,
           "type": "square",
-          "gain": 0.5
+          "gain": 0.52
         }
       ]
     },
@@ -198,14 +198,14 @@
           "at": 0,
           "dur": 0.08,
           "type": "triangle",
-          "gain": 0.6
+          "gain": 0.7
         },
         {
           "freq": 1568,
           "at": 0.08,
           "dur": 0.18,
           "type": "triangle",
-          "gain": 0.6
+          "gain": 0.7
         }
       ]
     },
@@ -219,7 +219,7 @@
           "at": 0,
           "dur": 0.14,
           "type": "triangle",
-          "gain": 0.8
+          "gain": 0.7
         }
       ]
     }

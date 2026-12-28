@@ -22,27 +22,176 @@
 // child's old game is never deleted behind their back. Updating an
 // existing project always works. Delete a project to make room.
 //
+// Error recovery (Wave 5 Task 69): one corrupt record must never take
+// the whole project list (or the app) down with it.
+//   - listProjects() returns valid projects normally and corrupt ones
+//     as { id, name: CORRUPT_PROJECT_NAME, updatedAt, corrupt: true }
+//     placeholders (Hindi, visible in the project dropdown) so the
+//     user can see and delete them; other projects stay usable.
+//   - loadProject() returns null for a corrupt record (same as
+//     missing) instead of handing the app a broken game or throwing.
+//   - A record whose metadata (name/updatedAt) is corrupt but whose
+//     game is valid is recovered from the game itself.
+//   - deleteProject() works on corrupt records; renameProject()
+//     throws a named CORRUPT_PROJECT error; saving over a corrupt
+//     record's id repairs it.
+//   - IndexedDB open blocked/failing falls back to memory (backend
+//     reports it); a missing object store does the same. Quota and
+//     other write failures throw named errors with Hindi messages
+//     (error.hi) and the autosaver keeps the edit pending — a failed
+//     save is never silently pretended to have worked.
+//   - Readwrite transactions are awaited to completion when the
+//     platform supports it, so a quota abort after request success
+//     is reported instead of losing data silently.
+//
 // Vanilla JS, no dependencies, browser + Node compatible.
 import { validateGame } from './schema.js';
 
 export const MAX_PROJECTS = 50;
 export const DEFAULT_DB_NAME = 'kheluma';
 export const DEFAULT_AUTOSAVE_DELAY_MS = 800;
+/** Project ids are generated short; 256 is generous headroom. */
+export const MAX_PROJECT_ID_CHARS = 256;
+/** List name shown for a corrupt record the user can delete. */
+export const CORRUPT_PROJECT_NAME = '⚠️ खराब प्रोजेक्ट — खुल नहीं पाया';
 const STORE_NAME = 'projects';
 const MAX_NAME_CHARS = 80;
 
+/** User-facing storage messages per error code (Hindi first). */
+export const STORAGE_ERROR_MESSAGES = Object.freeze({
+  QUOTA_EXCEEDED: Object.freeze({
+    hi: 'फ़ोन/ब्राउज़र में जगह भर गई है — कुछ पुराने प्रोजेक्ट हटाओ, फिर सेव होगा।',
+    en: 'Storage is full — delete some old projects, then saving will work.',
+    hinglish: 'Phone/browser mein jagah bhar gayi hai — kuch purane project hatao, phir save hoga.',
+  }),
+  STORAGE_UNAVAILABLE: Object.freeze({
+    hi: 'सेव वाली जगह अभी खुल नहीं पाई — गेम खेलते रहो, थोड़ी देर में फिर कोशिश करो।',
+    en: 'Storage could not be opened right now — keep playing and try again in a bit.',
+    hinglish: 'Save wali jagah abhi khul nahi paayi — khelte raho, thodi der mein phir koshish karo.',
+  }),
+  CORRUPT_PROJECT: Object.freeze({
+    hi: 'ये प्रोजेक्ट खराब हो गया है और खुल नहीं पाया। बाकी प्रोजेक्ट ठीक हैं — चाहो तो इसे हटा दो।',
+    en: 'This project is damaged and could not be opened. Your other projects are fine — you can delete this one.',
+    hinglish: 'Ye project kharab ho gaya hai aur khul nahi paaya. Baaki project theek hain — chaho to ise hata do.',
+  }),
+  PROJECT_LIMIT: Object.freeze({
+    hi: 'प्रोजेक्ट की सीमा पूरी हो गई है — नया बनाने से पहले कोई पुराना प्रोजेक्ट हटाओ।',
+    en: 'Project limit reached — delete an old project before making a new one.',
+    hinglish: 'Project ki seema poori ho gayi hai — naya banane se pehle koi purana project hatao.',
+  }),
+  INVALID_GAME: Object.freeze({
+    hi: 'गेम में कुछ गड़बड़ है, इसलिए सेव नहीं हुआ।',
+    en: 'The game has a problem, so it was not saved.',
+    hinglish: 'Game mein kuch gadbad hai, isliye save nahi hua.',
+  }),
+  BAD_ID: Object.freeze({
+    hi: 'प्रोजेक्ट की पहचान ठीक नहीं है, इसलिए सेव नहीं हुआ।',
+    en: 'The project id is not valid, so it was not saved.',
+    hinglish: 'Project ki pehchan theek nahi hai, isliye save nahi hua.',
+  }),
+  BAD_NAME: Object.freeze({
+    hi: 'नाम खाली या बहुत लंबा है — छोटा-सा नाम लिखो।',
+    en: 'The name is empty or too long — write a shorter name.',
+    hinglish: 'Naam khaali ya bahut lamba hai — chhota-sa naam likho.',
+  }),
+});
+
 function deepCopy(value) {
   if (value === undefined) return undefined;
-  if (typeof structuredClone === 'function') return structuredClone(value);
+  if (typeof structuredClone === 'function') {
+    try {
+      return structuredClone(value);
+    } catch {
+      // Uncloneable values (functions etc. in a corrupt/hand-made
+      // record): fall through to the JSON copy, which drops them.
+    }
+  }
   return JSON.parse(JSON.stringify(value));
+}
+
+/** deepCopy that yields undefined instead of throwing on corrupt data. */
+function safeCopy(value) {
+  try {
+    return deepCopy(value);
+  } catch {
+    return undefined;
+  }
 }
 
 function namedError(code, message, extra = {}) {
   const e = new Error(message);
   e.name = 'KhelumaStorageError';
   e.code = code;
+  const messages = STORAGE_ERROR_MESSAGES[code];
+  if (messages) {
+    e.hi = messages.hi;
+    e.en = messages.en;
+    e.hinglish = messages.hinglish;
+  }
   Object.assign(e, extra);
   return e;
+}
+
+/**
+ * Wrap a raw IndexedDB/platform failure as a named storage error with
+ * a Hindi message. Quota gets its own code (user action: delete old
+ * projects); everything else is STORAGE_UNAVAILABLE. The original
+ * error is preserved on .cause.
+ */
+function wrapStorageError(e) {
+  if (e && e.name === 'KhelumaStorageError') return e;
+  const code =
+    e && e.name === 'QuotaExceededError' ? 'QUOTA_EXCEEDED' : 'STORAGE_UNAVAILABLE';
+  return namedError(code, `storage operation failed: ${e?.message || e}`, {
+    cause: e,
+  });
+}
+
+function usableProjectId(id) {
+  return typeof id === 'string' && id.length > 0 && id.length <= MAX_PROJECT_ID_CHARS
+    ? id
+    : null;
+}
+
+function saneUpdatedAt(value) {
+  return typeof value === 'number' && Number.isFinite(value) && value >= 0
+    ? value
+    : 0;
+}
+
+/**
+ * Classify one stored record. Valid: plain object whose `game` passes
+ * schema validation; metadata is recovered from the game when the
+ * record's own name/updatedAt are corrupt. Anything else is corrupt:
+ * { ok:false, id, updatedAt } with whatever id could be salvaged (the
+ * storage key wins — it is what delete/load address). Never throws.
+ */
+function classifyRecord(record, key) {
+  const fallbackId = usableProjectId(key) ?? usableProjectId(record?.id);
+  try {
+    if (!record || typeof record !== 'object' || Array.isArray(record)) {
+      return { ok: false, id: fallbackId, updatedAt: 0 };
+    }
+    const updatedAt = saneUpdatedAt(record.updatedAt);
+    if (!validateGame(record.game).ok) {
+      return { ok: false, id: fallbackId, updatedAt };
+    }
+    const name =
+      typeof record.name === 'string' &&
+      record.name.length > 0 &&
+      record.name.length <= MAX_NAME_CHARS
+        ? record.name
+        : record.game.name;
+    return {
+      ok: true,
+      id: fallbackId ?? usableProjectId(record.id),
+      name,
+      updatedAt,
+      game: record.game,
+    };
+  } catch {
+    return { ok: false, id: fallbackId, updatedAt: 0 };
+  }
 }
 
 let idCounter = 0;
@@ -99,16 +248,39 @@ export function createProjectStore({
           return;
         }
         request.onupgradeneeded = () => {
-          const db = request.result;
-          const names = db.objectStoreNames;
-          const has =
-            names && typeof names.contains === 'function'
-              ? names.contains(STORE_NAME)
-              : false;
-          if (!has) db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+          try {
+            const db = request.result;
+            const names = db.objectStoreNames;
+            const has =
+              names && typeof names.contains === 'function'
+                ? names.contains(STORE_NAME)
+                : false;
+            if (!has) db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+          } catch (e) {
+            reject(e);
+          }
         };
-        request.onsuccess = () => resolve(request.result);
+        request.onsuccess = () => {
+          const db = request.result;
+          // Another tab upgrading/deleting the DB: close our handle
+          // and forget it, so the next op reopens instead of failing
+          // forever on a dead connection.
+          try {
+            db.onversionchange = () => {
+              try {
+                db.close?.();
+              } catch { /* already closed */ }
+              dbPromise = null;
+            };
+          } catch { /* fake/odd db object: reopen-on-error still applies */ }
+          resolve(db);
+        };
         request.onerror = () => reject(request.error || new Error('IndexedDB open failed'));
+        // Blocked (another tab holds the DB): without this the promise
+        // never settles and every save/list hangs forever. Reject so
+        // the caller falls back to memory and the app keeps working.
+        request.onblocked = () =>
+          reject(new Error('IndexedDB open blocked by another tab'));
       }).catch((e) => {
         // Private mode / blocked / quota: fall back honestly to memory.
         backend = 'memory';
@@ -119,66 +291,154 @@ export function createProjectStore({
     return dbPromise;
   }
 
-  function idbRequest(makeRequest) {
-    return openDb().then(
-      (db) =>
-        new Promise((resolve, reject) => {
-          let request;
-          try {
-            request = makeRequest(db);
-          } catch (e) {
-            reject(e);
-            return;
+  /**
+   * Run one IndexedDB request. `makeRequest(db)` returns
+   * { tx, request } or a bare request (minimal fakes). When the
+   * transaction supports events, resolve only on transaction
+   * complete — a quota abort can fire after request success, and
+   * reporting that save as done would lose data silently.
+   * Open failures propagate raw (withBackend falls back to memory);
+   * op failures are wrapped as named errors with Hindi messages.
+   * A dead connection (InvalidStateError) is reopened and retried
+   * once; a missing object store (NotFoundError) marks the error
+   * storageFallback so withBackend switches honestly to memory.
+   */
+  async function idbRequest(makeRequest, isRetry = false) {
+    const db = await openDb();
+    try {
+      return await new Promise((resolve, reject) => {
+        let tx = null;
+        let request;
+        try {
+          const made = makeRequest(db);
+          if (made && typeof made === 'object' && 'request' in made) {
+            tx = made.tx ?? null;
+            request = made.request;
+          } else {
+            request = made;
           }
-          request.onsuccess = () => resolve(request.result);
-          request.onerror = () =>
-            reject(request.error || new Error('IndexedDB request failed'));
-        })
-    );
+        } catch (e) {
+          reject(e);
+          return;
+        }
+        let requestResult;
+        let requestDone = false;
+        const txEvents = tx && typeof tx.addEventListener === 'function';
+        request.onsuccess = () => {
+          requestResult = request.result;
+          requestDone = true;
+          if (!txEvents) resolve(requestResult);
+        };
+        request.onerror = () =>
+          reject(request.error || new Error('IndexedDB request failed'));
+        if (txEvents) {
+          tx.addEventListener('complete', () => resolve(requestResult));
+          tx.addEventListener('abort', () =>
+            reject(tx.error || new Error('IndexedDB transaction aborted'))
+          );
+          tx.addEventListener('error', () =>
+            reject(tx.error || new Error('IndexedDB transaction failed'))
+          );
+          // Request already finished before listeners attached (some
+          // fakes fire synchronously): completion may never come.
+          if (requestDone && tx.readyState === 'done') resolve(requestResult);
+        }
+      });
+    } catch (e) {
+      if (!isRetry && e && e.name === 'InvalidStateError') {
+        dbPromise = null; // dead connection: reopen once
+        return idbRequest(makeRequest, true);
+      }
+      const wrapped = wrapStorageError(e);
+      if (e && e.name === 'NotFoundError') wrapped.storageFallback = true;
+      throw wrapped;
+    }
   }
 
-  const objectStore = (db, mode) => db.transaction(STORE_NAME, mode).objectStore(STORE_NAME);
+  const objectStore = (db, mode) => {
+    const tx = db.transaction(STORE_NAME, mode);
+    return { tx, store: tx.objectStore(STORE_NAME) };
+  };
+  const req = (db, mode, run) => {
+    const { tx, store } = objectStore(db, mode);
+    return { tx, request: run(store) };
+  };
 
   // ---- Record layer: one interface over both backends ----
-  // If IndexedDB open fails, openDb flips `backend` to "memory" and rejects;
-  // each op then retries once against memory so the app keeps working.
+  // If IndexedDB open fails (or the object store is missing), backend
+  // flips to "memory" and the op retries there so the app keeps
+  // working. Real op failures (quota etc.) throw named errors instead
+  // of silently diverting saves into session-only memory.
   async function withBackend(idbOp, memoryOp) {
     if (backend === 'indexeddb') {
       try {
         return await idbOp();
       } catch (e) {
-        if (backend !== 'memory') throw e; // real op failure, not open fallback
+        if (e && e.storageFallback) backend = 'memory';
+        if (backend !== 'memory') throw e; // real op failure, not fallback
       }
     }
     return memoryOp();
   }
 
-  const getRecord = (id) =>
+  /** { exists, record } — exists even when the record is corrupt/null. */
+  const getEntry = (id) =>
     withBackend(
-      () => idbRequest((db) => objectStore(db, 'readonly').get(id)),
-      () => {
-        const r = memory.get(id);
-        return r ? deepCopy(r) : undefined;
-      }
+      async () => {
+        const record = await idbRequest((db) => req(db, 'readonly', (s) => s.get(id)));
+        return { exists: record !== undefined, record };
+      },
+      () => ({
+        exists: memory.has(id),
+        record: memory.has(id) ? safeCopy(memory.get(id)) : undefined,
+      })
     );
 
   const putRecord = (record) =>
     withBackend(
-      () => idbRequest((db) => objectStore(db, 'readwrite').put(deepCopy(record))),
+      () => idbRequest((db) => req(db, 'readwrite', (s) => s.put(deepCopy(record)))),
       () => {
         memory.set(record.id, deepCopy(record));
       }
     );
 
-  const allRecords = () =>
+  /** [{ key, record }] — key is the storage address (for delete/load). */
+  const allEntries = () =>
     withBackend(
-      () => idbRequest((db) => objectStore(db, 'readonly').getAll()),
-      () => [...memory.values()].map(deepCopy)
+      async () => {
+        const records = await idbRequest((db) =>
+          req(db, 'readonly', (s) => s.getAll())
+        );
+        const list = Array.isArray(records) ? records : [];
+        // getAllKeys pairs each record with its real key, so even a
+        // record whose own id field is corrupt stays deletable.
+        // Minimal fakes may not implement it; then record.id is the key.
+        let keys = null;
+        try {
+          keys = await idbRequest((db) =>
+            req(db, 'readonly', (s) =>
+              typeof s.getAllKeys === 'function' ? s.getAllKeys() : s.getAll()
+            )
+          );
+        } catch {
+          keys = null; // records alone still list fine
+        }
+        const keyList = Array.isArray(keys) ? keys : [];
+        return list.map((record, i) => ({
+          key: keyList[i] !== undefined ? keyList[i] : record?.id,
+          record,
+        }));
+      },
+      () =>
+        [...memory.entries()].map(([key, record]) => ({
+          key,
+          record: safeCopy(record),
+        }))
     );
 
   const deleteRecord = (id) =>
     withBackend(
-      () => idbRequest((db) => objectStore(db, 'readwrite').delete(id)),
+      () => idbRequest((db) => req(db, 'readwrite', (s) => s.delete(id))),
       () => {
         memory.delete(id);
       }
@@ -186,7 +446,7 @@ export function createProjectStore({
 
   const clearRecords = () =>
     withBackend(
-      () => idbRequest((db) => objectStore(db, 'readwrite').clear()),
+      () => idbRequest((db) => req(db, 'readwrite', (s) => s.clear())),
       () => {
         memory.clear();
       }
@@ -201,26 +461,31 @@ export function createProjectStore({
 
     /**
      * Save a game. Without `id`, creates a new project; with `id`, updates
-     * that project (creating it under that id if it does not exist yet).
+     * that project (creating it under that id if it does not exist yet;
+     * saving over a corrupt record's id repairs it).
      * Returns { id, name, updatedAt }.
-     * Throws KhelumaStorageError code INVALID_GAME (with .errors from
-     * validateGame), BAD_ID, or PROJECT_LIMIT.
+     * Throws KhelumaStorageError (with .hi/.en/.hinglish messages) code
+     * INVALID_GAME (with .errors from validateGame), BAD_ID,
+     * PROJECT_LIMIT, QUOTA_EXCEEDED, or STORAGE_UNAVAILABLE.
      */
     async saveProject(game, { id } = {}) {
       const { ok, errors } = validateGame(game);
       if (!ok) {
         throw namedError('INVALID_GAME', 'saveProject: game failed validation', { errors });
       }
-      if (id !== undefined && (typeof id !== 'string' || id.length === 0)) {
-        throw namedError('BAD_ID', 'saveProject: id must be a non-empty string');
+      if (id !== undefined && !usableProjectId(id)) {
+        throw namedError(
+          'BAD_ID',
+          `saveProject: id must be a non-empty string of at most ${MAX_PROJECT_ID_CHARS} chars`
+        );
       }
       const projectId = id ?? (idGen ? idGen() : defaultIdGen(nowMs()));
-      if (typeof projectId !== 'string' || projectId.length === 0) {
+      if (!usableProjectId(projectId)) {
         throw namedError('BAD_ID', 'saveProject: idGen must return a non-empty string');
       }
-      const existing = await getRecord(projectId);
-      if (!existing) {
-        const all = await allRecords();
+      const existing = await getEntry(projectId);
+      if (!existing.exists) {
+        const all = await allEntries();
         if (all.length >= maxProjects) {
           throw namedError(
             'PROJECT_LIMIT',
@@ -238,25 +503,50 @@ export function createProjectStore({
       return { id: record.id, name: record.name, updatedAt: record.updatedAt };
     },
 
-    /** [{ id, name, updatedAt }] newest first (ties broken by id). */
+    /**
+     * [{ id, name, updatedAt }] newest first (ties broken by id).
+     * Corrupt records appear as { id, name: CORRUPT_PROJECT_NAME,
+     * updatedAt, corrupt: true } so the user can see/delete them;
+     * they never hide or break the valid projects. Records with no
+     * usable id at all are skipped (nothing can address them).
+     */
     async listProjects() {
-      const all = await allRecords();
-      return all
-        .map(({ id, name, updatedAt }) => ({ id, name, updatedAt }))
-        .sort((a, b) => b.updatedAt - a.updatedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+      const entries = await allEntries();
+      const list = [];
+      for (const { key, record } of entries) {
+        const c = classifyRecord(record, key);
+        if (!c.id) continue;
+        list.push(
+          c.ok
+            ? { id: c.id, name: c.name, updatedAt: c.updatedAt }
+            : { id: c.id, name: CORRUPT_PROJECT_NAME, updatedAt: c.updatedAt, corrupt: true }
+        );
+      }
+      return list.sort(
+        (a, b) => b.updatedAt - a.updatedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
+      );
     },
 
-    /** Deep copy of the stored game, or null if there is no such project. */
+    /**
+     * Deep copy of the stored game, or null if there is no such
+     * project OR the record is corrupt (the app stays on the current
+     * game instead of crashing on a broken one). Metadata-corrupt
+     * records with a valid game load normally.
+     */
     async loadProject(id) {
-      const record = await getRecord(id);
-      return record ? deepCopy(record.game) : null;
+      if (!usableProjectId(id)) return null;
+      const { exists, record } = await getEntry(id);
+      if (!exists) return null;
+      const c = classifyRecord(record, id);
+      return c.ok ? deepCopy(c.game) : null;
     },
 
     /**
      * Rename a project (also updates the stored game's name and updatedAt,
      * so it moves to the top of the list). Returns { id, name, updatedAt },
      * or null if there is no such project. Throws BAD_NAME for an empty or
-     * over-long name.
+     * over-long name, CORRUPT_PROJECT (Hindi message on .hi) when the
+     * record is damaged beyond a rename.
      */
     async renameProject(id, name) {
       if (typeof name !== 'string' || name.trim().length === 0 || name.length > MAX_NAME_CHARS) {
@@ -265,19 +555,32 @@ export function createProjectStore({
           `renameProject: name must be a non-empty string of at most ${MAX_NAME_CHARS} chars`
         );
       }
-      const record = await getRecord(id);
-      if (!record) return null;
-      record.name = name;
-      record.game = { ...record.game, name };
-      record.updatedAt = nowMs();
-      await putRecord(record);
-      return { id: record.id, name: record.name, updatedAt: record.updatedAt };
+      if (!usableProjectId(id)) return null;
+      const { exists, record } = await getEntry(id);
+      if (!exists) return null;
+      const c = classifyRecord(record, id);
+      if (!c.ok) {
+        throw namedError('CORRUPT_PROJECT', 'renameProject: project record is corrupt');
+      }
+      // Fresh record: also repairs any corrupt metadata on the way.
+      const repaired = {
+        id,
+        name,
+        updatedAt: nowMs(),
+        game: { ...deepCopy(c.game), name },
+      };
+      await putRecord(repaired);
+      return { id: repaired.id, name: repaired.name, updatedAt: repaired.updatedAt };
     },
 
-    /** Delete a project. Returns true if one was deleted. */
+    /**
+     * Delete a project. Returns true if one was deleted — including
+     * corrupt records, so the user can clean them up.
+     */
     async deleteProject(id) {
-      const existing = await getRecord(id);
-      if (!existing) return false;
+      if (!usableProjectId(id)) return false;
+      const { exists } = await getEntry(id);
+      if (!exists) return false;
       await deleteRecord(id);
       return true;
     },
@@ -324,6 +627,7 @@ export function createAutosaver(
   let pendingGame = null;
   let timer = null;
   let inFlight = null;
+  let lastError = null;
 
   function clearTimer() {
     if (timer !== null) {
@@ -338,6 +642,13 @@ export function createAutosaver(
     },
     get id() {
       return projectId;
+    },
+    /**
+     * Last save failure (named storage error with .hi message), or
+     * null after a successful save. The edit stays pending meanwhile.
+     */
+    get lastError() {
+      return lastError;
     },
 
     /** Queue `game` for saving after `delayMs` of quiet. Latest edit wins. */
@@ -369,8 +680,10 @@ export function createAutosaver(
             projectId ? { id: projectId } : {}
           );
           projectId = result.id;
+          lastError = null;
           return result;
         } catch (e) {
+          lastError = e;
           // Keep the edit pending for retry, unless a newer edit replaced it.
           if (pendingGame === null) pendingGame = game;
           throw e;

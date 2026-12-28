@@ -7,23 +7,23 @@ h1 span { font-size: 18px; font-weight: 600; }
 .descriptor { margin: 2px 0; font-weight: 600; }
 .board { margin: 2px 0 8px; font-size: 13px; opacity: .8; }
 .toolbar, .palette { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
-.group { display: inline-flex; gap: 6px; padding-left: 8px; border-left: 2px solid #e5d5b8; }
-button { min-height: 48px; min-width: 48px; padding: 8px 12px; border: 2px solid #c98f2e; border-radius: 12px; background: #fff; font: inherit; font-size: 15px; cursor: pointer; touch-action: manipulation; }
+.group { display: inline-flex; flex-wrap: wrap; max-width: 100%; min-width: 0; gap: 6px; padding-left: 8px; border-left: 2px solid #e5d5b8; }
+button { min-height: 48px; min-width: 48px; max-width: 100%; overflow-wrap: break-word; padding: 8px 12px; border: 2px solid #c98f2e; border-radius: 12px; background: #fff; font: inherit; font-size: 15px; cursor: pointer; touch-action: manipulation; }
 button.on { background: #ffd97a; }
 button.primary { background: #207a44; border-color: #207a44; color: #fff; font-weight: 700; }
-canvas#game { display: block; width: 100%; height: auto; border: 3px solid #2b2118; border-radius: 12px; background: #bfe8ff; touch-action: none; }
+canvas#game { display: block; width: 100%; max-width: 100%; height: auto; border: 3px solid #2b2118; border-radius: 12px; background: #bfe8ff; touch-action: none; }
 #status { min-height: 24px; font-weight: 700; margin: 8px 2px; }
 .touch-controls { display: flex; justify-content: space-between; gap: 10px; margin: 8px 0; }
 .touch-btn { flex: 1; min-width: 48px; min-height: 64px; font-size: 22px; font-weight: 700; background: #ffe9b8; touch-action: none; user-select: none; -webkit-user-select: none; }
 .help { font-size: 14px; line-height: 1.5; }
-select { min-height: 48px; padding: 8px; border: 2px solid #c98f2e; border-radius: 12px; background: #fff; font: inherit; font-size: 15px; max-width: 100%; }
+select { min-height: 48px; min-width: 48px; padding: 8px; border: 2px solid #c98f2e; border-radius: 12px; background: #fff; font: inherit; font-size: 15px; max-width: 100%; }
 #save-status { align-self: center; font-size: 13px; opacity: .8; }
 #card { margin: 8px 0; }
 .text-card, .signboard-card { border: 3px solid #6b4423; border-radius: 12px; background: #fff3d6; padding: 12px 14px; font-size: 17px; line-height: 1.5; }
 .text-card p, .signboard-card p { margin: 4px 0 10px; }
 .rules { margin: 10px 0; }
 .rules h2 { font-size: 18px; margin: 8px 0; }
-.rules label { display: inline-flex; align-items: center; gap: 6px; margin: 0 8px 8px 0; font-weight: 700; }
+.rules label { display: inline-flex; flex-wrap: wrap; max-width: 100%; min-height: 48px; align-items: center; gap: 6px; margin: 0 8px 8px 0; font-weight: 700; }
 #rules-list { margin: 6px 0; padding-left: 22px; line-height: 1.6; }
 footer { font-size: 13px; opacity: .85; }
 @media (max-width: 420px) { h1 { font-size: 23px; } button { padding: 8px 9px; font-size: 14px; } }
@@ -34,11 +34,11 @@ footer { font-size: 13px; opacity: .85; }
 .pilot { font-size: 14px; line-height: 1.5; }
 .templates h2 { font-size: 18px; margin: 10px 0 6px; }
 .template-list { display: flex; flex-wrap: wrap; gap: 8px; }
-.template-card { flex: 1 1 220px; border: 2px solid #c98f2e; border-radius: 12px; background: #fff; padding: 10px 12px; }
+.template-card { flex: 1 1 220px; min-width: 0; max-width: 100%; overflow-wrap: break-word; border: 2px solid #c98f2e; border-radius: 12px; background: #fff; padding: 10px 12px; }
 .template-card p { margin: 6px 0; line-height: 1.45; }
 .template-meta { font-size: 13px; opacity: .8; }
 .tutorial { border: 3px solid #6b4423; border-radius: 12px; background: #fff3d6; padding: 10px 14px; margin: 8px 0; line-height: 1.55; }
-#share-link { flex: 1 1 240px; min-height: 48px; padding: 8px; border: 2px solid #c98f2e; border-radius: 12px; font: inherit; }
+#share-link { flex: 1 1 240px; min-width: 48px; max-width: 100%; min-height: 48px; padding: 8px; border: 2px solid #c98f2e; border-radius: 12px; font: inherit; }
 :focus-visible { outline: 3px solid #1c6b3c; outline-offset: 2px; }
 
 /* --- Wave 2 Task 38: accessibility ------------------------------------- */
@@ -89,3 +89,40 @@ body.cb-safe .verify-untested { color: #000000; }
     scroll-behavior: auto !important;
   }
 }
+
+/* --- Wave 5 Task 65: 320px mobile layout audit ------------------------- */
+/* Content column at 320px is 296px (12px padding each side). Rules below
+   stop horizontal scroll / clipped controls at that width; real-phone
+   rendering is still UNTESTED (see docs/PERF-GATE.md). */
+html, body { max-width: 100%; overflow-x: clip; }
+img, svg, video { max-width: 100%; height: auto; }
+p, li, h1, h2, .descriptor, .board, #status, .help { overflow-wrap: break-word; }
+.toolbar, .palette, .template-list, .touch-controls { max-width: 100%; }
+.touch-btn { min-width: 48px; }
+#share-qr { max-width: 100%; }
+#share-qr svg { display: block; max-width: 100%; height: auto; }
+#update-banner { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; max-width: 100%; }
+#update-banner[hidden] { display: none; }
+.onboarding { max-width: 100%; overflow-wrap: break-word; }
+.onboarding-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.feedback { max-width: 100%; }
+.feedback fieldset { min-width: 0; max-width: 100%; margin: 8px 0; }
+.feedback label { display: block; max-width: 100%; margin: 8px 0; font-weight: 700; }
+.feedback fieldset label { display: inline-flex; align-items: center; gap: 6px; min-width: 48px; min-height: 48px; margin: 0 4px 4px 0; padding: 6px 8px; }
+.feedback input[type="radio"] { width: 24px; height: 24px; flex: none; margin: 0; }
+.feedback input[type="text"], .rules input[type="text"], .rules input[type="number"] {
+  display: block; width: 100%; max-width: 100%; min-height: 48px; min-width: 48px;
+  padding: 8px; margin-top: 4px; border: 2px solid #c98f2e; border-radius: 12px;
+  background: #fff; font: inherit; font-size: 16px;
+}
+.feedback select { max-width: 100%; }
+@media (max-width: 360px) {
+  header, main, footer { padding: 8px; }
+  .landing, .tutorial, .text-card, .signboard-card { padding: 10px; }
+  .group { padding-left: 6px; }
+  .touch-controls { gap: 6px; }
+  .template-card { flex-basis: 100%; }
+  #share-link { flex-basis: 100%; }
+}
+.rule-params, .rule-param { max-width: 100%; }
+.rule-param { margin: 6px 0; }

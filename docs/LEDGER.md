@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 60 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 70 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -104,6 +104,24 @@ Kunal "keep Working" 2026-12-28. Pilot replies awaited; no sale/launch/outreach,
 
 Honest limits: real low-end phone/print/QR-scan still UNTESTED, minifier heuristic (probe-covered), paid pack/itch drafts only, pilot replies awaited, users 0, revenue ₹0, cost ₹0.
 
+## Wave 5 — Quality audits + fixes (Tasks 61-70 PASS)
+Kunal "keep Working" 2026-12-28. Pilot replies awaited; scale waits pilot proof. No new genre/account/hosting/subscription/outreach/sale, claims/pricing unchanged. 5 specialists + coordinator integration (index label sync, storage-error Hindi wiring, sample-pack sound sync, stale pilot-status honesty fixes). Coordinator boss-check re-ran full suite **533/533 pass** (baseline 467).
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 61 | Novice walkthrough audit | PASS | docs/NOVICE-AUDIT.md 10 steps, ESTIMATE 7-15 min/~25-45 taps, 17 frictions (5 HIGH: touch buttons bottom, tour below canvas, no zoom ~11px tiles, stale guide, signboard-text false claim); small copy fixes in onboarding, big fixes recommended only |
+| 62 | Hindi copy audit | PASS | 40 string values fixed (hi 20/hinglish 19/en 1), terms locked गेम/प्लेटफ़ॉर्म/लेवल जाँच/तैयार गेम/शेयर, पटरी→प्लेटफ़ॉर्म; hindi-copy tests 7 |
+| 63 | Security audit hostile inputs | PASS | error/warning amplification caps 100, entity id ≤128, validateGame never-throws fixed, pre-cap allocation bounded, exporter scan eval/Function/document.write/Image/javascript: + runtime cap; zip-bomb/proto/script-breakout already safe, regression tests |
+| 64 | Performance budget | PASS | shell measured 519.2 KiB raw/177.9 gzip (33.8% of 1.5MiB, stale 288.9 corrected), regression caps raw ≤600/gzip ≤210 KiB, frame budget 16.7ms split doc; phone FPS UNTESTED |
+| 65 | Mobile layout 320px audit | PASS | QR SVG overflow, group wrap, feedback/rules inputs 48px+16px font, fluid canvas, overflow-x clip; CSS-parse tests 9; real 320px phone UNTESTED |
+| 66 | Template difficulty balance | PASS | scripted bot + validator: Monsoon unfair first-jump trap fixed (hazard x8→10, coin x10→11, bot wins all timings lives 5/5), Haveli/Bazaar fair unchanged (90s timer 15.5x straight-run) |
+| 67 | Sound audit normalize | PASS | 11 SFX RMS band 0.23-0.50→0.38-0.52, hurt no longer half-quiet, master cap 0.25 documented, mute unchanged; human-ear phone check owed |
+| 68 | Docs completeness | PASS | CREATOR-GUIDE rewritten vs code hi/en+hinglish, stale/false claims corrected, all wired features covered incl. honest limits |
+| 69 | Error recovery | PASS | corrupt record placeholder + baaki projects safe, load corrupt→null, IDB blocked→memory fallback no hang, quota named QUOTA_EXCEEDED + Hindi messages hi/en/hinglish, autosaver retry; fake-IDB evidence, real browser owed |
+| 70 | Pilot dry-run simulation | PASS | docs/PILOT-DRY-RUN.md clearly labelled SIMULATION, SIM-1 example row/tally, asal actual 0 har criterion, gate not started, no fake user data |
+
+Honest limits: real low-end phone still UNTESTED (FPS/320px render/QR/install/airplane/IDB), novice minutes are estimates, SFX paper-normalized not ear-checked, pilot replies awaited, users 0, revenue ₹0, cost ₹0.
+
 | Wave | Planned | PASS | REWORK | REJECT | Notes |
 |---|---:|---:|---:|---:|---|
 | 0 hunt | — | 0 counted | — | — | research only |
@@ -111,4 +129,5 @@ Honest limits: real low-end phone/print/QR-scan still UNTESTED, minifier heurist
 | 2 Hardening | 10 | 10 | 0 | 0 | Wave 2 complete, 348/348 tests coordinator re-ran |
 | 3 Pilot-support | 10 | 10 | 0 | 0 | Wave 3 complete, 452/452 tests coordinator re-ran |
 | 4 Earning-prep | 10 | 10 | 0 | 0 | Wave 4 complete, 467/467 tests coordinator re-ran |
-| **Total** | | **60 / 100,000** | | | users 0, ₹0/₹0 |
+| 5 Quality audits | 10 | 10 | 0 | 0 | Wave 5 complete, 533/533 tests coordinator re-ran |
+| **Total** | | **70 / 100,000** | | | users 0, ₹0/₹0 |

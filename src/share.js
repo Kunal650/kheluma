@@ -40,6 +40,14 @@ export const SHARE_URL_CAP = 8000;
  * ceil((512 KiB frame) * 4/3) ~= 699,064 chars, plus headroom.
  */
 export const MAX_SHARE_PAYLOAD_CHARS = 720000;
+/**
+ * Whole-input cap for decodeShareHash/isShareHash, checked BEFORE any
+ * trim/split copies the string. Payload cap plus generous room for a
+ * full URL base + extra hash params around it.
+ */
+export const MAX_SHARE_INPUT_CHARS = MAX_SHARE_PAYLOAD_CHARS + 8192;
+/** Base URLs longer than this are not real share targets. */
+const MAX_BASE_URL_CHARS = 8192;
 export const SHARE_HASH_PREFIX = '#g=g1.';
 const FRAME_MAGIC = 0x4b; // 'K'
 const FRAME_VERSION = 1;
@@ -360,7 +368,11 @@ export function encodeShareLink(game, baseUrl = '') {
     warnings,
   });
 
-  if (typeof baseUrl !== 'string' || /[\s\u0000-\u001f\u007f]/.test(baseUrl)) {
+  if (
+    typeof baseUrl !== 'string' ||
+    baseUrl.length > MAX_BASE_URL_CHARS ||
+    /[\s\u0000-\u001f\u007f]/.test(baseUrl)
+  ) {
     return fail([err('SHARE_BAD_BASE', 'baseUrl must be a string without spaces/control chars')]);
   }
   const { ok, errors } = validateGame(game);
@@ -418,7 +430,16 @@ function extractPayload(input) {
  */
 export function decodeShareHash(input) {
   const fail = (errors, warnings = []) => ({ ok: false, game: null, errors, warnings });
-  if (typeof input !== 'string' || input.trim().length === 0) {
+  if (typeof input !== 'string' || input.length === 0) {
+    return fail([err('SHARE_EMPTY', 'no share payload found')]);
+  }
+  // Whole-input cap before trim/split copies a hostile mega-string.
+  if (input.length > MAX_SHARE_INPUT_CHARS) {
+    return fail([
+      err('SHARE_TOO_LARGE', `share input exceeds ${MAX_SHARE_INPUT_CHARS} chars`),
+    ]);
+  }
+  if (input.trim().length === 0) {
     return fail([err('SHARE_EMPTY', 'no share payload found')]);
   }
   const payload = extractPayload(input);
@@ -451,11 +472,11 @@ export function decodeShareHash(input) {
 
 /** True when a location hash looks like a Kheluma share link. */
 export function isShareHash(input) {
-  return (
-    typeof input === 'string' &&
-    extractPayload(input).startsWith('g1.') &&
-    extractPayload(input).length > 3
-  );
+  if (typeof input !== 'string' || input.length > MAX_SHARE_INPUT_CHARS) {
+    return false;
+  }
+  const payload = extractPayload(input);
+  return payload.startsWith('g1.') && payload.length > 3;
 }
 
 let remixCounter = 0;

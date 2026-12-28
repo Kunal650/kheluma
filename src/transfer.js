@@ -34,6 +34,8 @@ import { validateGame, MAX_JSON_BYTES } from './schema.js';
 import { validateRules } from './rules.js';
 
 export const MAX_RULES = 100;
+/** Cap on sanitiser warnings (plus one WARNINGS_TRUNCATED marker). */
+export const MAX_SANITIZE_WARNINGS = 100;
 const MAX_NAME_CHARS = 80;
 const MAX_STRING_CHARS = 1000;
 const MAX_ARRAY_ITEMS = 100;
@@ -60,7 +62,22 @@ function isPlainObject(v) {
 }
 
 function warn(warnings, code, path, message) {
-  warnings.push({ code, path, message });
+  // Bounded report: a hostile file with tens of thousands of junk keys
+  // must not amplify into tens of thousands of warning objects. Path /
+  // message are truncated for the same reason (hostile key names).
+  if (warnings.length < MAX_SANITIZE_WARNINGS) {
+    warnings.push({
+      code,
+      path: String(path ?? '').slice(0, 256),
+      message: String(message ?? '').slice(0, 256),
+    });
+  } else if (warnings.length === MAX_SANITIZE_WARNINGS) {
+    warnings.push({
+      code: 'WARNINGS_TRUNCATED',
+      path: '',
+      message: `more than ${MAX_SANITIZE_WARNINGS} warnings; list truncated`,
+    });
+  }
 }
 
 function byteLength(text) {
@@ -271,7 +288,9 @@ export function sanitizeGame(game) {
  * file; only the filename is ASCII.
  */
 export function gameFilename(name) {
-  const slug = String(name ?? '')
+  // Only a real string, and only its head: a hostile name object with a
+  // throwing toString (or a mega-string) must not break/hang export.
+  const slug = (typeof name === 'string' ? name.slice(0, 200) : '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
@@ -323,7 +342,9 @@ export function importGameJSON(text) {
       warnings: [],
     };
   }
-  if (byteLength(text) > MAX_JSON_BYTES) {
+  // UTF-8 bytes >= code units: reject over-cap length before encoding
+  // (encoding a hostile mega-string would allocate a copy of it first).
+  if (text.length > MAX_JSON_BYTES || byteLength(text) > MAX_JSON_BYTES) {
     return {
       ok: false,
       game: null,

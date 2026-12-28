@@ -1,14 +1,16 @@
-# Kheluma Pilot Wave B — Mod-Ask Pack (DRAFTS ONLY — DO NOT SEND)
+# Kheluma Pilot Wave B — Mod-Ask Pack (sent 2026-12-28, replies awaited)
 
 > Kheluma: make 2D games in your browser
 > खेलुमा — ब्राउज़र में 2D गेम बनाओ
 
-Board: **Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 40/100,000 PASS**
+Board: **Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 70/100,000 PASS**
 
-**Status: prepared, NOT sent.** Nothing in this file has been sent,
-posted, or joined. Wave A (tutor emails) is already out and awaiting
-replies; Wave B starts only after the approval checklist at the
-bottom is signed off. Rules-first everywhere: permission before any
+**Status: sent 2026-12-28, replies awaited.** All four Wave B asks
+(GameDev India Discord, Godot India Discord, r/GameDevelopersOfIndia
+modmail, Indian Scratchverse studio comment) were sent on 2026-12-28
+after Kunal's approval, one touch per community. No reply yet, no
+further touch without re-agreement. The drafts below are kept as the
+record of what was asked. Rules-first everywhere: permission before any
 post, one post per community, stagger days, personalise the first
 line, one follow-up maximum, no fake engagement, no multiple
 accounts. Unclear rules ≠ permission. If a mod says no, the answer

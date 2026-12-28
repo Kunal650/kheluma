@@ -99,7 +99,7 @@ export function boot(doc = document) {
   const saveStatus = doc.getElementById('save-status');
   const projectSelect = doc.getElementById('projects');
   const autosaver = createAutosaver(store, {
-    onError: () => { if (saveStatus) saveStatus.textContent = S.saveFailed; },
+    onError: (err) => { if (saveStatus) saveStatus.textContent = (err && err[lang]) || S.saveFailed; },
   });
   async function refreshProjects() {
     if (!projectSelect) return;

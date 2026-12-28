@@ -3,11 +3,15 @@
 > Kheluma: make 2D games in your browser
 > खेलुमा — ब्राउज़र में 2D गेम बनाओ
 
-Board: **Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 60/100,000 PASS**
+Board: **Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 70/100,000 PASS**
 
-Status: **not started. No outreach has been sent, nobody has been
-invited, and no pilot data exists yet.** This file is the blank
-scorecard and the rules for filling it honestly when the pilot runs.
+Status: **pilot sessions not started. Outreach was sent 2026-12-28
+(Wave A: 5 tutor invites; Wave B: 4 community permission asks) and
+replies are awaited; no creator has tried the maker yet and no pilot
+data exists.** This file is the blank scorecard and the rules for
+filling it honestly when the pilot runs. A clearly labelled
+simulation example lives in `docs/PILOT-DRY-RUN.md` — it is not data
+and counts toward nothing.
 
 Kheluma is a maker tool, never play-and-earn. The pilot tests whether
 first-time creators can make and share a game — it promises no income

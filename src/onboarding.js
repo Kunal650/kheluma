@@ -37,9 +37,9 @@ export const ONBOARDING_STEPS = Object.freeze([
       hinglish: "Kheluma me swagat hai!",
     },
     body: {
-      hi: "यहाँ तुम बिना कोडिंग के अपना 2D गेम बना सकते हो — फ़ोन पर ही, मुफ़्त, बिना खाता बनाए।",
-      en: "Here you can make your own 2D game without coding — right on your phone, free, no account needed.",
-      hinglish: "Yahan tum bina coding ke apna 2D game bana sakte ho — phone par hi, muft, bina khata banaye.",
+      hi: "यहाँ तुम बिना कोडिंग के अपना 2D गेम बना सकते हो — फ़ोन पर ही, मुफ़्त, बिना खाता बनाए। ये जानकारी वाला कार्ड गेम के नीचे है; आगे दबाते जाओ, या छोड़ो दबाकर सीधे बनाना शुरू करो।",
+      en: "Here you can make your own 2D game without coding — right on your phone, free, no account needed. This guide card sits below the game canvas; keep pressing Next, or press Skip to start building right away.",
+      hinglish: "Yahan tum bina coding ke apna 2D game bana sakte ho — phone par hi, muft, bina khata banaye. Ye jaankari wala card game ki jagah (canvas) ke neeche hai; Aage dabate jao, ya Chhodo dabakar seedha banana shuru karo.",
     },
   }),
   Object.freeze({
@@ -51,9 +51,9 @@ export const ONBOARDING_STEPS = Object.freeze([
       hinglish: "Taiyaar game se shuru karo",
     },
     body: {
-      hi: "पहली बार खाली पन्ने से शुरू करना कठिन होता है। एक तैयार गेम (टेम्पलेट) चुनो और उसे बदलकर अपना बनाओ — यही सबसे आसान शुरुआत है।",
-      en: "Starting from a blank page is hard the first time. Pick a ready-made game (template) and change it into yours — that is the easiest start.",
-      hinglish: "Pehli baar khaali panne se shuru karna kathin hota hai. Ek taiyaar game (template) chuno aur use badal kar apna banao — yahi sabse aasaan shuruaat hai.",
+      hi: "पहली बार खाली पन्ने से शुरू करना कठिन होता है। एक तैयार गेम चुनो और उसे बदलकर अपना बनाओ — यही सबसे आसान शुरुआत है। हर कार्ड का पहला बटन (ये तैयार गेम इस्तेमाल करो) दबाओ; दूसरा बटन भी अपनी कॉपी बनाता है, पहली बार के लिए पहला ही काफ़ी है।",
+      en: "Starting from a blank page is hard the first time. Pick a ready-made game (template) and change it into yours — that is the easiest start. Press the first button on a card (Use this template); the second button also makes your own copy, but the first is enough for your first game.",
+      hinglish: "Pehli baar khaali panne se shuru karna kathin hota hai. Ek taiyaar game (template) chuno aur use badal kar apna banao — yahi sabse aasaan shuruaat hai. Har card ka pehla button (Ye taiyaar game istemal karo) dabao; dusra button bhi apni copy banata hai, pehli baar ke liye pehla hi kaafi hai.",
     },
   }),
   Object.freeze({
@@ -65,9 +65,9 @@ export const ONBOARDING_STEPS = Object.freeze([
       hinglish: "Khelo ya Banao",
     },
     body: {
-      hi: "यह बटन खेलने और बनाने के बीच बदलता है। बनाओ मोड में टाइल रखो, फिर खेलो दबाकर खुद परखो।",
-      en: "This button switches between playing and editing. Place tiles in Edit mode, then press Play to try it yourself.",
-      hinglish: "Ye button khelne aur banane ke beech badalta hai. Banao mode me tile rakho, phir Khelo dabakar khud parkho.",
+      hi: "यह बटन खेलने और बनाने के बीच बदलता है। बनाओ मोड में टाइल रखो, फिर खेलो दबाकर खुद परखो। फ़ोन पर चलने-कूदने के बटन पेज के सबसे नीचे हैं — खेलो दबाने के बाद वहाँ तक स्क्रॉल करो।",
+      en: "This button switches between playing and editing. Place tiles in Edit mode, then press Play to try it yourself. On a phone, the move/jump buttons are at the very bottom of the page — scroll down to them after pressing Play.",
+      hinglish: "Ye button khelne aur banane ke beech badalta hai. Banao mode me tile rakho, phir Khelo dabakar khud parkho. Phone par chalne-koodne ke button page ke sabse neeche hain — Khelo dabane ke baad wahan tak scroll karo.",
     },
   }),
   Object.freeze({
@@ -79,9 +79,9 @@ export const ONBOARDING_STEPS = Object.freeze([
       hinglish: "Yahin game banta hai",
     },
     body: {
-      hi: "बनाओ मोड में इस जगह पर टैप करके ईंट, पटरी और सिक्के जैसी चीज़ें रखो। खेलो मोड में तीर वाले बटन या फ़ोन के बटन से चलो और कूदो।",
-      en: "In Edit mode, tap here to place bricks, platforms and things like coins. In Play mode, move and jump with the arrow keys or the phone buttons.",
-      hinglish: "Banao mode me is jagah par tap karke eent, patri aur sikke jaisi cheezein rakho. Khelo mode me teer wale button ya phone ke button se chalo aur koodo.",
+      hi: "बनाओ मोड में पहले ऊपर से औज़ार चुनो (रंगो / मिटाओ / चीज़ रखो), फिर इस जगह पर टैप या खींचकर ईंट, पटरी और सिक्के जैसी चीज़ें रखो। खेलो मोड में तीर वाले बटन या फ़ोन के बटन से चलो और कूदो।",
+      en: "In Edit mode, first pick a tool above (Paint / Erase / Place entity), then tap or drag here to place bricks, platforms and things like coins. In Play mode, move and jump with the arrow keys or the phone buttons.",
+      hinglish: "Banao mode me pehle upar se auzaar chuno (Rango / Mitaao / Cheez rakho), phir is jagah par tap ya kheench kar eent, patri aur sikke jaisi cheezein rakho. Khelo mode me teer wale button ya phone ke button se chalo aur koodo.",
     },
   }),
   Object.freeze({
@@ -107,9 +107,9 @@ export const ONBOARDING_STEPS = Object.freeze([
       hinglish: "Link bhejo, sabko khilao",
     },
     body: {
-      hi: "साझा करो दबाने से तुम्हारे गेम का लिंक बनता है। दोस्त लिंक खोलकर सीधे खेल सकता है और रीमिक्स करके अपनी कॉपी भी बना सकता है।",
-      en: "Press Share to create a link to your game. A friend can open the link and play right away, and remix it into their own copy.",
-      hinglish: "Share karo dabane se tumhare game ka link banta hai. Dost link khol kar seedha khel sakta hai aur remix karke apni copy bhi bana sakta hai.",
+      hi: "साझा करो दबाने से तुम्हारे गेम का लिंक बनकर कॉपी हो जाता है और QR कोड भी दिखता है। लिंक को WhatsApp आदि में पेस्ट करके भेजो, या दोस्त से QR स्कैन करवाओ। दोस्त लिंक खोलकर सीधे खेल सकता है और रीमिक्स करके अपनी कॉपी भी बना सकता है।",
+      en: "Press Share and a link to your game is created and copied, and a QR code appears too. Paste the link into WhatsApp or wherever you like, or let a friend scan the QR. A friend can open the link and play right away, and remix it into their own copy.",
+      hinglish: "Share karo dabane se tumhare game ka link bankar copy ho jata hai aur QR code bhi dikhta hai. Link ko WhatsApp aadi me paste karke bhejo, ya dost se QR scan karwao. Dost link khol kar seedha khel sakta hai aur remix karke apni copy bhi bana sakta hai.",
     },
   }),
 ]);
