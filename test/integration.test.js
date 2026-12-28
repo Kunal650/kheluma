@@ -94,7 +94,7 @@ test('index wires validator/rules/projects/export controls; board shows 30', () 
   for (const id of ['validate', 'export', 'import', 'import-file', 'projects', 'rule-when', 'rule-then', 'rule-add', 'rules-list', 'card']) {
     assert.match(html, new RegExp(`id="${id}"`), `index has #${id}`);
   }
-  assert.match(html, /Ledger 177\/100,000/);
+  assert.match(html, /Ledger 182\/100,000/);
   // Task 143: sirf canonical/OG/JSON-LD metadata URLs allowed (fetch
   // nahi hote), baaki har external URL banned.
   const withoutMetaUrls = html.replace(
@@ -103,5 +103,5 @@ test('index wires validator/rules/projects/export controls; board shows 30', () 
   );
   assert.doesNotMatch(withoutMetaUrls, /https?:\/\//);
   const strings = readFileSync(new URL('../src/strings.js', import.meta.url), 'utf8');
-  assert.match(strings, /Ledger 177\/100,000/);
+  assert.match(strings, /Ledger 182\/100,000/);
 });

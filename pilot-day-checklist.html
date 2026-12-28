@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>खेलुमा Pilot दिन Checklist — एक page | Kheluma: make 2D games in your browser</title>
+<meta name="description" content="Kheluma: make 2D games in your browser. Pilot session wale din ki ek-page Hindi printable checklist — pehle, shuru, beech, baad, consent, phone-check aur offline backup ke saath.">
+<!--
+  Wave 24 Task 183: pilot din checklist — ek page A4 print-ready
+  Hindi tick-list, session chalane wale ke liye. Kram
+  docs/PILOT-SESSION-DAY-HINDI.md aur docs/PILOT-RUNBOOK.md se hai
+  (30 minute session), score sheet ki yaad pilot-score-sheet.html
+  se. Inline CSS/JS only, zero external requests — koi bahari
+  file, font, image ya link nahi; bina internet, file se bhi
+  khulta aur print hota hai. Is page par koi fake naam ya sampark
+  yahan nahi likha — creator sirf code naam se.
+-->
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px;
+    font-family: system-ui, "Noto Sans Devanagari", "Segoe UI", sans-serif;
+    background: #eef3ee; color: #14201a; line-height: 1.38;
+  }
+  .toolbar { max-width: 190mm; margin: 0 auto 14px; text-align: center; }
+  .toolbar p { margin: 0 0 10px; }
+  .toolbar button {
+    padding: 12px 26px; font: inherit; font-weight: 700; font-size: 1.05rem;
+    background: #2e9e5b; color: #fff; border: 0; border-radius: 10px;
+    cursor: pointer;
+  }
+  .sheet {
+    max-width: 190mm; margin: 0 auto; background: #fff;
+    border: 3px solid #2e9e5b; border-radius: 14px;
+    padding: 6mm 8mm 5mm;
+  }
+  .head { text-align: center; }
+  .kicker {
+    margin: 0; font-weight: 700; letter-spacing: 0.04em;
+    color: #1c6b3c; text-transform: uppercase; font-size: 0.9rem;
+  }
+  h1 { margin: 1px 0 0; font-size: 2rem; line-height: 1.15; }
+  .headline { margin: 2px 0 0; font-size: 1.22rem; font-weight: 800; line-height: 1.25; }
+  .descriptor { margin: 3px 0 0; font-size: 0.95rem; font-weight: 700; }
+  .when { margin: 4px 0 0; font-size: 0.95rem; }
+  h2 { margin: 0 0 4px; font-size: 1.05rem; color: #1c6b3c; }
+  p { margin: 3px 0; }
+  .grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 8px; margin-top: 9px;
+  }
+  .box {
+    border: 2px solid #cfd8cf; border-radius: 10px;
+    padding: 7px 11px;
+  }
+  .safe { border-color: #d8b25c; background: #fdf8ec; }
+  .wide { margin-top: 8px; }
+  .honest { border: 2px dashed #8aa892; background: #f4f8f4; }
+  .board { font-weight: 800; }
+  ul { margin: 0; padding: 0; list-style: none; }
+  li { margin: 3px 0; padding-left: 1.45em; text-indent: -1.45em; }
+  .tick { font-size: 1.25em; line-height: 1; vertical-align: -0.08em; }
+  .small { font-size: 0.9rem; color: #3c4a41; }
+  .footer { margin: 8px 0 0; font-size: 0.85rem; color: #3c4a41; text-align: center; }
+  @media (max-width: 640px) {
+    h1 { font-size: 1.7rem; }
+    .headline { font-size: 1.1rem; }
+    .sheet { padding: 5mm 4mm 4mm; }
+    .grid { grid-template-columns: 1fr; }
+  }
+  @media print {
+    @page { size: A4; margin: 9mm; }
+    body { background: #fff; padding: 0; font-size: 10pt; }
+    .no-print { display: none !important; }
+    .sheet {
+      max-width: none; border-width: 2.5pt; border-radius: 0;
+      padding: 4mm 5mm 3mm;
+      break-inside: avoid; page-break-inside: avoid;
+    }
+    h1 { font-size: 21pt; }
+    .headline { font-size: 13.5pt; }
+    .descriptor, .when { font-size: 10pt; }
+    h2 { font-size: 11.5pt; }
+    .grid { gap: 6px; margin-top: 7px; }
+    .box { padding: 5px 9px; }
+    .wide { margin-top: 6px; }
+    .safe, .honest { background: #fff; }
+    li { margin: 2px 0; }
+    .small { font-size: 9pt; }
+    .footer { font-size: 8.5pt; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar no-print">
+  <p>ये pilot session वाले दिन की checklist है — <strong>Print karo</strong>
+  dabao (ya Ctrl/Cmd+P), A4 पर एक ही page में print होगी; PDF चाहिए तो print
+  dialog में “Save as PDF” चुनो। Session के दिन pen से tick करते जाओ।
+  बिना internet के भी ये file खुलती और print होती है।</p>
+  <button id="print-btn" type="button">🖨️ Print karo (A4)</button>
+</div>
+
+<main class="sheet" aria-label="खेलुमा pilot दिन checklist">
+  <div class="head">
+    <p class="kicker">✅ Pilot दिन checklist — session चलाने वाले के लिए</p>
+    <h1>खेलुमा</h1>
+    <p class="headline">Pilot का दिन — पहले, शुरू, बीच, बाद</p>
+    <p class="descriptor">Kheluma: make 2D games in your browser</p>
+    <p class="when">तारीख़: __________ · Session शुरू: ______ ·
+    <strong>कुल समय 30 मिनट</strong> · Creator code: __________</p>
+  </div>
+
+  <div class="grid">
+    <section class="box" aria-label="Session से पहले">
+      <h2>1) Session से पहले (शुरू से ~60–10 मिनट पहले)</h2>
+      <ul>
+        <li><span class="tick">☐</span> Creator/guardian की पुष्टि; code नाम
+          तय (Creator 1, 2…) — असली नाम/नंबर कहीं नहीं</li>
+        <li><span class="tick">☐</span> Handout + <strong>score sheet</strong>
+          (हर creator के लिए एक) print; pen + timer तैयार</li>
+        <li><span class="tick">☐</span> Link जाँचा: <strong>kunal650.github.io/kheluma</strong>
+          — session वाले network पर load time नोट किया</li>
+        <li><span class="tick">☐</span> Offline cache के लिए पेज online खुला
+          छोड़ा; backup device चार्ज, charger पास</li>
+        <li><span class="tick">☐</span> Consent script पढ़ लिया; तय किया
+          कौन लिखेगा, कौन मदद देगा</li>
+        <li><span class="tick">☐</span> मदद का नियम याद: सिर्फ़ ~2 मिनट
+          अटके रहने पर, और हर मदद (assist) लिखनी है</li>
+        <li><span class="tick">☐</span> स्वागत की जगह ठीक; पानी/बैठने की
+          व्यवस्था; handout बाँटने को तैयार</li>
+      </ul>
+    </section>
+
+    <section class="box safe" aria-label="Session शुरू">
+      <h2>2) शुरू (मिनट 0–8) — consent + phone-check</h2>
+      <ul>
+        <li><span class="tick">☐</span> <strong>Consent</strong> script ज़ोर से
+          पढ़ा (0–2 मिनट); सवालों के जवाब दिए</li>
+        <li><span class="tick">☐</span> Minor सिर्फ़ <strong>guardian/tutor
+          के साथ</strong>; consent उन्हीं से — guardian न हो तो minor शुरू नहीं</li>
+        <li><span class="tick">☐</span> <strong>Recording consent अलग</strong>
+          से ली (screen/आवाज़/चेहरा अलग-अलग) — चुप्पी हाँ नहीं, मना पर भी session होगा</li>
+        <li><span class="tick">☐</span> <strong>Phone-check</strong> (2–5 मिनट):
+          creator ने <em>अपने</em> फ़ोन पर link खोला; load time + Wi-Fi/data नोट</li>
+        <li><span class="tick">☐</span> Demo में ▶ खेलो चला, touch button
+          (← → ↑) ठीक दबे, Edit में tile सही जगह लगा — दिक्कत creator के शब्दों में नोट</li>
+        <li><span class="tick">☐</span> Explore (5–8 मिनट): creator खुद
+          घूमा, तुम चुप रहे; पहला tap/अटकना नोट किया</li>
+      </ul>
+    </section>
+
+    <section class="box" aria-label="Session के बीच">
+      <h2>3) बीच (मिनट 8–27) — बनाओ, खेलो, publish</h2>
+      <ul>
+        <li><span class="tick">☐</span> अपना छोटा level बनाया (8–18 मिनट):
+          शुरुआत → सिक्के → कूद → चाबी → दरवाज़ा → झंडा</li>
+        <li><span class="tick">☐</span> हर assist score sheet पर लिखा
+          (क्या बताया, किस मिनट); step करके दिया तो “बिना मदद” नहीं रहा</li>
+        <li><span class="tick">☐</span> मिनट ~15 पर एक बार समय याद दिलाया;
+          जल्दी नहीं मचाई</li>
+        <li><span class="tick">☐</span> ▶ खेलो दबाकर अपना level पूरा खेला
+          (18–22 मिनट); ज़रूरत पर creator ने खुद ठीक किया</li>
+        <li><span class="tick">☐</span> Share link बना / publish (22–25 मिनट);
+          कुल मिनट + बिना मदद हाँ/ना नोट</li>
+        <li><span class="tick">☐</span> Link दूसरे फ़ोन/browser में खुला
+          (25–27 मिनट); internet बंद करके offline reload जाँचा; remix का मौका दिया</li>
+      </ul>
+    </section>
+
+    <section class="box" aria-label="Session के बाद">
+      <h2>4) बाद (मिनट 27–30 + उसी दिन)</h2>
+      <ul>
+        <li><span class="tick">☐</span> Runbook के 7 सवाल पूछे; जवाब creator
+          के शब्दों में लिखे; धन्यवाद, handout घर ले जाने दिया</li>
+        <li><span class="tick">☐</span> Share के लिए कहा, ज़ोर नहीं दिया —
+          link भेजा या नहीं, जो हुआ वही लिखा</li>
+        <li><span class="tick">☐</span> <strong>Score sheet उसी दिन पूरी भरी</strong>
+          — publish, मिनट, assist, share/remix; zero/टूट-फूट समेत, कुछ नहीं छुपाया</li>
+        <li><span class="tick">☐</span> Notes में सिर्फ़ code नाम; personal
+          data कहीं नहीं; share permission हर row में जाँची</li>
+        <li><span class="tick">☐</span> Recording हो तो delete तारीख़ लिखी
+          (30 दिन के अंदर); बिना इजाज़त share नहीं</li>
+        <li><span class="tick">☐</span> Summary भेजी: code नाम + सिर्फ़
+          permission वाले link; सबसे बड़ी उलझन/बग एक line में</li>
+        <li><span class="tick">☐</span> Return reminder ज़्यादा से ज़्यादा एक;
+          कोई DM/private message नहीं, कोई payment नहीं माँगा</li>
+      </ul>
+    </section>
+  </div>
+
+  <section class="box wide" aria-label="Backup plan offline">
+    <h2>🔌 Backup plan — net/फ़ोन fail हो तो (offline)</h2>
+    <ul>
+      <li><span class="tick">☐</span> <strong>Net चला जाए:</strong> खुले/cached
+        पेज पर offline reload आज़माओ — वही offline check है, नतीजा नोट करो;
+        बचा समय सवालों में, publish न हुआ तो मत लिखो</li>
+      <li><span class="tick">☐</span> <strong>Creator के फ़ोन पर load न हो:</strong>
+        एक reload, फिर दूसरा device — पर score sheet में साफ़ लिखो कि अपने
+        फ़ोन पर load नहीं हुआ; यही असली नतीजा है</li>
+      <li><span class="tick">☐</span> <strong>Battery/bug:</strong> charger या
+        backup device, device बदला नोट करो; bug पर creator को दोष नहीं,
+        bug नोट करो, timing दोबारा सिर्फ़ creator की रज़ामंदी से</li>
+    </ul>
+  </section>
+
+  <section class="box wide honest" aria-label="सच board">
+    <p class="board">🙏 सच board: users 0 · revenue ₹0 · cost ₹0 ·
+    pilot gate 0/10 · open source</p>
+    <p class="small">अभी कोई pilot session पूरा नहीं हुआ — हर tick असली
+    session से ही आएगा। ये <strong>play-and-earn बिल्कुल नहीं</strong> है;
+    कमाई का कोई वादा नहीं, session में कोई payment नहीं माँगा जाएगा।
+    असली फ़ोन अभी UNTESTED है — जो टूटे, वही सच लिखो।</p>
+  </section>
+
+  <p class="footer">खेलुमा · open source · Hindi-first · touch-friendly ·
+  छोटा नोट: असली print अभी <strong>UNTESTED</strong> है — पहली बार print
+  करके जाँचो कि सब एक ही A4 page पर आया है या नहीं। 🙏</p>
+</main>
+
+<script>
+// Sirf print button ki wiring hai; checklist ka saara content upar
+// static HTML hai, isliye JavaScript band ho tab bhi poori print hoti hai.
+document.getElementById('print-btn').addEventListener('click', function () {
+  window.print();
+});
+</script>
+</body>
+</html>

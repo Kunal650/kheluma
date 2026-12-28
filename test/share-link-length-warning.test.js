@@ -72,17 +72,29 @@ test('small link: no warning, QR fits, share works', () => {
   }
 });
 
-test('mid-size real game (pahadi-rasta template): QR-tier warning, share not blocked', () => {
-  const game = getTemplate('pahadi-rasta').game;
+test('mid-size real game: QR-tier warning, share not blocked (Wave 24 compression: pahadi ab QR mein fit)', () => {
+  // Task 182 compression ke baad sab templates QR-fit hain — sach pin karo.
+  const pahadi = encodeShareLink(getTemplate('pahadi-rasta').game, BASE);
+  assert.equal(pahadi.qrFits, true);
+  assert.equal(pahadi.warning, null);
+  // QR tier ab bhi asal hai: bada incompressible 32x16 game use cross karta hai.
+  const game = createEmptyGame({ name: 'mid', width: 32, height: 16 });
+  let seed = 123456789;
+  const rand = () => {
+    seed = (Math.imul(seed, 1103515245) + 12345) | 0;
+    return (seed >>> 0) % 100;
+  };
+  for (const layer of ['background', 'solid', 'foreground']) {
+    game.layers[layer] = game.layers[layer].map(() => rand());
+  }
   const link = encodeShareLink(game, BASE);
   assert.equal(link.ok, true);
-  assert.ok(link.bytes > SHARE_QR_LIMIT_BYTES, `template link ${link.bytes} bytes`);
-  assert.ok(link.url.length <= SHARE_URL_CAP, `template link ${link.url.length} chars`);
+  assert.ok(link.bytes > SHARE_QR_LIMIT_BYTES, `game link ${link.bytes} bytes`);
+  assert.ok(link.url.length <= SHARE_URL_CAP, `game link ${link.url.length} chars`);
   assert.equal(link.qrFits, false);
   assert.equal(link.overCap, false);
   assert.equal(link.warning.level, 'qr');
   for (const lang of LANGS) assert.ok(link.warning[lang].includes('HTML'), lang);
-  // Warning only informs: the link itself still round-trips.
   const back = decodeShareHash(link.url);
   assert.equal(back.ok, true);
   assert.equal(back.game.name, game.name);

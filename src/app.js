@@ -1324,7 +1324,7 @@ export function boot(doc = document) {
     if (it.type === 'paint') paintTile(editor, it.layer, it.x, it.y, it.tile);
     else if (it.type === 'erase') eraseTile(editor, it.layer, it.x, it.y);
     else if (it.type === 'fill') fillTiles(editor, it.layer, it.x, it.y, it.tile);
-    else if (it.type === 'placeEntity') placeEntity(editor, it.entityType, it.x, it.y);
+    else if (it.type === 'placeEntity') placeEntity(editor, it.entityType, it.x, it.y, it.entityProps);
     else if (it.type === 'removeEntity') {
       editor.game.entities = editor.game.entities.filter((e) => !(e.x === it.x && e.y === it.y));
     }
@@ -1333,7 +1333,7 @@ export function boot(doc = document) {
     else if (it.type === 'help') { showCard(`<div class="text-card" role="dialog" aria-label="${escapeHTML(S.helpSummary)}"><pre>${escapeHTML(editorKeysHelp(lang))}</pre><button type="button" data-dismiss>${escapeHTML(S.ok)}</button></div>`); return; }
     if (['paint','erase','fill','placeEntity','removeEntity','undo','redo'].includes(it.type)) queueAutosave();
     draw();
-    if (r.announcement) status.textContent = r.announcement;
+    if (r.announcement) status.textContent = r.announcement[lang] ?? r.announcement.hi ?? '';
   });
 
   // --- Wave 3: local pilot feedback, copy summary only (Task 50) ---

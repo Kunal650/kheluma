@@ -1,42 +1,9 @@
-// Kheluma synth SFX (Task 28) — WebAudio oscillators only, zero audio
-// files, no dependencies. The AudioContext is created lazily on the first
-// play()/unlock() call, which the caller must make from a user gesture
-// (tap/click/keypress) so browsers allow sound. In Node (no AudioContext)
-// every call is a safe no-op.
-//
-//   const sfx = createSfx();              // browser defaults
-//   sfx.play('coin');                     // -> true if scheduled
-//   sfx.setMuted(true); sfx.isMuted();    // persisted when storage works
-//   sfx.names;                            // ['jump', 'coin', ...]
-//
-// Tests inject { contextFactory, storage } fakes; nothing here touches
-// the DOM.
 
 export const MUTE_STORAGE_KEY = 'kheluma.sfx.muted';
 
-// Hard volume cap: master gain never exceeds this, whatever the caller
-// asks for. Per-note gains in the recipes are fractions of the master.
 export const MAX_VOLUME = 0.25;
 export const DEFAULT_VOLUME = 0.18;
 
-// Deterministic note recipes. Each note: { freq (Hz), freqEnd? (Hz, glide
-// target), at (s offset from play), dur (s), type (oscillator wave),
-// gain (0..1 fraction of master volume) }. Pure data — exported so tests
-// and docs can assert exactly what will sound. The first six names match
-// RULE_SOUNDS in rules.js; the rest cover sim events (hurt, checkpoint,
-// switch, key, enemy stomp).
-//
-// Loudness normalisation (Wave 5 audit): gains are set per waveform so
-// every sound's peak lands in one band — raw peak 0.52-0.72 of master,
-// and RMS-weighted peak (gain x wave RMS factor: square 1, sine ~0.71,
-// triangle/sawtooth ~0.58) 0.38-0.52. Square waves therefore carry lower
-// raw gains than triangle/sawtooth ones. Before this, hurt peaked at
-// 0.40 raw / 0.23 RMS-weighted while door/win/stomp peaked at 0.80 /
-// 0.46 — hurt was roughly half as loud as the rest. The only overlapping
-// notes (door) decay exponentially, so the summed envelope still peaks
-// at the first note; with the master capped at MAX_VOLUME (0.25) a
-// single sound's absolute peak is at most 0.72 x 0.25 = 0.18, far from
-// clipping at 1.0 even if several sounds fire on the same tick.
 export const SOUND_RECIPES = Object.freeze({
   jump: Object.freeze([
     Object.freeze({ freq: 320, freqEnd: 720, at: 0, dur: 0.16, type: 'square', gain: 0.52 }),
@@ -46,7 +13,7 @@ export const SOUND_RECIPES = Object.freeze({
     Object.freeze({ freq: 1319, at: 0.07, dur: 0.22, type: 'square', gain: 0.52 }),
   ]),
   door: Object.freeze([
-    Object.freeze({ freq: 196, freqEnd: 147, at: 0, dur: 0.28, type: 'triangle', gain: 0.70 }),
+    Object.freeze({ freq: 196, freqEnd: 150, at: 0, dur: 0.28, type: 'triangle', gain: 0.70 }),
     Object.freeze({ freq: 392, at: 0.18, dur: 0.18, type: 'triangle', gain: 0.60 }),
   ]),
   win: Object.freeze([
@@ -79,15 +46,12 @@ export const SOUND_RECIPES = Object.freeze({
     Object.freeze({ freq: 1568, at: 0.08, dur: 0.18, type: 'triangle', gain: 0.70 }),
   ]),
   stomp: Object.freeze([
-    Object.freeze({ freq: 300, freqEnd: 90, at: 0, dur: 0.14, type: 'triangle', gain: 0.70 }),
+    Object.freeze({ freq: 300, freqEnd: 160, at: 0, dur: 0.14, type: 'triangle', gain: 0.70 }),
   ]),
 });
 
 export const SOUND_NAMES = Object.freeze(Object.keys(SOUND_RECIPES));
 
-// Sim event type (src/sim.js) -> SFX name. Events not listed (respawn)
-// stay silent. Note: the sim emits no jump event; the caller detects the
-// jump edge itself (see integration notes) and plays 'jump' directly.
 export const EVENT_TO_SOUND = Object.freeze({
   coin: 'coin',
   key: 'key',
@@ -102,19 +66,16 @@ export const EVENT_TO_SOUND = Object.freeze({
   signboard: 'tap',
 });
 
-// Wave 9 Task 102: 3 original chiptune loops (note data only, WebAudio
-// synth, zero audio files). notes: [midi, beats] melody; bass likewise.
-// Task 171 shell shrink: loop(labelHi, labelEn, bpm, wave, notes, bass).
 const loop = (labelHi, labelEn, bpm, wave, notes, bass) => Object.freeze({
   labelHi, labelEn, bpm, wave, notes: Object.freeze(notes), bass: Object.freeze(bass),
 });
 export const MUSIC_LOOPS = Object.freeze({
   "gali-dhun": loop("गली धुन", "Lane Tune", 112, "square",
-    [[72,1],[74,1],[76,1],[79,1],[76,1],[74,1],[72,2],[69,1],[72,1],[74,2],[71,2],[72,4]], [[48,2],[55,2],[53,2],[55,2],[48,2],[55,2],[50,2],[55,2]]),
+    [[72,1],[74,1],[76,1],[79,1],[76,1],[74,1],[72,2],[69,1],[72,1],[74,2],[71,2],[72,4]], [[60,2],[67,2],[65,2],[67,2],[60,2],[67,2],[62,2],[67,2]]),
   "mela-dhun": loop("मेला धुन", "Fair Tune", 132, "triangle",
-    [[79,1],[76,1],[72,1],[76,1],[79,1],[84,1],[79,2],[81,1],[79,1],[76,1],[74,1],[72,4]], [[48,1],[52,1],[55,1],[52,1],[53,1],[57,1],[55,2],[48,4]]),
+    [[79,1],[76,1],[72,1],[76,1],[79,1],[84,1],[79,2],[81,1],[79,1],[76,1],[74,1],[72,4]], [[60,1],[64,1],[67,1],[64,1],[65,1],[69,1],[67,2],[60,4]]),
   "pahad-dhun": loop("पहाड़ धुन", "Mountain Tune", 84, "sine",
-    [[69,2],[72,2],[76,2],[74,2],[72,2],[69,2],[67,2],[69,4]], [[45,4],[41,4],[43,4],[45,4]]),
+    [[69,2],[72,2],[76,2],[74,2],[72,2],[69,2],[67,2],[69,4]], [[57,4],[53,4],[55,4],[57,4]]),
 });
 export const MUSIC_LOOP_IDS = Object.freeze(Object.keys(MUSIC_LOOPS));
 export function midiToFreq(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
@@ -133,8 +94,6 @@ function defaultContextFactory() {
   return typeof Ctor === 'function' ? new Ctor() : null;
 }
 
-// localStorage access itself can throw (privacy mode, disabled storage),
-// so resolve it behind a guard and treat any failure as "no storage".
 function defaultStorage() {
   try {
     return globalThis.localStorage ?? null;
@@ -143,8 +102,6 @@ function defaultStorage() {
   }
 }
 
-// Accept a Web Storage-like { getItem, setItem } or a Map-like
-// { get, set }. Returns null when neither shape is usable.
 function storageAdapter(storage) {
   if (!storage) return null;
   if (typeof storage.getItem === 'function' && typeof storage.setItem === 'function') {
@@ -167,17 +124,6 @@ function clampVolume(volume) {
   return Math.min(MAX_VOLUME, Math.max(0, v));
 }
 
-/**
- * Create an SFX player.
- * options.contextFactory: () -> AudioContext-like | null (default: real
- *   AudioContext/webkitAudioContext, or null where absent, e.g. Node).
- * options.storage: Web Storage-like or Map-like for the mute flag
- *   (default: guarded localStorage). Pass null to disable persistence.
- * options.volume: requested master volume, clamped to [0, MAX_VOLUME].
- * Returns { play, setMuted, isMuted, names, unlock, volume }.
- * play(name) returns true only when notes were actually scheduled;
- * muted, unknown name, or missing AudioContext -> false, never a throw.
- */
 export function createSfx(options = {}) {
   const opts = options && typeof options === 'object' ? options : {};
   const contextFactory = typeof opts.contextFactory === 'function'
@@ -198,7 +144,6 @@ export function createSfx(options = {}) {
   let master = null;
   let contextFailed = false;
 
-  // Lazily build context + master gain on first use (user gesture).
   function ensureContext() {
     if (ctx) return ctx;
     if (contextFailed) return null;
@@ -216,7 +161,22 @@ export function createSfx(options = {}) {
       } else if (master.gain) {
         master.gain.value = volume;
       }
-      master.connect(ctx.destination);
+      let out = ctx.destination;
+      try {
+        if (typeof ctx.createDynamicsCompressor === 'function') {
+          const comp = ctx.createDynamicsCompressor();
+          if (comp && typeof comp.connect === 'function') {
+            if (comp.threshold) comp.threshold.value = -12;
+            if (comp.knee) comp.knee.value = 0;
+            if (comp.ratio) comp.ratio.value = 20;
+            if (comp.attack) comp.attack.value = 0.003;
+            if (comp.release) comp.release.value = 0.25;
+            comp.connect(ctx.destination);
+            out = comp;
+          }
+        }
+      } catch { out = ctx.destination; /* limiter is optional, sound is not */ }
+      master.connect(out);
     } catch {
       ctx = null;
       master = null;
@@ -235,8 +195,6 @@ export function createSfx(options = {}) {
     } catch { /* sound is best-effort */ }
   }
 
-  // Call from a user gesture (e.g. the Play button) so the context exists
-  // and is running before the first in-game sound. Creates no sound.
   function unlock() {
     if (muted) return false;
     const ready = ensureContext();
@@ -266,8 +224,6 @@ export function createSfx(options = {}) {
         } else if (osc.frequency) {
           osc.frequency.value = note.freq;
         }
-        // Short attack, exponential decay: click-free envelope, peak is
-        // the recipe gain (fraction of the capped master volume).
         const peak = Math.max(0.0001, Math.min(1, note.gain));
         const param = gainNode.gain;
         if (param && typeof param.setValueAtTime === 'function') {
@@ -301,8 +257,6 @@ export function createSfx(options = {}) {
     return muted;
   }
 
-  // --- Music (Task 102): loop scheduler on the same context/master.
-  // Separate music gain so volume slider + mute both apply; capped.
   let musicGain = null;
   let musicTimer = null;
   let musicId = null;
@@ -369,17 +323,12 @@ export function createSfx(options = {}) {
   function stopMusic() {
     if (musicTimer) { clearTimeout(musicTimer); musicTimer = null; }
     musicId = null;
-    // Wave 10 Task 114: mute/stop must silence already-scheduled notes,
-    // not just cancel the next loop (classroom panic-button safety).
-    // startMusic restores the gain before scheduling again.
     if (musicGain && musicGain.gain) musicGain.gain.value = 0;
   }
   function setMusicVolume(vol) {
     if (typeof vol === 'number' && Number.isFinite(vol)) {
       musicVolume = Math.min(1, Math.max(0, vol));
     }
-    // Only raise the gain while music is actually playing; after a
-    // mute/stop the gain stays 0 so scheduled notes stay silent.
     if (musicGain && musicGain.gain && musicId) musicGain.gain.value = musicVolume * 0.5;
     return musicVolume;
   }

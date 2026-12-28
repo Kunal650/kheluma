@@ -1,42 +1,21 @@
-// Kheluma keyboard-only editor path (Wave 3 Task 49) — pure logic, no DOM.
-//
-// The canvas editor is tap/mouse first; this module is the complete
-// keyboard route over the same editor core (src/editor.js): a cursor on
-// the tile grid, arrows/WASD to move (clamped), Enter/Space to paint,
-// E erase, F fill, 1-3 layer switch, [ ] brush cycle, { } (Shift+[ ])
-// entity cycle, Shift+Enter place entity, Shift+E remove entity,
-// Ctrl/Cmd+Z undo, Ctrl/Cmd+Shift+Z / Ctrl/Cmd+Y redo, ? for help.
-// Every key returns an INTENT object for the caller to apply through
-// editor.js (paintTile / eraseTile / fillTiles / placeEntity /
-// removeEntityAt / undo / redo) — this module never mutates a game,
-// never touches the DOM, and is fully testable in Node.
-//
-// Announcements are trilingual (hi default, en, hinglish — the three
-// languages src/strings.js carries) so the caller can drop the right
-// one into an aria-live region, and cursorLabel() gives the
-// focus-visible cursor a spoken name (position + layer + brush).
 
 import { LAYERS, ENTITY_PALETTE } from './editor.js';
 import { tri } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
 export { LAYERS };
 
-// Brushes are tile values editor.js accepts (0 empty, 1 solid,
-// 2 one-way, 3-9 variants): the three a beginner paints with.
 export const BRUSHES = Object.freeze([
   Object.freeze({ tile: 1, labelHi: 'ईंट', labelEn: 'Brick', labelHinglish: 'Eent' }),
   Object.freeze({ tile: 2, labelHi: 'प्लेटफ़ॉर्म', labelEn: 'Platform', labelHinglish: 'Platform' }),
   Object.freeze({ tile: 3, labelHi: 'सजावट', labelEn: 'Decoration', labelHinglish: 'Sajawat' }),
 ]);
 
-// Layer names match src/strings.js (background/solid/foreground).
 export const LAYER_LABELS = Object.freeze({
   background: tri('पीछे', 'Background', 'Peeche'),
   solid: tri('ज़मीन', 'Ground', 'Zameen'),
   foreground: tri('आगे', 'Foreground', 'Aage'),
 });
 
-// Roman-Hindi names for the entity palette (editor.js carries hi/en).
 const ENTITY_HINGLISH = Object.freeze({
   start: 'Shuruaat', coin: 'Sikka', key: 'Chaabi', door: 'Darwaza',
   checkpoint: 'Checkpoint', goal: 'Manzil', hazard: 'Khatra',
@@ -50,6 +29,7 @@ export const ENTITY_CHOICES = Object.freeze(
     labelHi: e.labelHi,
     labelEn: e.labelEn,
     labelHinglish: ENTITY_HINGLISH[e.props?.variant] ?? ENTITY_HINGLISH[e.type] ?? e.labelEn,
+    ...(e.props ? { props: Object.freeze({ ...e.props }) } : {}),
   })),
 );
 
@@ -79,8 +59,6 @@ export function createEditorKeysState(opts = {}) {
   };
 }
 
-// Defensive normalisation so handleEditorKey also accepts a hand-built
-// or stale state (e.g. after the level was resized under the cursor).
 function normalize(state) {
   return createEditorKeysState(state && typeof state === 'object' ? state : {});
 }
@@ -231,10 +209,6 @@ export function helpText(lang = 'hi') {
   return EDITOR_KEY_HELP.map((row) => `${row.keys} — ${row[l]}`);
 }
 
-// Normalise a key press: a bare string ('ArrowLeft', 'e', '?') or a
-// KeyboardEvent-like { key, code, ctrlKey, metaKey, shiftKey, altKey }.
-// `code` is the fallback so WASD/[]/digits work on any layout, the
-// same convention src/input.js uses for game keys.
 function normalizeKey(input) {
   if (typeof input === 'string') return { key: input, code: '', ctrl: false, shift: false, alt: false };
   if (!input || typeof input !== 'object') return null;
@@ -244,7 +218,21 @@ function normalizeKey(input) {
     ctrl: !!(input.ctrlKey || input.metaKey),
     shift: !!input.shiftKey,
     alt: !!input.altKey,
+    target: input.target && typeof input.target === 'object' ? input.target : null,
+    composing: !!input.isComposing,
   };
+}
+
+function isFormControlKey(k) {
+  if (k.composing || k.key === 'Process') return true;
+  const el = k.target;
+  if (!el) return false;
+  if (el.isContentEditable) return true;
+  const tag = typeof el.tagName === 'string' ? el.tagName.toUpperCase() : '';
+  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return true;
+  if ((k.key === ' ' || k.key === 'Enter' || k.code === 'Space') &&
+      (tag === 'BUTTON' || tag === 'SUMMARY' || tag === 'A')) return true;
+  return false;
 }
 
 const MOVE_KEYS = Object.freeze({
@@ -261,7 +249,7 @@ const MOVE_CODES = Object.freeze({
  * intent is one of:
  *   { type:'move', x, y, dx, dy, moved }
  *   { type:'paint'|'erase'|'fill', layer, x, y, tile? }
- *   { type:'placeEntity', entityType, x, y } / { type:'removeEntity', x, y }
+ *   { type:'placeEntity', entityType, entityProps?, x, y } / { type:'removeEntity', x, y }
  *   { type:'layer', layer, layerIndex }
  *   { type:'brush', brushIndex, tile } / { type:'entity', entityIndex, entityType }
  *   { type:'undo' } / { type:'redo' } / { type:'help', help }
@@ -278,6 +266,7 @@ export function handleEditorKey(state, input) {
     preventDefault: false,
   });
   if (!k || (!k.key && !k.code)) return none('no-key');
+  if (isFormControlKey(k)) return none(k.composing || k.key === 'Process' ? 'composing' : 'form-control');
   if (k.alt) return none('alt-combo');
 
   const done = (next, intent) => ({
@@ -288,7 +277,6 @@ export function handleEditorKey(state, input) {
   });
   const lower = k.key.length === 1 ? k.key.toLowerCase() : k.key;
 
-  // Undo / redo first: Ctrl/Cmd combos must not fall into letter keys.
   if (k.ctrl) {
     if (lower === 'z' || k.code === 'KeyZ') {
       return done(s, { type: k.shift ? 'redo' : 'undo' });
@@ -297,7 +285,6 @@ export function handleEditorKey(state, input) {
     return none('ctrl-combo');
   }
 
-  // Cursor movement, clamped to the grid (edge = moved:false).
   const delta = MOVE_KEYS[lower] ?? MOVE_KEYS[k.key] ?? MOVE_CODES[k.code];
   if (delta) {
     const x = clamp(s.x + delta[0], 0, s.width - 1);
@@ -315,12 +302,13 @@ export function handleEditorKey(state, input) {
     });
   }
 
-  // Paint / place, erase / remove, fill.
   if (k.key === 'Enter' || k.key === ' ' || k.key === 'Spacebar' || k.code === 'Space') {
     if (k.shift) {
+      const choice = ENTITY_CHOICES[s.entityIndex];
       return done(s, {
         type: 'placeEntity',
-        entityType: ENTITY_CHOICES[s.entityIndex].type,
+        entityType: choice.type,
+        ...(choice.props ? { entityProps: { ...choice.props } } : {}),
         x: s.x, y: s.y,
       });
     }
@@ -340,7 +328,6 @@ export function handleEditorKey(state, input) {
     });
   }
 
-  // Layer switch 1-3 (key or Digit code).
   const digit = /^[123]$/.test(k.key) ? Number(k.key)
     : /^Digit[123]$/.test(k.code) ? Number(k.code.slice(5)) : 0;
   if (digit) {
@@ -348,8 +335,6 @@ export function handleEditorKey(state, input) {
     return done({ ...s, layer }, { type: 'layer', layer, layerIndex: digit - 1 });
   }
 
-  // Brush cycle [ ]; entity cycle { } (Shift+[ ] — the shifted key
-  // value, or the bracket code with shift held).
   const bracket = k.code === 'BracketLeft' ? (k.shift ? '{' : '[')
     : k.code === 'BracketRight' ? (k.shift ? '}' : ']')
     : k.key === '[' || k.key === ']' || k.key === '{' || k.key === '}'
@@ -368,7 +353,6 @@ export function handleEditorKey(state, input) {
     });
   }
 
-  // Help: '?' itself, or Shift+/ on layouts that report it that way.
   if (k.key === '?' || (k.shift && (k.key === '/' || k.code === 'Slash'))) {
     return done(s, { type: 'help', help: EDITOR_KEY_HELP });
   }

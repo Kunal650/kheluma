@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 177 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 182 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-28. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -436,3 +436,15 @@ Honest limits: real phone UNTESTED, asal print/scan UNTESTED, pilot gate 0/10, u
 | 180 | Accessibility dobara audit fixes | PASS | game keys form hijack fix, border contrast 3.30:1, skip link, dialog focus, keyboard cursor, docs/ACCESSIBILITY-AUDIT-WAVE23.md, asal SR/phone UNTESTED |
 
 Honest limits: real phone/screen-reader UNTESTED, asal print UNTESTED, shell headroom 23.7KiB (comment shrink, cap nahi badhaya), pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **177 / 100,000 PASS**.
+
+## Wave 24 — keyboard test/share compression/pilot checklist/sound audit/docs sweep (Tasks 181-185 PASS)
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 181 | Keyboard editor pura test | PASS | test/keyboard-editor-full.test.mjs 28 tests; 2 bug fix: text-input hijack guard, Flyer/Guardian variant props; app wiring entityProps+announcement[lang]; asal keyboard/SR UNTESTED |
+| 182 | Share link compression sudhaar | PASS | frame v2 dictionary+LZ77+Huffman, templates total 13,747→7,278 chars (-47%), sab 6 templates QR-fit, purane v1 links decode barkarar, hostile caps |
+| 183 | Pilot din checklist ek page Hindi | PASS | pilot-day-checklist.html A4, 29 tick-box, consent/guardian/score-sheet/offline backup, sach board 0/10, SW precache, asal print UNTESTED |
+| 184 | Sound mobile speaker sim jaanch | PASS | bass ek octave upar (phone par ~3x level), stomp/door freqEnd >=150Hz, limiter compressor, sample-pack sounds sync, real phone UNTESTED |
+| 185 | Docs purane numbers sweep | PASS | 10 stale current numbers fix (117/132/100 -> current), historical allowlist, test/docs-numbers-sweep.test.mjs guard |
+
+Honest limits: real phone/screen-reader/speaker UNTESTED, asal print UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **182 / 100,000 PASS**.

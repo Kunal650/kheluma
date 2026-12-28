@@ -217,7 +217,7 @@ test('truncated or tampered links fail checksum/length checks', () => {
   const { hash } = encodeShareLink(richGame());
   const truncated = decodeShareHash(hash.slice(0, -12));
   assert.equal(truncated.ok, false);
-  assert.equal(truncated.errors[0].code, 'SHARE_CORRUPT');
+  assert.ok(['SHARE_CORRUPT', 'SHARE_BAD_ENCODING'].includes(truncated.errors[0].code));
 
   // Flip one payload character in the middle.
   const i = Math.floor(hash.length / 2);

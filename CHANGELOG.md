@@ -9,11 +9,14 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 177/100,000 PASS
-(Waves 1–23; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 182/100,000 PASS
+(Waves 1–24; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 24 — keyboard test/share compression/pilot checklist/sound audit/docs sweep (tasks 181–185 PASS, 2026-12-28)
+- Keyboard editor pura test (28 tests, text-input hijack + Flyer/Guardian variant fix, asal keyboard UNTESTED); share link compression frame v2 — templates ke link ~47% chhote, sab QR-fit, purane links chalte hain; pilot din checklist ek-page Hindi printable (asal print UNTESTED); sound mobile-speaker sim jaanch — bass octave upar, limiter (real phone UNTESTED); docs purane numbers sweep — 10 stale fix + guard test. Users 0, revenue ₹0.
 
 ### Wave 23 — load budget/score sheet/share warning/template balance/a11y (tasks 176–180 PASS, 2026-12-28)
 - Editor load-time budget test asal boot graph par (~590KiB/650KiB, real phone UNTESTED); pilot session score sheet printable Hindi A4 (gate tick-box, consent/guardian, asal print UNTESTED); share link lamba warning do tier (QR >2,331 bytes, long >8,000 chars, hi/en/hinglish, HTML file salah); templates balance jaanch — 6/6 bot jeet, easy puddle 1-tile fix; accessibility audit fixes — form key hijack band, contrast, skip link, dialog focus, keyboard cursor (asal screen-reader UNTESTED). Shell comment shrink se headroom 23.7KiB, cap nahi badhaya. Users 0, revenue ₹0.

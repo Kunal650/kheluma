@@ -14,8 +14,8 @@ released only when the gates below actually pass and boss/co-boss review
 marks the release PASS. Pending items are labelled PENDING on purpose.
 
 Current honest state (verify fresh before any release — do not copy this
-line blindly): users 0, revenue ₹0, cost ₹0, ledger 100/100,000 PASS
-(Waves 1–3). See [`BOARD.md`](BOARD.md) and [`LEDGER.md`](LEDGER.md).
+line blindly): users 0, revenue ₹0, cost ₹0, ledger 182/100,000 PASS
+(Waves 1–24). See [`BOARD.md`](BOARD.md) and [`LEDGER.md`](LEDGER.md).
 
 ## 1. Scope aur naam / Scope and name
 

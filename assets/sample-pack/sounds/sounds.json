@@ -45,7 +45,7 @@
       "notes": [
         {
           "freq": 196,
-          "freqEnd": 147,
+          "freqEnd": 150,
           "at": 0,
           "dur": 0.28,
           "type": "triangle",
@@ -215,7 +215,7 @@
       "notes": [
         {
           "freq": 300,
-          "freqEnd": 90,
+          "freqEnd": 160,
           "at": 0,
           "dur": 0.14,
           "type": "triangle",
