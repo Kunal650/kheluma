@@ -145,8 +145,11 @@ export function checkBoard(files) {
       }
       for (const v of values) distinct.add(v);
     }
-    if (distinct.size === 1) {
+    if (distinct.size === 1 && Number.isSafeInteger([...distinct][0])) {
       summary[metric] = [...distinct][0];
+    } else if (distinct.size === 1) {
+      // Wave46: 400-ank claim Infinity bankar PASS na de.
+      problems.push(`${labels[metric]} board claim surakshit sankhya nahi hai`);
     } else if (distinct.size > 1) {
       const detail = names
         .map((name) => `${name}=${perFile[name][metric].join("/") || "missing"}`)

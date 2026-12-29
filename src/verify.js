@@ -1,20 +1,15 @@
-// Kheluma verification harness: asal-browser checks jo Node
-// tests sabit nahi kar sakte — IndexedDB save/load/delete,
 
 export const PASS = 'PASS';
 export const FAIL = 'FAIL';
 export const UNTESTED = 'UNTESTED';
 export const VERIFY_DB_NAME = 'kheluma-verify';
 
-// App-shell entries the offline cache must hold (subset of sw.js precache).
 export const EXPECTED_CACHE_URLS = [
   './index.html', './styles.css', './manifest.webmanifest',
   './icon.svg', './icon-192.png', './icon-512.png',
   './verify.html', './src/app.js', './src/verify.js',
 ];
 
-// Checklist shown on verify.html. kind "auto" runs in code; kind "manual"
-// can only be confirmed by a person on the real device (airplane mode…).
 const check = (id, kind, hi, en, group) => ({ id, kind, ...(group ? { group } : {}), hi, en });
 export const CHECKS = [
   check('idb', 'auto', 'IndexedDB: सेव → लोड → हटाओ (अलग जाँच-डेटाबेस में)', 'IndexedDB: save → load → delete (separate verify database)'),
@@ -24,8 +19,6 @@ export const CHECKS = [
   check('offline-reload', 'manual', 'हवाई-जहाज़ मोड: पहले ऑनलाइन एक बार खोलो, फिर हवाई-जहाज़ मोड चालू करके पेज फिर खोलो (रीलोड) — खेलुमा खुलना चाहिए', 'Airplane mode: open once online first, then turn airplane mode on and reload — Kheluma should still open', 'pilot-first-session'),
   check('offline-save', 'manual', 'ऑफ़लाइन गेम बनाकर सेव करो, पेज बंद करके फिर खोलो — गेम मिलना चाहिए', 'Make + save a game offline, close and reopen — the game is still there'),
   check('install-icon', 'manual', 'फ़ोन की पहली स्क्रीन पर ऐप लगाओ — आइकन गोल/चौकोर घेरे में कटा न हो', 'Install to home screen — icon is not clipped by the round/square mask'),
-  // Pilot first session asal phone par: sab manual, insaan ke
-  // karne tak UNTESTED. FPS item koi tick nahi karta — sirf device
   check('pilot-touch-48', 'manual', 'टच बटन जाँच: खेल के बायाँ/दायाँ/कूदो बटन कम-से-कम 48px के हों, अँगूठे से बिना चूके दबें और पेज स्क्रॉल न हो', 'Touch tap test: left/right/jump buttons are at least 48px, thumb taps land first try, page does not scroll', 'pilot-first-session'),
   check('pilot-share-link', 'manual', 'शेयर-लिंक खोलो: शेयर किया लिंक (दूसरे टैब/फ़ोन में) खोलने पर वही गेम खुले और खेला जा सके', 'Share link opens: opening the shared link (other tab/phone) loads the same game, playable', 'pilot-first-session'),
   check('pilot-qr-scan', 'manual', 'QR स्कैन नोट: दूसरे फ़ोन के कैमरे से QR स्कैन करो — सही लिंक खुले (एक ही फ़ोन पर स्कैन नहीं होता, यह नोट लिखो)', 'QR scan note: scan the QR with another phone camera — the right link opens (note: same phone cannot scan itself)', 'pilot-first-session'),
@@ -34,8 +27,6 @@ export const CHECKS = [
   check('pilot-lowend-fps', 'manual', 'धीमे फ़ोन पर FPS नापो: नीचे वाले FPS बटन से इसी फ़ोन पर नापो — बिना नापे यह UNTESTED रहेगा', 'Low-end FPS: measure on this phone with the FPS button below — UNTESTED until really measured', 'pilot-first-session'),
 ];
 
-// Pilot first-session order (Task 42): the manual steps a pilot runs in
-// their first sitting, airplane-mode reload included. Derived, not a
 export const PILOT_FIRST_SESSION_IDS = CHECKS
   .filter((c) => c.group === 'pilot-first-session')
   .map((c) => c.id);
@@ -45,7 +36,7 @@ export const result = (id, status, detail = '') => ({ id, status, detail });
 /** Overall verdict: FAIL beats UNTESTED beats PASS. Empty = UNTESTED. */
 export function summarize(results) {
   const counts = { PASS: 0, FAIL: 0, UNTESTED: 0 };
-  for (const r of results) counts[r.status] = (counts[r.status] ?? 0) + 1;
+  for (const r of results) counts[r?.status in counts ? r.status : UNTESTED] += 1;
   const overall = results.length === 0 ? UNTESTED
     : counts.FAIL > 0 ? FAIL
     : counts.UNTESTED > 0 ? UNTESTED
@@ -53,7 +44,6 @@ export function summarize(results) {
   return { overall, counts, total: results.length };
 }
 
-// ---- Pilot first-session measurement helpers (Task 42, pure) --------------
 
 /** Minimum touch-target edge in CSS px (matches src/touch.js MIN_TARGET_PX). */
 export const MIN_TAP_TARGET_PX = 48;
@@ -81,8 +71,6 @@ export function checkTapTargets(sizes, minPx = MIN_TAP_TARGET_PX) {
       `all ${rows.length} tap target${rows.length === 1 ? '' : 's'} >= ${minPx}px (measured on device)`);
 }
 
-// Low-end FPS verdict thresholds. A cheap phone sustaining ~30 FPS
-// average with p95 frame <= 50 ms is playable for a 2D platformer;
 export const FPS_THRESHOLDS = Object.freeze({
   minFrames: 30,
   passAvgFps: 30,
@@ -107,10 +95,11 @@ export function measureFrameTimes(timestamps, thresholds = FPS_THRESHOLDS) {
   let dropped = 0;
   for (let i = 1; i < stamps.length; i += 1) {
     const d = stamps[i] - stamps[i - 1];
-    if (d > 0) deltas.push(d); else dropped += 1;
+    if (d > 0 && Number.isFinite(d)) deltas.push(d); else dropped += 1;
   }
   const base = {
-    frames: deltas.length, dropped, durationMs: deltas.reduce((a, b) => a + b, 0),
+    frames: deltas.length, dropped,
+    durationMs: deltas.reduce((a, b) => Math.min(Number.MAX_VALUE, a + b), 0),
     avgFrameMs: 0, avgFps: 0, medianFrameMs: 0, p95FrameMs: 0, p95Fps: 0,
     minFrameMs: 0, maxFrameMs: 0, jankFrames: 0,
   };
@@ -119,11 +108,10 @@ export function measureFrameTimes(timestamps, thresholds = FPS_THRESHOLDS) {
       detail: 'no frame timestamps measured yet — run the FPS button on the phone' };
   }
   const sorted = [...deltas].sort((a, b) => a - b);
-  const avgFrameMs = base.durationMs / deltas.length;
+  const avgFrameMs = deltas.reduce((a, d) => a + d / deltas.length, 0);
   const mid = Math.floor(sorted.length / 2);
   const medianFrameMs = sorted.length % 2 === 1
-    ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
-  // Nearest-rank p95: deterministic and easy to hand-check in tests.
+    ? sorted[mid] : sorted[mid - 1] / 2 + sorted[mid] / 2;
   const p95FrameMs = sorted[Math.min(sorted.length - 1,
     Math.max(0, Math.ceil(0.95 * sorted.length) - 1))];
   const m = {
@@ -137,7 +125,6 @@ export function measureFrameTimes(timestamps, thresholds = FPS_THRESHOLDS) {
     return { ...m, status: UNTESTED, verdict: 'untested',
       detail: `only ${m.frames} frame${m.frames === 1 ? '' : 's'} measured (need >= ${t.minFrames}) — measure longer on the phone` };
   }
-  // 1e-6 epsilon: exactly-30-FPS stamps must not fail on float dust.
   const pass = m.avgFps + 1e-6 >= t.passAvgFps && m.p95FrameMs <= t.passP95Ms + 1e-6;
   const verdict = !pass ? 'janky'
     : (m.avgFps + 1e-6 >= t.smoothAvgFps && m.p95FrameMs <= t.smoothP95Ms + 1e-6)
@@ -155,7 +142,6 @@ export function frameTimeResult(timestamps, thresholds) {
   return result('pilot-lowend-fps', m.status, m.detail);
 }
 
-// ---- IndexedDB save/load/delete ------------------------------------------
 function idbRequest(makeRequest) {
   return new Promise((resolve, reject) => {
     let req;
@@ -202,7 +188,6 @@ export async function runIdbCheck({ indexedDB: idb = globalThis.indexedDB } = {}
   }
 }
 
-// ---- Service worker --------------------------------------------------------
 export async function runServiceWorkerCheck({
   navigator: nav = globalThis.navigator, swUrl = 'sw.js',
 } = {}) {
@@ -222,7 +207,6 @@ export async function runServiceWorkerCheck({
   }
 }
 
-// ---- Cache Storage ---------------------------------------------------------
 export async function runCacheCheck({
   caches: cacheStorage = globalThis.caches, expected = EXPECTED_CACHE_URLS,
 } = {}) {
@@ -247,7 +231,6 @@ export async function runCacheCheck({
   }
 }
 
-// ---- Manifest icons --------------------------------------------------------
 export function checkManifestIcons(manifest) {
   const icons = Array.isArray(manifest?.icons) ? manifest.icons : [];
   const has = (sizes, purpose) => icons.some((i) =>
@@ -259,7 +242,6 @@ export function checkManifestIcons(manifest) {
   if (!has('512x512', 'maskable')) missing.push('512 maskable');
   return missing.length
     ? result('manifest', FAIL,
-      // Wave 40 Task 264: 1 missing par icon, 2+ par icons.
       `missing ${missing.length} PNG icon${missing.length === 1 ? '' : 's'}: ` +
         missing.join(', '))
     : result('manifest', PASS, '192/512 PNG + maskable icons listed');
@@ -287,7 +269,6 @@ export async function runAutoChecks(env = {}) {
   return [...auto, ...manual];
 }
 
-// ---- Browser wiring (verify.html only; inert in Node) ----------------------
 if (typeof document !== 'undefined' && document.getElementById?.('verify-run')) {
   const list = document.getElementById('verify-list');
   const summary = document.getElementById('verify-summary');
@@ -304,8 +285,6 @@ if (typeof document !== 'undefined' && document.getElementById?.('verify-run')) 
       li.append(badge, `${check.hi} · ${check.en}`);
       if (r.detail) li.append(document.createElement('br'), r.detail);
       if (check.id === 'pilot-lowend-fps') {
-        // No tick-box: only a real rAF measurement on this phone (FPS
-        // button below) may move this off UNTESTED.
         li.append(document.createElement('br'),
           '👇 FPS बटन से नापो / Measure with the FPS button below — no manual tick.');
       } else if (check.kind === 'manual') {
@@ -330,8 +309,6 @@ if (typeof document !== 'undefined' && document.getElementById?.('verify-run')) 
       + `(PASS ${counts.PASS} · FAIL ${counts.FAIL} · UNTESTED ${counts.UNTESTED})`;
   };
 
-  // Pilot FPS measurement: collect real rAF timestamps for ~3 s on THIS
-  // device, then judge them with the pure helper. No rAF = UNTESTED.
   const fpsBtn = document.getElementById('verify-fps-run');
   const fpsOut = document.getElementById('verify-fps-result');
   fpsBtn?.addEventListener('click', () => {

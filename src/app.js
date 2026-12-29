@@ -105,9 +105,13 @@ export function boot(doc = document) {
   let activeTutorialId = null;
   let tutorialView = null; // Task 237: dikhta tutorial bhasha badalne par phir bane
   let tutorialWinRecorded = false; // one mark per play session
+  // Task 292: adoptGame saaf karta hai, ghoshna pehle.
+  let sharedGame = null;
+  let lastShareCard = null;
 
   el('touch').innerHTML = touchControlsHTML(lang);
-  bindTouchButtons(el('touch'), input);
+  // Task 292: unbind bina daba touch input atka rehta tha.
+  let unbindTouch = bindTouchButtons(el('touch'), input);
   attachKeyboard(view || doc, input);
 
   const status = el('status');
@@ -118,6 +122,8 @@ export function boot(doc = document) {
   const setStatus = (text) => setLiveText(status, text);
   const modeBtn = el('mode');
   const cardEl = el('card');
+  const remixBtn = el('remix'); // Task 292: adoptGame chhupata hai
+  const winShareEl = el('win-share'); // Task 292: adoptGame chhupata hai
   const viewport = { w: canvas.width, h: canvas.height };
 
   const store = createProjectStore();
@@ -205,15 +211,61 @@ export function boot(doc = document) {
     }).catch((err) => { if (seq === autosaveSeq) saveIndicator.error(err); })
       .finally(() => { autosaveInFlight -= 1; });
   }
+  // Task 292: cursor kinare boot demo par atke the.
+  function syncKeysToGame() {
+    if (keysState.width === editor.game.width
+        && keysState.height === editor.game.height) return;
+    keysState = createEditorKeysState({ ...keysState,
+      width: editor.game.width, height: editor.game.height });
+  }
+  // Task 292: dhun band to listen button bhi sach bole.
+  function resetTemplateListenButtons() {
+    const btns = [];
+    try {
+      for (const b of doc.querySelectorAll?.('[data-action="template-listen"]') ?? []) btns.push(b);
+    } catch { /* neeche wala raasta hai */ }
+    if (!btns.length) {
+      for (const card of el('template-list')?.children ?? []) {
+        for (const b of card?.children ?? []) btns.push(b);
+      }
+    }
+    for (const b of btns) {
+      if (b?.dataset?.action !== 'template-listen') continue;
+      b.textContent = '🎵 ' + S.musicPreview;
+      b.setAttribute?.('aria-pressed', 'false');
+      const name = b.dataset.templateName;
+      b.setAttribute?.('aria-label',
+        name ? `${name} — ${S.musicPreview}` : S.musicPreview);
+    }
+  }
   function adoptGame(game, projectId = null) {
     adoptSeq += 1; // Task 282: chalti purani load/import ab stale hai
     if (autosaver.pending) autosaver.flush().catch(() => { /* draft/indicator sach bolega */ });
     editor.game = game; activeTutorialId = null;
+    // Task 292: purane game ki dikhti cheezein saaf (tutorial/
+    // win-share/share/backup/remix/input/rule/cursor).
+    tutorialView = null;
+    const tutEl = el('tutorial');
+    if (tutEl) { tutEl.hidden = true; tutEl.innerHTML = ''; }
+    if (winShareEl) winShareEl.hidden = true;
+    hideShareCard(); hideBackup();
+    sharedGame = null;
+    if (remixBtn) remixBtn.hidden = true;
+    const shareNotice = el('landing-share-notice');
+    if (shareNotice) shareNotice.hidden = true;
+    input.left = false; input.right = false; input.jump = false;
+    ruleEngine = null; stomps = 0;
+    syncKeysToGame();
     // Task 287: har adopt play se bahar laaye — pehle project/
     // import load par select naya game bolta tha, screen purana
     // khelta rehta tha (baaki raaste khud exit karte the).
+    // Task 292: edit ka khula card bhi band, focus na hile.
+    cardReturnFocus = null;
     if (session.mode === 'play') { exitToEdit(session); hideCard(false); }
+    else hideCard(false);
+    clearTourHighlight(doc);
     sfx.stopMusic(); // Task 282: purani dhun naye music-select ke khilaaf na baje
+    resetTemplateListenButtons();
     if (ruleParamsReady) renderRuleParams();
     syncWave9Controls();
     clampZoomToGame(); // Wave 30 Task 212: chhota game aaye to pan bahar na atke
@@ -507,8 +559,22 @@ export function boot(doc = document) {
     if (session.mode === 'play') { exitToEdit(session); sfx.stopMusic(); modeBtn.textContent = S.play; hideCard(false); if (winShareEl) winShareEl.hidden = true; draw(); maybeBackupReminder('session-end'); }
     else enterPlayMode();
   });
-  undoBtn?.addEventListener('click', () => { if (undo(editor)) { queueAutosave(); syncWave9Controls(); } syncRuleParamEntities(); syncHistoryButtons(); draw(); });
-  redoBtn?.addEventListener('click', () => { if (redo(editor)) { queueAutosave(); syncWave9Controls(); } syncRuleParamEntities(); syncHistoryButtons(); draw(); });
+  // Task 292: undo/redo play ke andar chupke se editor badalta tha.
+  function exitPlayForEdit() {
+    if (session.mode !== 'play') return;
+    exitToEdit(session); sfx.stopMusic();
+    cardReturnFocus = null; hideCard(false);
+    if (winShareEl) winShareEl.hidden = true;
+    input.left = false; input.right = false; input.jump = false;
+    ruleEngine = null; stomps = 0;
+    resetTemplateListenButtons();
+  }
+  const historyTopUsable = (stack) => {
+    const top = stack[stack.length - 1];
+    return !!top && (!top.game || top.game === editor.game);
+  };
+  undoBtn?.addEventListener('click', () => { if (historyTopUsable(editor.undoStack)) exitPlayForEdit(); if (undo(editor)) { queueAutosave(); syncWave9Controls(); } syncKeysToGame(); syncRuleParamEntities(); syncHistoryButtons(); draw(); });
+  redoBtn?.addEventListener('click', () => { if (historyTopUsable(editor.redoStack)) exitPlayForEdit(); if (redo(editor)) { queueAutosave(); syncWave9Controls(); } syncKeysToGame(); syncRuleParamEntities(); syncHistoryButtons(); draw(); });
 
   const validateBtn = doc.getElementById('validate');
   let validateRunning = false;
@@ -930,8 +996,9 @@ export function boot(doc = document) {
     setText('remix', S.remix); setText('export-html', S.exportHtml); setText('install', S.install);
     setText('rule-add', S.ruleAdd);
     const touchEl = el('touch');
+    unbindTouch?.(); // Task 292: daba button input atka na chhode
     touchEl.innerHTML = touchControlsHTML(lang); // Wave 8 Task 99: hinglish labels, not Hindi fallback
-    bindTouchButtons(touchEl, input);
+    unbindTouch = bindTouchButtons(touchEl, input);
     applyLangTo(doc, lang);
     try {
       const desc = doc.querySelector?.('.descriptor');
@@ -1035,7 +1102,7 @@ export function boot(doc = document) {
   });
   el('level-size')?.addEventListener('change', (ev) => {
     const r = resizeGame(editor, ev.target.value);
-    if (r.ok) { clampZoomToGame(); if (pinch) startPinch(); queueAutosave(); syncWave9Controls(); syncRuleParamEntities(); draw(); }
+    if (r.ok) { clampZoomToGame(); if (pinch) startPinch(); queueAutosave(); syncWave9Controls(); syncKeysToGame(); syncRuleParamEntities(); draw(); }
     else syncWave9Controls(); // Task 282
   });
   el('hud-customize')?.addEventListener('click', () => {
@@ -1138,6 +1205,7 @@ export function boot(doc = document) {
         const listenBtn = doc.createElement('button');
         listenBtn.type = 'button'; listenBtn.className = 'template-listen-btn';
         listenBtn.dataset.action = 'template-listen';
+        listenBtn.dataset.templateName = name; // Task 292: reset par aria-label
         listenBtn.textContent = '🎵 ' + S.musicPreview;
         listenBtn.setAttribute('aria-label', `${name} — ${S.musicPreview}`);
         listenBtn.setAttribute('aria-pressed', 'false');
@@ -1247,9 +1315,6 @@ export function boot(doc = document) {
     }
   }
 
-  let sharedGame = null;
-  const remixBtn = el('remix');
-  let lastShareCard = null;
   let shareCardModule = null;
   function hideShareCard() {
     lastShareCard = null;
@@ -1257,6 +1322,15 @@ export function boot(doc = document) {
     if (panel) panel.hidden = true;
     const manual = el('share-card-manual');
     if (manual) manual.hidden = true;
+    // Task 292: link/QR bhi purane game ke, saath chhupein.
+    const link = el('share-link');
+    if (link) { link.hidden = true; link.value = ''; }
+    for (const id of ['share-qr', 'share-qr-zoom', 'share-qr-overlay']) {
+      const node = el(id);
+      if (node) node.hidden = true;
+    }
+    const copyInput = el('share-card-copy');
+    if (copyInput) copyInput.value = '';
   }
   function showManualCopyBox(url) {
     const manual = el('share-card-manual');
@@ -1304,7 +1378,6 @@ export function boot(doc = document) {
     return { link, card: await showShareCard(link) };
   }
   const winShare = createWinSharePrompt();
-  const winShareEl = el('win-share');
   function showWinSharePrompt() {
     if (!winShareEl) return;
     renderWinSharePrompt(winShareEl, { lang,
@@ -1409,9 +1482,7 @@ export function boot(doc = document) {
     remixBtn.hidden = true;
     if (session.mode === 'play') { exitToEdit(session); modeBtn.textContent = S.play; hideCard(false); }
     renderRules();
-    recovery.noteDraft(remix, { projectId: remix.id });
-    autosaver.schedule(remix, { id: remix.id });
-    autosaver.flush().then(refreshProjects).catch(() => setLiveText(saveStatus, S.saveFailed));
+    queueAutosave(); // Task 292: indicator/tab-conflict sach bole
     draw();
   });
 
@@ -1467,20 +1538,34 @@ export function boot(doc = document) {
   });
   applyLang(); syncCb(); syncHistoryButtons();
 
+  // Task 292: share-link hashchange par bhi khule (boot wala raasta).
+  function openShareLanding(landing) {
+    const decision = landingDecision(landing);
+    if (decision.mode === 'play' && landing.game) {
+      adoptGame(JSON.parse(JSON.stringify(landing.game)));
+      sharedGame = landing.game; // adopt purana shared saaf karta hai
+      renderRules();
+      if (remixBtn) { remixBtn.hidden = false; remixBtn.textContent = landingStrings(lang).remix || S.remix; }
+      const pn2 = el('landing-share-notice');
+      if (pn2) { renderShareNotice(pn2, lang, 'player', doc); pn2.hidden = false; }
+      enterPlayMode();
+      return true;
+    }
+    if (decision.mode === 'invalid') {
+      // Kharab link game na mitaaye; play mein card (HUD status mita deta).
+      if (session.mode === 'play') {
+        const render = (l) => `<div class="text-card" role="dialog" aria-label="${escapeHTML(landingStrings(l).invalidTitle)}"><p>⚠️ ${escapeHTML(landingStrings(l).invalidBody)}</p><button type="button" data-dismiss>${escapeHTML(STRINGS[l].ok)}</button></div>`;
+        showCard(render(lang), { render });
+      } else {
+        setStatus('⚠️ ' + (landingStrings(lang).invalidBody || 'Link kharab hai'));
+      }
+      return true;
+    }
+    return false;
+  }
   const hash = view?.location?.hash || '';
   const landing = parseLandingHash(hash, { lang });
-  const decision = landingDecision(landing);
-  if (decision.mode === 'play' && landing.game) {
-    sharedGame = landing.game;
-    adoptGame(JSON.parse(JSON.stringify(landing.game)));
-    renderRules();
-    if (remixBtn) { remixBtn.hidden = false; remixBtn.textContent = landingStrings(lang).remix || S.remix; }
-    const pn2 = el('landing-share-notice');
-    if (pn2) { renderShareNotice(pn2, lang, 'player', doc); pn2.hidden = false; }
-    enterPlayMode();
-  } else if (decision.mode === 'invalid') {
-    setStatus('⚠️ ' + (landingStrings(lang).invalidBody || 'Link kharab hai'));
-  } else {
+  if (!openShareLanding(landing)) {
     try {
       const tour = createOnboarding({
         storage: view?.localStorage,
@@ -1506,6 +1591,9 @@ export function boot(doc = document) {
       }
     } catch { /* tour is optional */ }
   }
+  view?.addEventListener('hashchange', () => {
+    openShareLanding(parseLandingHash(view?.location?.hash || '', { lang }));
+  });
 
   canvas.addEventListener('keydown', (ev) => {
     if (session.mode !== 'edit') return;
@@ -1537,6 +1625,7 @@ export function boot(doc = document) {
     }
     if (['paint','erase','fill','placeEntity','removeEntity','undo','redo'].includes(it.type)) queueAutosave();
     if (it.type === 'undo' || it.type === 'redo') syncWave9Controls(); // Task 277
+    if (it.type === 'undo' || it.type === 'redo') syncKeysToGame(); // Task 292
     if (['placeEntity', 'removeEntity', 'undo', 'redo'].includes(it.type)) syncRuleParamEntities(); // Task 282
     if (capStatus) pendingStatus = capStatus;
     else if (r.announcement) pendingStatus = r.announcement[lang] ?? r.announcement.hi ?? '';

@@ -1,4 +1,3 @@
-// Kheluma canvas renderer: map + sim, culling + parallax.
 
 export const TILE_COLORS = {
   0: "rgba(0,0,0,0)", // empty
@@ -13,7 +12,6 @@ export const TILE_COLORS = {
   9: "#4fb3a9", // variant — firozi (teal)
 };
 
-// Muted silhouettes for the parallax background layer.
 const BG_TILE_COLORS = {
   1: "#9fc7e8",
   2: "#b7d6ee",
@@ -29,8 +27,6 @@ const BG_TILE_COLORS = {
 const SKY_COLOR = "#aee7ff";
 const PARALLAX_FACTOR = 0.5;
 
-// 4 background themes (settings.theme): pure shapes/colours code
-// mein, bahari art nahi. Default gali purana sky rakhta hai taaki
 const theme = (labelHi, labelEn, labelHinglish, sky, far, near, sun, ground) =>
   ({ labelHi, labelEn, labelHinglish, sky, far, near, sun, ground });
 export const THEMES = {
@@ -44,7 +40,6 @@ export function themeFor(game) {
   return THEMES[id] ? { id, ...THEMES[id] } : { id: "gali", ...THEMES.gali };
 }
 
-// Deterministic theme silhouettes at parallax offset. Shapes only.
 function drawThemeBackdrop(ctx, theme, vw, vh, bgOffset) {
   const base = vh * 0.82;
   const shift = ((bgOffset.x % 240) + 240) % 240;
@@ -65,7 +60,6 @@ function drawThemeBackdrop(ctx, theme, vw, vh, bgOffset) {
       rect(ctx, theme.near, x + 100, base - 70, 40, 70);
     }
   } else if (theme.id === "mela") {
-    // Ferris wheel + tents + string lights (night fair).
     const cx = vw * 0.78 - (shift % 60), cy = vh * 0.34, r = Math.min(90, vh * 0.24);
     ctx.strokeStyle = theme.near; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); if (ctx.stroke) ctx.stroke();
@@ -85,7 +79,6 @@ function drawThemeBackdrop(ctx, theme, vw, vh, bgOffset) {
         (i * 67 - shift * 2 % 67 + vw) % vw, 26 + (i % 3) * 14, 3);
     }
   } else {
-    // gali: rooftops + water tanks + wires
     for (let i = -1; i < vw / 200 + 1; i++) {
       const x = i * 200 - shift;
       rect(ctx, theme.far, x, base - 110, 90, 110);
@@ -107,11 +100,11 @@ export function capDpr(dpr, max = 2) {
 /** Parallax scroll offset for a camera at a given factor (0.5 = half speed). */
 export function parallaxOffset(camera, factor = PARALLAX_FACTOR) {
   const f = Number.isFinite(factor) ? factor : PARALLAX_FACTOR;
-  return { x: (camera?.x || 0) * f, y: (camera?.y || 0) * f };
+  const at = (v) => { const r = (Number.isFinite(v) ? v : 0) * f;
+    return Number.isFinite(r) ? r : 0; };
+  return { x: at(camera?.x), y: at(camera?.y) };
 }
 
-// Sim player is in pixels ({x,y,w,h} with w/h like 24/28). Tolerate a
-// tile-unit player (w/h <= 2 tiles) by scaling, so either sim convention
 function playerPixels(player, tileSize) {
   const p = player || {};
   const w = Number.isFinite(p.w) && p.w > 0 ? p.w : 24;
@@ -149,11 +142,14 @@ export function cameraFor(player, viewport, game) {
  * clamped to the map. Only tiles in this range are ever drawn.
  */
 export function visibleTileRange(camera, viewport, tileSize, game) {
-  const ts = tileSize || game?.tileSize || 32;
-  const w = game?.width || 0;
-  const h = game?.height || 0;
-  const cx = camera?.x || 0;
-  const cy = camera?.y || 0;
+  const ts = Number.isFinite(tileSize) && tileSize > 0 ? tileSize
+    : Number.isFinite(game?.tileSize) && game.tileSize > 0 ? game.tileSize : 32;
+  const dim = (v) => Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
+  const w = dim(game?.width), h = dim(game?.height);
+  const cx = Number.isFinite(camera?.x) ? camera.x : 0;
+  const cy = Number.isFinite(camera?.y) ? camera.y : 0;
+  const vw = Number.isFinite(viewport?.w) && viewport.w > 0 ? viewport.w : 0;
+  const vh = Number.isFinite(viewport?.h) && viewport.h > 0 ? viewport.h : 0;
   const clampX = (v) => Math.min(Math.max(v, 0), w);
   const clampY = (v) => Math.min(Math.max(v, 0), h);
   const x0 = clampX(Math.floor(cx / ts));
@@ -161,13 +157,11 @@ export function visibleTileRange(camera, viewport, tileSize, game) {
   return {
     x0,
     y0,
-    x1: Math.max(x0, clampX(Math.ceil((cx + (viewport?.w || 0)) / ts))),
-    y1: Math.max(y0, clampY(Math.ceil((cy + (viewport?.h || 0)) / ts))),
+    x1: Math.max(x0, clampX(Math.ceil((cx + vw) / ts))),
+    y1: Math.max(y0, clampY(Math.ceil((cy + vh) / ts))),
   };
 }
 
-// Per-layer non-empty tile kul cached (har frame full-map scan na
-// ho), array identity + length par keyed; in-place mutate karne
 const nonEmptyCache = new WeakMap();
 function nonEmptyCount(layer, fresh) {
   if (!Array.isArray(layer)) return 0;
@@ -201,7 +195,6 @@ function triangle(ctx, color, x1, y1, x2, y2, x3, y3) {
   ctx.fill();
 }
 
-// Rounded-rect path from moveTo/lineTo/arc only (no ctx.roundRect needed).
 function roundedRect(ctx, color, x, y, w, h, r) {
   const rad = Math.min(r, w / 2, h / 2);
   ctx.fillStyle = color;
@@ -226,20 +219,16 @@ function drawTile(ctx, id, x, y, ts, background) {
   }
   const color = TILE_COLORS[id] || "#999999";
   if (id === 2) {
-    // One-way: a thin slab you can jump up through.
     rect(ctx, color, x, y, ts, Math.max(6, ts / 4));
     rect(ctx, "#8a5a33", x + 2, y + Math.max(6, ts / 4), 4, 6);
     rect(ctx, "#8a5a33", x + ts - 6, y + Math.max(6, ts / 4), 4, 6);
     return;
   }
   rect(ctx, color, x, y, ts, ts);
-  // Top highlight strip + inner detail so variants read as blocks.
   rect(ctx, "rgba(255,255,255,0.28)", x, y, ts, Math.max(3, ts / 8));
   rect(ctx, "rgba(0,0,0,0.16)", x + ts / 4, y + ts / 2, ts / 2, Math.max(3, ts / 8));
 }
 
-// Original vector icons per entity type. (x, y) is the tile's top-left in
-// screen pixels, ts the tile size. No emoji, no external art.
 function drawEntity(ctx, entity, x, y, ts) {
   const cx = x + ts / 2;
   switch (entity.type) {
@@ -277,7 +266,6 @@ function drawEntity(ctx, entity, x, y, ts) {
     case "enemy": {
       const variant = entity.props?.variant;
       if (variant === "flyer") {
-        // Udne wala: body + flapping wings (deterministic by position).
         triangle(ctx, "#4e7fa8", cx - ts * 0.1, y + ts * 0.4, x - ts * 0.25, y + ts * 0.05, cx - ts * 0.05, y + ts * 0.62);
         triangle(ctx, "#4e7fa8", cx + ts * 0.1, y + ts * 0.4, x + ts * 1.25, y + ts * 0.05, cx + ts * 0.05, y + ts * 0.62);
         circle(ctx, "#2c6e9e", cx, y + ts * 0.55, ts * 0.3);
@@ -287,7 +275,6 @@ function drawEntity(ctx, entity, x, y, ts) {
         break;
       }
       if (variant === "guardian") {
-        // Bada rakshak: drawn bigger than one tile, crown + angry brows.
         const gx = cx, gy = y + ts;
         circle(ctx, "#7a2e6d", gx, gy - ts * 0.72, ts * 0.62);
         rect(ctx, "#7a2e6d", gx - ts * 0.62, gy - ts * 0.72, ts * 1.24, ts * 0.72);
@@ -309,7 +296,9 @@ function drawEntity(ctx, entity, x, y, ts) {
       break;
     }
     case "movingPlatform": {
-      const wTiles = entity.props?.wTiles || entity.props?.width || 3;
+      const rawW = entity.props?.wTiles || entity.props?.width || 3;
+      const wTiles = Number.isFinite(rawW) && rawW > 0
+        ? Math.min(256, rawW) : 3; // Wave46: huge wTiles loop hang na kare
       const w = Math.max(1, wTiles) * ts;
       rect(ctx, "#4e7fa8", x, y + ts * 0.3, w, ts * 0.34);
       rect(ctx, "#aee7ff", x, y + ts * 0.3, w, Math.max(3, ts / 10));
@@ -330,7 +319,6 @@ function drawEntity(ctx, entity, x, y, ts) {
       circle(ctx, "#ffffff", cx - ts * 0.06, y + ts * 0.6, ts * 0.06);
       break;
     case "start":
-      // Edit-mode only (caller filters). Ring + arrow marker.
       circle(ctx, "#2e9e5b", cx, y + ts / 2, ts * 0.36);
       circle(ctx, "#ffffff", cx, y + ts / 2, ts * 0.26);
       triangle(ctx, "#2e9e5b", cx - ts * 0.1, y + ts * 0.32, cx + ts * 0.16, y + ts / 2, cx - ts * 0.1, y + ts * 0.68);
@@ -346,11 +334,9 @@ function drawPlayer(ctx, simState, camera, tileSize) {
   const y = p.y - camera.y;
   const body = simState?.dead ? "#8d8d8d" : simState?.won ? "#2e9e5b" : "#e8734a";
   roundedRect(ctx, body, x, y, p.w, p.h, Math.min(8, p.w / 3));
-  // Belt + feet.
   rect(ctx, "rgba(0,0,0,0.22)", x + 2, y + p.h * 0.62, p.w - 4, Math.max(3, p.h / 10));
   rect(ctx, "#5a4632", x + 1, y + p.h - 4, p.w * 0.38, 4);
   rect(ctx, "#5a4632", x + p.w * 0.6, y + p.h - 4, p.w * 0.38, 4);
-  // Eye looking toward facing.
   const eyeX = x + p.w / 2 + p.facing * p.w * 0.18;
   const eyeY = y + p.h * 0.32;
   circle(ctx, "#ffffff", eyeX, eyeY, Math.max(3, p.w * 0.16));
@@ -368,7 +354,6 @@ export function drawGame(ctx, game, simState, viewport, opts = {}) {
   const layers = game?.layers || {};
   let tilesDrawn = 0;
 
-  // Sky (theme) + silhouettes + sun/moon + clouds.
   const theme = themeFor(game);
   rect(ctx, theme.sky, 0, 0, vw, vh);
   const bgOffset = parallaxOffset(camera, PARALLAX_FACTOR);
@@ -386,7 +371,6 @@ export function drawGame(ctx, game, simState, viewport, opts = {}) {
     ctx.fill();
   }
 
-  // Parallax background layer at half scroll speed, culled to its own range.
   const bgRange = visibleTileRange(bgOffset, viewport, tileSize, game);
   const background = layers.background;
   if (Array.isArray(background)) {
@@ -400,7 +384,6 @@ export function drawGame(ctx, game, simState, viewport, opts = {}) {
     }
   }
 
-  // Solid + foreground layers, culled to the visible tile range only.
   const range = visibleTileRange(camera, viewport, tileSize, game);
   for (const layerName of ["solid", "foreground"]) {
     const layer = layers[layerName];
@@ -415,15 +398,12 @@ export function drawGame(ctx, game, simState, viewport, opts = {}) {
     }
   }
 
-  // Entities (tile coords), skipping collected ones and off-screen ones.
   const collectedRaw = simState?.collected;
   const collected =
     collectedRaw instanceof Set
       ? collectedRaw
       : new Set(Array.isArray(collectedRaw) ? collectedRaw : []);
   let entitiesDrawn = 0;
-  // Runtime state: collected keys gayab, khule darwaze ajar
-  // (skip), mare dushman gayab, dushman/platform simulated pixel
   const collectedKeys = simState?.collectedKeys instanceof Set ? simState.collectedKeys : null;
   const openedDoors = simState?.openedDoors instanceof Set ? simState.openedDoors : null;
   const runtimeById = new Map();
@@ -438,7 +418,7 @@ export function drawGame(ctx, game, simState, viewport, opts = {}) {
     if (rt && entity.type === "enemy" && rt.alive === false) continue;
     const ex = (rt ? rt.x : entity.x * tileSize) - camera.x;
     const ey = (rt ? rt.y : entity.y * tileSize) - camera.y;
-    const span = entity.type === "movingPlatform" ? (entity.props?.wTiles || 3) * tileSize : tileSize;
+    const span = entity.type === "movingPlatform" ? Math.min(256, Math.max(1, Number.isFinite(entity.props?.wTiles) ? entity.props.wTiles : 3)) * tileSize : tileSize;
     if (ex + span < -tileSize || ex > vw + tileSize || ey + tileSize < -tileSize || ey > vh + tileSize) {
       continue;
     }

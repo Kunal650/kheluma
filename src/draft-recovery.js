@@ -141,10 +141,14 @@ export function createDraftRecovery({
   storage,
   now = () => Date.now(),
   sessionId,
-  heartbeatMs = HEARTBEAT_MS,
+  heartbeatMs: heartbeatOption = HEARTBEAT_MS,
   setIntervalFn = (fn, ms) => setInterval(fn, ms),
   clearIntervalFn = (handle) => clearInterval(handle),
 } = {}) {
+  // Wave46: Infinity heartbeat browser mein 1ms flood banta tha.
+  const heartbeatMs = heartbeatOption === Infinity ? HEARTBEAT_MS
+    : Number.isFinite(heartbeatOption) && heartbeatOption > 0
+      ? Math.min(60000, Math.max(250, heartbeatOption)) : 0;
   const store = adaptStorage(storage);
   const nowMs = () => {
     const t = now();

@@ -9,11 +9,14 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 287/100,000 PASS
-(Waves 1–45; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 292/100,000 PASS
+(Waves 1–46; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 46 — signboard stored/play-mode load/print script escape/NaN seema/retrospective (tasks 291–295 PASS, 2026-12-29)
+- Signboard stored safai (280 grapheme-safe cap, lone surrogate/non-string band); play-mode load 5 tarah ke stale bug fix (share-link hashchange, adoptGame safai, undo/redo play se bahar); print guard 7 chhed synthetic band mutation proof asal print UNTESTED; NaN seema sim/renderer hang + verify jhootha PASS samet kai bug fix; Wave 44–45 retrospective gate 0/10 sach. Shell comment condense headroom 56.4 KiB cap nahi badhaya, export pin 103→104 KiB consciously. Real phone UNTESTED. Users 0, revenue ₹0.
 
 ### Wave 45 — signboard clamp/select sync/print tokenizer/range seema/docs sweep (tasks 286–290 PASS, 2026-12-29)
 - Signboard clamp grapheme-safe (display 280 + stored 120, truncated sach); select sync 2 asal bug fix (play mode project/import load, bogus value blank select); print tokenizer guard 7 chhed synthetic band mutation proof asal print UNTESTED; range seema 6 bug fix (NaN/Infinity seema bypass band); docs stale sweep size re-naap + supersede notes + guard sakht. Real phone UNTESTED. Users 0, revenue ₹0.

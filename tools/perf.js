@@ -84,6 +84,9 @@ function normaliseFiles(files) {
 export function measureBundle(files, budgets = BUDGETS) {
   const entries = normaliseFiles(files);
   const totalBytes = entries.reduce((sum, e) => sum + e.bytes, 0);
+  if (!Number.isFinite(totalBytes)) {
+    throw new TypeError('measureBundle: total bytes must be finite');
+  }
   const rows = entries
     .map((e) => ({
       name: e.name,
@@ -193,8 +196,9 @@ export const UI_PALETTE_PAIRS = Object.freeze([
  *           failures: [rows that failed] }.
  */
 export function checkContrast(pairs, options = {}) {
-  const minRatio = options.minRatio ?? 4.5;
-  const largeMinRatio = options.largeMinRatio ?? 3;
+  const ratioOr = (v, fb) => Number.isFinite(v) && v > 0 ? v : fb;
+  const minRatio = ratioOr(options.minRatio, 4.5);
+  const largeMinRatio = ratioOr(options.largeMinRatio, 3);
   if (!Array.isArray(pairs)) throw new TypeError('checkContrast: pairs must be an array');
   const rows = pairs.map((pair) => {
     const fg = pair.fg ?? pair.foreground;
@@ -244,11 +248,11 @@ export function fpsEstimate(frameTimes) {
       fps: 0, medianFps: 0, p95Fps: 0, jankFrames: 0,
     };
   }
-  const meanMs = times.reduce((sum, t) => sum + t, 0) / times.length;
+  const meanMs = times.reduce((sum, t) => sum + t / times.length, 0);
   const mid = Math.floor(times.length / 2);
   const medianMs = times.length % 2 === 1
     ? times[mid]
-    : (times[mid - 1] + times[mid]) / 2;
+    : times[mid - 1] / 2 + times[mid] / 2;
   const p95Ms = percentile(times, 95);
   return {
     frames: times.length,

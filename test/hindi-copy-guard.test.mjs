@@ -81,7 +81,9 @@ const HI_ONLY_LOCKS = new Map([
 // Wave 42 Task 272: labelHinglish passthrough juda (marker regex
 // labelHi ko labelHinglish ke andar bhi ginta hai), lock 24 -> 40;
 // asal theme copy renderer:THEMES se jaanchi jaati hai.
-const STATIC_COPY_LOCKS = new Map([['thumbnail', 40]]);
+// Wave 46 Task 291: transfer mein textHi sirf field-naam hai (copy
+// nahi, signboard stored safai), marker ginati 2 lock.
+const STATIC_COPY_LOCKS = new Map([['thumbnail', 40], ['transfer', 2]]);
 
 const entries = []; // { where, hi, en, hinglish } string ya function
 const tables = []; // { where, keys: { hi, en, hinglish } }

@@ -2,16 +2,11 @@
 <html lang="hi">
 <head>
 <meta charset="utf-8">
-<!-- Task 195 CSP: sirf apni files; bahar ka script/img/connect band.
-     style unsafe-inline noscript/inline style ke liye, img data:/blob:
-     share-card preview/download ke liye. -->
+
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>खेलुमा — ब्राउज़र में 2D गेम बनाओ | Kheluma: make 2D games in your browser</title>
-<!-- SEO/social meta, sach claims only: ek hi description
-     meta/OG/Twitter/JSON-LD mein (drift nahi) — free, Hindi-first,
-     open source, early prototype/pilot, honest board numbers.
-     test/seo-meta.test.js lock karta hai. -->
+
 <meta name="description" content="खेलुमा — ब्राउज़र में मुफ़्त 2D प्लेटफ़ॉर्मर गेम बनाओ, कोडिंग के बिना। अभी early prototype (pilot stage) है — users 0, revenue ₹0, real-phone test बाकी है। Hindi-first, open source, ऑफ़लाइन भी चलता है, खाता नहीं चाहिए। Kheluma: make 2D games in your browser.">
 <link rel="canonical" href="https://kunal650.github.io/kheluma/">
 <meta property="og:type" content="website">
@@ -57,11 +52,9 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 </head>
 <body>
-<!-- Wave 23 Task 180 (a11y): skip link — keyboard user seedha canvas par. -->
+
 <a class="skip-link" href="#game">गेम पर सीधे जाओ <span lang="en">Skip to the game</span></a>
-<!-- Wave 6 Task 79: loading skeleton, shown until src/app.js starts.
-     Coordinator JS hides it (hidden = true / remove) once the app is
-     ready; no external resources, Hindi first. -->
+
 <div id="loading-skeleton" role="status" aria-live="polite">
   <p class="skeleton-text">लोड हो रहा है… <span lang="en">Loading Kheluma…</span></p>
   <div class="skeleton-block skeleton-title" aria-hidden="true"></div>
@@ -72,17 +65,16 @@
 <header>
   <h1>खेलुमा <span>— ब्राउज़र में 2D गेम बनाओ</span></h1>
   <p class="descriptor"><span lang="en">Kheluma: make 2D games in your browser</span> · <span lang="hi-Latn">Apna khel banao, link se sabko khilao.</span></p>
-  <!-- Honest board: numbers yahin hain, coordinator yahin se bump karta
-       hai (Ledger 287/100,000). Explainer line sirf matlab samjhati hai. -->
-  <p class="board">Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 287/100,000 PASS · Wave 1-45</p>
+  
+  <!-- Honest board: coordinator yahin se bump karta hai (Ledger 292/100,000). -->
+  <p class="board">Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 292/100,000 PASS · Wave 1-46</p>
   <p class="board-explainer" id="board-explainer">ऊपर वाली लाइन खेलुमा की सच्ची रिपोर्ट है — कितने यूज़र हैं, कितनी कमाई हुई, कितना काम हुआ। गेम बनाने या खेलने के लिए इसे पढ़ना ज़रूरी नहीं है।</p>
 </header>
 <main>
-  <!-- Task 134: crash ke baad adhura kaam wapas laane ka banner.
-       app.js bharta hai (Hindi pehle); saaf exit par hidden rehta hai. -->
+  
   <div id="draft-banner" hidden role="status" aria-live="polite"></div>
   <div id="tab-conflict-banner" hidden role="status" aria-live="polite"></div>
-  <!-- Task 148: backup reminder, app.js bharta hai. -->
+  
   <div id="backup-banner" hidden role="status" aria-live="polite"></div>
   <section class="landing" aria-label="Kheluma">
     <h2 id="landing-title">अपना 2D गेम बनाओ, लिंक से सबको खिलाओ</h2>
@@ -149,9 +141,7 @@
     <p class="help">📲 फ़ोन पर लगाकर बिना इंटरनेट चलाना है? <a href="docs/OFFLINE-INSTALL-HINDI.md">ऑफ़लाइन install गाइड (Hindi)</a> — Android Chrome + iPhone Safari के कदम।</p>
   </details>
   <canvas id="game" width="1024" height="448" role="img" tabindex="0" aria-describedby="help-text" aria-label="गेम की जगह — बनाओ मोड में टैप करके टाइल रखो, खेलो मोड में ← → चलो और ↑ कूदो · Game canvas — tap to place tiles in Edit mode; in Play mode use arrow keys to move and jump"></canvas>
-  <!-- Wave 6 Task 71 (audit F1): touch controls directly under the
-       canvas so both fit one phone screen in play mode; sticky-bottom
-       styling applies while body.playing (coordinator toggles it). -->
+  
   <div id="touch" role="group" aria-label="फ़ोन बटन Touch controls"></div>
   <div id="card" hidden aria-live="polite"></div>
   <div id="update-banner" hidden role="status" aria-live="polite"></div>
@@ -170,25 +160,21 @@
     <button id="export-html" type="button" aria-label="HTML गेम निकालो — Export HTML game">⬇ HTML गेम निकालो</button>
     <input id="share-link" type="text" readonly hidden aria-label="शेयर लिंक Share link">
     <div id="share-qr" role="img" aria-label="QR कोड — स्कैन करके गेम खेलो" hidden></div>
-    <!-- Ghana share QR chhoti screen par chhota padta hai — QR
-         tap ya is button se poori chaudaai ka bada QR (safed
-         overlay) khulta hai; pehle hidden. -->
+    
     <button id="share-qr-zoom" type="button" hidden aria-expanded="false" aria-controls="share-qr-overlay" aria-label="QR बड़ा करो — Make QR bigger">🔍 QR बड़ा करो</button>
     <div id="share-qr-overlay" hidden role="dialog" aria-modal="true" aria-label="बड़ा QR कोड — Big QR code">
       <div id="share-qr-big" role="img" aria-label="QR कोड — स्कैन करके गेम खेलो"></div>
       <p id="share-qr-hint">दूसरे फ़ोन के कैमरे से स्कैन करो। रोशनी बढ़ा लो, फ़ोन स्थिर रखो।</p>
       <button id="share-qr-close" type="button" aria-label="बड़ा QR बंद करो — Close big QR">✖ बंद करो</button>
     </div>
-    <!-- Share par game naam se auto share card: app.js canvas
-         PNG preview + download/share button dikhata hai; hidden. -->
+    
     <div id="share-card" hidden>
       <p id="share-card-heading">🖼 तुम्हारा शेयर कार्ड तैयार है</p>
       <img id="share-card-img" alt="गेम के नाम वाला शेयर कार्ड" width="1200" height="630">
       <p id="share-card-caption" aria-live="polite"></p>
       <button id="share-card-download" type="button" aria-label="कार्ड तस्वीर उतारो — Download card picture">⬇ कार्ड तस्वीर उतारो</button>
       <button id="share-card-share" type="button" aria-label="कार्ड तस्वीर भेजो — Send card picture">📤 कार्ड तस्वीर भेजो</button>
-      <!-- Native share/download/clipboard sab fail ho to haath
-           se copy karne wala dabba (app.js link bharta hai). -->
+      
       <div id="share-card-manual" hidden>
         <label id="share-card-copy-label" for="share-card-copy">📋 लिंक हाथ से कॉपी करो — डिब्बे पर टैप करके पूरा लिंक चुनो</label>
         <input id="share-card-copy" type="text" readonly aria-label="लिंक हाथ से कॉपी करो — डिब्बे पर टैप करके पूरा लिंक चुनो, Copy the link by hand">

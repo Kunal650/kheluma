@@ -1,5 +1,3 @@
-// Kheluma signboard text cards + dialogue-lite: pure logic, safe
-// HTML strings, no DOM/deps, Hindi-first. Sim {type:'signboard',
 
 import { tri, triTable } from './strings.js';
 
@@ -12,7 +10,6 @@ function normalizeLang(lang) {
   return lang === 'en' ? 'en' : 'hi';
 }
 
-// Task 252: generic text ka lang script se pehchano.
 function scriptLang(t, u) {
   const c = (r) => (t.match(r) || []).length, d = c(/[\u0900-\u097F]/g), l = c(/[A-Za-z]/g);
   return d > l ? 'hi' : l > d || u !== 'hi' ? (u === 'en' ? 'en' : 'hi-Latn') : 'hi';
@@ -24,13 +21,18 @@ export function escapeHTML(v) {
   return String(v ?? '').replace(/[&<>"']/g, (c) => m[c]);
 }
 
+/** Task 291: akela (lone) surrogate hatao, sahi pair bache.
+ * Import/share se aaya stored text aisa ho sakta hai; display/
+ * likhne par \uFFFD wala toota akshar na dikhe, na store ho. */
+export function stripLoneSurrogates(text) {
+  return typeof text === 'string'
+    ? text.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\uD800-\uDFFF]/g,
+      (m) => (m.length === 2 ? m : ''))
+    : '';
+}
+
 let graphemeSegmenter = null;
 
-// Task 286: UTF-16 budget mein grapheme-safe kaat — poora
-// grapheme fit ho tabhi bache (ZWJ/flag/skin-tone/conjunct/
-// combining aadha nahi), rules.js truncateGraphemes jaisa.
-// Wahan se import circular hota (rules escapeHTML yahin se
-// leta hai). Segmenter na ho to code-point fallback.
 function clampGraphemes(text, maxLength) {
   if (text.length <= maxLength) return text;
   let segments = null;
@@ -46,23 +48,17 @@ function clampGraphemes(text, maxLength) {
     if (out.length + s.length > maxLength) break;
     out += s;
   }
-  // Pehle se latka high surrogate kinare par na bache.
   return out.replace(/[\uD800-\uDBFF]$/, '');
 }
 
-// Strip control characters (keeping \n for multi-line boards), trim,
-// and cap length grapheme-safe. Tabs become a single space.
 export function cleanSignboardText(value) {
   if (typeof value !== 'string') return '';
-  const c = value.replace(/\r\n?/g, '\n').replace(/\t/g, ' ')
-    // eslint-disable-next-line no-control-regex
+  const c = stripLoneSurrogates(value).replace(/\r\n?/g, '\n').replace(/\t/g, ' ')
     .replace(/[\u0000-\u0008\u000B-\u001F\u007F-\u009F]/g, '').trim();
   return c.length > MAX_SIGNBOARD_CHARS
     ? clampGraphemes(c, MAX_SIGNBOARD_CHARS).trimEnd() : c;
 }
 
-// Pick the best text for the requested language.
-// Order: selected language first, then hi -> en -> generic text.
 function pickText(e, raw) {
   const lang = normalizeLang(raw);
   const p = e && typeof e === 'object' && e.props && typeof e.props === 'object' ? e.props : {};
@@ -93,7 +89,6 @@ export function createTextCard(entity, lang = 'hi') {
   return { id, text: picked.text, lang: picked.lang };
 }
 
-// Dialogue-lite state machine (pure).
 
 /**
  * Start a dialogue from an array of cards (null/empty cards are dropped).
@@ -136,7 +131,6 @@ export function advanceDialogue(dialogue) {
   };
 }
 
-// --- Safe HTML rendering ---
 
 /** Card HTML: text escaped; hinglish label Roman (Task 267). */
 export function signboardCardHTML(card, lang) {
@@ -144,10 +138,6 @@ export function signboardCardHTML(card, lang) {
   const raw = lang ?? card.lang;
   const u = raw === 'hinglish' || raw === 'hi-Latn' ? 'hinglish'
     : normalizeLang(raw), cl = card.lang;
-  // Task 252: hi-Latn bacha rahe, hinglish bhi hi-Latn bane.
-  // Wave 42 Task 272: card.lang na ho ya anjaan ho to UI
-  // bhasha andaza nahi — board text ki script hi sach hai
-  // (Devanagari board Hinglish UI mein hi-Latn na bane).
   const tl = ['hi', 'en', 'hi-Latn'].includes(cl) ? cl
     : cl === 'hinglish' ? 'hi-Latn' : scriptLang(card.text, u);
   const body = escapeHTML(cleanSignboardText(card.text)).replace(/\n/g, '<br>');
@@ -155,8 +145,6 @@ export function signboardCardHTML(card, lang) {
   return `<div class="signboard-card" role="dialog" aria-label="${AL[u]}"${id}><p class="signboard-text" lang="${tl}">${body}</p><button type="button" class="signboard-dismiss" data-action="dismiss-signboard">${DL[u]}</button></div>`;
 }
 
-// Board text likhna: naya board rakhte hi caller prompt karke
-// setSignboardText() se likhe. Dhyaan: placeEntity() deep COPY
 
 /** Naye board ke sandesh ki zyada-se-zyada lambai (display cap 280 alag hai). */
 export const MAX_SIGNBOARD_TEXT_CHARS = 120;
@@ -167,11 +155,8 @@ export const SIGNBOARD_LABELS = tri('बोर्ड पर क्या लि�
 /** Board text saaf karo: control chars aur < > hatao, zyada
  * space ek, trim, 120 akshar cap. Non-string par ''. Markup
  * kabhi HTML nahi banta (render par escapeHTML doosri parat). */
-// Likhne wala saaf roop, cap se pehle — validateSignboardText
-// ka truncated isi lambai se sach bolta hai.
 function writeCleaned(value) {
-  return value
-    // eslint-disable-next-line no-control-regex
+  return stripLoneSurrogates(value)
     .replace(/[\u0000-\u001F\u007F-\u009F\uFEFF]/g, ' ')
     .replace(/[<>]/g, '')
     .replace(/\s+/g, ' ')
@@ -180,7 +165,6 @@ function writeCleaned(value) {
 
 function clampWriteText(cleaned) {
   if (cleaned.length <= MAX_SIGNBOARD_TEXT_CHARS) return cleaned;
-  // Task 286: kaat grapheme-safe — aadha grapheme na bache.
   return clampGraphemes(cleaned, MAX_SIGNBOARD_TEXT_CHARS).trimEnd();
 }
 
@@ -211,8 +195,6 @@ export function validateSignboardText(value) {
   }
   const cleaned = writeCleaned(value);
   const text = clampWriteText(cleaned);
-  // Task 286: bada grapheme poora girne par text 119 se chhota
-  // reh sakta hai, phir bhi kata to hai — truncated sach bole.
   const truncated = cleaned.length > MAX_SIGNBOARD_TEXT_CHARS;
   if (!text) {
     return {
@@ -269,8 +251,6 @@ export function getSignboardText(entity, lang = 'hi') {
   return signboardText(entity, lang === 'en' ? 'en' : 'hi');
 }
 
-// Rakhe board ka sandesh badalna: findSignboardAt() se board
-// dhoondho, SIGNBOARD_EDIT_LABELS prompt purane sandesh ke saath,
 
 /** Board badalne ke label teeno bhasha mein: prompt(puranaText)
  * sawaal banata hai (caller purana text prompt default mein bhi
@@ -337,6 +317,5 @@ export function editSignboardText(game, tx, ty, text) {
       ],
     };
   }
-  // Live entity par hi likho — findSignboardAt copy nahi deta.
   return setSignboardText(board, text);
 }

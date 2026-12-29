@@ -1,5 +1,3 @@
-// Kheluma pure simulation — no DOM, no dependencies, deterministic.
-// Game JSON v1: { version:1, name, tileSize:32, width, height,
 
 export const PHYSICS = Object.freeze({
   gravity: 1800, // px / s^2
@@ -31,8 +29,6 @@ function num(value, fallback) {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }
 
-// Wave 35 Task 236: openedDoors ek versioned Set hai taaki door
-// index ke per-geometry closed-count sirf tab dobara gine jaayein
 class OpenedDoorSet extends Set {
   constructor() {
     super();
@@ -89,8 +85,8 @@ export function createSim(game) {
   const width = copy.width || 0;
   const height = copy.height || 0;
   const settings = copy.settings && typeof copy.settings === 'object' ? copy.settings : {};
-  const livesSetting = Math.floor(num(settings.lives, 3));
-  const timeLimitSec = Math.max(0, num(settings.timeLimitSec, 0));
+  const livesSetting = Math.min(99, Math.floor(num(settings.lives, 3)));
+  const timeLimitSec = Math.min(3600, Math.max(0, num(settings.timeLimitSec, 0)));
 
   const spawn = tileSpawn(tileSize, start.x, start.y);
   const copyEntities = Array.isArray(copy.entities) ? copy.entities : [];
@@ -99,7 +95,7 @@ export function createSim(game) {
     .filter((e) => e && e.type === 'movingPlatform')
     .map((e) => {
       const props = propsOf(e);
-      const wTiles = Math.max(1, num(props.wTiles, 3));
+      const wTiles = Math.min(256, Math.max(1, num(props.wTiles, 3)));
       return {
         id: e.id,
         x: e.x * tileSize,
@@ -109,8 +105,8 @@ export function createSim(game) {
         originX: e.x * tileSize,
         originY: e.y * tileSize,
         axis: props.axis === 'y' ? 'y' : 'x',
-        distancePx: Math.max(0, num(props.distance, 2)) * tileSize,
-        speed: Math.max(0, num(props.speed, 60)),
+        distancePx: Math.min(256, Math.max(0, num(props.distance, 2))) * tileSize,
+        speed: Math.min(400, Math.max(0, num(props.speed, 60))),
         offset: 0,
         dir: 1,
         active: props.active !== false,
@@ -140,7 +136,7 @@ export function createSim(game) {
         variant,
         hp: variant === 'guardian' ? 3 : 1,
         behaviour: props.behaviour === 'chase' ? 'chase' : 'patrol',
-        rangePx: Math.max(0, num(props.range, variant === 'flyer' ? 4 : 3)) * tileSize,
+        rangePx: Math.min(256, Math.max(0, num(props.range, variant === 'flyer' ? 4 : 3))) * tileSize,
         speed: Math.min(variant === 'guardian' ? 40 : 400, Math.max(0, num(props.speed, variant === 'guardian' ? 35 : variant === 'flyer' ? 70 : 60))),
         dir: props.dir === -1 ? -1 : 1,
         vy: 0,
@@ -230,8 +226,6 @@ function overlapsEntity(state, e) {
   return overlapsRect(state.player, e.x * ts, e.y * ts, ts, ts);
 }
 
-// Door rects are static for a sim's lifetime (createSim deep-copies
-// the game; sim never adds/moves entities, only openedDoors changes),
 function doorRects(state) {
   const entities =
     state.game && Array.isArray(state.game.entities) ? state.game.entities : [];
@@ -278,7 +272,6 @@ function checkDoorEntitiesChanged(state) {
     state.game && Array.isArray(state.game.entities) ? state.game.entities : [];
   const snapshot =
     state._doorRects && state._doorSnapshot ? state._doorSnapshot : null;
-  // Wave 37 Task 247: ghost opened/pending id har tick saaf karo,
   const opened = state.openedDoors instanceof Set ? state.openedDoors : null;
   const pending =
     state._pendingDoorCloses instanceof Set ? state._pendingDoorCloses : null;
@@ -318,11 +311,7 @@ function checkDoorEntitiesChanged(state) {
   }
 }
 
-// Task 234: rect cache akela cap (2000) par kaafi nahi tha —
-// closedDoors() har clamp par 999 darwaze filter karta tha, 999
 function doorIndex(state) {
-  // doorRects pehle: entities add/remove hua to woh _doorIndex
-  // null karke rects dobara banata hai (upar wala O(1) check).
   const rects = doorRects(state);
   if (!state._doorIndex) {
     const ts = state.tileSize;
@@ -343,7 +332,6 @@ function doorIndex(state) {
       const cy1 = Math.floor((rect.y + rect.h) / ts);
       for (let cy = Math.floor(rect.y / ts); cy <= cy1; cy++) {
         for (let cx = Math.floor(rect.x / ts); cx <= cx1; cx++) {
-          // Numeric key; collision sirf extra candidate deta hai.
           const key = cx * 8192 + cy;
           let cell = byCell.get(key);
           if (!cell) byCell.set(key, (cell = []));
@@ -370,8 +358,6 @@ function refreshDoorClosedCounts(state) {
   ) {
     return;
   }
-  // Rules ka plain-state raasta openedDoors ko Array rakh sakta
-  // hai; aisi state sim query tak aaye to crash nahi, count sahi.
   const isOpen =
     opened instanceof Set
       ? (id) => opened.has(id)
@@ -397,7 +383,6 @@ function closedDoorsNear(state, x, y, w, h) {
   const x1 = Math.floor((x + w) / ts);
   const y1 = Math.floor((y + h) / ts);
   const out = [];
-  // Stamp dedupe (Set nahi): cap par ~2000 query/tick chalti hai.
   const seq = (state._doorQuerySeq = (state._doorQuerySeq || 0) + 1);
   for (let ty = Math.floor(y / ts); ty <= y1; ty++) {
     for (let tx = Math.floor(x / ts); tx <= x1; tx++) {
@@ -788,7 +773,7 @@ function checkEntities(state) {
       if (!state.collected.has(e.id)) {
         state.collected.add(e.id);
         const value = num(propsOf(e).value, 1);
-        state.score += value > 0 ? value : 1;
+        state.score += value > 0 ? Math.min(100000, value) : 1;
         emit(state, 'coin', e.id);
       }
     } else if (e.type === 'key' && overlapsEntity(state, e)) {
@@ -898,8 +883,6 @@ function stepOnce(state, input, dt) {
 
   state.tick += 1;
   state.elapsed += dt;
-  // Wave 36 Task 242: mid-sim door swap/in-place edit pakdo,
-  // movement queries se pehle (upar doorRects wala note).
   checkDoorEntitiesChanged(state);
 
   const jumpPressed = jump && !p.jumpHeld;
@@ -960,8 +943,8 @@ function stepOnce(state, input, dt) {
  */
 export function stepSim(state, input, dt = PHYSICS.fixedDt) {
   state.events = [];
-  if (!(dt > 0)) return state;
-  let remaining = dt;
+  if (!Number.isFinite(dt) || dt <= 0) return state;
+  let remaining = Math.min(dt, 60); // Wave46: huge dt hang na kare
   while (remaining > EPS) {
     const h = remaining >= PHYSICS.fixedDt - 1e-9
       ? PHYSICS.fixedDt
@@ -1024,18 +1007,17 @@ export function hudText(state, defaults = {}) {
   const settings = (state && state.game && state.game.settings) || {};
   const hud = settings.hud && typeof settings.hud === 'object' ? settings.hud : {};
   const parts = [];
-  // Task 237: space-only label khaali jaisa — default par giro,
-  // warna HUD announcement mein label gayab sunega.
   const label = (v, fallback) =>
     (typeof v === 'string' && v.trim() ? v : fallback);
+  const shown = (v, fb) => Number.isFinite(v) ? Math.max(0, v) : fb;
   if (hud.showScore !== false) {
-    parts.push(`${label(hud.scoreLabel, defaults.score || 'सिक्के')}: ${state.score}`);
+    parts.push(`${label(hud.scoreLabel, defaults.score || 'सिक्के')}: ${shown(state.score, 0)}`);
   }
   if (hud.showLives !== false) {
-    parts.push(`${label(hud.livesLabel, '❤️')} ${state.lives == null ? 3 : state.lives}`);
+    parts.push(`${label(hud.livesLabel, '❤️')} ${shown(state.lives, 3)}`);
   }
-  if (hud.showTimer !== false && state.timeLeft !== null && state.timeLeft !== undefined) {
-    parts.push(`${label(hud.timerLabel, '⏱')} ${Math.ceil(state.timeLeft)}`);
+  if (hud.showTimer !== false && Number.isFinite(state.timeLeft)) {
+    parts.push(`${label(hud.timerLabel, '⏱')} ${Math.ceil(shown(state.timeLeft, 0))}`);
   }
   return parts.join(' · ');
 }
@@ -1043,7 +1025,6 @@ export function hudText(state, defaults = {}) {
 export function endTextFor(state, defaults = {}) {
   const settings = (state && state.game && state.game.settings) || {};
   const end = settings.endText && typeof settings.endText === 'object' ? settings.endText : {};
-  // Task 237: space-only custom text jeet/haar ko chup na kare.
   const pick = (v, fallback) =>
     (typeof v === 'string' && v.trim() ? v : fallback);
   if (state.won) return pick(end.win, defaults.won || '🎉 मंज़िल मिल गई!');

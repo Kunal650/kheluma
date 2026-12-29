@@ -208,7 +208,9 @@ test('long prop strings truncated; import result re-exports identically', () => 
   g.entities[3].props = { text: 'अ'.repeat(5000) };
   const r = importGameJSON(JSON.stringify(g));
   assert.equal(r.ok, true);
-  assert.equal(r.game.entities[3].props.text.length, 1000);
+  // Task 291: signboard stored text display cap 280 par rukta
+  // hai (pehle generic 1000); baaki prop string 1000 hi.
+  assert.equal(r.game.entities[3].props.text.length, 280);
   const again = importGameJSON(exportGameJSON(r.game).text);
   assert.equal(gameHash(again.game), gameHash(r.game));
 });

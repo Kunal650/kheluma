@@ -78,11 +78,16 @@ export const MUSIC_LOOPS = Object.freeze({
     [[69,2],[72,2],[76,2],[74,2],[72,2],[69,2],[67,2],[69,4]], [[57,4],[53,4],[55,4],[57,4]]),
 });
 export const MUSIC_LOOP_IDS = Object.freeze(Object.keys(MUSIC_LOOPS));
-export function midiToFreq(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
+export function midiToFreq(midi) {
+  return Number.isFinite(midi) ? 440 * Math.pow(2, (midi - 69) / 12) : 440;
+}
 export function loopDurationSec(loop) {
-  if (!loop) return 0;
-  const beats = loop.notes.reduce((a, n) => a + n[1], 0);
-  return beats * 60 / loop.bpm;
+  if (!loop || !Array.isArray(loop.notes)
+    || !Number.isFinite(loop.bpm) || loop.bpm <= 0) return 0;
+  const beats = loop.notes.reduce(
+    (a, n) => a + (Number.isFinite(n?.[1]) && n[1] > 0 ? n[1] : 0), 0);
+  const dur = beats * 60 / loop.bpm;
+  return Number.isFinite(dur) ? dur : 0;
 }
 
 export function soundForEvent(eventType) {

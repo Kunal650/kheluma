@@ -57,6 +57,23 @@
 // iframe ke andar nakli style/link shield (style/link/
 // inline ab regex nahi, asal element tokenizer se
 // aate hain). Detail: docs/PRINT-TOKENIZER-WAVE45.md.
+// Wave 46 Task 293 mein script/style raw-text escape
+// ke aur roop band hue: HTML style mein CDATA nakli
+// shield, SVG style mein mila-jula CDATA/comment leak,
+// noscript raw-text ant (comment/script/textarea ke
+// andar ka </noscript> asal ant hai) aur scripting-
+// band mahaul ka leak-only scan, SVG/MathML ke andar
+// template/noscript (wahan woh aam tatva hain, andar
+// ka style lagta hai), MathML text integration point
+// (mtext/mi aadi) ka link/CDATA, galat namespace ke
+// integration point (math desc/title, svg annotation-
+// xml) ka nakli shield, select ke andar ignore hone
+// wala style/link/title/noscript, shadowrootmode
+// template, <base href> se badla stylesheet raasta,
+// font/body-link/SVG color presentation attribute,
+// iframe/object/embed ka nested document, aur CSS
+// top-level CDO/CDC. Detail:
+// docs/PRINT-SCRIPT-ESCAPE-WAVE46.md.
 import {
   readFileSync, readdirSync, mkdtempSync, mkdirSync,
   writeFileSync, rmSync,
@@ -1081,6 +1098,24 @@ function parseStylesheet(cssRaw, ctxObj, state, nested = false, layer = null) {
   let seenRule = false;
   let firstItem = true;
   while (i < css.length) {
+    // CDO/CDC (<!-- / -->) sirf stylesheet ke top-level
+    // par ruleon ke beech ignore hote hain (Wave 46:
+    // <!-- @media print{...} --> ka shield asal hai,
+    // purana guard prelude mein ghula kar jhootha fail
+    // deta tha). @media/@layer ke andar (nested) woh
+    // asal nahi hain — wahan ka shield nakli hi rehta
+    // hai. CDO ke baad @charset asal ghoshna nahi hai,
+    // isliye firstItem girta hai.
+    if (!nested) {
+      let j = i;
+      while (j < css.length && /[ \t\n\f\r]/.test(css[j])) j++;
+      if (css.startsWith('<!--', j)) {
+        i = j + 4; firstItem = false; continue;
+      }
+      if (css.startsWith('-->', j)) {
+        i = j + 3; firstItem = false; continue;
+      }
+    }
     const item = scanItem(css, i);
     const prelude = cssTrim(css.slice(i, item.at));
     if (item.kind === 'eof') {
@@ -2582,28 +2617,67 @@ function decodeCssBytes(bytes, fallbackLabel) {
   }
   return decodeWithEncoding(bytes, fallbackLabel || 'utf-8');
 }
-// Asal element tokenizer (Wave 45): style/link/inline
-// jaanch ke liye wohi tatva jo browser banata hai.
-// Purana regex scan attribute value ke andar ke nakli
-// <style>/<link> ko asal shield maan leta tha, bina-
-// band script/template/noscript aur iframe ke andar
-// ka shield bhi asal maan leta tha, aur quote ke
-// andar '>' aate hi asal style/link/inline rang
-// dikhna band ho jaata tha — sab par guard PASS deta
-// tha jabki kagaz par safed chhapta tha. Ab tag
-// parseTagAt se banta hai (attribute quote/entity/
-// duplicate-first/uppercase asal niyam se), comment/
-// doctype/bogus-comment/CDATA(foreign) chhod diye
-// jaate hain, script double-escape samet aur baaki
-// raw-text/RCDATA (style content samet, iframe bhi)
-// content ke saath skip hote hain, template/noscript
-// ke andar ka tatva inert hai (bina-band ho to EOF
-// tak), plaintext ke baad sab text hai. Foreign
-// (svg/math) frame aur integration point
-// (foreignObject/desc/title/annotation-xml) aur
-// breakout tag (svg ke andar <p> aadi) bhi ginne
-// jaate hain taaki foreign <link> shield na bane aur
+// Asal element tokenizer (Wave 45, Wave 46 mein aur
+// sakht): style/link/inline jaanch ke liye wohi tatva
+// jo browser banata hai. Purana regex scan attribute
+// value ke andar ke nakli <style>/<link> ko asal
+// shield maan leta tha, bina-band script/template/
+// noscript aur iframe ke andar ka shield bhi asal
+// maan leta tha, aur quote ke andar '>' aate hi asal
+// style/link/inline rang dikhna band ho jaata tha —
+// sab par guard PASS deta tha jabki kagaz par safed
+// chhapta tha. Ab tag parseTagAt se banta hai
+// (attribute quote/entity/duplicate-first/uppercase
+// asal niyam se), comment/doctype/bogus-comment/
+// CDATA(foreign) chhod diye jaate hain, script
+// double-escape samet aur baaki raw-text/RCDATA
+// (style content samet, iframe bhi) content ke saath
+// skip hote hain, template ke andar ka tatva inert
+// hai (bina-band ho to EOF tak), plaintext ke baad
+// sab text hai. Foreign (svg/math) frame aur
+// integration point aur breakout tag bhi ginne jaate
+// hain taaki foreign <link> shield na bane aur
 // breakout ke baad wala asal link dikhe.
+//
+// Wave 46 ke kinare (har ek synthetic case se saabit:
+// purana guard PASS, kagaz par safed chhapta):
+//   - CDATA sirf SVG style mein asal hai, aur wahan
+//     mila-jula text/CDATA/comment sab jud kar CSS
+//     banta hai; HTML style mein <![CDATA[...]]>
+//     CSS text hai, browser rule phenk deta hai —
+//     purana guard dono jagah lapeta khol kar HTML
+//     wala nakli shield asal maan leta tha aur SVG
+//     wala mila-jula leak dekh hi nahi paata tha.
+//     SVG style ke andar CDATA/comment mein chhupa
+//     </style> ant nahi hai. MathML style/script
+//     aam foreign tatva hain (CSS nahi lagta, bachche
+//     parse hote hain); SVG script/style self-closing
+//     khaali hai, HTML wala raw-text hi rehta hai.
+//   - Noscript scripting chalu ho to raw-text hai:
+//     comment/script/textarea ke andar ka </noscript>
+//     hi asal ant hai, uske baad wala style asal hai.
+//     Purana depth model use inert maan kar leak
+//     chhod deta tha. Scripting band ho to andar ka
+//     style/link/inline lagta hai — isliye content
+//     pageCss/inline mein leak-only jaancha jaata hai
+//     (andar ka kaala bahar ke safed ka shield kabhi
+//     nahi banta, dono mahaul mein fail-closed).
+//   - Template/noscript SVG/MathML ke andar aam
+//     foreign tatva hain — andar ka style/link lagta
+//     hai. Integration point namespace se hai: svg
+//     mein foreignObject/desc/title, math mein
+//     annotation-xml (encoding text/html) aur MathML
+//     text integration point (mi/mo/mn/ms/mtext);
+//     math desc/title ya svg annotation-xml ke andar
+//     ka link nakli shield tha, mtext ke andar ka
+//     asal link/CDATA-bogus-comment leak adrishya tha.
+//   - Select ke andar style/link/base/meta/title/
+//     noscript token browser ignore karta hai (in
+//     select insertion mode) — wahan ka shield nakli
+//     hai aur title/noscript ke peeche chhupa
+//     </select> asal ant hai. Script/template select
+//     mein chalte hain; input/keygen/textarea select
+//     band karke asal tatva bante hain.
 const BREAKOUT_TAGS = new Set([
   'b', 'big', 'blockquote', 'body', 'br', 'center',
   'code', 'dd', 'div', 'dl', 'dt', 'em', 'embed',
@@ -2613,17 +2687,86 @@ const BREAKOUT_TAGS = new Set([
   'strong', 'strike', 'sub', 'sup', 'table', 'tt',
   'u', 'ul', 'var',
 ]);
+// SVG style ka ant: CDATA/comment ke andar ka
+// </style> ant nahi hai (Wave 46). Ant ka index ya -1.
+function foreignStyleCloseIndex(html, start) {
+  let i = start;
+  while (i < html.length) {
+    const lt = html.indexOf('<', i);
+    if (lt === -1) return -1;
+    if (html.startsWith('<![CDATA[', lt)) {
+      const end = html.indexOf(']]>', lt + 9);
+      if (end === -1) return -1;
+      i = end + 3;
+      continue;
+    }
+    if (html.startsWith('<!--', lt)) {
+      const end = commentEnd(html, lt);
+      if (end === -1) return -1;
+      i = end;
+      continue;
+    }
+    if (/^<\/style(?=[\t\n\f\r />])/i.test(html.slice(lt, lt + 8))) {
+      return lt;
+    }
+    i = lt + 1;
+  }
+  return -1;
+}
+// SVG style ka CSS text: text aur CDATA judte hain,
+// comment aur bachcha-tatva ke tag text nahi hain
+// (Wave 46: /*c*/<![CDATA[.x{...}]]> asal CSS hai).
+function foreignStyleText(content) {
+  let out = '';
+  let i = 0;
+  while (i < content.length) {
+    const lt = content.indexOf('<', i);
+    if (lt === -1) { out += content.slice(i); break; }
+    out += content.slice(i, lt);
+    if (content.startsWith('<![CDATA[', lt)) {
+      const end = content.indexOf(']]>', lt + 9);
+      if (end === -1) { out += content.slice(lt + 9); break; }
+      out += content.slice(lt + 9, end);
+      i = end + 3;
+      continue;
+    }
+    if (content.startsWith('<!--', lt)) {
+      const end = commentEnd(content, lt);
+      if (end === -1) break;
+      i = end;
+      continue;
+    }
+    if (/^<\/?[a-zA-Z]/.test(content.slice(lt, lt + 3)) ||
+        ['!', '?', '/'].includes(content[lt + 1])) {
+      const tag = parseTagAt(content, lt);
+      if (tag) { i = tag.end; continue; }
+      const end = content.indexOf('>', lt);
+      if (end === -1) break;
+      i = end + 1;
+      continue;
+    }
+    out += '<';
+    i = lt + 1;
+  }
+  return out;
+}
 function scanHtmlElements(html) {
   const elements = [];
   let i = 0;
-  let templateDepth = 0;
-  let noscriptDepth = 0;
-  // Foreign frame stack: {name, foreign} — foreign
-  // frame svg/math ka, integration frame uske andar
-  // HTML jagah ka (foreign=false).
+  // Template stack: HTML template inert hai; foreign
+  // template aam tatva hai, par HTML template ke andar
+  // ho to uska </template> bahar wale ko band na kare
+  // isliye woh bhi stack mein ginna jaata hai.
+  const templateStack = [];
+  let selectDepth = 0;
+  // Foreign frame stack: {name, foreign, ns} — foreign
+  // frame svg/math ka (ns wahi), integration frame
+  // uske andar HTML jagah ka (foreign=false, ns=null).
   const frames = [];
   const inForeign = () =>
     frames.length > 0 && frames[frames.length - 1].foreign;
+  const currentNs = () =>
+    inForeign() ? frames[frames.length - 1].ns : null;
   while (i < html.length) {
     const lt = html.indexOf('<', i);
     if (lt === -1) break;
@@ -2657,30 +2800,105 @@ function scanHtmlElements(html) {
     const tag = parseTagAt(html, i);
     if (!tag) break;
     i = tag.end;
-    const inert = templateDepth > 0 || noscriptDepth > 0;
+    const inert = templateStack.length > 0;
+    const inSelect = selectDepth > 0 && !inert;
     if (tag.isEnd) {
       if (tag.name === 'template') {
-        templateDepth = Math.max(0, templateDepth - 1);
-      } else if (tag.name === 'noscript') {
-        noscriptDepth = Math.max(0, noscriptDepth - 1);
-      } else if (!inert) {
+        if (templateStack.length) templateStack.pop();
+      } else if (!inert && !inSelect && tag.name === 'select') {
+        selectDepth = Math.max(0, selectDepth - 1);
+      } else if (!inert && !inSelect) {
         const at = frames.map((f) => f.name).lastIndexOf(tag.name);
         if (at !== -1) frames.length = at;
+      } else if (inSelect && tag.name === 'select') {
+        selectDepth = Math.max(0, selectDepth - 1);
       }
       continue;
     }
+    // Select ke andar ignore hone wale token (Wave 46):
+    // style/link/base/meta tatva bante hi nahi, title/
+    // noscript/xmp/iframe/plaintext raw-text bhi nahi
+    // bante — unke peeche ka </select> asal ant hai.
+    // Script/template chalte hain (neeche), input/
+    // keygen/textarea select band karte hain.
+    if (inSelect) {
+      if (['style', 'link', 'base', 'meta'].includes(tag.name)) {
+        continue;
+      }
+      if (tag.name === 'select') {
+        // Select ke andar select = band karne wala token.
+        selectDepth = Math.max(0, selectDepth - 1);
+        continue;
+      }
+      if (!inForeign() &&
+          ['input', 'keygen', 'textarea'].includes(tag.name)) {
+        selectDepth = 0;
+        // Aage aam niyam se asal tatva banta hai.
+      } else if (inForeign() ||
+          (tag.name !== 'script' && tag.name !== 'template')) {
+        elements.push({ ...tag, foreign: false, ns: null });
+        continue;
+      }
+    }
     if (tag.name === 'plaintext' && !inForeign()) {
-      if (!inert) elements.push({ ...tag, foreign: false });
+      if (!inert) elements.push({ ...tag, foreign: false, ns: null });
       break;
     }
-    if (tag.name === 'template') { templateDepth++; continue; }
-    if (tag.name === 'noscript') { noscriptDepth++; continue; }
-    if (RAW_TEXT_TAGS.has(tag.name) &&
-        (!inForeign() || tag.name === 'style' ||
-         tag.name === 'script')) {
+    if (tag.name === 'template' && (inert || !inForeign())) {
+      // Shadowrootmode wala template pageCss mein
+      // fail-closed hai, isliye tatva rakho.
+      if (!inert) {
+        elements.push({ ...tag, foreign: false, ns: null });
+      }
+      templateStack.push(true);
+      continue;
+    }
+    if (tag.name === 'noscript' && !inForeign()) {
+      // Raw-text (scripting chalu mahaul): pehla
+      // </noscript> hi ant hai, chahe woh comment/
+      // script/textarea ke andar dikhe (Wave 46).
+      // Content leak-only jaanch ke liye rakha hai.
+      const close = /<\/noscript(?=[\t\n\f\r />])/i
+        .exec(html.slice(i));
+      const closeIndex = close ? i + close.index : -1;
+      const content = html.slice(
+        i, closeIndex === -1 ? html.length : closeIndex
+      );
+      if (!inert) {
+        elements.push({ ...tag, foreign: false, ns: null, content });
+      }
+      if (closeIndex === -1) break;
+      const closeTag = parseTagAt(html, closeIndex);
+      if (!closeTag) break;
+      i = closeTag.end;
+      continue;
+    }
+    const ns = currentNs();
+    // Raw-text/RCDATA sirf HTML jagah mein, aur foreign
+    // mein sirf SVG script/style (Wave 46: MathML
+    // script/style aur foreign textarea/title/xmp/
+    // iframe aam tatva hain, bachche parse hote hain).
+    const rawText = RAW_TEXT_TAGS.has(tag.name) &&
+      (!inForeign() ||
+        (ns === 'svg' &&
+          (tag.name === 'style' || tag.name === 'script')));
+    if (rawText) {
+      if (inForeign() && tag.selfClosing) {
+        // SVG script/style self-closing khaali hai;
+        // HTML wala self-closing raw-text hi rehta hai.
+        if (!inert) {
+          elements.push({
+            ...tag, foreign: true, ns,
+            content: tag.name === 'style' ? '' : undefined,
+          });
+        }
+        continue;
+      }
       let closeIndex;
       if (tag.name === 'script') {
         closeIndex = scriptCloseIndex(html, i);
+      } else if (tag.name === 'style' && inForeign()) {
+        closeIndex = foreignStyleCloseIndex(html, i);
       } else {
         const close = new RegExp(
           `</${tag.name}(?=[\\t\\n\\f\\r />])`, 'i'
@@ -2690,17 +2908,15 @@ function scanHtmlElements(html) {
       let content = html.slice(
         i, closeIndex === -1 ? html.length : closeIndex
       );
-      if (tag.name === 'style') {
-        // SVG style ka CDATA lapeta content asal CSS hai.
-        const trimmed = content.trim();
-        if (trimmed.startsWith('<![CDATA[') &&
-            trimmed.endsWith(']]>')) {
-          content = trimmed.slice(9, -3);
-        }
+      if (tag.name === 'style' && inForeign()) {
+        // Sirf SVG style ka CDATA/comment lapeta khulta
+        // hai; HTML style mein woh CSS text hai aur
+        // browser rule phenk deta hai (Wave 46).
+        content = foreignStyleText(content);
       }
       if (!inert) {
         elements.push({
-          ...tag, foreign: inForeign(),
+          ...tag, foreign: inForeign(), ns,
           content: tag.name === 'style' ? content : undefined,
         });
       }
@@ -2720,18 +2936,30 @@ function scanHtmlElements(html) {
         frames.pop();
       }
     }
-    elements.push({ ...tag, foreign: inForeign() });
+    elements.push({ ...tag, foreign: inForeign(), ns: currentNs() });
+    if (tag.name === 'select' && !inForeign()) {
+      // HTML select (self-closing bhi) select mode
+      // kholta hai; foreign select aam tatva hai.
+      selectDepth++;
+    }
     if (!tag.selfClosing) {
       if (tag.name === 'svg' || tag.name === 'math') {
-        frames.push({ name: tag.name, foreign: true });
+        frames.push({ name: tag.name, foreign: true, ns: tag.name });
       } else if (inForeign() &&
-          (tag.name === 'foreignobject' ||
-           tag.name === 'desc' || tag.name === 'title' ||
-           (tag.name === 'annotation-xml' &&
-            ['text/html', 'application/xhtml+xml'].includes(
-              (tag.attrs.get('encoding') || '').toLowerCase()
-            )))) {
-        frames.push({ name: tag.name, foreign: false });
+          ((ns === 'svg' &&
+            ['foreignobject', 'desc', 'title'].includes(tag.name)) ||
+           (ns === 'math' &&
+            (['mi', 'mo', 'mn', 'ms', 'mtext'].includes(tag.name) ||
+             (tag.name === 'annotation-xml' &&
+              ['text/html', 'application/xhtml+xml'].includes(
+                (tag.attrs.get('encoding') || '').toLowerCase()
+              )))))) {
+        // Integration point namespace se hai (Wave 46):
+        // math desc/title aur svg annotation-xml HTML
+        // jagah nahi hain; mtext/mi aadi MathML text
+        // integration point hain, wahan link asal hai
+        // aur CDATA bogus comment hai.
+        frames.push({ name: tag.name, foreign: false, ns: null });
       }
     }
   }
@@ -2753,17 +2981,47 @@ function pageCss(page, base = root) {
     );
   }
   const pageUrl = new URL(page.file, base);
+  // <base href> (Wave 46): pehla asal base uske baad
+  // wale link/@import ka raasta badal deta hai —
+  // purana guard hamesha page ke folder se padhta tha,
+  // isliye sub/ wali safed sheet ke peeche root wali
+  // kaali shield PASS de deti thi. Template/select/
+  // foreign ke andar ka base tatva banta hi nahi
+  // (tokenizer use deta hi nahi); doosra base ignore
+  // hota hai; link se pehle wala base hi us link par
+  // lagta hai.
+  let seenBase = false;
+  let effectiveBase = pageUrl;
+  const resolveHref = (href, relativeBase) => {
+    const hrefPath = href.split(/[?#]/)[0];
+    if (!hrefPath) return null;
+    let target;
+    try {
+      target = hrefPath.startsWith('/') &&
+          relativeBase.protocol === 'file:'
+        ? new URL(hrefPath.slice(1), base)
+        : new URL(hrefPath, relativeBase);
+    } catch {
+      return null;
+    }
+    if (target.protocol === 'http:' ||
+        target.protocol === 'https:') {
+      return { external: target.href };
+    }
+    return { url: target };
+  };
 
   // Ek CSS file/inline block parse karo; @import usi jagah
-  // (order samet) resolve hota hai.
+  // (order samet) resolve hota hai. targetState noscript
+  // leak-only scan ke liye alag ho sakta hai (Wave 46).
   const loadCss = (css, ctxObj, cssUrl, stack, layer = null,
-    cssEncoding = htmlEncoding) => {
-    const prevOnImport = state.onImport;
-    state.onImport = (prelude, importCtx, late, importLayer) => {
+    cssEncoding = htmlEncoding, targetState = state) => {
+    const prevOnImport = targetState.onImport;
+    targetState.onImport = (prelude, importCtx, late, importLayer) => {
       const parsed = parseImport(prelude);
-      if (!parsed) { state.unresolvedImports.push(prelude); return; }
+      if (!parsed) { targetState.unresolvedImports.push(prelude); return; }
       if (late) {
-        state.unresolvedImports.push(`${prelude} (der se @import — browser ignore karega)`);
+        targetState.unresolvedImports.push(`${prelude} (der se @import — browser ignore karega)`);
         return;
       }
       const { href, media, layer: importLayerSegments, supports } = parsed;
@@ -2777,18 +3035,21 @@ function pageCss(page, base = root) {
       let ctx2 = combineCtx(importCtx, mediaCtx(media));
       if (supports) ctx2 = unsureCtx(ctx2);
       const layer2 = importLayerSegments !== undefined
-        ? layerInfoFor(state, importLayer, importLayerSegments, ctx2)
+        ? layerInfoFor(targetState, importLayer, importLayerSegments, ctx2)
         : importLayer;
       if (/^(https?:)?\/\//i.test(href) || /^data:/i.test(href)) {
         externalStylesheets.push(href);
         return;
       }
-      const hrefPath = href.split(/[?#]/)[0];
-      const target = hrefPath.startsWith('/')
-        ? new URL(hrefPath.slice(1), base)
-        : new URL(hrefPath, cssUrl);
+      const resolved = resolveHref(href, cssUrl);
+      if (!resolved) { missingStylesheets.push(href); return; }
+      if (resolved.external) {
+        externalStylesheets.push(resolved.external);
+        return;
+      }
+      const target = resolved.url;
       if (stack.includes(target.href)) {
-        state.unresolvedImports.push(`${prelude} (@import cycle)`);
+        targetState.unresolvedImports.push(`${prelude} (@import cycle)`);
         return;
       }
       let imported;
@@ -2799,58 +3060,149 @@ function pageCss(page, base = root) {
         return;
       }
       loadCss(imported.text, ctx2, target, [...stack, target.href],
-        layer2, imported.encoding);
+        layer2, imported.encoding, targetState);
     };
-    parseStylesheet(css, ctxObj, state, false, layer);
-    state.onImport = prevOnImport;
+    parseStylesheet(css, ctxObj, targetState, false, layer);
+    targetState.onImport = prevOnImport;
   };
 
-  // <link> aur <style> document order mein, asal
-  // element tokenizer se (Wave 45). Jo stylesheet
-  // browser lagata hi nahi — comment/script string/
-  // template/noscript/attribute ke andar wali,
-  // alternate ya disabled link, text/css ke alawa
-  // type, foreign <link> — woh achha override bankar
-  // buri declaration ko nahi dhak sakti.
-  for (const el of scanHtmlElements(html)) {
+  // Ek style/link tatva diye gaye state mein load karo.
+  const loadElementCss = (el, targetState) => {
     if (el.name === 'style') {
+      // MathML style CSS nahi hai (Wave 46); SVG style
+      // aur HTML/integration style asal hai.
+      if (el.foreign && el.ns !== 'svg') return;
       const type = cssTrim(el.attrs.get('type') || '').toLowerCase();
-      if (type && type !== 'text/css') continue;
+      if (type && type !== 'text/css') return;
       // media attribute HTML hai, CSS nahi: escape
       // decode nahi hota (Wave 41); entity parseTagAt
       // mein decode ho chuki hai.
       loadCss(el.content || '',
         mediaCtx(el.attrs.get('media') || '', false),
-        pageUrl, [pageUrl.href]);
-      continue;
+        effectiveBase, [effectiveBase.href], null,
+        htmlEncoding, targetState);
+      return;
     }
-    if (el.name !== 'link' || el.foreign) continue;
+    if (el.name !== 'link' || el.foreign) return;
     const relTokens = (el.attrs.get('rel') || '')
       .toLowerCase().split(/[\t\n\f\r ]+/).filter(Boolean);
     if (!relTokens.includes('stylesheet') ||
-        relTokens.includes('alternate')) continue;
-    if (el.attrs.has('disabled')) continue;
+        relTokens.includes('alternate')) return;
+    if (el.attrs.has('disabled')) return;
     const linkType = cssTrim(el.attrs.get('type') || '').toLowerCase();
-    if (linkType && linkType !== 'text/css') continue;
+    if (linkType && linkType !== 'text/css') return;
     const href = cssTrim(el.attrs.get('href') || '');
-    if (!href) continue;
+    if (!href) return;
     if (/^(https?:)?\/\//i.test(href) || /^data:/i.test(href)) {
       externalStylesheets.push(href);
-      continue;
+      return;
     }
-    const hrefPath = href.split(/[?#]/)[0];
-    const cssUrl = hrefPath.startsWith('/')
-      ? new URL(hrefPath.slice(1), base)
-      : new URL(hrefPath, pageUrl);
+    const resolved = resolveHref(href, effectiveBase);
+    if (!resolved) { missingStylesheets.push(href); return; }
+    if (resolved.external) {
+      externalStylesheets.push(resolved.external);
+      return;
+    }
+    const cssUrl = resolved.url;
     let css;
     try {
       css = decodeCssBytes(readFileSync(cssUrl), htmlEncoding);
     } catch {
       missingStylesheets.push(href);
-      continue;
+      return;
     }
     loadCss(css.text, mediaCtx(el.attrs.get('media') || '', false),
-      cssUrl, [cssUrl.href], null, css.encoding);
+      cssUrl, [cssUrl.href], null, css.encoding, targetState);
+  };
+
+  // Noscript content leak-only scan (Wave 46):
+  // scripting band ho to andar ka style/link lagta
+  // hai, chalu ho to nahi — isliye andar ka bura rang
+  // ullanghan hai par andar ka kaala bahar ke safed
+  // ka shield kabhi nahi banta. Andar ka shield andar
+  // ke leak ko dhak sakta hai (alag cascade state).
+  const scanNoscript = (content) => {
+    const nsState = newState(null);
+    const walk = (fragment) => {
+      for (const el of scanHtmlElements(fragment)) {
+        if (el.name === 'style' || el.name === 'link') {
+          loadElementCss(el, nsState);
+        } else if (el.name === 'noscript' && !el.foreign &&
+            el.content != null) {
+          walk(el.content);
+        } else if (el.name === 'base' && !el.foreign &&
+            el.attrs.has('href')) {
+          state.unresolvedImports.push(
+            'noscript ke andar <base href> guard jaanch nahi sakta: scripting band ho to woh baad wale stylesheet ka raasta badal sakta hai'
+          );
+        } else if (el.name === 'template' && !el.foreign &&
+            ['open', 'closed'].includes(
+              (el.attrs.get('shadowrootmode') || '').toLowerCase())) {
+          state.unresolvedImports.push(
+            'noscript ke andar shadowrootmode template guard jaanch nahi sakta: shadow DOM ka rang kagaz par chhap sakta hai'
+          );
+        }
+      }
+    };
+    walk(content);
+    for (const v of [
+      ...nsState.unresolvedImports,
+      ...findViolationsFromRules(nsState.rules, {}),
+    ]) {
+      state.unresolvedImports.push(
+        `noscript (scripting band ho to): ${v}`
+      );
+    }
+  };
+
+  // <link> aur <style> document order mein, asal
+  // element tokenizer se (Wave 45/46). Jo stylesheet
+  // browser lagata hi nahi — comment/script string/
+  // template/attribute/select ke andar wali, alternate
+  // ya disabled link, text/css ke alawa type, foreign
+  // <link>, MathML <style> — woh achha override bankar
+  // buri declaration ko nahi dhak sakti.
+  for (const el of scanHtmlElements(html)) {
+    if (el.name === 'base' && !el.foreign && !seenBase &&
+        el.attrs.has('href')) {
+      seenBase = true;
+      try {
+        effectiveBase = new URL(el.attrs.get('href'), pageUrl);
+      } catch {
+        effectiveBase = pageUrl;
+      }
+      continue;
+    }
+    if (el.name === 'template' && !el.foreign &&
+        ['open', 'closed'].includes(
+          (el.attrs.get('shadowrootmode') || '').toLowerCase())) {
+      // Declarative shadow DOM: andar ka style shadow
+      // text par lag kar kagaz par chhapta hai, guard
+      // shadow cascade naap nahi sakta — fail-closed.
+      state.unresolvedImports.push(
+        'shadowrootmode template guard jaanch nahi sakta: shadow DOM ka rang kagaz par chhap sakta hai'
+      );
+      continue;
+    }
+    if (el.name === 'noscript' && !el.foreign &&
+        el.content != null) {
+      scanNoscript(el.content);
+      continue;
+    }
+    if ((el.name === 'iframe' &&
+          (el.attrs.has('srcdoc') || el.attrs.has('src'))) ||
+        (el.name === 'object' && el.attrs.has('data')) ||
+        (el.name === 'embed' && el.attrs.has('src'))) {
+      // Nested document kagaz par chhapta hai, uske
+      // rang guard dekh nahi sakta — fail-closed.
+      if (!el.foreign) {
+        state.unresolvedImports.push(
+          `<${el.name}> nested document guard jaanch nahi sakta: andar ka rang kagaz par chhap sakta hai`
+        );
+      }
+      continue;
+    }
+    loadElementCss(el, state);
   }
 
   const printText = [
@@ -2961,12 +3313,24 @@ function inlineStyleViolations(htmlRaw, rules = []) {
   // tatva nahi hai; quote ke andar '>' ke baad wala
   // asal style/fill bhi dikhta hai. Script/style/
   // template/noscript tatva ka apna style attribute
-  // rang nahi chhaapta.
-  const elements = scanHtmlElements(
-    htmlRaw.replace(/\u0000/g, '\uFFFD')
-  ).filter((el) =>
-    !['script', 'style', 'template', 'noscript'].includes(el.name)
-  );
+  // rang nahi chhaapta. Noscript ke andar ka inline/
+  // presentation rang leak-only hai (Wave 46:
+  // scripting band ho to woh chhapta hai; andar ka
+  // kaala bahar ka shield kabhi nahi banta).
+  const elements = [];
+  const collect = (fragment) => {
+    for (const el of scanHtmlElements(fragment)) {
+      if (el.name === 'noscript' && !el.foreign &&
+          el.content != null) {
+        collect(el.content);
+        continue;
+      }
+      if (['script', 'style', 'template', 'noscript']
+          .includes(el.name)) continue;
+      elements.push(el);
+    }
+  };
+  collect(htmlRaw.replace(/\u0000/g, '\uFFFD'));
   const violations = [];
   const varDefs = [];
   for (const rule of rules) {
@@ -3063,9 +3427,22 @@ function inlineStyleViolations(htmlRaw, rules = []) {
   // (dedupe neeche return par hai)
   // Presentation attribute: fill/stroke (SVG), bgcolor,
   // text — sirf asal tatva par, pehla duplicate jeet-ta
-  // hai. SVG <text> ka fill text rang hai.
+  // hai. SVG <text> ka fill text rang hai. Wave 46:
+  // <font color>, <body link/vlink/alink> aur SVG
+  // color/stop-color/flood-color/lighting-color bhi
+  // kagaz par rang laate hain (fill="currentColor" ke
+  // peeche color="#fff" chhupa tha).
   for (const el of elements) {
-    for (const attrName of ['fill', 'stroke', 'bgcolor', 'text']) {
+    for (const attrName of [
+      'fill', 'stroke', 'bgcolor', 'text', 'color',
+      'link', 'vlink', 'alink',
+      'stop-color', 'flood-color', 'lighting-color',
+    ]) {
+      if (attrName === 'color' && el.name !== 'font' &&
+          !el.foreign) continue;
+      if (['link', 'vlink', 'alink'].includes(attrName) &&
+          el.name !== 'body') continue;
+      if (attrName.endsWith('-color') && !el.foreign) continue;
       if (!el.attrs.has(attrName)) continue;
       // Presentation attribute CSS value ki tarah padha
       // jaata hai — escaped rang (fill="wh\69te") bhi
@@ -3078,7 +3455,11 @@ function inlineStyleViolations(htmlRaw, rules = []) {
         continue;
       }
       const family = attrName === 'bgcolor' ? 'bg-color'
-        : attrName === 'text' ||
+        : attrName === 'stop-color' ? 'stop'
+        : attrName === 'flood-color' ? 'flood'
+        : attrName === 'lighting-color' ? 'lighting'
+        : ['text', 'color', 'link', 'vlink', 'alink']
+            .includes(attrName) ||
             (attrName === 'fill' &&
              (el.name === 'text' || el.name === 'tspan'))
           ? 'text' : attrName;

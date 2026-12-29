@@ -1,7 +1,12 @@
 // Kheluma JSON export/import. Sanitised round-trip: export ->
 // import -> clean game ka canonical hash identical (editor.js).
 import { validateGame, MAX_JSON_BYTES, MAX_NAME_CHARS, cleanGameName } from './schema.js';
-import { validateRules } from './rules.js';
+import { validateRules, truncateGraphemes } from './rules.js';
+import {
+  cleanSignboardText,
+  stripLoneSurrogates,
+  MAX_SIGNBOARD_CHARS,
+} from './signboard.js';
 
 export const MAX_RULES = 100;
 /** Cap on sanitiser warnings (plus one WARNINGS_TRUNCATED marker,
@@ -77,11 +82,19 @@ function sanitizeValue(value, depth, path, warnings) {
     return { keep: true, value };
   }
   if (typeof value === 'string') {
-    if (value.length > MAX_STRING_CHARS) {
-      warn(warnings, 'TRUNCATED', path, `string truncated to ${MAX_STRING_CHARS} chars`);
-      return { keep: true, value: value.slice(0, MAX_STRING_CHARS) };
+    // Task 291: akela surrogate stored na rahe; 1000-kat
+    // grapheme-safe ho (slice aadha family/lone surrogate
+    // chhod deta tha).
+    const wellFormed = stripLoneSurrogates(value);
+    if (wellFormed !== value) {
+      warn(warnings, 'STRING_CLEANED', path, 'lone surrogate characters removed');
     }
-    return { keep: true, value };
+    if (wellFormed.length > MAX_STRING_CHARS) {
+      warn(warnings, 'TRUNCATED', path,
+        `string truncated to at most ${MAX_STRING_CHARS} chars`);
+      return { keep: true, value: truncateGraphemes(wellFormed, MAX_STRING_CHARS) };
+    }
+    return { keep: true, value: wellFormed };
   }
   if (Array.isArray(value)) {
     if (depth < 0) {
@@ -148,6 +161,33 @@ function sanitizeEntity(entity, index, warnings) {
       out.props = isPlainObject(entity.props)
         ? sanitizeObject(entity.props, PROPS_DEPTH, `${path}.props`, warnings)
         : entity.props;
+      // Task 291: stored signboard display cap (280) se lamba
+      // na rahe — import/share/export/remix sab yahin se guzarte
+      // hain. Likhne wala 120 cap setSignboardText ka hai;
+      // purana textHi/textEn 280 tak waisa hi (display irada).
+      // Non-string sandesh stored junk hai, hatao + warn.
+      if (entity.type === 'signboard' && isPlainObject(out.props)) {
+        for (const k of ['text', 'textHi', 'textEn']) {
+          if (!(k in out.props)) continue;
+          const v = out.props[k];
+          if (typeof v !== 'string') {
+            delete out.props[k];
+            warn(warnings, 'DROPPED_VALUE', `${path}.props.${k}`,
+              'signboard message must be text; dropped');
+            continue;
+          }
+          const cleaned = cleanSignboardText(v);
+          if (cleaned !== v) {
+            warn(warnings,
+              v.length > MAX_SIGNBOARD_CHARS ? 'TRUNCATED' : 'STRING_CLEANED',
+              `${path}.props.${k}`,
+              v.length > MAX_SIGNBOARD_CHARS
+                ? `signboard message truncated to at most ${MAX_SIGNBOARD_CHARS} chars`
+                : 'signboard message cleaned');
+            out.props[k] = cleaned;
+          }
+        }
+      }
     } else {
       out[key] = entity[key];
     }

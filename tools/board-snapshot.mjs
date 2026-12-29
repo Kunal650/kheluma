@@ -59,7 +59,7 @@ export function isValidDateString(value) {
 }
 
 function assertNonNegativeInt(name, value) {
-  if (!Number.isInteger(value) || value < 0) {
+  if (!Number.isSafeInteger(value) || value < 0) {
     throw new Error(`${name} non-negative integer hona chahiye, mila: ${value}`);
   }
 }
@@ -106,6 +106,9 @@ export function parseCsv(text) {
       throw new Error(`CSV mein duplicate date hai: ${m[1]}`);
     }
     seen.add(m[1]);
+    if (![m[2], m[3], m[4]].every((v) => Number.isSafeInteger(Number(v)))) {
+      throw new Error(`CSV row malformed hai: "${line.trim()}"`);
+    }
     rows.push({
       date: m[1],
       ledger: Number(m[2]),

@@ -15,7 +15,7 @@ fix ke baad 11/11 pass).
 Board/ledger/README/CHANGELOG is task mein nahi chhue —
 coordinator integrate karega. Push nahi kiya.
 
-## Jaanch ka natija: 5 jagah asal seema bug mile, fix hue
+## Jaanch ka natija: 6 jagah asal seema bug mile, fix hue
 
 | Kinara | Pehle (galat) | Ab |
 |---|---|---|

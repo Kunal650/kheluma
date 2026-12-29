@@ -356,7 +356,9 @@ function cleanMs(value) {
 
 function cleanEpoch(value) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return null;
-  if (value <= 0) return null;
+  // Wave46: 2100 se bada epoch corrupt hai (pilot-backup wali seema),
+  // warna summary/CSV mein NaN ghadi banti thi.
+  if (value <= 0 || value > 4102444800000) return null;
   return Math.floor(value);
 }
 

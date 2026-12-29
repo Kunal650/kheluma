@@ -70,7 +70,7 @@ export function isoWeekKey(date) {
 }
 
 function assertNonNegativeInt(name, value) {
-  if (!Number.isInteger(value) || value < 0) {
+  if (!Number.isSafeInteger(value) || value < 0) {
     throw new Error(`${name} non-negative integer hona chahiye, mila: ${value}`);
   }
 }
@@ -126,6 +126,9 @@ export function parseWeeklyCsv(text) {
       throw new Error(`CSV mein duplicate week hai: ${m[1]}`);
     }
     seen.add(m[1]);
+    if (![m[3], m[4], m[5], m[6]].every((v) => Number.isSafeInteger(Number(v)))) {
+      throw new Error(`CSV row malformed hai: "${line.trim()}"`);
+    }
     rows.push({
       week: m[1],
       date: m[2],

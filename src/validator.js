@@ -806,7 +806,9 @@ function keyOpensDoor(keyEntity, doorEntity) {
  * on schema-invalid input (schema codes are passed through).
  */
 export function validateLevel(game, opts = {}) {
-  const maxSoftLockReports = opts.maxSoftLockReports ?? 5;
+  const maxSoftLockReports = Number.isFinite(opts.maxSoftLockReports)
+    && opts.maxSoftLockReports >= 0
+    ? Math.floor(opts.maxSoftLockReports) : 5; // Wave46: NaN cap bypass na kare
   const schema = validateGame(game);
   if (!schema.ok) {
     return {

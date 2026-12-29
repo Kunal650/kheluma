@@ -96,9 +96,8 @@ function usableProjectId(id) {
 }
 
 function saneUpdatedAt(value) {
-  return typeof value === 'number' && Number.isFinite(value) && value >= 0
-    ? value
-    : 0;
+  return typeof value === 'number' && Number.isFinite(value)
+    && value >= 0 && value <= 8.64e15 ? value : 0;
 }
 
 /** Ek stored record classify karo: game schema-valid ho to valid
@@ -154,7 +153,7 @@ export function createProjectStore({
   const nowMs = () => {
     const t = now();
     const ms = t instanceof Date ? t.getTime() : Number(t);
-    return Number.isFinite(ms) ? ms : Date.now();
+    return Number.isFinite(ms) && ms >= 0 && ms <= 8.64e15 ? ms : Date.now();
   };
 
   function openDb() {
@@ -475,13 +474,15 @@ export function createProjectStore({
 export function createAutosaver(
   store,
   {
-    delayMs = DEFAULT_AUTOSAVE_DELAY_MS,
+    delayMs: delayOption = DEFAULT_AUTOSAVE_DELAY_MS,
     id: initialId = null,
     onError = () => {},
     setTimeoutFn = (fn, ms) => setTimeout(fn, ms),
     clearTimeoutFn = (handle) => clearTimeout(handle),
   } = {}
 ) {
+  const delayMs = Number.isFinite(delayOption) && delayOption > 0
+    ? delayOption : DEFAULT_AUTOSAVE_DELAY_MS; // Wave46 kharab delay
   let projectId = usableProjectId(initialId);
   let pendingGame = null;
   let timer = null;

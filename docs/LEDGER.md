@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 287 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 292 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-29. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -700,3 +700,15 @@ Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/dow
 | 290 | Docs stale sweep + guard | PASS | size daave Wave 45 re-naap, sabse-bade module kram fix, 8 doc supersede note, guard sakht 9 naye test mutation proof; docs/DOCS-STALE-SWEEP-WAVE45.md |
 
 Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **287 / 100,000 PASS**. Coordinator: board 282→287 har surface, tests 2537/2537 boss re-run repo mein.
+
+## Wave 46 — signboard stored/play-mode load/print script escape/NaN seema/retrospective (Tasks 291-295 PASS)
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 291 | Signboard stored aur + fix | PASS | test/signboard-stored-wave46.test.mjs 8 tests; stored signboard 280 cap par rukta hi nahi tha (1000 slice, aadha ZWJ/lone surrogate stored), non-string junk round-trip — sanitizeGame cleanSignboardText 280 grapheme-safe + STRING_CLEANED warning, stripLoneSurrogates; docs/SIGNBOARD-STORED-WAVE46.md, real phone UNTESTED |
+| 292 | Play mode load aur + fix | PASS | test/play-mode-load-wave46.test.mjs 14 tests; share-link khule app mein khulta hi nahi tha (hashchange openShareLanding), load ke baad purana win-share/tutorial/share-card/banner/remix/input atka rehta tha (adoptGame safai), undo/redo play ke andar chupke se editor badalta tha, keyboard cursor kinare stale, bhasha par touch input atka; docs/PLAY-MODE-LOAD-WAVE46.md, real phone/screen-reader UNTESTED |
+| 293 | Print script escape aur + guard fix | PASS | test/print-script-escape-wave46.test.mjs 10 tests; 7 chhed synthetic saabit karke band (CDATA style, noscript raw-text/leak-only, foreign template/noscript, select ignore token, shadowroot/nested document, base href, presentation/CDO-CDC), mutation proof asal poster.html, asal page leak koi nahi; asal print UNTESTED |
+| 294 | NaN seema aur + fix | PASS | test/nan-seema-wave46.test.mjs 16 tests; sim dt=Infinity hang, renderer wTiles=1e9 hang, verify jhootha PASS, pilot NaN ghadi, tools contrast/board Infinity PASS, QR NaN width, validator/storage/draft/sfx seema — kharab seema default/cap par; docs/NAN-SEEMA-WAVE46.md, real phone UNTESTED |
+| 295 | Wave 44-45 retrospective | PASS | docs/RETROSPECTIVE-WAVE44-45.md ledger 277→287 sach, gate 0/10, deferred 104/106/107 barkarar, Captain650 sign-off pending sach, UNTESTED list; 12 tests |
+
+Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **292 / 100,000 PASS**. Coordinator: board 287→292 har surface, shell comment condense headroom 56.4 KiB cap nahi badhaya, export pin consciously 103→104 KiB (largest 103.6 KiB, 160 KiB gate se ~56 KiB neeche), tests 2597/2597 boss re-run repo mein.
