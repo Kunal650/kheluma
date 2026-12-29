@@ -11,17 +11,17 @@ const NUM_BLOCKS_M = [
 ];
 
 export const QR_MAX_VERSION = 40;
-/** Max payload bytes in one QR at EC level M (version 40). */
+/** Max payload bytes in one QR at EC level M (versi */
 export const QR_MAX_PAYLOAD_BYTES = 2331;
 
-/** QR spec quiet zone: safed kinara, har taraf itne modules. */
+/** QR spec quiet zone: safed kinara, har taraf itne */
 export const QR_QUIET_ZONE_MODULES = 4;
-/** Inline share QR cap (CSS px; styles.css width:min(100%,560px)). */
+/** Inline share QR cap (CSS px; styles.css width:mi */
 export const QR_INLINE_MAX_PX = 560;
-/** Bada view chrome jagah (CSS px; styles.css wahi 112px). */
+/** Bada view chrome jagah (CSS px; styles.css wahi */
 export const QR_FULLSCREEN_CHROME_PX = 112;
 
-/** Ek module ke CSS px: displayPx/(size+quiet*2); galat par 0. */
+/** Ek module ke CSS px: displayPx/(size+quiet*2); g */
 export function qrModulePx(displayPx, size) {
   if (!Number.isFinite(displayPx) || displayPx <= 0) return 0;
   if (!Number.isInteger(size) || size <= 0) return 0;
@@ -67,7 +67,7 @@ function dataCodewords(version) {
   );
 }
 
-/** Max payload bytes (byte mode, EC M) that fit in `version` (1-40). */
+/** Max payload bytes (byte mode, EC M) that fit in */
 export function qrCapacityBytes(version) {
   if (!Number.isInteger(version) || version < 1 || version > QR_MAX_VERSION) {
     return 0;

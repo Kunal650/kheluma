@@ -9,11 +9,14 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 307/100,000 PASS
-(Waves 1–49; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 312/100,000 PASS
+(Waves 1–50; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 50 — export stale/share paste aur/sim boolean/print cross-nested/retrospective (tasks 311–315 PASS, 2026-12-29)
+- Export stale kinare 2 asal bug fix (runtime 404 par tooti HTML safal download, backup-note galat game par); share paste 164 roop jaanche 151 khule, do-link faisla CRC se (ek sahi + ek kata khulta hai, do alag sahi game par Hindi wajah), kata/badla kabhi nahi; sim boolean kharab maan (input/platform/HUD/won/rule count/switch rang) par jhoothi jeet/god-mode band, hash pin barkarar; print cross-nested 3 chhed synthetic band mutation proof asal print UNTESTED; Wave 48–49 retrospective gate 0/10 sach. Shell comment condense headroom 52.2 KiB cap nahi badhaya total 867.8 KiB initial 616.0 KiB, export pin 106 KiB nahi badhaya (demo 100.4 KiB, largest 102.4 KiB), load raw 595,979 B gzip 178,905 B. Real phone UNTESTED. Users 0, revenue ₹0.
 
 ### Wave 49 — export notice async fix/share paste aur roop CRC/sim seema boolean-container-platform-rules/print namespace cross-nested/docs stale sweep (tasks 306–310 PASS, 2026-12-29)
 - Export notice async kinare fix (notice har raaste par sach, bhasha badalne par phir bane, purani warning saaf, duplicate ghoshna nahi); share paste aur roop (emoji/separator tukde judkar khulte hain) par har roop CRC+schema jaanch se hi khulta hai, kata/badla link kabhi nahi; sim seema kharab boolean/container/platform active/rules huge-array/context maan par hang/god-mode/jhoothi jeet band, hash pin barkarar; print namespace cross-nested svg/math parent namespace chhed synthetic band mutation proof asal print UNTESTED; docs stale sweep supersede notes + guard sakht (strings/CSV/headroom/deferred bandhe). Size re-naap initial 614.9 KiB total 868.2 KiB headroom 51.8 KiB cap nahi badhaya, export DCE slimRules se pin 106 KiB nahi badhaya (demo 100.0 KiB, largest 102.1 KiB, 160 KiB gate se ~58 KiB neeche), load raw 594,792 B gzip 179,552 B. Real phone UNTESTED. Users 0, revenue ₹0.

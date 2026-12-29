@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { STRINGS } from '../src/strings.js';
 
 const DEVANAGARI = /[ऀ-ॿ]/;
-const BOARD = 'Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 307/100,000';
+const BOARD = 'Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 312/100,000';
 
 test('no string in any language is empty or placeholder text', () => {
   for (const [lang, table] of Object.entries(STRINGS)) {

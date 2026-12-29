@@ -68,7 +68,7 @@ const brushLabel = (brush, lang) =>
 const entityLabel = (entity, lang) =>
   lang === 'en' ? entity.labelEn : lang === 'hinglish' ? entity.labelHinglish : entity.labelHi;
 
-/** Spoken name for the focus-visible cursor: 1-based column/row (how a */
+/** Spoken name for the focus-visible cursor: 1-base */
 export function cursorLabel(state) {
   const s = normalize(state);
   const brush = BRUSHES[s.brushIndex];
@@ -172,7 +172,7 @@ export function announcementFor(state, intent = null) {
   return { ...text, ariaLive: 'polite' };
 }
 
-/** The ? help listing: one row per key group, all three languages. */
+/** The ? help listing: one row per key group, all t */
 const keyRow = (keys, hi, en, hinglish) => Object.freeze({ keys, hi, en, hinglish });
 export const EDITOR_KEY_HELP = Object.freeze([
   keyRow("← ↑ ↓ → / W A S D", "कर्सर चलाओ", "Move the cursor", "Cursor chalao"),
@@ -230,7 +230,7 @@ const MOVE_CODES = Object.freeze({
   KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1],
 });
 
-/** Ek key press (pure): {state,intent,announcement}. */
+/** Ek key press (pure): {state,intent,announcement} */
 export function handleEditorKey(state, input) {
   const s = normalize(state);
   const k = normalizeKey(input);

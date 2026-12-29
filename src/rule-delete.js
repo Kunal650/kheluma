@@ -1,9 +1,9 @@
-// Kheluma rule delete/edit: pure logic, no DOM, sirf rules.js dep
+// Kheluma rule delete/edit: pure logic, no DOM, sir
 
 import { ruleSentence, validateRules, normalizeRuleLang, truncateGraphemes } from './rules.js';
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
-/** Button/confirm/status texts, teeno bhasha. Hindi-first. */
+/** Button/confirm/status texts, teeno bhasha. Hindi */
 export const RULE_DELETE_LABELS = triTable({
   remove: ["हटाओ", "Remove", "Hatao"],
   removeAria: ["नियम हटाओ", "Remove rule", "Niyam hatao"],
@@ -15,7 +15,7 @@ export const RULE_DELETE_LABELS = triTable({
   unknownRule: ["नियम (समझ नहीं आया)", "Rule (not understood)", "Niyam (samajh nahi aaya)"],
 });
 
-/** Labels for a lang ('hi' | 'en' | 'hinglish'; unknown -> Hindi). */
+/** Labels for a lang ('hi' | 'en' | 'hinglish'; unk */
 export function ruleDeleteLabels(lang) {
   return RULE_DELETE_LABELS[normalizeRuleLang(lang)];
 }
@@ -28,7 +28,7 @@ function isPlainObject(value) {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-// game+index jaanch: {rules} ya {errors}; throw nahi.
+// game+index jaanch: {rules} ya {errors}; throw nah
 function checkGameAndIndex(game, index) {
   if (!isPlainObject(game)) {
     return { errors: [err('BAD_GAME', 'game', 'game must be an object with a rules array')] };
@@ -43,7 +43,7 @@ function checkGameAndIndex(game, index) {
   if (index < 0 || index >= rules.length) {
     return {
       errors: [err('INDEX_OUT_OF_RANGE', 'index',
-        // Wave 43 Task 279: khaali rules par "0..-1" jhoothi range
+        // Wave 43 Task 279: khaali rules par "0..-1
         rules.length === 0
           ? `index ${index} is outside: there are no rules`
           : `index ${index} is outside 0..${rules.length - 1}`)],
@@ -78,7 +78,7 @@ export function replaceRule(game, index, newRule) {
       return { ok: false, errors: [err('BAD_RULE', `rules[${index}]`, 'new rule must be an object')] };
     }
     const replaced = check.rules[index];
-    // Spread hostile keys (__proto__ waghera) ko own property banakar
+    // Spread hostile keys (__proto__ waghera) ko ow
     const candidate = { ...newRule };
     if (candidate.id === undefined && isPlainObject(replaced)) {
       candidate.id = replaced.id;
@@ -102,7 +102,7 @@ export function replaceRule(game, index, newRule) {
           `duplicate rule id "${candidate.id}"`)],
       };
     }
-    // Validated rule ki copy store karo: baad mein caller ke object ko
+    // Validated rule ki copy store karo: baad mein
     const stored = JSON.parse(JSON.stringify(candidate));
     const next = check.rules.map((rule, i) => (i === index ? stored : rule));
     game.rules = next;
@@ -125,7 +125,7 @@ export function ruleSummary(rule, lang = 'hi') {
     const sentence = ruleSentence(rule, lang);
     if (sentence) {
       const oneLine = sentence.replace(/\s+/g, ' ').trim();
-      // Task 281: 319 wali kaat grapheme-safe — seema par ZWJ
+      // Task 281: 319 wali kaat grapheme-safe — see
       return oneLine.length > MAX_SUMMARY_CHARS
         ? `${truncateGraphemes(oneLine, MAX_SUMMARY_CHARS - 1).trimEnd()}…`
         : oneLine;
@@ -144,7 +144,7 @@ export function ruleSummary(rule, lang = 'hi') {
   return labels.unknownRule;
 }
 
-/** Confirm dialog ka text: sawaal + rule ki summary, do line mein. */
+/** Confirm dialog ka text: sawaal + rule ki summary */
 export function ruleDeleteConfirmText(rule, lang = 'hi') {
   return `${ruleDeleteLabels(lang).confirm}\n${ruleSummary(rule, lang)}`;
 }

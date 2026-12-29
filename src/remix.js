@@ -1,4 +1,4 @@
-// Kheluma template remix one-tap start: startRemix(templateId)
+// Kheluma template remix one-tap start: startRemix(
 
 import { TEMPLATES, getTemplate, templateCopy } from "./templates.js";
 import { validateLevel } from "./validator.js";
@@ -12,7 +12,7 @@ export const REMIX_LABELS = triTable({
   aria: [(name) => `${name} का रीमिक्स शुरू करो — अपनी कॉपी बनाओ`, (name) => `Start a remix of ${name} — make your own copy`, (name) => `${name} ka remix shuru karo — apni copy banao`],
 });
 
-/** Wave 42 Task 274: 1 nayi validator error par "error", 2+ par */
+/** Wave 42 Task 274: 1 nayi validator error par "er */
 export function remixValidatorErrorMessage(templateId, newErrors) {
   const codes = (Array.isArray(newErrors) ? newErrors : [])
     .map((x) => x?.code).join(", ");
@@ -32,7 +32,7 @@ function unknownTemplateError(templateId) {
   return e;
 }
 
-/** Remix starter metadata (hi/en/hinglish), fresh objects. */
+/** Remix starter metadata (hi/en/hinglish), fresh o */
 export function listRemixStarters() {
   return TEMPLATES.map((t) => ({
     id: t.id,
@@ -54,7 +54,7 @@ export function listRemixStarters() {
   }));
 }
 
-/** True when `templateId` names a remixable template. */
+/** True when `templateId` names a remixable templat */
 export function isRemixStarter(templateId) {
   return getTemplate(templateId) !== null;
 }
@@ -70,15 +70,15 @@ export function startRemix(templateId, { lang = "hi", idGen, newId, validate = t
       : typeof idGen === "function"
         ? idGen()
         : undefined;
-  // templateCopy: deep-copy + `<id>-remix-<n>` stamp.
+  // templateCopy: deep-copy + `<id>-remix-<n>` stam
   const game = templateCopy(templateId, chosenId);
   if (!game || typeof game.id !== "string" || !game.id || game.id === templateId) {
-    // idGen handed back something unusable / the template's own id.
+    // idGen handed back something unusable / the te
     game.id = `${templateId}-remix-${Date.now().toString(36)}`;
   }
 
   const suffix = REMIX_SUFFIX[lang] ?? REMIX_SUFFIX.hi;
-  // Grapheme-safe budget (Task 194): suffix poora, akshar aadha nahi.
+  // Grapheme-safe budget (Task 194): suffix poora,
   const baseName =
     cleanGameName(template.game.name, MAX_NAME_CHARS - [...suffix].length) || "मेरा गेम";
   game.name = baseName + suffix;

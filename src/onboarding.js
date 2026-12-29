@@ -1,4 +1,4 @@
-// Kheluma first-run onboarding tour: pure DOM-free core — steps +
+// Kheluma first-run onboarding tour: pure DOM-free
 
 import { tri, triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 import { storageOps } from './storage.js'; // Task 171: shared adapter picker
@@ -6,7 +6,7 @@ import { storageOps } from './storage.js'; // Task 171: shared adapter picker
 export const ONBOARDING_SEEN_KEY = "kheluma-onboarding-seen-v1";
 export const ONBOARDING_LANGS = ["hi", "en", "hinglish"];
 
-// Targets are element ids in index.html (verified by test). Order follows
+// Targets are element ids in index.html (verified b
 const tourStep = (id, target, title, body) => Object.freeze({ id, target, title, body });
 export const ONBOARDING_STEPS = Object.freeze([
   tourStep("welcome", "#landing-title",
@@ -38,12 +38,12 @@ export const ONBOARDING_LABELS = triTable({
   stepOf: [(n, total) => `कदम ${n} / ${total}`, (n, total) => `Step ${n} of ${total}`, (n, total) => `Kadam ${n} / ${total}`],
 });
 
-/** Unknown/missing language falls back to Hindi (Hindi-first). */
+/** Unknown/missing language falls back to Hindi (Hi */
 export function normalizeOnboardingLang(lang) {
   return ONBOARDING_LANGS.includes(lang) ? lang : "hi";
 }
 
-/** Escape text for safe interpolation into HTML (text or attribute). */
+/** Escape text for safe interpolation into HTML (te */
 export function escapeHtml(value) {
   return String(value ?? "")
     .replace(/&/g, "&amp;")
@@ -53,7 +53,7 @@ export function escapeHtml(value) {
     .replace(/'/g, "&#39;");
 }
 
-/** prefers-reduced-motion injected matchMedia se jaancho. */
+/** prefers-reduced-motion injected matchMedia se ja */
 export function prefersReducedMotion(matchMediaFn) {
   try {
     if (typeof matchMediaFn !== "function") return false;
@@ -71,7 +71,7 @@ function adaptStorage(storage) {
   return !ops || (!ops.get && !ops.set) ? null : ops;
 }
 
-/** First-run tour: {storage,lang,reducedMotion,steps}. */
+/** First-run tour: {storage,lang,reducedMotion,step */
 export function createOnboarding({
   storage,
   lang = "hi",
@@ -127,7 +127,7 @@ export function createOnboarding({
       return Boolean(reducedMotion);
     },
 
-    /** Task 241: khula tour bhasha badalne par nayi bhasha. */
+    /** Task 241: khula tour bhasha badalne par nayi */
     setLang(next) {
       language = normalizeOnboardingLang(next);
       labels = ONBOARDING_LABELS[language];
@@ -145,7 +145,7 @@ export function createOnboarding({
     hasSeen() {
       return tour.seenOutcome() !== null;
     },
-    /** True when the tour should auto-show: never seen, not running. */
+    /** True when the tour should auto-show: never s */
     shouldShow() {
       return status === "idle" && !tour.hasSeen();
     },
@@ -187,7 +187,7 @@ export function createOnboarding({
       };
     },
 
-    /** Advance; on the last step this finishes. No-op when inactive. */
+    /** Advance; on the last step this finishes. No- */
     next() {
       if (status !== "active") return tour.current();
       if (index >= steps.length - 1) {
@@ -198,14 +198,14 @@ export function createOnboarding({
       return tour.current();
     },
 
-    /** Go back one step; clamps at the first. No-op when inactive. */
+    /** Go back one step; clamps at the first. No-op */
     back() {
       if (status !== "active") return tour.current();
       index = Math.max(0, index - 1);
       return tour.current();
     },
 
-    /** End early and remember it was seen. Returns the final status. */
+    /** End early and remember it was seen. Returns */
     skip() {
       if (status === "active" || status === "idle") {
         status = "skipped";
@@ -223,7 +223,7 @@ export function createOnboarding({
       return status;
     },
 
-    /** Clear the seen flag and return to idle (tour shows next time). */
+    /** Clear the seen flag and return to idle (tour */
     reset() {
       memorySeen = null;
       try {
@@ -236,7 +236,7 @@ export function createOnboarding({
       return tour;
     },
 
-    /** Overlay HTML for the current step, or '' when inactive. */
+    /** Overlay HTML for the current step, or '' whe */
     renderHTML() {
       const view = tour.current();
       return view ? renderOnboardingHTML(view, language) : "";
@@ -245,7 +245,7 @@ export function createOnboarding({
   return tour;
 }
 
-/** Step view model ko overlay HTML string mein render karo: */
+/** Step view model ko overlay HTML string mein rend */
 export function renderOnboardingHTML(view, lang = "hi") {
   if (!view || typeof view !== "object") return "";
   const language = normalizeOnboardingLang(lang);
@@ -308,7 +308,7 @@ function removeClass(el, name) {
   } catch { /* ignore */ }
 }
 
-/** Remove `.tour-highlight` from every element that carries it. */
+/** Remove `.tour-highlight` from every element that */
 export function clearTourHighlight(doc) {
   if (!doc || typeof doc !== "object") return 0;
   let found = [];
@@ -323,7 +323,7 @@ export function clearTourHighlight(doc) {
     return 0;
   }
   let cleared = 0;
-  // Array.from copes with NodeList / array-like / plain array fakes.
+  // Array.from copes with NodeList / array-like / p
   for (const el of Array.from(found)) {
     if (el && typeof el === "object") {
       removeClass(el, TOUR_HIGHLIGHT_CLASS);
@@ -372,14 +372,14 @@ function findTourTarget(doc, step) {
   if (selector.startsWith("#")) {
     return byId(selector.slice(1)) ?? bySelector(selector);
   }
-  // Bare word = element id first ("template-list"), then as a selector.
+  // Bare word = element id first ("template-list"),
   if (/^[A-Za-z][\w-]*$/.test(selector)) {
     return byId(selector) ?? bySelector(selector) ?? bySelector(`#${selector}`);
   }
   return bySelector(selector);
 }
 
-/** Step target highlight: purana saaf, class + centre scroll. */
+/** Step target highlight: purana saaf, class + cent */
 export function highlightTourTarget(doc, step, options = {}) {
   if (!doc || typeof doc !== "object") return false;
   const opts = options && typeof options === "object" ? options : {};

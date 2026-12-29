@@ -1,10 +1,10 @@
-// Kheluma undo/redo button state + autosave indicator. Pure,
+// Kheluma undo/redo button state + autosave indicat
 
 import { tri } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
 export const SAVE_INDICATOR_LANGS = Object.freeze(['hi', 'en', 'hinglish']);
 
-/** Unknown/missing lang falls back to Hindi (Hindi-first UI). */
+/** Unknown/missing lang falls back to Hindi (Hindi- */
 export function normalizeIndicatorLang(lang) {
   return lang === 'en' || lang === 'hinglish' ? lang : 'hi';
 }
@@ -15,7 +15,7 @@ export const REDO_LABELS = tri('↪ फिर से', '↪ Redo', '↪ Phir se'
 const UNDO_ARIA = tri('वापस — Undo', 'Undo', 'Wapas — Undo');
 const REDO_ARIA = tri('फिर से — Redo', 'Redo', 'Phir se — Redo');
 
-/** Autosave texts per state/lang; backend naam nahi. */
+/** Autosave texts per state/lang; backend naam nahi */
 export const SAVE_TEXTS = Object.freeze({
   idle: tri('', '', ''),
   saving: tri('सेव हो रहा है…', 'Saving…', 'Save ho raha hai…'),
@@ -57,7 +57,7 @@ function directionAvailable(history, kind) {
   return false;
 }
 
-/** True when there is an action to undo. Accepts the editor object. */
+/** True when there is an action to undo. Accepts th */
 export function canUndo(history) {
   return directionAvailable(history, 'undo');
 }
@@ -82,17 +82,17 @@ function buttonState(history, kind, lang) {
   };
 }
 
-/** Undo button state; disabled par bhi label rehta hai. */
+/** Undo button state; disabled par bhi label rehta */
 export function undoButtonState(history, lang = 'hi') {
   return buttonState(history, 'undo', lang);
 }
 
-/** Redo button state, same shape as undoButtonState (canRedo instead). */
+/** Redo button state, same shape as undoButtonState */
 export function redoButtonState(history, lang = 'hi') {
   return buttonState(history, 'redo', lang);
 }
 
-/** Both buttons in one call: { undo: {...}, redo: {...} }. */
+/** Both buttons in one call: { undo: {...}, redo: { */
 export function historyButtonStates(history, lang = 'hi') {
   return {
     undo: undoButtonState(history, lang),
@@ -137,7 +137,7 @@ function toTimeMs(value) {
   return NaN;
 }
 
-/** Saved-time insaani roop: '3:42 PM' ya relative; galat par ''. */
+/** Saved-time insaani roop: '3:42 PM' ya relative; */
 export function formatSavedTime(savedAt, lang = 'hi', now) {
   const ms = toTimeMs(savedAt);
   if (!Number.isFinite(ms)) return '';
@@ -165,7 +165,7 @@ export function formatSavedTime(savedAt, lang = 'hi', now) {
   return `${hour12}:${minute} ${hour24 < 12 ? 'AM' : 'PM'}`;
 }
 
-// Caller detail se backend naam hatao (F14 leak wapas na aaye).
+// Caller detail se backend naam hatao (F14 leak wap
 function stripBackendName(text) {
   return String(text)
     .replace(/\s*\((?:indexeddb|memory|localstorage)\)/gi, '')
@@ -222,7 +222,7 @@ export function createAutosaveIndicator(onChange, delay = 300, options = {}) {
   if (typeof onChange !== 'function') {
     throw new TypeError('createAutosaveIndicator: onChange must be a function');
   }
-  // Allow createAutosaveIndicator(onChange, { delayMs, lang, ... }).
+  // Allow createAutosaveIndicator(onChange, { delay
   let opts = options && typeof options === 'object' ? options : {};
   let delayMs = delay;
   if (delay && typeof delay === 'object') {
@@ -278,7 +278,7 @@ export function createAutosaveIndicator(onChange, delay = 300, options = {}) {
     get state() {
       return current.status;
     },
-    /** True while a 'saving…' emission is waiting out the delay. */
+    /** True while a 'saving…' emission is waiting o */
     get pending() {
       return pendingSaving;
     },
@@ -286,7 +286,7 @@ export function createAutosaveIndicator(onChange, delay = 300, options = {}) {
       return lang;
     },
 
-    /** Mark saving; the text appears only after `delay` ms of quiet. */
+    /** Mark saving; the text appears only after `de */
     saving() {
       if (current.status === 'saving' && !pendingSaving) return current;
       clearTimer();
@@ -296,7 +296,7 @@ export function createAutosaveIndicator(onChange, delay = 300, options = {}) {
       return current;
     },
 
-    /** Mark saved (optional savedAt ms/Date for includeTime displays). */
+    /** Mark saved (optional savedAt ms/Date for inc */
     saved(savedAt, extra = {}) {
       clearTimer();
       lastSavedAt = savedAt;
@@ -310,7 +310,7 @@ export function createAutosaveIndicator(onChange, delay = 300, options = {}) {
       );
     },
 
-    /** Mark failed; pass the storage error to keep its Hindi detail. */
+    /** Mark failed; pass the storage error to keep */
     error(error, extra = {}) {
       clearTimer();
       lastError = error;
@@ -322,7 +322,7 @@ export function createAutosaveIndicator(onChange, delay = 300, options = {}) {
       );
     },
 
-    /** Back to blank (e.g. a fresh project was opened). */
+    /** Back to blank (e.g. a fresh project was open */
     idle() {
       clearTimer();
       if (current.status === 'idle') return current;
@@ -351,7 +351,7 @@ export function createAutosaveIndicator(onChange, delay = 300, options = {}) {
       return emitSaving();
     },
 
-    /** Drop a pending 'saving…' without emitting (teardown). */
+    /** Drop a pending 'saving…' without emitting (t */
     cancel() {
       clearTimer();
       return current;
@@ -386,7 +386,7 @@ export function createAutosaveIndicator(onChange, delay = 300, options = {}) {
   return controller;
 }
 
-// Tiny DOM appliers (element-shaped objects; fakes work)
+// Tiny DOM appliers (element-shaped objects; fakes
 
 function applyButton(button, state) {
   if (!button || typeof button !== 'object') return false;
@@ -409,7 +409,7 @@ export function applyHistoryButtons(buttons, history, lang = 'hi') {
   return states;
 }
 
-/** Indicator #save-status par likho: textContent, data-status, */
+/** Indicator #save-status par likho: textContent, d */
 export function applySaveIndicator(element, state, lang = 'hi', options = {}) {
   if (!element || typeof element !== 'object') return null;
   const indicator =

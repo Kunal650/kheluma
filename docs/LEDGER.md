@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 307 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 312 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-29. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -748,3 +748,15 @@ Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/dow
 | 310 | Docs stale sweep | PASS | test/docs-stale-sweep-wave49.test.mjs 8 tests; Wave 47/48 supersede notes, strings board + CSV last row + PERF kul lazy + headroom hisaab + deferred set guard bandhe, mutation proof; docs/DOCS-STALE-SWEEP-WAVE49.md |
 
 Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **307 / 100,000 PASS**. Coordinator: board 302→307 har surface, size re-naap initial 614.9 KiB gzip-sum 194.1 KiB total 868.2 KiB headroom 51.8 KiB cap nahi badhaya, export DCE slimRules se pin 106 KiB nahi badhaya (demo 102,417 B 100.0 KiB, largest 104,504 B 102.1 KiB pin se 4,040 B neeche, 160 KiB gate se ~58 KiB neeche), load raw 594,792 B gzip 179,552 B, tests 2735/2735 boss re-run repo mein.
+
+## Wave 50 — export stale/share paste aur/sim boolean/print cross-nested/retrospective (Tasks 311-315 PASS)
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 311 | Export stale kinare + fix | PASS | test/export-stale-wave50.test.mjs 17 tests; runtime 404/khaali module par tooti HTML "safal" download hoti thi (res.ok jaanch), backup-note naye game par lag jaata tha (game pakad kar) — dono fix, stale par download milta hai warning nahi; docs/EXPORT-STALE-WAVE50.md, real phone/screen-reader UNTESTED |
+| 312 | Share paste aur roop CRC | PASS | test/share-paste-wave50.test.mjs 11 tests; 164 roop jaanche 151 khule (Telegram/Discord/Slack wrapper, Hindi danda, redirect/intent/LAN, Devanagari ank, QR prefix), do-link faisla ab CRC karta hai (ek sahi + ek kata khulta hai, do alag sahi game par Hindi wajah), kata/badla kabhi nahi khulta; docs/SHARE-PASTE-WAVE50.md, real phone UNTESTED |
+| 313 | Sim boolean aur + fix | PASS | test/sim-boolean-wave50.test.mjs 8 tests; input 'false' dabaa maana jaata tha, platform active band-roop, HUD show*, won='false' jeet, rule count=true/[5] coerce, haar ke baad winGame, switch rang — sab fix, hash 32c708e1 barkarar; docs/SIM-BOOLEAN-WAVE50.md, real phone UNTESTED |
+| 314 | Print cross-nested aur + guard fix | PASS | test/print-cross-nested-wave50.test.mjs 8 tests; annotation-xml breakout, nested style stylesheet, style ke andar noscript kaccha markup — 3 chhed synthetic saabit karke band, mutation proof asal poster.html, asal page leak koi nahi screen roop untouched; docs/PRINT-CROSS-NESTED-WAVE50.md, asal print UNTESTED |
+| 315 | Wave 48-49 retrospective | PASS | docs/RETROSPECTIVE-WAVE48-49.md ledger 297→307 sach, gate 0/10, deferred 104/106/107 barkarar, Captain650 sign-off pending sach, UNTESTED list; 12 tests |
+
+Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download/clipboard UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **312 / 100,000 PASS**. Coordinator: board 307→312 har surface, shell comment condense headroom 52.2 KiB cap nahi badhaya total 867.8 KiB initial 616.0 KiB gzip-sum 193.5 KiB, export pin 106 KiB nahi badhaya (demo 102,782 B 100.4 KiB, largest pahadi-rasta 104,869 B 102.4 KiB pin se 3,675 B neeche, 160 KiB gate se ~58 KiB neeche), load raw 595,979 B gzip 178,905 B, tests 2791/2791 boss re-run repo mein.

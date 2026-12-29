@@ -1,6 +1,6 @@
-// Kheluma tutorial completion tracking — sirf local.
+// Kheluma tutorial completion tracking — sirf local
 
-// Ids yahin hain taaki ye module lazy tutorial-levels.js ko boot
+// Ids yahin hain taaki ye module lazy tutorial-leve
 export const TUTORIAL_LEVEL_IDS = Object.freeze([
   'tutorial-1-pehla-kadam', 'tutorial-2-chaabi-darwaaza',
   'tutorial-3-pehredaar-button',
@@ -11,10 +11,10 @@ import { storageOps } from './storage.js'; // Task 171: shared adapter picker
 export const TUTORIAL_PROGRESS_KEY = 'kheluma-tutorial-progress-v1';
 export const TUTORIAL_PROGRESS_VERSION = 1;
 
-/** UI labels (Hindi first; en/hinglish alongside, like onboarding). */
+/** UI labels (Hindi first; en/hinglish alongside, l */
 export const TUTORIAL_PROGRESS_LABELS = triTable({
   done: ["✓ पूरा हुआ", "✓ Completed", "✓ Poora hua"],
-  // Wave 39 Task 259: done=1 par ekvachan kriya (पूरा हुआ /
+  // Wave 39 Task 259: done=1 par ekvachan kriya (पू
   progress: [(done, total) =>
       `📖 सीखो गाइड: ${done}/${total} ${done === 1 ? 'पूरा हुआ' : 'पूरे हुए'} — ये निशान सिर्फ़ इसी फ़ोन/ब्राउज़र में रहता है, कहीं भेजा नहीं जाता।`, (done, total) =>
       `📖 Tutorial progress: ${done}/${total} completed — this mark stays only on this phone/browser and is never sent anywhere.`, (done, total) =>
@@ -23,19 +23,19 @@ export const TUTORIAL_PROGRESS_LABELS = triTable({
   resetConfirm: ["सीखो गाइड के सारे ✓ निशान मिटा दें? तुम्हारे गेम नहीं मिटेंगे।", "Clear all tutorial ✓ marks? Your games will not be deleted.", "Seekho guide ke saare ✓ nishaan mita dein? Tumhare game nahi mitenge."],
 });
 
-/** Labels for `lang`, falling back to Hindi (Hindi-first). */
+/** Labels for `lang`, falling back to Hindi (Hindi- */
 export function tutorialProgressLabels(lang) {
   return TUTORIAL_PROGRESS_LABELS[lang] ?? TUTORIAL_PROGRESS_LABELS.hi;
 }
 
-// storage adapter normalisation (same contract as onboarding.js)
+// storage adapter normalisation (same contract as o
 
 function adaptStorage(storage) {
   const ops = storageOps(storage);
   return !ops || (!ops.get && !ops.set) ? null : ops;
 }
 
-/** Tutorial-progress tracker banao. Options {storage, levelIds, */
+/** Tutorial-progress tracker banao. Options {storag */
 export function createTutorialProgress({
   storage,
   levelIds = TUTORIAL_LEVEL_IDS,
@@ -50,11 +50,11 @@ export function createTutorialProgress({
   }
   const known = new Set(ids);
   const store = adaptStorage(storage);
-  // True while writes actually land in storage; flips false when a
+  // True while writes actually land in storage; fli
   let persisted = Boolean(store?.set);
   let completed = new Set();
 
-  /** Sanitised completed-id set from the stored record, or null. */
+  /** Sanitised completed-id set from the stored rec */
   function readStored() {
     if (!store?.get) return null;
     let raw;
@@ -99,7 +99,7 @@ export function createTutorialProgress({
   completed = readStored() ?? new Set();
 
   const tracker = {
-    /** Whether completions are actually being saved to storage. */
+    /** Whether completions are actually being saved */
     get persisted() {
       return persisted;
     },
@@ -114,7 +114,7 @@ export function createTutorialProgress({
     isComplete(id) {
       return completed.has(id);
     },
-    /** { done, total, allDone, completed } for the progress line. */
+    /** { done, total, allDone, completed } for the */
     summary() {
       const done = tracker.completedIds();
       return {
@@ -124,7 +124,7 @@ export function createTutorialProgress({
         completed: done,
       };
     },
-    /** Level poora mark + save: {ok,newlyCompleted,...}. */
+    /** Level poora mark + save: {ok,newlyCompleted, */
     markComplete(id) {
       if (!known.has(id)) {
         return {
@@ -135,9 +135,9 @@ export function createTutorialProgress({
           persisted,
         };
       }
-      // newlyCompleted = new to this tracker (so the UI re-renders the
+      // newlyCompleted = new to this tracker (so th
       const newlyCompleted = !completed.has(id);
-      // Merge whatever another tab saved since we loaded, so its ✓
+      // Merge whatever another tab saved since we l
       const stored = readStored();
       if (stored) for (const other of stored) completed.add(other);
       completed.add(id);
@@ -151,7 +151,7 @@ export function createTutorialProgress({
         persisted,
       };
     },
-    /** Saare ✓ bhool jao (sirf is module ki key). */
+    /** Saare ✓ bhool jao (sirf is module ki key). * */
     reset() {
       completed = new Set();
       let cleared = false;

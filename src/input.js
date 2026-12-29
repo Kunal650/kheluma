@@ -1,4 +1,4 @@
-// Kheluma keyboard input + scripted replay. No dependencies.
+// Kheluma keyboard input + scripted replay. No depe
 
 import { createSim, stepSim, simHash } from './sim.js';
 
@@ -21,7 +21,7 @@ export function keyToAction(code) {
   return Object.prototype.hasOwnProperty.call(KEY_MAP, code) ? KEY_MAP[code] : null;
 }
 
-/** Task 180: form control par game keys chhodo (type ho sake). */
+/** Task 180: form control par game keys chhodo (typ */
 export function isFormControlKeyEvent(event) {
   const el = event && event.target;
   if (!el || typeof el !== 'object') return false;

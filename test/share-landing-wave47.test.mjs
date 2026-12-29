@@ -214,8 +214,11 @@ test('kata/badla link kabhi na khule, share-jaisa khaali hash bole', () => {
   assert.equal(bare.mode, 'invalid', 'bare #g chupchaap edit na khole');
   assert.equal(bare.errors[0].code, 'SHARE_EMPTY');
   assert.equal(parseLandingHash('#g=', { lang: 'hi' }).mode, 'invalid');
+  // Task 312 pin badla: wahi game do baar ho to ek hi game
+  // CRC se sabit hai, woh khulta hai; do alag sahi game hon
+  // to duplicate wajah (Wave 50 test mein pin hai).
   assert.equal(parseLandingHash(hash + '&' + hash.slice(1), { lang: 'hi' }).mode,
-    'invalid', 'duplicate game');
+    'play', 'wahi game do baar khule');
   // mode=edit maangne par bhi shared game play-first hi khulta hai.
   const forced = parseLandingHash(hash + '&mode=edit', { lang: 'hi' });
   assert.equal(forced.mode, 'play');

@@ -101,12 +101,12 @@ export function errorMessage(code, lang = 'hi') {
   return SAFE_CODE.test(key) ? `${FALLBACK[l]} (${key})` : FALLBACK[l];
 }
 
-/** Status line ke liye ready: "⚠️ <samjhaya message>". */
+/** Status line ke liye ready: "⚠️ <samjhaya message */
 export function formatError(code, lang = 'hi') {
   return `⚠️ ${errorMessage(code, lang)}`;
 }
 
-/** Errors ek status line mein; duplicate code ek baar. */
+/** Errors ek status line mein; duplicate code ek ba */
 export function formatErrors(errors, lang = 'hi') {
   const seen = new Set();
   const lines = [];
@@ -151,7 +151,7 @@ export function formatRulesImportNotice(warnings, lang = 'hi') {
     (w.code === 'INVALID_RULE_DROPPED' ||
       (w.code === 'TRUNCATED' && w.path === 'rules')));
   if (!loss.length) return null;
-  // Wave 36 Task 244: sankhya tabhi bolo jab woh khud se
+  // Wave 36 Task 244: sankhya tabhi bolo jab woh kh
   const counted = loss.filter((w) =>
     Number.isSafeInteger(w.count) && w.count > 0 &&
     (w.code === 'TRUNCATED' ||
@@ -177,11 +177,11 @@ export function formatRulesImportNotice(warnings, lang = 'hi') {
   )[l]} ${RULES_NOTICE_ACTION[l]}`;
 }
 
-// Task 299: signboard kata/saaf/drop warning user ko dikhe.
+// Task 299: signboard kata/saaf/drop warning user k
 const SIGNBOARD_WARNING_PATH = /^entities\[(\d+)\]\.props\.(?:text|textHi|textEn)$/;
 
 function signboardNoticePart(kind, count, lang) {
-  // count null = gin-ti pakki nahi (warnings list kati thi),
+  // count null = gin-ti pakki nahi (warnings list k
   const one = count === 1;
   const n = count === null ? null : String(count);
   if (kind === 'truncated') {
@@ -236,8 +236,7 @@ function signboardNoticePart(kind, count, lang) {
       : `${n} बोर्डों के संदेश शब्दों में नहीं थे — वे हिस्से हटा दिए गए हैं।`;
 }
 
-// Gin-ti board (entity) ki hai, warning ki nahi; WARNINGS_
-// TRUNCATED ho to gin-ti pakki nahi (count null).
+// Gin-ti board (entity) ki hai, warning ki nahi; WA
 function signboardWarningBoards(warnings) {
   if (!Array.isArray(warnings)) return null;
   const boards = { truncated: new Set(), cleaned: new Set(), dropped: new Set() };
@@ -272,7 +271,7 @@ export function formatSignboardImportNotice(warnings, lang = 'hi') {
   return signboardNotice(warnings, normalizeLang(lang), signboardNoticePart);
 }
 
-// Task 301: export par kata/saaf/drop board. Import wali boli
+// Task 301: export par kata/saaf/drop board. Import
 function signboardExportNoticePart(kind, count, lang) {
   const one = count === 1;
   const n = count === null ? null : String(count);
@@ -310,7 +309,7 @@ function signboardExportNoticePart(kind, count, lang) {
         ? '1 बोर्ड का संदेश साफ़ करके फ़ाइल में गया है — कुछ निशान या फ़ालतू जगह हट गई है।'
         : `${n} बोर्डों के संदेश साफ़ करके फ़ाइल में गए हैं — कुछ निशान या फ़ालतू जगह हट गई है।`;
   }
-  // dropped: sandesh shabdon mein nahi tha, file mein nahi gaya
+  // dropped: sandesh shabdon mein nahi tha, file me
   if (lang === 'en') return count === null
     ? "Some boards' messages were not text — those parts are not in the exported file."
     : one

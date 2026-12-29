@@ -8,7 +8,7 @@ export const RULE_SOUNDS = ['jump', 'coin', 'door', 'win', 'lose', 'tap'];
 
 let graphemeSegmenter = null;
 
-/** Task 281: grapheme-safe kaat, poora grapheme hi bache. */
+/** Task 281: grapheme-safe kaat, poora grapheme hi */
 export function truncateGraphemes(text, maxLength) {
   if (typeof text !== 'string') return '';
   const max = Number.isInteger(maxLength) && maxLength > 0 ? maxLength : 0;
@@ -116,7 +116,7 @@ for (const entry of [...RULE_EVENTS, ...RULE_ACTIONS]) {
   }
 }
 
-/** 'hi' | 'en' | 'hinglish'; anything else falls back to Hindi. */
+/** 'hi' | 'en' | 'hinglish'; anything else falls ba */
 export function normalizeRuleLang(lang) {
   return lang === 'en' || lang === 'hinglish' ? lang : 'hi';
 }
@@ -237,7 +237,7 @@ export function validateRules(rules) {
   if (rules.length > MAX_RULES) {
     errors.push(err('TOO_MANY_RULES', 'rules', `at most ${MAX_RULES} rules are allowed`));
   }
-  // Wave49: huge array hang karta tha; sirf pehle MAX_RULES jaancho.
+  // Wave49: huge array hang karta tha; sirf pehle M
   const toCheck = rules.length > MAX_RULES ? rules.slice(0, MAX_RULES) : rules;
   scanDangerous(toCheck, 'rules', errors, new Set(), 0);
 
@@ -284,7 +284,7 @@ export function validateRules(rules) {
 
 let draftCounter = 0;
 
-/** An empty Jab/Toh draft: { when: null, then: null }. */
+/** An empty Jab/Toh draft: { when: null, then: null */
 export function createRuleDraft() {
   return { when: null, then: null };
 }
@@ -321,7 +321,7 @@ export function draftToRule(draft, id) {
   return { ok: true, rule, errors: [] };
 }
 
-/** Na takraane wala naya id (`rule-N`, Task 229). */
+/** Na takraane wala naya id (`rule-N`, Task 229). * */
 export function nextRuleId(rules) {
   const taken = new Set();
   if (Array.isArray(rules)) {
@@ -372,7 +372,7 @@ function hasTargetContext(context) {
     (isPlainObject(context) && isPlainObject(context.targets));
 }
 
-/** targetType ('door'|'switch'|'checkpoint') ke choices */
+/** targetType ('door'|'switch'|'checkpoint') ke cho */
 export function ruleTargetChoices(targetType, context) {
   const choices = [];
   const seen = new Set();
@@ -398,7 +398,7 @@ export function ruleTargetChoices(targetType, context) {
   return choices;
 }
 
-/** Storable default params (khaali optional gayab). Required */
+/** Storable default params (khaali optional gayab). */
 export function defaultRuleParams(kind, id, context) {
   const params = {};
   for (const param of ruleParamDefs(kind, id)) {
@@ -448,7 +448,9 @@ export function coerceRuleParams(kind, id, raw = {}, context) {
       continue;
     }
     if (param.type === 'int') {
-      const num = typeof value === 'number' ? value : Number(value);
+      // Wave50: boolean/array Number() se 1/5 ban j
+      const num = typeof value === 'number' ? value
+        : typeof value === 'string' ? Number(value) : NaN;
       if (!Number.isFinite(num)) {
         errors.push(err('BAD_PARAM', path, `"${param.name}" must be a whole number ${param.min}..${param.max}`));
         continue;
@@ -504,7 +506,7 @@ export function coerceRuleParams(kind, id, raw = {}, context) {
   return { ok: errors.length === 0, params, errors, clamped };
 }
 
-/** Typed params strict validation (clamp nahi, error). */
+/** Typed params strict validation (clamp nahi, erro */
 export function validateRuleParams(kind, id, params, context) {
   const found = entryFor(kind, id);
   if (!found) {
@@ -533,7 +535,7 @@ export function validateRuleParams(kind, id, params, context) {
   return { ok: errors.length === 0, errors };
 }
 
-/** Raw form values draft ke ek side par lagao (immutable): */
+/** Raw form values draft ke ek side par lagao (immu */
 export function updateRuleDraftParams(draft, side, raw, context) {
   const lang = isPlainObject(context) ? context.lang : undefined;
   const base = isPlainObject(draft) ? draft : createRuleDraft();
@@ -557,17 +559,17 @@ export function updateRuleDraftParams(draft, side, raw, context) {
   return { ok: true, draft: next, errors: [], clamped: result.clamped, sentence: draftSentence(next, lang) };
 }
 
-/** updateRuleDraftParams for the Jab side. Same return shape. */
+/** updateRuleDraftParams for the Jab side. Same ret */
 export function setWhenParams(draft, raw, context) {
   return updateRuleDraftParams(draft, 'when', raw, context);
 }
 
-/** updateRuleDraftParams for the Toh side. Same return shape. */
+/** updateRuleDraftParams for the Toh side. Same ret */
 export function setThenParams(draft, raw, context) {
   return updateRuleDraftParams(draft, 'then', raw, context);
 }
 
-/** Form controls se raw values plain object mein: dataset. */
+/** Form controls se raw values plain object mein: d */
 export function collectRuleParams(inputs) {
   const raw = {};
   if (!inputs) return raw;
@@ -596,7 +598,7 @@ const FORM_TEXT = {
   emptyEveryTime: tri('खाली = हर बार', 'empty = every time', 'khaali = har baar'),
 };
 
-/** Param form escaped HTML (inline handler nahi). */
+/** Param form escaped HTML (inline handler nahi). * */
 export function ruleParamFormHTML(kind, id, options = {}) {
   const found = entryFor(kind, id);
   if (!found || found.entry.params.length === 0) return '';
@@ -727,7 +729,7 @@ function sentenceParts(rule, lang) {
   return { jab: `जब ${whenPhrase}`, agar, toh: `तो ${thenPhrase}` };
 }
 
-/** Jab/Agar/Toh sentence, e.g. 'जब सिक्का मिले तो दरवाज़ा खुले'. */
+/** Jab/Agar/Toh sentence, e.g. 'जब सिक्का मिले तो द */
 export function ruleSentence(rule, lang = 'hi') {
   const parts = sentenceParts(rule, lang);
   if (!parts) return '';
@@ -746,7 +748,7 @@ export function draftSentence(draft, lang = 'hi') {
   return ruleSentence({ when: draft.when, then: draft.then }, lang);
 }
 
-/** Escaped HTML card showing the Jab/Agar/Toh sentence. '' if invalid. */
+/** Escaped HTML card showing the Jab/Agar/Toh sente */
 export function ruleCardHTML(rule, lang = 'hi') {
   const parts = sentenceParts(rule, lang);
   if (!parts) return '';
@@ -769,8 +771,7 @@ function numberOr(value, fallback) {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }
 
-// Wave49: kharab context (coins=1e308) jhoothi jeet deta tha;
-// seema entities/enemies 2000, score 1e12 — bada maan 0 par.
+// Wave49: kharab context (coins=1e308) jhoothi jeet
 const saneCount = (v) => {
   const n = numberOr(v, 0);
   return n >= 0 && n <= 2000 ? n : 0;
@@ -891,7 +892,7 @@ function applyAction(rule, simState) {
     }
     case 'addScore':
       applied.n = then.n;
-      // Wave49: baar-baar fire seema paar karta tha.
+      // Wave49: baar-baar fire seema paar karta tha
       simState.score = Math.min(1e12, saneScore(simState.score) + then.n);
       break;
     case 'addLife': {
@@ -911,6 +912,8 @@ function applyAction(rule, simState) {
       break;
     }
     case 'winGame':
+      // Wave50: haar (dead) ke baad jeet jhoothi ha
+      if (simState.dead === true) return null;
       simState.won = true;
       break;
     case 'loseGame':

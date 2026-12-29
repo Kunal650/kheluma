@@ -1,4 +1,4 @@
-// Kheluma starter templates (Tasks 25-27, 95-97) — six complete,
+// Kheluma starter templates (Tasks 25-27, 95-97) —
 
 import { SCHEMA_VERSION, TILE_SIZE, TILE, MAX_NAME_CHARS, cleanGameName } from "./schema.js";
 
@@ -457,14 +457,14 @@ export const TEMPLATES = [
   }),
 ];
 
-/** Look up a template entry by id. Returns null when unknown. */
+/** Look up a template entry by id. Returns null whe */
 export function getTemplate(id) {
   return TEMPLATES.find((t) => t.id === id) ?? null;
 }
 
 let remixCounter = 0;
 
-/** Template game deep copy, fresh remix id ke saath. */
+/** Template game deep copy, fresh remix id ke saath */
 export function templateCopy(id, newId) {
   const template = getTemplate(id);
   if (!template) return null;

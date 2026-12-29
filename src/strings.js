@@ -8,7 +8,7 @@ export const LANGS = [
   { code: 'hinglish', label: 'Hinglish', englishName: 'Hinglish (Roman Hindi)', labelKey: 'langHinglish' },
 ];
 
-// Task 171 (shell shrink): one row per key — [hi, en, hinglish] —
+// Task 171 (shell shrink): one row per key — [hi, e
 export const tri = (hi, en, hinglish) => Object.freeze({ hi, en, hinglish });
 export function triTable(rows) {
   const out = { hi: {}, en: {}, hinglish: {} };
@@ -41,7 +41,7 @@ const ROWS = {
   won: ["🎉 मंज़िल मिल गई!", "🎉 You reached the goal!", "🎉 Manzil mil gayi!"],
   dead: ["💥 ओह! फिर कोशिश करो — बनाओ दबाकर फिर खेलो", "💥 Ouch! Try again — press Edit, then Play", "💥 Oh! Phir koshish karo — Banao dabakar phir khelo"],
   help: ["फ़ोन पर नीचे वाले बटन दबाओ। बनाओ मोड में गेम पर टैप करके टाइल या चीज़ रखो, फिर ▶ खेलो दबाओ। कीबोर्ड: ← → चलो, ↑ / Space कूदो। कीबोर्ड की पूरी मदद के लिए पहले गेम पर टैप या क्लिक करके उसे चुनो, फिर ? दबाओ — बिना चुने ? काम नहीं करेगा।", "On a phone use the buttons below the game. In Edit mode tap the canvas to place tiles/entities, then press ▶ Play. Keyboard: ← → move, ↑ / Space jump. For full keyboard help, first tap or click the game (canvas) to select it, then press ? — ? will not work until the game is selected.", "Phone par game ke neeche wale button dabao. Banao mode me game par tap karke tile ya cheez rakho, phir ▶ Khelo dabao. Keyboard: ← → chalo, ↑ / Space koodo. Keyboard ki poori madad ke liye pehle game par tap ya click karke use chuno, phir ? dabao — bina chune ? kaam nahi karega."],
-  board: ["Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 307/100,000", "Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 307/100,000", "Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 307/100,000"],
+  board: ["Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 312/100,000", "Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 312/100,000", "Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 312/100,000"],
   validate: ["🔍 जाँचो", "🔍 Check", "🔍 Jaancho"],
   levelOk: ["लेवल पूरा हो सकता है!", "Level can be finished!", "Level poora ho sakta hai!"],
   levelBad: ["लेवल में दिक्कत है", "Level has a problem", "Level me dikkat hai"],
@@ -70,14 +70,14 @@ const ROWS = {
   installed: ["ऐप लग गया!", "App installed!", "App lag gaya!"],
   templates: ["🎮 तैयार गेम", "🎮 Ready-made games (templates)", "🎮 Taiyaar game"],
   templateUse: ["📖 तैयार गेम गाइड के साथ शुरू करो", "📖 Use this template — start with the guide", "📖 Ye taiyaar game — guide ke saath shuru karo"],
-  // Task 91: do button alag — guide wala aur bina guide; template safe.
+  // Task 91: do button alag — guide wala aur bina g
   templateRemix: ["♻️ रीमिक्स — अपनी कॉपी बनाओ, बिना गाइड", "♻️ Remix — make your own copy, no guide", "♻️ Remix — apni copy banao, bina guide"],
   templateButtonsHint: ["पहला बटन दबाओ तो गाइड के कदम खुलेंगे। दूसरा बटन बिना गाइड सीधे तुम्हारी अपनी कॉपी बनाएगा। दोनों में असली तैयार गेम नहीं बदलता।", "The first button opens the guide steps. The second button makes your own copy straight away, with no guide. Neither one changes the original template.", "Pehla button dabao to guide ke kadam khulenge. Doosra button bina guide seedha tumhari apni copy banayega. Dono me asli taiyaar game nahi badalta."],
   difficultyLabel: ["कितना मुश्किल", "Difficulty", "Kitna mushkil"],
   difficultyEasy: ["आसान", "Easy", "Aasan"],
   difficultyMedium: ["बीच वाला", "Medium", "Beech wala"],
   difficultyHard: ["मुश्किल", "Hard", "Mushkil"],
-  // Task 92: board number waise hi, line sirf samjhati hai.
+  // Task 92: board number waise hi, line sirf samjh
   themeLabel: ["पीछे का नज़ारा", "Background theme", "Peeche ka nazara"],
   musicLabel: ["धुन", "Music", "Dhun"],
   musicNone: ["कोई धुन नहीं", "No music", "Koi dhun nahi"],
@@ -89,7 +89,7 @@ const ROWS = {
   musicPreview: ["धुन सुनो", "Listen", "Dhun suno"],
   musicStop: ["धुन बंद करो", "Stop music", "Dhun band karo"],
   boardExplainer: ["ऊपर वाली लाइन खेलुमा की सच्ची रिपोर्ट है — कितने यूज़र हैं, कितनी कमाई हुई, कितना काम हुआ। गेम बनाने या खेलने के लिए इसे पढ़ना ज़रूरी नहीं है।", "The line above is the honest Kheluma report — how many users, how much earned, how much work is done. You do not need to read it to make or play a game.", "Upar wali line Kheluma ki sachchi report hai — kitne user hain, kitni kamaai hui, kitna kaam hua. Game banane ya khelne ke liye ise padhna zaroori nahi hai."],
-  // Wave 8 Tasks 93-94 (audit F16/F17): band (collapsed) hisse.
+  // Wave 8 Tasks 93-94 (audit F16/F17): band (colla
   feedbackOptionalSummary: ["💬 पायलट राय दो (चाहो तो बाद में)", "💬 Give pilot feedback (optional — later is fine)", "💬 Pilot raay do (chaaho to baad me)"],
   feedbackOptionalNote: ["ये भरना ज़रूरी नहीं है। पहले गेम बनाओ और खेलो — राय बाद में भी दे सकते हो।", "You do not have to fill this in. Make and play your game first — feedback can come later.", "Ye bharna zaroori nahi hai. Pehle game banao aur khelo — raay baad me bhi de sakte ho."],
   helpSummary: ["❓ मदद — कैसे खेलें, कैसे बनाएँ", "❓ Help — how to play, how to make", "❓ Madad — kaise khelein, kaise banayein"],
@@ -138,14 +138,14 @@ const ROWS = {
   left: ["बायाँ", "Left", "Baayaan"],
   right: ["दायाँ", "Right", "Daayaan"],
   jump: ["कूदो", "Jump", "Koodo"],
-  // Accessibility (Wave 2 Task 38; coordinator wires the toggle)
+  // Accessibility (Wave 2 Task 38; coordinator wire
   accessibility: ["सबके लिए सुविधा", "Accessibility", "Sabke liye suvidha"],
   cbSafe: ["🎨 आसान रंग-पहचान", "🎨 Colour-blind safe colours", "🎨 Aasan rang-pehchan"],
   cbSafeOn: ["आसान रंग-पहचान चालू", "Colour-blind safe colours on", "Aasan rang-pehchan chalu"],
   cbSafeOff: ["आसान रंग-पहचान बंद", "Colour-blind safe colours off", "Aasan rang-pehchan band"],
   cbSafeHint: ["लाल-हरा पहचानने में दिक्कत हो तो ये रंग चालू करो", "Turn these colours on if red and green are hard to tell apart", "Laal-hara pehchanne me dikkat ho to ye rang chalu karo"],
   canvasLabel: ["गेम की जगह — बनाओ मोड में टैप करके टाइल रखो, खेलो मोड में ← → चलो और ↑ कूदो", "Game canvas — tap to place tiles in Edit mode; in Play mode use left/right arrows to move and up arrow to jump", "Game ki jagah — Banao mode me tap karke tile rakho, Khelo mode me left/right chalo aur up koodo"],
-  // Task 83: static UI jo applyLang nahi badalta; LANG_BINDINGS bandha hai.
+  // Task 83: static UI jo applyLang nahi badalta; L
   headerTagline: ["Kheluma: make 2D games in your browser · अपना खेल बनाओ, लिंक से सबको खिलाओ।", "Kheluma: make 2D games in your browser · Make your game, share it with a link.", "Kheluma: make 2D games in your browser · Apna khel banao, link se sabko khilao."],
   loading: ["लोड हो रहा है…", "Loading…", "Load ho raha hai…"],
   guideLink: ["बनाने की गाइड", "Creator guide", "Banane ki guide"],
@@ -228,14 +228,14 @@ export const STRINGS = triTable(ROWS);
 
 export const isLang = (lang) => Object.prototype.hasOwnProperty.call(STRINGS, lang);
 
-/** Unknown/missing language falls back to Hindi (default). */
+/** Unknown/missing language falls back to Hindi (de */
 export const normalizeLang = (lang) => (isLang(lang) ? lang : DEFAULT_LANG);
 
 /** Translate fallback: lang -> Hindi -> key itself. */
 export const t = (lang, key) =>
   STRINGS[lang]?.[key] ?? STRINGS[DEFAULT_LANG][key] ?? key;
 
-/** Union of keys across every language in a strings table. */
+/** Union of keys across every language in a strings */
 export function allKeys(table = STRINGS) {
   const keys = new Set();
   for (const lang of Object.keys(table)) {
@@ -244,7 +244,7 @@ export function allKeys(table = STRINGS) {
   return [...keys].sort();
 }
 
-/** Missing-key detection: {lang:[missing keys]}; khaali = sync. */
+/** Missing-key detection: {lang:[missing keys]}; kh */
 export function missingKeys(table = STRINGS) {
   const union = allKeys(table);
   const out = {};
@@ -258,6 +258,6 @@ export function missingKeys(table = STRINGS) {
 }
 export const findMissingKeys = missingKeys;
 
-// Accessibility palette toggle contract (Wave 2 Task 38).
+// Accessibility palette toggle contract (Wave 2 Tas
 export const CB_SAFE_CLASS = 'cb-safe';
 export const CB_SAFE_STORAGE_KEY = 'kheluma-cb-safe';

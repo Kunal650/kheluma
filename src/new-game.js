@@ -1,4 +1,4 @@
-// Kheluma naya khaali game + naam badalna. Pure logic, no DOM;
+// Kheluma naya khaali game + naam badalna. Pure log
 
 import { SCHEMA_VERSION, TILE_SIZE, TILE, cleanGameName } from "./schema.js";
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
@@ -6,17 +6,17 @@ import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish]
 /** Naam max lambai (schema 80, UI 60). */
 export const MAX_GAME_NAME_CHARS = 60;
 
-/** Khaali/na-diya gaya naam ho to ye Hindi default naam lagta hai. */
+/** Khaali/na-diya gaya naam ho to ye Hindi default */
 export const DEFAULT_GAME_NAME = "मेरा नया गेम";
 
 /** Blank level 32x14 = canvas barabar. */
 export const BLANK_GAME_WIDTH = 32;
 export const BLANK_GAME_HEIGHT = 14;
 
-// Entity id ki schema cap (schema.js MAX_ENTITY_ID_CHARS) jaisi hi seema
+// Entity id ki schema cap (schema.js MAX_ENTITY_ID_
 const MAX_GAME_ID_CHARS = 128;
 
-// Game id se control/zero-width/bidi hatao (id mein ZWJ/ZWNJ ki
+// Game id se control/zero-width/bidi hatao (id mein
 const INVISIBLE_CHARS = /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
 
 /** Naam saaf: control hatein, jagah ek space, trim. */
@@ -38,7 +38,7 @@ function sanitizeGameId(id) {
   return id.replace(INVISIBLE_CHARS, "").trim().slice(0, MAX_GAME_ID_CHARS);
 }
 
-/** Naya khaali khelne layak game: floor, start, goal. */
+/** Naya khaali khelne layak game: floor, start, goa */
 export function createBlankGame(name, options = {}) {
   const width = BLANK_GAME_WIDTH;
   const height = BLANK_GAME_HEIGHT;
@@ -71,14 +71,14 @@ export function createBlankGame(name, options = {}) {
       { id: "start-1", type: "start", x: 1, y: floorRow - 1 },
       { id: "goal-1", type: "goal", x: width - 2, y: floorRow - 1 },
     ],
-    // 3 jaan, koi timer nahi — pehle game par samay ka dabav nahi.
+    // 3 jaan, koi timer nahi — pehle game par samay
     settings: { lives: 3, timeLimitSec: 0 },
     rules: [],
   };
 }
 
 function renameError(code, message, labelKey) {
-  // message (English, developer ke liye) ke saath creator ko dikhane
+  // message (English, developer ke liye) ke saath c
   return {
     code,
     message,
@@ -116,7 +116,7 @@ export function renameGame(game, name) {
 
   try {
     game.name = clean;
-    // Setter chupchaap ignore kar de to bhi sach pakdo.
+    // Setter chupchaap ignore kar de to bhi sach pa
     if (game.name !== clean) throw new Error("name did not stick");
   } catch {
     return {
@@ -129,7 +129,7 @@ export function renameGame(game, name) {
   return { ok: true, name: clean, errors: [] };
 }
 
-/** Labels hi/en/hinglish; "purana safe" jaanboojh kar nahi. */
+/** Labels hi/en/hinglish; "purana safe" jaanboojh k */
 export const NEW_GAME_LABELS = triTable({
   newGameButton: ["➕ नया गेम", "➕ New game", "➕ Naya game"],
   namePrompt: ["नए गेम का नाम लिखो", "Write a name for your new game", "Naye game ka naam likho"],

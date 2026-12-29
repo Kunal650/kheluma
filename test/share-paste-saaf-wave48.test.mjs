@@ -186,7 +186,11 @@ test('negative: badla/appended payload kabhi na khule', () => {
 
 test('negative: do link, khaali, galat roop — Hindi wajah', () => {
   const doosra = encodeShareLink(makeGame('Doosra'), BASE).url;
-  for (const input of [`${url} ${url}`, `${url} khelo ${doosra}`]) {
+  // Task 312 pin badla: wahi link do baar ho to ek hi game
+  // CRC se sabit hai, woh khulta hai; do alag sahi game hon
+  // to ab bhi andaza nahi, duplicate Hindi wajah.
+  khule(`${url} ${url}`, 'wahi link do baar (Task 312)');
+  for (const input of [`${url} khelo ${doosra}`]) {
     const p = parseLandingHash(input, { lang: 'hi' });
     assert.equal(p.mode, 'invalid', 'do link andaza nahi');
     assert.equal(p.errors[0].code, 'LANDING_DUPLICATE_GAME');

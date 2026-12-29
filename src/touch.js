@@ -1,18 +1,18 @@
-// Touch controls (Tasks 4+6, 99 hinglish), no deps, offline.
+// Touch controls (Tasks 4+6, 99 hinglish), no deps,
 
-// labelHinglish spellings strings.js + exporter localizeChrome se match.
+// labelHinglish spellings strings.js + exporter loc
 export const TOUCH_BUTTONS = [
   { action: "left", labelHi: "बायाँ", labelEn: "Left", labelHinglish: "Baayaan", symbol: "◀" },
   { action: "right", labelHi: "दायाँ", labelEn: "Right", labelHinglish: "Daayaan", symbol: "▶" },
   { action: "jump", labelHi: "कूदो", labelEn: "Jump", labelHinglish: "Koodo", symbol: "▲" },
 ];
 
-/** Minimum touch target size in CSS pixels (accessibility floor). */
+/** Minimum touch target size in CSS pixels (accessi */
 export const MIN_TARGET_PX = 48;
 
 const ACTIONS = new Set(TOUCH_BUTTONS.map((b) => b.action));
 
-/** On-screen controls HTML; lang hi default/fallback. */
+/** On-screen controls HTML; lang hi default/fallbac */
 export function touchControlsHTML(lang = "hi") {
   const g = lang === "en" ? "Game controls / खेल के बटन"
     : lang === "hinglish" ? "Khel ke button" : "खेल के बटन / Game controls";
@@ -34,7 +34,7 @@ function findTouchElements(root) {
   if (typeof root.querySelectorAll === "function") {
     return Array.from(root.querySelectorAll("[data-touch]"));
   }
-  // Fallback for plain-object trees (tests, non-DOM hosts): walk children.
+  // Fallback for plain-object trees (tests, non-DOM
   const found = [];
   const walk = (node) => {
     if (!node) return;

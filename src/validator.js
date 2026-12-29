@@ -1,4 +1,4 @@
-// Kheluma deterministic level validator (Tasks 17-18).
+// Kheluma deterministic level validator (Tasks 17-1
 
 import { validateGame, TILE } from "./schema.js";
 import { PHYSICS } from "./sim.js";
@@ -50,7 +50,7 @@ export const VALIDATOR_MESSAGES = Object.freeze({
   LAYER_LENGTH: msg("एक परत का आकार लेवल से मेल नहीं खाता — गेम को खेलुमा में फिर बनाओ।", "One layer does not match the level size — make the game again in Kheluma.", "Ek parat ka aakaar level se mel nahi khata — game ko Kheluma me phir banao."),
   BAD_TILE: msg("एक टाइल गलत है — उस टाइल को मिटाकर फिर बनाओ।", "One tile is wrong — erase that tile and paint it again.", "Ek tile galat hai — us tile ko mitaakar phir banao."),
   BAD_ENTITIES: msg("रखी हुई चीज़ों की जानकारी गलत है — गेम को खेलुमा में फिर बनाओ।", "The placed things could not be read — make the game again in Kheluma.", "Rakhi hui cheezon ki jaankari galat hai — game ko Kheluma me phir banao."),
-  // Wave 33 Task 226: error-messages wali hi line, seema number
+  // Wave 33 Task 226: error-messages wali hi line,
   TOO_MANY_ENTITIES: msg("एक लेवल में ज़्यादा से ज़्यादा 2000 चीज़ें रह सकती हैं — कुछ चीज़ें हटाओ।", "A level can hold at most 2000 things — remove some of them.", "Ek level me zyada se zyada 2000 cheezein reh sakti hain — kuch cheezein hatao."),
   BAD_ENTITY: msg("एक रखी हुई चीज़ गलत है — उसे हटाकर फिर रखो।", "One placed thing is wrong — remove it and place it again.", "Ek rakhi hui cheez galat hai — use hataakar phir rakho."),
   BAD_ENTITY_ID: msg("एक चीज़ का नाम-पहचान गलत है — उसे हटाकर फिर रखो।", "One thing has a wrong name ID — remove it and place it again.", "Ek cheez ka naam-pehchan galat hai — use hataakar phir rakho."),
@@ -64,7 +64,7 @@ export const VALIDATOR_MESSAGES = Object.freeze({
   TOO_LARGE: msg("गेम बहुत बड़ा हो गया है — कुछ चीज़ें हटाकर उसे छोटा करो।", "The game is too big — remove some things to make it smaller.", "Game bahut bada ho gaya hai — kuch cheezein hataakar use chhota karo."),
   BAD_JSON: msg("फ़ाइल पढ़ी नहीं जा रही — सही गेम फ़ाइल चुनो।", "The file could not be read — choose a valid game file.", "File padhi nahi ja rahi — sahi game file chuno."),
   NOT_ARRAY: msg("नियमों की जानकारी गलत है — नियम हटाकर फिर बनाओ।", "The rules could not be read — remove the rules and make them again.", "Niyamon ki jaankari galat hai — niyam hataakar phir banao."),
-  // Wave 35 Task 239: error-messages wali hi line, seema number
+  // Wave 35 Task 239: error-messages wali hi line,
   TOO_MANY_RULES: msg("एक गेम में ज़्यादा से ज़्यादा 100 नियम रह सकते हैं — कुछ नियम हटाओ, फिर नया नियम जोड़ो।", "A game can hold at most 100 rules — remove some rules, then add the new one.", "Ek game me zyada se zyada 100 niyam reh sakte hain — kuch niyam hatao, phir naya niyam jodo."),
   BAD_RULE: msg("एक नियम गलत है — उसे हटाकर फिर बनाओ।", "One rule is wrong — remove it and make it again.", "Ek niyam galat hai — use hataakar phir banao."),
   UNKNOWN_KEY: msg("नियम में एक अनजान हिस्सा है — वह हिस्सा हटाओ।", "A rule has an unknown part — remove that part.", "Niyam me ek anjaan hissa hai — woh hissa hatao."),
@@ -162,9 +162,11 @@ function buildContext(game, closedDoorIds) {
       Number.isInteger(e.x) && Number.isInteger(e.y) &&
       Number.isInteger(wTiles) && wTiles <= 12 &&
       Number.isInteger(distance * 2) && distance <= 20;
-    // Wave49: sim jaisa — active='false'/0 band platform, model nahi.
-    if (props.active === false || props.active === 'false'
-        || props.active === 0 || !aligned) {
+    // Wave49/50: sim jaisa — band-flag ke kharab ro
+    const offFlag = props.active === false || props.active === 0
+      || (typeof props.active === 'string'
+        && ['false', '0', 'off', 'no'].includes(props.active.trim().toLowerCase()));
+    if (offFlag || !aligned) {
       unmodelledPlatformIds.add(e.id);
       continue;
     }
@@ -795,7 +797,7 @@ function keyOpensDoor(keyEntity, doorEntity) {
   return keyEntity.id === doorKeyId;
 }
 
-/** Level solvability/safety: {ok,errors,warnings,...}. */
+/** Level solvability/safety: {ok,errors,warnings,.. */
 export function validateLevel(game, opts = {}) {
   const maxSoftLockReports = Number.isFinite(opts.maxSoftLockReports)
     && opts.maxSoftLockReports >= 0

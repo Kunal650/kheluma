@@ -1,4 +1,4 @@
-// Kheluma draft recovery (crash ke baad adhura kaam wapas).
+// Kheluma draft recovery (crash ke baad adhura kaam
 
 import { validateGame, MAX_JSON_BYTES } from "./schema.js";
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
@@ -6,7 +6,7 @@ import { storageOps, MAX_PROJECT_ID_CHARS } from './storage.js'; // Task 171: sh
 
 export const DRAFT_STORAGE_KEY = "kheluma-draft-v1";
 export const SESSION_FLAG_KEY = "kheluma-session-flag-v1";
-/** Heartbeat kitni der mein flag ka timestamp taaza kare. */
+/** Heartbeat kitni der mein flag ka timestamp taaza */
 export const HEARTBEAT_MS = 5000;
 
 export const DRAFT_RECOVERY_LABELS = triTable({
@@ -32,7 +32,7 @@ function saneMs(value) {
 }
 
 function parseJSON(raw, maxChars = MAX_JSON_BYTES) {
-  // Task 195: planted vishaal record parse se pehle reject.
+  // Task 195: planted vishaal record parse se pehle
   if (typeof raw !== "string" || raw.length === 0 || raw.length > maxChars) return null;
   try {
     const value = JSON.parse(raw);
@@ -57,14 +57,14 @@ export function parseSessionFlag(raw) {
   };
 }
 
-/** Stored draft padho: { game, savedAt, projectId } ya null. */
+/** Stored draft padho: { game, savedAt, projectId } */
 export function parseDraft(raw) {
   const draft = parseJSON(raw);
   if (!draft || !validateGame(draft.game).ok) return null;
   return {
     game: draft.game,
     savedAt: saneMs(draft.savedAt),
-    // Wave 26 Task 192: bahut lambi projectId wala draft restore par
+    // Wave 26 Task 192: bahut lambi projectId wala
     projectId:
       typeof draft.projectId === "string" &&
       draft.projectId.length > 0 &&
@@ -74,7 +74,7 @@ export function parseDraft(raw) {
   };
 }
 
-/** Banner faisla: flag open/missing + draft -> banner. */
+/** Banner faisla: flag open/missing + draft -> bann */
 export function decideRecovery({ flag = null, draft = null } = {}) {
   if (flag?.state === "clean") return { showBanner: false, reason: "clean-exit" };
   if (!draft) return { showBanner: false, reason: "no-draft" };
@@ -121,7 +121,7 @@ function defaultSessionId(nowMs) {
     .slice(2, 10)}`;
 }
 
-/** Page-session recovery: begin pichla jaanch, open mark. */
+/** Page-session recovery: begin pichla jaanch, open */
 export function createDraftRecovery({
   storage,
   now = () => Date.now(),
@@ -130,7 +130,7 @@ export function createDraftRecovery({
   setIntervalFn = (fn, ms) => setInterval(fn, ms),
   clearIntervalFn = (handle) => clearInterval(handle),
 } = {}) {
-  // Wave46: Infinity heartbeat browser mein 1ms flood banta tha.
+  // Wave46: Infinity heartbeat browser mein 1ms flo
   const heartbeatMs = heartbeatOption === Infinity ? HEARTBEAT_MS
     : Number.isFinite(heartbeatOption) && heartbeatOption > 0
       ? Math.min(60000, Math.max(250, heartbeatOption)) : 0;
@@ -172,14 +172,14 @@ export function createDraftRecovery({
     get sessionId() {
       return ownSessionId;
     },
-    /** begin() ka faisla: { showBanner, reason, draft }. */
+    /** begin() ka faisla: { showBanner, reason, dra */
     get candidate() {
       return candidate;
     },
 
-    /** Pichla session jaancho, is session open+heartbeat. */
+    /** Pichla session jaancho, is session open+hear */
     begin() {
-      // bfcache se wapas par begin() dobara: wahi session, pichla
+      // bfcache se wapas par begin() dobara: wahi s
       if (active) {
         recovery.heartbeat();
         stopHeartbeat();
@@ -213,7 +213,7 @@ export function createDraftRecovery({
       return candidate;
     },
 
-    /** Heartbeat: flag timestamp taaza, sirf apna flag ho tab. */
+    /** Heartbeat: flag timestamp taaza, sirf apna f */
     heartbeat() {
       const current = parseSessionFlag(store.get(SESSION_FLAG_KEY));
       if (current && current.sessionId !== ownSessionId) return false;
@@ -221,9 +221,9 @@ export function createDraftRecovery({
       return writeFlag("open");
     },
 
-    /** Har edit par draft ki local copy (valid+cap mein ho tab). */
+    /** Har edit par draft ki local copy (valid+cap */
     noteDraft(game, { projectId = null } = {}) {
-      // Banner faisla baaki ho to naya edit crash draft overwrite
+      // Banner faisla baaki ho to naya edit crash d
       if (candidate.showBanner) return false;
       if (!validateGame(game).ok) return false;
       let text;
@@ -239,7 +239,7 @@ export function createDraftRecovery({
       }
       if (text.length > MAX_JSON_BYTES) { store.remove(DRAFT_STORAGE_KEY); return false; }
       const ok = store.set(DRAFT_STORAGE_KEY, text);
-      // Wave 25 Task 187: quota full par purana stale draft banner
+      // Wave 25 Task 187: quota full par purana sta
       if (!ok) store.remove(DRAFT_STORAGE_KEY);
       return ok;
     },
@@ -249,21 +249,21 @@ export function createDraftRecovery({
       return parseDraft(store.get(DRAFT_STORAGE_KEY));
     },
 
-    /** "वापस लाओ": draft ab session ka, noteDraft likh sakta hai. */
+    /** "वापस लाओ": draft ab session ka, noteDraft l */
     acceptDraft() {
       candidate = { showBanner: false, reason: "restored", draft: null };
     },
 
-    /** "Chhod do": draft hatao, save nahi chhuta. */
+    /** "Chhod do": draft hatao, save nahi chhuta. * */
     discardDraft() {
       store.remove(DRAFT_STORAGE_KEY);
       candidate = { showBanner: false, reason: "discarded", draft: null };
     },
 
-    /** Saaf band nishan (pagehide); unsaved ho to nishan nahi. */
+    /** Saaf band nishan (pagehide); unsaved ho to n */
     markCleanExit({ hasUnsaved = false } = {}) {
       stopHeartbeat();
-      // Unsaved ho to session "active" rehta hai (bfcache wapas
+      // Unsaved ho to session "active" rehta hai (b
       if (hasUnsaved) return false;
       const current = parseSessionFlag(store.get(SESSION_FLAG_KEY));
       if (current && current.sessionId !== ownSessionId && current.state === "open") {
@@ -273,7 +273,7 @@ export function createDraftRecovery({
       return writeFlag("clean");
     },
 
-    /** Heartbeat roko (flag jaisa hai waisa rehta hai). */
+    /** Heartbeat roko (flag jaisa hai waisa rehta h */
     stop() {
       stopHeartbeat();
     },

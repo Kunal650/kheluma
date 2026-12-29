@@ -1,4 +1,4 @@
-// Game schema v1: validation/creation/serialization, no deps.
+// Game schema v1: validation/creation/serialization
 import { validateRules, MAX_RULES } from "./rules.js";
 
 export const SCHEMA_VERSION = 1;
@@ -33,7 +33,7 @@ const LAYER_NAMES = ["background", "solid", "foreground"];
 const MIN_SIZE = 4;
 const MAX_SIZE = 256;
 export const MAX_ENTITIES = 2000;
-/** Naam cap code points mein (UTF-16 units nahi: 80 emoji = 80). */
+/** Naam cap code points mein (UTF-16 units nahi: 80 */
 export const MAX_NAME_CHARS = 80;
 
 const NAME_HIDDEN_CHARS = /[\u0000-\u001F\u007F-\u009F\u00AD\u034F\u061C\u180E\u200B\u200E\u200F\u202A-\u202E\u2060-\u2064\u2066-\u206F\uFEFF\uFFF9-\uFFFC\uFDD0-\uFDEF\uFFFE\uFFFF]|\u{E0001}|[\u{E0020}-\u{E007F}]/gu;
@@ -84,7 +84,7 @@ export function truncateGameName(name, maxChars = MAX_NAME_CHARS) {
   return sliced;
 }
 
-/** Naam saaf karo: NFC, chhupe nishan hatein, space sameto, cap. */
+/** Naam saaf karo: NFC, chhupe nishan hatein, space */
 export function cleanGameName(name, maxChars = MAX_NAME_CHARS) {
   if (typeof name !== "string") return "";
   const max = Number.isInteger(maxChars) && maxChars > 0 ? maxChars : MAX_NAME_CHARS;
@@ -111,7 +111,7 @@ export function cleanGameName(name, maxChars = MAX_NAME_CHARS) {
   return truncateGameName(cleaned, max).trimEnd().replace(/[\u200C\u200D]+$/u, "");
 }
 
-/** null=sahi; warna not-string/empty/too-long/hidden-chars. */
+/** null=sahi; warna not-string/empty/too-long/hidde */
 export function gameNameProblem(name) {
   if (typeof name !== "string") return "not-string";
   if (name.length > MAX_NAME_CHARS * 2) return "too-long"; // bina gine
@@ -129,9 +129,9 @@ export function gameNameProblem(name) {
   if (!cleanGameName(name)) return "empty";
   return null;
 }
-/** Entity ids are `<type>-N` in the editor; 128 is generous headroom. */
+/** Entity ids are `<type>-N` in the editor; 128 is */
 export const MAX_ENTITY_ID_CHARS = 128;
-/** Validation errors cap; truncation code abhi nahi. */
+/** Validation errors cap; truncation code abhi nahi */
 export const MAX_VALIDATION_ERRORS = 100;
 const MAX_ERROR_TEXT_CHARS = 256;
 
@@ -372,7 +372,7 @@ function validateGameInner(game) {
   return { ok: errors.length === 0, errors };
 }
 
-/** Create a minimal valid game: solid floor row, one start, one goal. */
+/** Create a minimal valid game: solid floor row, on */
 export function createEmptyGame(options = {}) {
   const opts = options && typeof options === "object" ? options : {};
   let name, width, height;
@@ -410,7 +410,7 @@ export function serializeGame(game) {
   return JSON.stringify(game);
 }
 
-/** Parse game JSON text. Enforces the size cap BEFORE parsing. */
+/** Parse game JSON text. Enforces the size cap BEFO */
 export function parseGame(text) {
   if (typeof text !== "string") {
     return { ok: false, game: null, errors: [err("BAD_JSON", "", "input must be a string")] };

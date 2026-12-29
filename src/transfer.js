@@ -1,4 +1,4 @@
-// JSON export/import; sanitised round-trip hash identical.
+// JSON export/import; sanitised round-trip hash ide
 import { validateGame, MAX_JSON_BYTES, MAX_NAME_CHARS, cleanGameName } from './schema.js';
 import { validateRules, truncateGraphemes } from './rules.js';
 import {
@@ -8,7 +8,7 @@ import {
 } from './signboard.js';
 
 export const MAX_RULES = 100;
-/** Sanitiser warnings cap (+TRUNCATED marker, +rule-loss Task 231). */
+/** Sanitiser warnings cap (+TRUNCATED marker, +rule */
 export const MAX_SANITIZE_WARNINGS = 100;
 const MAX_STRING_CHARS = 1000;
 const MAX_ARRAY_ITEMS = 100;
@@ -64,7 +64,7 @@ function byteLength(text) {
   return new TextEncoder().encode(text).length;
 }
 
-/** Sanitise one data value: {keep,value}; keep:false = inert plain data nahi. */
+/** Sanitise one data value: {keep,value}; keep:fals */
 function sanitizeValue(value, depth, path, warnings) {
   if (value === null || typeof value === 'boolean') return { keep: true, value };
   if (typeof value === 'number') {
@@ -75,7 +75,7 @@ function sanitizeValue(value, depth, path, warnings) {
     return { keep: true, value };
   }
   if (typeof value === 'string') {
-    // Task 291: akela surrogate stored na rahe; kat grapheme-safe.
+    // Task 291: akela surrogate stored na rahe; kat
     const wellFormed = stripLoneSurrogates(value);
     if (wellFormed !== value) {
       warn(warnings, 'STRING_CLEANED', path, 'lone surrogate characters removed');
@@ -115,7 +115,7 @@ function sanitizeValue(value, depth, path, warnings) {
   return { keep: false };
 }
 
-/** Rebuild a plain object copying only safe keys with sanitised values. */
+/** Rebuild a plain object copying only safe keys wi */
 function sanitizeObject(obj, depth, path, warnings) {
   const out = {};
   let keys = Object.keys(obj);
@@ -152,7 +152,7 @@ function sanitizeEntity(entity, index, warnings) {
       out.props = isPlainObject(entity.props)
         ? sanitizeObject(entity.props, PROPS_DEPTH, `${path}.props`, warnings)
         : entity.props;
-      // Task 291: stored signboard 280 cap se lamba na rahe — sab raaste yahin se.
+      // Task 291: stored signboard 280 cap se lamba
       if (entity.type === 'signboard' && isPlainObject(out.props)) {
         for (const k of ['text', 'textHi', 'textEn']) {
           if (!(k in out.props)) continue;
@@ -163,8 +163,7 @@ function sanitizeEntity(entity, index, warnings) {
               'signboard message must be text; dropped');
             continue;
           }
-          // Task 299: TRUNCATED sirf asal kata ho tab — kinare ki
-          // jagah/control hatne par warning jhoothi padti thi.
+          // Task 299: TRUNCATED sirf asal kata ho t
           const info = cleanSignboardTextInfo(v);
           if (info.text !== v) {
             warn(warnings,
@@ -226,7 +225,7 @@ function sanitizeRules(rules, warnings) {
   return out;
 }
 
-/** Game whitelisted keys se dobara banao (sanitised). */
+/** Game whitelisted keys se dobara banao (sanitised */
 export function sanitizeGame(game) {
   const warnings = [];
   if (!isPlainObject(game)) return { game, warnings };
@@ -308,7 +307,7 @@ export function gameFilename(name) {
   return slug ? `${slug}.json` : 'kheluma-game.json';
 }
 
-/** Export game as pretty JSON: {ok,text,filename,errors}. */
+/** Export game as pretty JSON: {ok,text,filename,er */
 export function exportGameJSON(game) {
   const filename = gameFilename(isPlainObject(game) ? game.name : undefined);
   const { ok, errors } = validateGame(game);
@@ -330,7 +329,7 @@ export function exportGameJSON(game) {
   return { ok: true, text, filename, errors: [], warnings };
 }
 
-/** Game JSON import (untrusted; cap parse se pehle). */
+/** Game JSON import (untrusted; cap parse se pehle) */
 export function importGameJSON(text) {
   if (typeof text !== 'string') {
     return {

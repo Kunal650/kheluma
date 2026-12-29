@@ -1,4 +1,4 @@
-// One-finger pan mode: pure state, wiring coordinator ki.
+// One-finger pan mode: pure state, wiring coordinat
 
 import { panByScreen } from './zoom.js';
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
@@ -9,12 +9,12 @@ export const PAN_LABELS = triTable({
   hintOff: ["✏️ बनाना चालू — एक उँगली से रंग लगेगा", "✏️ Editing on — drag with one finger to paint", "✏️ Banana chalu — ek ungli se rang lagega"],
 });
 
-/** Label for a pan UI key ('toggle' | 'hintOn' | 'hintOff'); */
+/** Label for a pan UI key ('toggle' | 'hintOn' | 'h */
 export function panLabel(lang, key) {
   return (PAN_LABELS[lang] || PAN_LABELS.hi)[key] ?? PAN_LABELS.hi[key] ?? '';
 }
 
-// State {on:boolean}. Hostile/purane shape surakshit padhe jaate
+// State {on:boolean}. Hostile/purane shape surakshi
 function normalizeOn(state) {
   if (state === true) return true;
   if (typeof state === 'string') return state === 'pan' || state === 'on';
@@ -31,12 +31,12 @@ export function createPanMode(init = false) {
   return { on: normalizeOn(init) };
 }
 
-/** Pan mode chalu hai kya? Galat/unknown state -> false (paint). */
+/** Pan mode chalu hai kya? Galat/unknown state -> f */
 export function isPanMode(state) {
   return normalizeOn(state);
 }
 
-/** Toggle ek tap mein: off -> on -> off. Naya state object return hota */
+/** Toggle ek tap mein: off -> on -> off. Naya state */
 export function togglePanMode(state) {
   return { on: !normalizeOn(state) };
 }
@@ -47,12 +47,12 @@ export function setPanMode(state, on) {
   return { on: on === true };
 }
 
-/** Hint line current state ke hisaab se; galat lang -> Hindi. */
+/** Hint line current state ke hisaab se; galat lang */
 export function panHint(state, lang = 'hi') {
   return panLabel(lang, isPanMode(state) ? 'hintOn' : 'hintOff');
 }
 
-/** Ek ungli drag pan: naya zoom state (canvas-internal px). */
+/** Ek ungli drag pan: naya zoom state (canvas-inter */
 export function panBy(zoom, dxScreenPx, dyScreenPx, bounds = null) {
   return panByScreen(zoom, dxScreenPx, dyScreenPx, bounds);
 }
@@ -64,12 +64,12 @@ export function pointerAction(panState, pointerCount) {
   return isPanMode(panState) ? 'pan' : 'paint';
 }
 
-/** Ek ungli se paint/tool chalega kya? (pan ON ya pinch par nahi) */
+/** Ek ungli se paint/tool chalega kya? (pan ON ya p */
 export function shouldPaint(panState, pointerCount) {
   return pointerAction(panState, pointerCount) === 'paint';
 }
 
-/** Ek ungli se pan chalega kya? (sirf pan ON + exactly ek ungli) */
+/** Ek ungli se pan chalega kya? (sirf pan ON + exac */
 export function shouldPan(panState, pointerCount) {
   return pointerAction(panState, pointerCount) === 'pan';
 }

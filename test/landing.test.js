@@ -215,17 +215,26 @@ test('oversize hash is rejected by the share cap before decoding', () => {
   assert.equal(parseLandingHash(absurd).error.code, 'SHARE_TOO_LARGE');
 });
 
-test('duplicate game params are ambiguous and rejected', () => {
+test('duplicate game params: wahi game khule, alag game ambiguous', () => {
   const payload = demoHash().slice('#g='.length);
+  // Task 312 pin badla: wahi payload do baar ho to ek hi
+  // game CRC se sabit hai, woh khulta hai.
   for (const input of [
     `#g=${payload}&g=${payload}`,
     `#g=${payload}&${payload}`,
   ]) {
     const parsed = parseLandingHash(input);
-    assert.equal(parsed.mode, 'invalid', input.slice(0, 30));
-    assert.equal(parsed.error.code, 'LANDING_DUPLICATE_GAME');
-    assert.equal(parsed.game, null);
+    assert.equal(parsed.mode, 'play', input.slice(0, 30));
+    assert.equal(parsed.game.name, 'बारिश वाली गली');
   }
+  // Do alag sahi game hon to andaza nahi, duplicate wajah.
+  const doosraGame = createDemoGame();
+  doosraGame.name = 'Doosra Khel';
+  const doosra = encodeShareLink(doosraGame).hash.slice('#g='.length);
+  const parsed = parseLandingHash(`#g=${payload}&g=${doosra}`);
+  assert.equal(parsed.mode, 'invalid');
+  assert.equal(parsed.error.code, 'LANDING_DUPLICATE_GAME');
+  assert.equal(parsed.game, null);
   // Junk/proto-looking params alongside a valid game are inert.
   const ok = parseLandingHash(`#__proto__=polluted&constructor=x&g=${payload}`);
   assert.equal(ok.mode, 'play');

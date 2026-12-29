@@ -29,7 +29,14 @@ function num(value, fallback) {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }
 
-// Wave47: kharab tile coord (1e308/NaN) tile-loop hang karta tha.
+// Wave50: band-flag ke kharab roop ('False'/' 0 '/'
+function isOffFlag(value) {
+  if (value === false || value === 0) return true;
+  return typeof value === 'string'
+    && ['false', '0', 'off', 'no'].includes(value.trim().toLowerCase());
+}
+
+// Wave47: kharab tile coord (1e308/NaN) tile-loop h
 const MAX_TILE_COORD = 512;
 function tileCoord(value) {
   return Math.min(MAX_TILE_COORD, Math.max(-MAX_TILE_COORD, num(value, 0)));
@@ -40,8 +47,7 @@ function mapDim(value) {
 // Wave48: kharab velocity/size/state seema par.
 const clampNum = (v, lo, hi, fb) => Math.min(hi, Math.max(lo, num(v, fb)));
 function sanitizeState(state) {
-  // Wave49: kharab type/boolean/container state crash/freeze/
-  // jhoothi jeet deta tha — type-seema yahin.
+  // Wave49: kharab type/boolean/container state cra
   if (!state.player || typeof state.player !== 'object') {
     state.player = { x: 0, y: 0, vx: 0, vy: 0, w: PLAYER_W, h: PLAYER_H,
       onGround: false, coyote: 0, buffer: 0, facing: 1, jumpHeld: false, invuln: 0 };
@@ -54,6 +60,9 @@ function sanitizeState(state) {
   state.dead = state.dead === true;
   state.won = state.won === true;
   state._hazardGrace = state._hazardGrace === true;
+  // Wave50: checkpoint/lost ke kharab type (object/
+  if (typeof state.checkpointId !== 'string') state.checkpointId = null;
+  if (typeof state.lostReason !== 'string') state.lostReason = null;
   state.player.onGround = state.player.onGround === true;
   state.player.jumpHeld = state.player.jumpHeld === true;
   for (const k of ['collected', 'collectedKeys', 'keys', 'activeSwitches',
@@ -70,7 +79,10 @@ function sanitizeState(state) {
     if (!Array.isArray(state[k])) state[k] = [];
     state[k] = state[k].filter((e) => e && typeof e === 'object');
   }
-  for (const e of state.enemies) e.alive = e.alive === true;
+  for (const e of state.enemies) {
+    e.alive = e.alive === true;
+    e.onGround = e.onGround === true; // Wave50
+  }
   for (const pl of state.platforms) pl.active = pl.active === true;
   if (state.game && Array.isArray(state.game.entities)
       && state.game.entities.length > 2000) {
@@ -162,7 +174,7 @@ export function createSim(game) {
   }
 
   const copy = deepCopy(game);
-  // Wave47: tileSize Infinity/1e308/'x' spawn ko Infinity/NaN karta
+  // Wave47: tileSize Infinity/1e308/'x' spawn ko In
   const rawTileSize = num(copy.tileSize, 32);
   const tileSize = rawTileSize > 0
     ? Math.min(256, Math.max(8, rawTileSize)) : 32;
@@ -196,9 +208,8 @@ export function createSim(game) {
         speed: Math.min(400, Math.max(0, num(props.speed, 60))),
         offset: 0,
         dir: 1,
-        // Wave49: active='false'/0 (kharab import) bhi band platform.
-        active: !(props.active === false || props.active === 'false'
-          || props.active === 0),
+        // Wave49/50: active band-flag ke kharab roo
+        active: !isOffFlag(props.active),
         dx: 0,
         dy: 0,
       };
@@ -1029,9 +1040,10 @@ function checkEntities(state) {
 function stepOnce(state, input, dt) {
   if (state.dead || state.won) return; // terminal states are frozen
   const p = state.player;
-  const left = !!(input && input.left);
-  const right = !!(input && input.right);
-  const jump = !!(input && input.jump);
+  // Wave50: input sirf asal true; 'false'/1/object/
+  const left = !!(input && input.left === true);
+  const right = !!(input && input.right === true);
+  const jump = !!(input && input.jump === true);
 
   state.tick += 1;
   state.elapsed += dt;
@@ -1069,7 +1081,7 @@ function stepOnce(state, input, dt) {
 
   if (state.timeLeft !== null && !state.won && !state.dead) {
     state.timeLeft -= dt;
-    // Wave47: float residual maut 1 tick der karta tha.
+    // Wave47: float residual maut 1 tick der karta
     if (state.timeLeft <= EPS) {
       state.timeLeft = 0;
       state.dead = true;
@@ -1086,7 +1098,7 @@ function stepOnce(state, input, dt) {
   p.jumpHeld = jump;
 }
 
-/** Advance the simulation. `input` is { left, right, jump } booleans, */
+/** Advance the simulation. `input` is { left, right */
 export function stepSim(state, input, dt = PHYSICS.fixedDt) {
   state.events = [];
   sanitizeState(state); // Wave48
@@ -1112,18 +1124,18 @@ export function simHash(state) {
   };
   const sorted = (set) => [...(set || [])].map(String).sort().join(',');
   const enemies = (state.enemies || [])
-    .map((e) => `${e.id}:${e.alive ? 1 : 0}:${round(e.x)},${round(e.y)},${round(e.vy || 0)},${e.dir}`)
+    .map((e) => `${e.id}:${e.alive === true ? 1 : 0}:${round(e.x)},${round(e.y)},${round(e.vy || 0)},${e.dir}`)
     .join(';');
   const platforms = (state.platforms || [])
-    .map((pl) => `${pl.id}:${pl.active ? 1 : 0}:${round(pl.x)},${round(pl.y)},${pl.dir}`)
+    .map((pl) => `${pl.id}:${pl.active === true ? 1 : 0}:${round(pl.x)},${round(pl.y)},${pl.dir}`)
     .join(';');
   const raw = [
     state.tick,
     round(p.x), round(p.y), round(p.vx), round(p.vy),
     state.score,
     sorted(state.collected),
-    state.dead ? 1 : 0,
-    state.won ? 1 : 0,
+    state.dead === true ? 1 : 0,
+    state.won === true ? 1 : 0,
     state.lives,
     sorted(state.keys),
     sorted(state.openedDoors),
@@ -1152,13 +1164,13 @@ export function hudText(state, defaults = {}) {
   const label = (v, fallback) =>
     (typeof v === 'string' && v.trim() ? v : fallback);
   const shown = (v, fb) => Number.isFinite(v) ? Math.max(0, v) : fb;
-  if (hud.showScore !== false) {
+  if (!isOffFlag(hud.showScore)) { // Wave50: 'false'/0 bhi chhupaye
     parts.push(`${label(hud.scoreLabel, defaults.score || 'सिक्के')}: ${shown(state.score, 0)}`);
   }
-  if (hud.showLives !== false) {
+  if (!isOffFlag(hud.showLives)) {
     parts.push(`${label(hud.livesLabel, '❤️')} ${shown(state.lives, 3)}`);
   }
-  if (hud.showTimer !== false && Number.isFinite(state.timeLeft)) {
+  if (!isOffFlag(hud.showTimer) && Number.isFinite(state.timeLeft)) {
     parts.push(`${label(hud.timerLabel, '⏱')} ${Math.ceil(shown(state.timeLeft, 0))}`);
   }
   return parts.join(' · ');
@@ -1169,7 +1181,8 @@ export function endTextFor(state, defaults = {}) {
   const end = settings.endText && typeof settings.endText === 'object' ? settings.endText : {};
   const pick = (v, fallback) =>
     (typeof v === 'string' && v.trim() ? v : fallback);
-  if (state.won) return pick(end.win, defaults.won || '🎉 मंज़िल मिल गई!');
-  if (state.dead) return pick(end.lose, defaults.dead || '💥 ओह! फिर कोशिश करो');
+  // Wave50: won='false'/1 jeet nahi, sirf asal true
+  if (state.won === true) return pick(end.win, defaults.won || '🎉 मंज़िल मिल गई!');
+  if (state.dead === true) return pick(end.lose, defaults.dead || '💥 ओह! फिर कोशिश करो');
   return null;
 }

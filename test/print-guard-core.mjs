@@ -126,6 +126,17 @@
 // asal maan kar PASS deta tha, aur svg>math ke
 // andar ka safed SVG style dekh hi nahi paata tha.
 // Detail: docs/PRINT-NAMESPACE-WAVE49.md.
+// Wave 50 Task 314 mein cross-nested aur kinare
+// band hue: breakout pop MathML annotation-xml par
+// rukta hai (encoding na ho tab bhi div usi ke
+// andar HTML banta hai, uske baad CDATA asal hai),
+// SVG style ke andar ka nested style khud bhi
+// stylesheet hai (uska media outer se alag ho
+// sakta hai), aur style ke andar noscript ka text
+// kaccha markup samet hai (tag samet kaala rule
+// shield nahi hai). Purana guard teeno par PASS
+// deta tha jabki kagaz par safed chhapta tha.
+// Detail: docs/PRINT-CROSS-NESTED-WAVE50.md.
 import {
   readFileSync, readdirSync, mkdtempSync, mkdirSync,
   writeFileSync, rmSync,
@@ -2592,8 +2603,22 @@ function isSpecialEntry(entry) {
   }
   return SPECIAL_TAGS.has(entry.name);
 }
+// Breakout pop (Wave 50): foreign tatva girte hain
+// par MathML annotation-xml par rukna hai — encoding
+// na ho tab bhi breakout tatva usi ke andar HTML
+// banta hai, aur uske band hone ke baad wapas
+// foreign jagah hai (CDATA asal, link/style shield
+// nakli). Purana guard annotation-xml samet sab
+// foreign gira deta tha, isliye
+// math>annotation-xml>div ke baad wala CDATA bogus
+// comment maan kar uske peeche chhupa shield asal
+// maan leta tha aur PASS deta tha, jabki kagaz par
+// safed chhapta tha. SVG annotation-xml (svg>math ke
+// andar) MathML nahi hai, woh girta hai.
 function popForeignEntries(stack, floor = 0) {
-  while (stack.length > floor && stackTop(stack).foreign) {
+  while (stack.length > floor && stackTop(stack).foreign &&
+      !(stackTop(stack).elNs === 'math' &&
+        stackTop(stack).name === 'annotation-xml')) {
     stack.pop();
   }
 }
@@ -2791,7 +2816,16 @@ function pushStackEntry(stack, tag, opts = {}) {
     }
     return;
   }
-  if (top?.foreign) {
+  if (top?.foreign &&
+      !(top.elNs === 'math' &&
+        top.name === 'annotation-xml' &&
+        isBreakoutTag(tag))) {
+    // MathML annotation-xml ke andar breakout tatva
+    // HTML banta hai (Wave 50, popForeignEntries
+    // wala niyam) — neeche HTML raaste se jaata hai,
+    // warna div MathML tatva ban kar andar ka shield
+    // nakli kar deta tha aur </annotation-xml> use
+    // gira deta tha.
     if (tag.selfClosing) return;
     if (isIntegrationPoint(top.ns, tag.name, tag.attrs)) {
       stack.push({
@@ -3191,40 +3225,12 @@ function decodeCssBytes(bytes, fallbackLabel) {
 // ka asal <link>/<base>/<noscript> nested tatva ke
 // roop mein laut-ta hai taaki bulane wala use jaanch
 // sake (link sheet style ke text mein dikhti hi
-// nahi thi — safed sheet chhup jaati thi).
+// nahi thi — safed sheet chhup jaati thi). Nested
+// style tatva bhi nested laut-ta hai (Wave 50):
+// uska media outer se alag ho sakta hai.
 // Return { content, closeIndex, breakoutIndex,
 // nested } — closeIndex </style ka index ya -1,
 // breakoutIndex breakout tag ka index ya -1.
-function fragmentText(html) {
-  // Noscript fragment ka descendant text: tag markup
-  // nahi, text entity decode ke saath.
-  let out = '';
-  let i = 0;
-  while (i < html.length) {
-    const lt = html.indexOf('<', i);
-    if (lt === -1) { out += decodeEntities(html.slice(i), true); break; }
-    out += decodeEntities(html.slice(i, lt), true);
-    i = lt;
-    if (html.startsWith('<!--', i)) {
-      const end = commentEnd(html, i);
-      if (end === -1) break;
-      i = end;
-      continue;
-    }
-    if (!/^<\/?[a-zA-Z]/.test(html.slice(i, i + 3))) {
-      if (['!', '?', '/'].includes(html[i + 1])) {
-        const end = html.indexOf('>', i);
-        if (end === -1) break;
-        i = end + 1;
-      } else { out += '<'; i++; }
-      continue;
-    }
-    const tag = parseTagAt(html, i);
-    if (!tag) break;
-    i = tag.end;
-  }
-  return out;
-}
 function foreignStyleParse(html, start) {
   const stack = [{
     name: 'style', foreign: true, ns: 'svg', elNs: 'svg',
@@ -3424,7 +3430,18 @@ function foreignStyleParse(html, start) {
       const raw = html.slice(
         i, closeIndex === -1 ? html.length : closeIndex
       );
-      addText(fragmentText(raw), false);
+      // Noscript ka text outer style mein kaccha
+      // markup samet hai (Wave 50): scripting chalu
+      // ho to woh ek raw text node hai — andar ke
+      // <style> tag samet kaala rule outer CSS mein
+      // galat rule hai, shield nahi hai; scripting
+      // band ho to andar ka style alag se leak-only
+      // jaancha jaata hai, shield kabhi nahi banta.
+      // Purana guard tag hata kar kaala rule outer
+      // print style ka shield maan leta tha aur PASS
+      // deta tha. Saada text rule dono mahaul mein
+      // descendant text hai, woh shield rehta hai.
+      addText(raw, false);
       if (!templateStack.length) {
         nested.push({
           ...tag, foreign: false, ns: null, content: raw,
@@ -3446,7 +3463,19 @@ function foreignStyleParse(html, start) {
         const inner = foreignStyleParse(html, i);
         addText(inner.content, false);
         if (!templateStack.length) {
-          nested.push(...inner.nested);
+          // Nested SVG style khud bhi stylesheet hai
+          // (Wave 50): uska media/type outer style se
+          // alag ho sakta hai — outer screen style ke
+          // andar print safed rule kagaz par lagta hai.
+          // Purana guard sirf descendant text outer
+          // media se gin-ta tha, isliye woh safed leak
+          // adrishya tha aur PASS milta tha. Dono
+          // ginne jaate hain: outer text bhi, nested
+          // tatva bhi, document order mein.
+          nested.push({
+            ...tag, foreign: true, ns: 'svg',
+            content: inner.content,
+          }, ...inner.nested);
         }
         if (inner.breakoutIndex !== -1) {
           if (templateStack.length ||
@@ -3479,6 +3508,17 @@ function foreignStyleParse(html, start) {
         i, closeIndex === -1 ? html.length : closeIndex
       );
       addText(raw, ['textarea', 'title'].includes(tag.name));
+      if (tag.name === 'style' && !templateStack.length &&
+          selectDepth === 0) {
+        // Integration/HTML jagah ka nested style bhi
+        // khud stylesheet hai (Wave 50, upar wala
+        // niyam): desc/foreignObject/mtext ke andar
+        // ka print safed rule outer screen style ke
+        // peeche chhup nahi sakta.
+        nested.push({
+          ...tag, foreign: false, ns: null, content: raw,
+        });
+      }
       if (closeIndex === -1) return done(-1);
       const closeTag = parseTagAt(html, closeIndex);
       if (!closeTag) return done(-1);
@@ -3724,8 +3764,16 @@ function scanHtmlElements(html) {
       const topEntry = stackTop(stack);
       const mglyph = !!topEntry?.mathText &&
         (tag.name === 'mglyph' || tag.name === 'malignmark');
-      const effectiveForeign = inForeign() || mglyph ||
-        tag.name === 'svg' || tag.name === 'math';
+      // Annotation-xml ke andar breakout tatva HTML
+      // hai (Wave 50): embed nested document hai,
+      // div ka color presentation attribute nahi hai.
+      const breakoutHtml = !!topEntry?.foreign &&
+        topEntry.elNs === 'math' &&
+        topEntry.name === 'annotation-xml' &&
+        isBreakoutTag(tag);
+      const effectiveForeign = !breakoutHtml &&
+        (inForeign() || mglyph ||
+         tag.name === 'svg' || tag.name === 'math');
       // Cross-nested svg/math parent ka namespace
       // leta hai (Wave 49, pushStackEntry wala
       // niyam): svg>math SVG tatva hai, math>svg
@@ -3737,7 +3785,7 @@ function scanHtmlElements(html) {
           topEntry.name === 'annotation-xml' &&
           tag.name === 'svg')
         ? topEntry.ns : null;
-      const effectiveNs = inheritNs ||
+      const effectiveNs = breakoutHtml ? null : inheritNs ||
         ((tag.name === 'svg' || tag.name === 'math')
           ? tag.name
           : mglyph && !inForeign() ? 'math' : currentNs());

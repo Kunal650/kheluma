@@ -1,4 +1,4 @@
-// Kheluma editor help overlay: pure data + helpers, no DOM —
+// Kheluma editor help overlay: pure data + helpers,
 
 import { normalizeLang , tri } from './strings.js';
 
@@ -17,7 +17,7 @@ export const HELP_GROUPS = Object.freeze({
   rules: tri('नियम — जब / तो', 'Rules — when / then', 'Niyam — jab / toh'),
 });
 
-// Compact authoring form: E(id, group, hi, en, hinglish) where each
+// Compact authoring form: E(id, group, hi, en, hing
 const E = (id, group, hi, en, hinglish) => ({ id, group, hi, en, hinglish });
 
 const RAW = [
@@ -217,7 +217,7 @@ const freezeEntry = ({ id, group, hi, en, hinglish }) => Object.freeze({
   hinglish: Object.freeze({ name: hinglish[0], what: hinglish[1], how: hinglish[2] }),
 });
 
-/** All help entries in index.html control order, deeply frozen. */
+/** All help entries in index.html control order, de */
 export const HELP_ENTRIES = Object.freeze(RAW.map(freezeEntry));
 
 /** Canonical tool ids in display order. */
@@ -225,7 +225,7 @@ export const HELP_TOOLS = Object.freeze(HELP_ENTRIES.map((e) => e.id));
 
 const BY_ID = new Map(HELP_ENTRIES.map((e) => [e.id, e]));
 
-// Raw dataset values from index.html that map onto canonical ids, so
+// Raw dataset values from index.html that map onto
 export const HELP_ALIASES = Object.freeze({
   background: 'layer-background',
   solid: 'layer-solid',
@@ -235,7 +235,7 @@ export const HELP_ALIASES = Object.freeze({
   3: 'tile-3',
 });
 
-/** Canonical id for a tool id / dataset value, or null if unknown. */
+/** Canonical id for a tool id / dataset value, or n */
 export function canonicalHelpId(toolId) {
   if (typeof toolId !== 'string' && typeof toolId !== 'number') return null;
   const key = String(toolId).trim();
@@ -245,7 +245,7 @@ export function canonicalHelpId(toolId) {
 
 export const hasHelp = (toolId) => canonicalHelpId(toolId) !== null;
 
-/** Safe fallback copy for an unknown tool, per language. */
+/** Safe fallback copy for an unknown tool, per lang */
 export const HELP_FALLBACK = Object.freeze({
   hi: Object.freeze({
     name: 'औज़ार की मदद',
@@ -264,7 +264,7 @@ export const HELP_FALLBACK = Object.freeze({
   }),
 });
 
-/** Ek tool ki help ek bhasha mein: fresh {id,requestedId,group, */
+/** Ek tool ki help ek bhasha mein: fresh {id,reques */
 export function helpFor(toolId, lang = 'hi') {
   const l = normalizeHelpLang(lang);
   const requestedId = typeof toolId === 'string' || typeof toolId === 'number'
@@ -277,13 +277,13 @@ export function helpFor(toolId, lang = 'hi') {
   return { id, requestedId, group: entry.group, lang: l, ...entry[l], known: true };
 }
 
-/** Every tool's help in one language, in index.html control order. */
+/** Every tool's help in one language, in index.html */
 export function allHelp(lang = 'hi') {
   const l = normalizeHelpLang(lang);
   return HELP_ENTRIES.map((e) => helpFor(e.id, l));
 }
 
-/** allHelp grouped for overlay sections: [{ group, title, items }]. */
+/** allHelp grouped for overlay sections: [{ group, */
 export function allHelpGrouped(lang = 'hi') {
   const l = normalizeHelpLang(lang);
   return Object.keys(HELP_GROUPS)
@@ -295,13 +295,13 @@ export function allHelpGrouped(lang = 'hi') {
     .filter((section) => section.items.length > 0);
 }
 
-/** Diye ids mein se kin ki help entry nahi (aliases covered); */
+/** Diye ids mein se kin ki help entry nahi (aliases */
 export function missingHelp(toolIds) {
   if (!Array.isArray(toolIds)) return [...HELP_TOOLS];
   return toolIds.filter((id) => !hasHelp(id)).map((id) => String(id));
 }
 
-/** Help table completeness: problems [{id,lang,field}] list, */
+/** Help table completeness: problems [{id,lang,fiel */
 export function validateHelp(entries = HELP_ENTRIES) {
   const list = Array.isArray(entries)
     ? entries

@@ -1,25 +1,25 @@
-// Kheluma thumbnail/share-card PNG. Wiring: share-card.js.
+// Kheluma thumbnail/share-card PNG. Wiring: share-c
 import { TILE_COLORS, themeFor } from "./renderer.js";
 import { encodeQR } from "./qr.js";
 import { truncateGameName } from "./schema.js";
-/** Share card (WhatsApp/OG ratio) aur square (profile/post) sizes. */
+/** Share card (WhatsApp/OG ratio) aur square (profi */
 export const THUMBNAIL_SIZES = Object.freeze({
   share: Object.freeze({ width: 1200, height: 630 }),
   square: Object.freeze({ width: 600, height: 600 }),
 });
-/** Card par dikhne wale naam ki cap (code points, ellipsis samet). */
+/** Card par dikhne wale naam ki cap (code points, e */
 export const MAX_THUMBNAIL_NAME_CHARS = 48;
 export const FALLBACK_THUMBNAIL_NAME = "मेरा गेम";
 export const THUMBNAIL_CREDIT = "खेलुमा से बनाया • Kheluma: make 2D games in your browser";
 /** QR ke neeche Hindi label. */
 export const THUMBNAIL_QR_LABEL = "QR स्कैन करके खेलो";
-/** Card par theme line ka Hindi label (theme naam renderer THEMES se). */
+/** Card par theme line ka Hindi label (theme naam r */
 export const THUMBNAIL_THEME_LABEL = "नज़ारा";
-/** Link-text cap; poora share link card par kabhi nahi. */
+/** Link-text cap; poora share link card par kabhi n */
 export const MAX_SHARE_CARD_LINK_CHARS = 48;
-/** QR min module px; patla ho to QR chhod, "too-dense". */
+/** QR min module px; patla ho to QR chhod, "too-den */
 export const MIN_THUMBNAIL_QR_MODULE_PX = 3;
-/** QR size cap; ghane QR par MIN module jeet-ta hai (max 555px). */
+/** QR size cap; ghane QR par MIN module jeet-ta hai */
 export const MAX_THUMBNAIL_QR_PX = 448;
 const QR_QUIET_MODULES = 4; // QR spec ka safed kinara, har taraf
 const MAX_SCAN_COLS = 140; // isse zyada chauda level sample hota hai
@@ -28,16 +28,16 @@ const MAX_ENTITIES_SCANNED = 2000;
 const MAX_ENTITIES_DRAWN = 500;
 const FONT_STACK = '"Noto Sans Devanagari", system-ui, sans-serif';
 const HOSTILE_CHARS = /[\u0000-\u001f\u007f-\u009f\u200b\u202a-\u202e\u2066-\u2069\ufeff]/g;
-/** Card ke liye surakshit naam: non-string/khaali -> fallback, hostile chars saaf. */
+/** Card ke liye surakshit naam: non-string/khaali - */
 export function sanitizeThumbnailName(name, fallback = FALLBACK_THUMBNAIL_NAME) {
-  // Pre-slice: vishaal naam par regex poori string na ghume.
+  // Pre-slice: vishaal naam par regex poori string
   const clean = (value) =>
     typeof value === "string"
       ? value.slice(0, 1024).replace(HOSTILE_CHARS, " ").replace(/\s+/g, " ").trim()
       : "";
   let text = clean(name) || clean(fallback) || FALLBACK_THUMBNAIL_NAME;
   if ([...text].length > MAX_THUMBNAIL_NAME_CHARS) {
-    // Grapheme-safe kaat (Task 194): emoji aadha nahi.
+    // Grapheme-safe kaat (Task 194): emoji aadha na
     text = truncateGameName(text, MAX_THUMBNAIL_NAME_CHARS - 1).trimEnd() + "…";
   }
   return text;
@@ -56,7 +56,7 @@ export function thumbnailSize(option) {
   }
   return { ...THUMBNAIL_SIZES.share };
 }
-/** Download ke liye surakshit PNG filename (path traversal impossible). */
+/** Download ke liye surakshit PNG filename (path tr */
 export function thumbnailFilename(game, sizeOption) {
   let rawName;
   try {
@@ -73,7 +73,7 @@ export function thumbnailFilename(game, sizeOption) {
   const kind = sizeOption === "square" ? "square" : "share";
   return `${slug || "kheluma-game"}-${kind}.png`;
 }
-// Hostile theme id par rang jaancho, warna fallback.
+// Hostile theme id par rang jaancho, warna fallback
 const FALLBACK_THEME = Object.freeze({
   id: "gali", labelHi: "गली", labelEn: "Lane", labelHinglish: "Gali",
   sky: "#aee7ff", far: "#9fc7e8", near: "#7fb2dd", sun: "#fff3b0", ground: "#8a5a33",
@@ -90,7 +90,7 @@ function safeTheme(game) {
     for (const key of ["sky", "far", "near", "sun", "ground"]) {
       if (typeof raw[key] === "string" && raw[key]) theme[key] = raw[key];
     }
-    // Hostile theme id par fallback 'गली', id kabhi nahi.
+    // Hostile theme id par fallback 'गली', id kabhi
     if (typeof raw.labelHi === "string" && raw.labelHi.trim() &&
         typeof raw.labelEn === "string" && raw.labelEn.trim() &&
         typeof raw.id === "string" && /^[a-z]+$/.test(raw.id)) {
@@ -104,7 +104,7 @@ function safeTheme(game) {
   }
   return theme;
 }
-/** Card link text: sirf host+path; hash/query/userinfo kabhi nahi. */
+/** Card link text: sirf host+path; hash/query/useri */
 export function shareCardLinkText(shareUrl) {
   if (typeof shareUrl !== "string") return "";
   const hashAt = shareUrl.indexOf("#");
@@ -190,7 +190,7 @@ function drawEntityMark(ctx, entity, x, y, ts) {
       rect(ctx, "#c98f4e", x + ts * 0.08, y + ts * 0.08, ts * 0.84, ts * 0.42);
       break;
     case "switch":
-      circle(ctx, entity.props?.active ? "#2e9e5b" : "#e0483e", cx, cy + ts * 0.15, r * 0.7);
+      circle(ctx, entity.props?.active === true ? "#2e9e5b" : "#e0483e", cx, cy + ts * 0.15, r * 0.7);
       break;
     case "start":
       circle(ctx, "#2e9e5b", cx, cy, r);
@@ -209,7 +209,7 @@ function planThumbnailQr(shareUrl, width, height) {
   if (typeof shareUrl !== "string") {
     return { drawn: false, reason: "invalid-url" };
   }
-  // Cap pehle: isse bada URL QR mein fit nahi, encode mat ghumao.
+  // Cap pehle: isse bada URL QR mein fit nahi, enco
   if (shareUrl.length > 8192) {
     return { drawn: false, reason: "too-large", payloadBytes: shareUrl.length };
   }
@@ -262,7 +262,7 @@ function planThumbnailQr(shareUrl, width, height) {
     labelFontPx,
   };
 }
-/** QR panel draw karo (safed quiet zone, pure kaale modules, label). */
+/** QR panel draw karo (safed quiet zone, pure kaale */
 function drawThumbnailQr(ctx, plan, width, height) {
   const { encoded, modulePx, qrPx, labelFontPx } = plan;
   const panelX = plan.landscape ? width - plan.panelW : 0;
@@ -315,7 +315,7 @@ function drawThumbnailQr(ctx, plan, width, height) {
     label: THUMBNAIL_QR_LABEL,
   };
 }
-/** Thumbnail ctx par draw; opts size/title/shareUrl (QR+label). */
+/** Thumbnail ctx par draw; opts size/title/shareUrl */
 export function drawThumbnail(ctx, game, opts = {}) {
   if (!ctx || typeof ctx.fillRect !== "function" || typeof ctx.fillText !== "function") {
     throw new TypeError("drawThumbnail: ctx with fillRect/fillText chahiye");
@@ -421,7 +421,7 @@ export function drawThumbnail(ctx, game, opts = {}) {
       )
     );
   }
-  // Task 153: theme + chhota link ek line; private path par sirf theme.
+  // Task 153: theme + chhota link ek line; private
   const linkText = shareCardLinkText(opts?.shareUrl);
   const metaLine = `${THUMBNAIL_THEME_LABEL}: ${theme.labelHi}` +
     (linkText ? ` • ${linkText}` : "");
@@ -452,7 +452,7 @@ export function drawThumbnail(ctx, game, opts = {}) {
     linkText, tilesDrawn, entitiesDrawn, qr,
   };
 }
-/** Browser helper: PNG dataURL + QR status + card jaankari. */
+/** Browser helper: PNG dataURL + QR status + card j */
 export function thumbnailCard(game, opts = {}) {
   let meta;
   try {
@@ -500,7 +500,7 @@ export function thumbnailCard(game, opts = {}) {
     return noCanvas;
   }
 }
-/** Sirf PNG dataURL chahiye to ye (thumbnailCard ka chhota roop). */
+/** Sirf PNG dataURL chahiye to ye (thumbnailCard ka */
 export function thumbnailDataUrl(game, opts = {}) {
   return thumbnailCard(game, opts).dataUrl;
 }

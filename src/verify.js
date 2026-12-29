@@ -33,7 +33,7 @@ export const PILOT_FIRST_SESSION_IDS = CHECKS
 
 export const result = (id, status, detail = '') => ({ id, status, detail });
 
-/** Overall verdict: FAIL beats UNTESTED beats PASS. Empty = UNTESTED. */
+/** Overall verdict: FAIL beats UNTESTED beats PASS. */
 export function summarize(results) {
   const counts = { PASS: 0, FAIL: 0, UNTESTED: 0 };
   for (const r of results) counts[r?.status in counts ? r.status : UNTESTED] += 1;
@@ -45,10 +45,10 @@ export function summarize(results) {
 }
 
 
-/** Min touch-target edge CSS px (touch.js jaisa). */
+/** Min touch-target edge CSS px (touch.js jaisa). * */
 export const MIN_TAP_TARGET_PX = 48;
 
-/** Tap-target sizes judge karo: [{id?,width,height}]. */
+/** Tap-target sizes judge karo: [{id?,width,height} */
 export function checkTapTargets(sizes, minPx = MIN_TAP_TARGET_PX) {
   if (!(Number.isFinite(minPx) && minPx > 0)) minPx = MIN_TAP_TARGET_PX;
   const rows = (Array.isArray(sizes) ? sizes : []).map((s, i) => {
@@ -76,7 +76,7 @@ export const FPS_THRESHOLDS = Object.freeze({
   jankMs: 1000 / 30, // slower than two 60 Hz frames
 });
 
-/** rAF timestamps se frame-time (pure); kharab stamps drop. */
+/** rAF timestamps se frame-time (pure); kharab stam */
 export function measureFrameTimes(timestamps, thresholds = FPS_THRESHOLDS) {
   const t = { ...FPS_THRESHOLDS };
   for (const k in t) if (Number.isFinite(thresholds?.[k])
@@ -128,7 +128,7 @@ export function measureFrameTimes(timestamps, thresholds = FPS_THRESHOLDS) {
       + `(pass needs avg >= ${t.passAvgFps} FPS and p95 <= ${t.passP95Ms} ms)` };
 }
 
-/** Checklist result for the FPS item, from real measured timestamps. */
+/** Checklist result for the FPS item, from real mea */
 export function frameTimeResult(timestamps, thresholds) {
   const m = measureFrameTimes(timestamps, thresholds);
   return result('pilot-lowend-fps', m.status, m.detail);
@@ -250,7 +250,7 @@ export async function runManifestCheck({ fetchFn = globalThis.fetch } = {}) {
   }
 }
 
-/** Run every auto check; manual checks come back UNTESTED, always. */
+/** Run every auto check; manual checks come back UN */
 export async function runAutoChecks(env = {}) {
   const auto = await Promise.all([
     runIdbCheck(env), runServiceWorkerCheck(env),

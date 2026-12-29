@@ -1,21 +1,21 @@
-// Kheluma single-file HTML export: buildExportHtml(game, sources)
+// Kheluma single-file HTML export: buildExportHtml(
 import { validateGame } from './schema.js';
 import { sanitizeGame, gameFilename } from './transfer.js';
 import { escapeHTML } from './signboard.js';
 
 export const EXPORT_MAX_BYTES = 2 * 1024 * 1024;
-/** Runtime source (css + jsModules) ki hard cap — isse bada */
+/** Runtime source (css + jsModules) ki hard cap — i */
 export const EXPORT_MAX_RUNTIME_CHARS = 8 * 1024 * 1024;
 
-/** Languages the exported player UI can speak. Hindi is the fallback. */
+/** Languages the exported player UI can speak. Hind */
 export const EXPORT_LANGS = ['hi', 'en', 'hinglish'];
 
-/** Unknown/missing lang -> 'hi' (Hindi-first, never throws). */
+/** Unknown/missing lang -> 'hi' (Hindi-first, never */
 export function normalizeExportLang(lang) {
   return EXPORT_LANGS.includes(lang) ? lang : 'hi';
 }
 
-// Task 272: h1 lang game-naam ki script ka, export bhasha ka nahi.
+// Task 272: h1 lang game-naam ki script ka, export
 function nameLang(name, lang) {
   const dev = (String(name).match(/[\u0900-\u097F]/g) || []).length;
   const lat = (String(name).match(/[A-Za-z]/g) || []).length;
@@ -24,7 +24,7 @@ function nameLang(name, lang) {
   return lang === 'hinglish' ? 'hi-Latn' : lang;
 }
 
-// Exported so test/hindi-copy-guard.test.mjs can audit this copy too.
+// Exported so test/hindi-copy-guard.test.mjs can au
 export const EXPORT_UI = {
   hi: {
     htmlLang: 'hi',
@@ -60,7 +60,7 @@ export const EXPORT_UI = {
     footer: 'Kheluma se banaya gaya — game banana hamesha muft, MIT open source. Banane ka auzaar hai — khelkar kamai wala nahi.',
   },
 };
-/** Modules the standalone player needs. `sfx` is optional. */
+/** Modules the standalone player needs. `sfx` is op */
 export const EXPORT_REQUIRED_MODULES = [
   'signboard',
   'rules',
@@ -81,7 +81,7 @@ function byteLength(text) {
   return new TextEncoder().encode(text).length;
 }
 
-/** 'src/sim.js' | './sim.js' | 'sim.js' | 'sim' -> 'sim' */
+/** 'src/sim.js' | './sim.js' | 'sim.js' | 'sim' -> */
 function normalizeModuleName(name) {
   return String(name).split('/').pop().replace(/\.m?js$/, '');
 }
@@ -107,7 +107,7 @@ function parseBindings(text) {
     });
 }
 
-/** Transform one ES module source into registry-IIFE body code. */
+/** Transform one ES module source into registry-IIF */
 function transformModule(name, source) {
   const lines = source.split('\n');
   const out = [];
@@ -281,7 +281,7 @@ function scanExternal(text, where, findings) {
   }
 }
 
-/** Escape a JSON text for safe embedding inside an inline <script>. */
+/** Escape a JSON text for safe embedding inside an */
 function escapeJsonForScript(json) {
   return json
     .replace(/</g, '\\u003c')
@@ -291,7 +291,7 @@ function escapeJsonForScript(json) {
     .replace(/\u2029/g, '\\u2029');
 }
 
-/** Inlined source mein script/style breakout neutralise karo; */
+/** Inlined source mein script/style breakout neutra */
 function escapeInlineJs(source) {
   return source.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
 }
@@ -310,7 +310,7 @@ const NEWLINE_AFTER_KEYWORD = new Set([
   'with', 'static', 'get', 'set', 'of',
 ]);
 const WORD_CHAR_RE = /[A-Za-z0-9_$]/;
-// Sticky: slice(i) match har number par string flatten karwata tha.
+// Sticky: slice(i) match har number par string flat
 const NUMBER_RE =
   /(?:0[xX][0-9a-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+|(?:[0-9][0-9_]*)?(?:\.[0-9_]*)?(?:[eE][+-]?[0-9_]+)?|\.[0-9_]+(?:[eE][+-]?[0-9_]+)?)n?/y;
 const PUNCT3 = ['...', '===', '!==', '**=', '<<=', '>>=', '&&=', '||=', '??=', '>>>'];
@@ -401,7 +401,7 @@ function scanJsTemplateExpr(src, i) {
   return j;
 }
 
-/** Space needed between two tokens so joining cannot re-tokenize? */
+/** Space needed between two tokens so joining canno */
 function minifySpaceIfNeeded(prev, tok) {
   const pLast = prev.text[prev.text.length - 1];
   const tFirst = tok.text[0];
@@ -416,7 +416,7 @@ function minifySpaceIfNeeded(prev, tok) {
   return '';
 }
 
-/** Separator between two tokens: '\n', ' ' or '' (see rules above). */
+/** Separator between two tokens: '\n', ' ' or '' (s */
 function minifySeparator(prev, tok) {
   if (!tok.newlineBefore) return minifySpaceIfNeeded(prev, tok);
   if (prev.kind === 'word' && RESTRICTED_KEYWORD.has(prev.text) &&
@@ -565,7 +565,7 @@ function tokenizeJsUncached(source) {
   return tokens;
 }
 
-// Tokenize memoize (bandha cache); tokens mutate nahi hote.
+// Tokenize memoize (bandha cache); tokens mutate na
 const tokenCache = new Map();
 let tokenCacheChars = 0;
 function tokenizeJs(source) {
@@ -587,7 +587,7 @@ function minifyJs(source) {
   let out = '';
   let prev = null;
   for (let k = 0; k < tokens.length; k++) {
-    // ';' seedha '}' se pehle khaali statement hai — hatao (Wave 48
+    // ';' seedha '}' se pehle khaali statement hai
     if (tokens[k].text === ';' && tokens[k + 1]?.text === '}') continue;
     if (prev) out += minifySeparator(prev, tokens[k]);
     out += tokens[k].text;
@@ -596,7 +596,7 @@ function minifyJs(source) {
   return out;
 }
 
-/** Conservative CSS minifier: comments/extra whitespace out, */
+/** Conservative CSS minifier: comments/extra whites */
 function minifyCss(source) {
   const src = String(source);
   let out = '';
@@ -648,7 +648,7 @@ function minifyCss(source) {
   return out.trim();
 }
 
-// Export runtime shrink (docs/EXPORT-RUNTIME-SHRINK-WAVE30.md):
+// Export runtime shrink (docs/EXPORT-RUNTIME-SHRINK
 const PLAYER_STRING_KEYS = ['score', 'won', 'restart', 'sound'];
 const DEPTH_DELTA = { '{': [1, 0, 0], '}': [-1, 0, 0], '(': [0, 1, 0],
   ')': [0, -1, 0], '[': [0, 0, 1], ']': [0, 0, -1] };
@@ -729,7 +729,7 @@ function blankLiterals(src, replacer) {
       ? replacer(t.kind, t.text) : t.text).join(' ');
 }
 
-// Actual references only: comments/string/regex blanked, ${...} kept.
+// Actual references only: comments/string/regex bla
 const WORD_MATCH_RE = /[A-Za-z_$][\w$]*/g;
 function refWordCounts(src, counts = new Map()) {
   for (const t of tokenizeJs(src)) {
@@ -753,7 +753,7 @@ function refWordCounts(src, counts = new Map()) {
 }
 const refWords = (src) => new Set(refWordCounts(src).keys());
 
-// Droppable, no observable effect? Data/function values only: no
+// Droppable, no observable effect? Data/function va
 function pureVarDecl(src, decl) {
   const text = blankLiterals(src.slice(decl.start, decl.end),
     (kind) => (kind === 'template' ? '`0`' : '0'));
@@ -767,7 +767,7 @@ function pureVarDecl(src, decl) {
   if (/[A-Za-z_$][\w$]*\s*`/.test(text)) return false; // tagged template
   const eqs = text.match(/(?<![=!<>+\-*/%&|^])=(?![=>])/g);
   if (!eqs || eqs.length !== 1) return false;
-  // Object.keys(dataTable) bhi pure hai (MUSIC_LOOP_IDS jaisa id
+  // Object.keys(dataTable) bhi pure hai (MUSIC_LOOP
   const scan = text.replace(/\bObject\s*\.\s*keys\s*\(/g, 'freeze(');
   for (const call of scan.matchAll(/([A-Za-z_$][\w$]*)\s*\(/g)) {
     if (!/^(tri|triTable|freeze|if|for|while|switch|catch|function|return|typeof|new|delete|void|in|of|instanceof|else|do|async|await|yield)$/.test(call[1])) {
@@ -777,7 +777,7 @@ function pureVarDecl(src, decl) {
   return true;
 }
 
-// Spans ek pass mein hatao (overlap: purana descending tareeka).
+// Spans ek pass mein hatao (overlap: purana descend
 function removeSpans(code, spans) {
   const parts = [];
   let pos = 0;
@@ -832,8 +832,7 @@ function pruneImports(code, keepNames) {
         !/^\s*(\/\/|\/\*|\*)/.test(line)) inHeader = false;
     if (match) importAt.set(idx, match);
   });
-  // Import line par module dobara tokenize na ho: kul ginti se
-  // line ginti ghatao (header block comment ho to purana tareeka).
+  // Import line par module dobara tokenize na ho: k
   let counts = null;
   if (importAt.size) {
     const seen = new Map();
@@ -901,9 +900,7 @@ function slimStrings(code) {
     `const ROWS = ${JSON.stringify(slim)};` + code.slice(rows.end);
 }
 
-// Wave 49: rules editor copy (label/phrase/HINGLISH/PARAM_FORM)
-// player nahi padhta; sirf player exports par slim, shape alag
-// ho to code waisa hi (fail-safe).
+// Wave 49: rules editor copy (label/phrase/HINGLISH
 const PLAYER_RULE_EXPORTS = new Set(['createRuleEngine', 'validateRules',
   'MAX_RULES', 'MAX_RULE_TEXT_CHARS', 'RULE_SOUNDS', 'normalizeRuleLang',
   'truncateGraphemes']);
@@ -914,7 +911,7 @@ function slimRules(code) {
     'PARAM_FORM_META'];
   if (failed || !need.every((n) => byName.has(n))) return code;
   const tokens = tokenizeJs(code);
-  // Copy-merge loop ke alawa statement ho to slim nahi.
+  // Copy-merge loop ke alawa statement ho to slim n
   let loop = null;
   for (let k = 0; k < tokens.length && !loop; k++) {
     if (tokens[k].text !== 'for' || code[tokens[k].index - 1] !== '\n') continue;
@@ -1000,7 +997,7 @@ function shrinkRuntime(transformed) {
   for (const [mod, names] of refs) {
     for (const exported of names) markUsed(mod, exported);
   }
-  // Wave 48 DCE: import tabhi used hai jab dead-decl hatne ke baad
+  // Wave 48 DCE: import tabhi used hai jab dead-dec
   const keepNamesFor = (name) => {
     const mod = transformed.get(name);
     const keepNames = new Set();
@@ -1069,7 +1066,7 @@ function shrinkRuntime(transformed) {
     const mod = transformed.get(name);
     const used = usedExports.get(name) || new Set();
     const keepNames = keepNamesFor(name);
-    // Fixpoint pruned code hi final (strings slim alawa).
+    // Fixpoint pruned code hi final (strings slim a
     let code = name === 'strings' && canSlimStrings
       ? pruneImports(dropDeadDecls(slimStrings(mod.code), keepNames), keepNames)
       : name === 'rules' &&
@@ -1098,7 +1095,7 @@ function khelumaExportBootstrap(exportLang) {
   var M = __kheluma_modules;
   var game = __KHELUMA_GAME__;
   var lang = exportLang === 'en' || exportLang === 'hinglish' ? exportLang : 'hi';
-  // Jeet/haar/darwaza copy export ki apni (Task 222).
+  // Jeet/haar/darwaza copy export ki apni (Task 222
   var FALLBACK = {
     hi: { score: 'सिक्के', won: '🎉 मंज़िल मिल गई!', dead: '💥 ओह! फिर कोशिश करो — 🔁 फिर से शुरू करो दबाओ', deadLives: '💥 जान खत्म! 🔁 फिर से शुरू करो दबाकर दोबारा खेलो', deadTime: '⏱ समय खत्म! 🔁 फिर से शुरू करो दबाकर दोबारा खेलो', doorLocked: '🔒 दरवाज़ा बंद है — पहले चाबी लो', doorSwitch: '🔒 दरवाज़ा बंद है — बटन दबाओ', doorClosed: '🔒 दरवाज़ा बंद है', sharePrompt: '🔗 ये गेम दोस्तों को भेजो — ये फ़ाइल आगे भेज दो', restart: '🔁 फिर से शुरू करो', sound: 'आवाज़' },
     en: { score: 'Coins', won: '🎉 You reached the goal!', dead: '💥 Ouch! Try again — press 🔁 Restart', deadLives: '💥 Out of lives! Press 🔁 Restart to play again', deadTime: '⏱ Time up! Press 🔁 Restart to play again', doorLocked: '🔒 The door is locked — get the key first', doorSwitch: '🔒 The door is locked — press the switch', doorClosed: '🔒 The door is locked', sharePrompt: '🔗 Send this game to your friends — forward this file', restart: '🔁 Restart', sound: 'Sound' },
@@ -1108,7 +1105,7 @@ function khelumaExportBootstrap(exportLang) {
   var bundled = (M.strings && M.strings.STRINGS && M.strings.STRINGS[lang]) || {};
   for (var fk in FALLBACK[lang]) S[fk] = FALLBACK[lang][fk];
   for (var bk in bundled) S[bk] = bundled[bk];
-  // Export copy STRINGS se na badle: STRINGS.dead editor button ki baat hai.
+  // Export copy STRINGS se na badle: STRINGS.dead e
   var exportOnly = ['dead', 'deadLives', 'deadTime', 'doorLocked', 'doorSwitch', 'doorClosed', 'sharePrompt'];
   for (var ei = 0; ei < exportOnly.length; ei++) S[exportOnly[ei]] = FALLBACK[lang][exportOnly[ei]];
   function localizeChrome(html) {
@@ -1209,14 +1206,14 @@ function khelumaExportBootstrap(exportLang) {
   var cardOpen = false;
 
   function hideCard() {
-    // Task 237: khaali card baar-baar saaf na karo (aria spam).
+    // Task 237: khaali card baar-baar saaf na karo
     if (cardEl) { cardEl.hidden = true; if (cardEl.innerHTML !== '') cardEl.innerHTML = ''; }
     cardOpen = false;
   }
   function showCard(html) {
     if (!cardEl) return;
     var localized = localizeChrome(html);
-    // Task 237: wahi card dobara na likho (app Task 232 jaisa guard).
+    // Task 237: wahi card dobara na likho (app Task
     if (cardOpen && !cardEl.hidden && cardEl.innerHTML === localized) return;
     cardEl.innerHTML = localized;
     cardEl.hidden = false;
@@ -1263,7 +1260,7 @@ function khelumaExportBootstrap(exportLang) {
       : sim.lostReason === 'lives' ? S.deadLives : S.dead;
     if (M.sim.endTextFor) {
       var end = M.sim.endTextFor(sim, { won: S.won, dead: deadText });
-      // Creator endText jeet-ta hai; share line phir bhi judti hai.
+      // Creator endText jeet-ta hai; share line phi
       if (end) return sim.won ? end + ' · ' + S.sharePrompt : end;
     } else if (sim.won) return S.won + ' · ' + S.sharePrompt;
     else if (sim.dead) return deadText;
@@ -1276,7 +1273,7 @@ function khelumaExportBootstrap(exportLang) {
   }
   function draw() {
     M.renderer.drawGame(ctx, sim.game, sim, viewport, { freshStats: true });
-    // Status aria-live: sirf badlaav par likho, reader spam na ho.
+    // Status aria-live: sirf badlaav par likho, rea
     var text = hud();
     if (status.textContent !== text) status.textContent = text;
   }
@@ -1314,7 +1311,7 @@ function khelumaExportBootstrap(exportLang) {
     if (sim.pendingText) {
       var p = sim.pendingText;
       var text = lang === 'en' ? p.textEn || p.textHi : p.textHi || p.textEn;
-      // Task 252: ek-tarfa text par lang asal field ka (app jaisa).
+      // Task 252: ek-tarfa text par lang asal field
       if (text) showCard(M.signboard.signboardCardHTML({ id: 'rule-text', text: text, lang: lang === 'en' ? (p.textEn ? 'en' : 'hi') : (p.textHi ? 'hi' : 'en') }, lang));
       sim.pendingText = null;
     }
@@ -1377,7 +1374,7 @@ const FALLBACK_CSS = [
 const EXPORT_CSS = '.export-bar{display:flex;gap:6px;align-items:center;margin:6px 0}'
   + ':focus-visible{outline:3px solid #1c6b3c;outline-offset:2px}';
 
-// Bundle sirf sources par; aakhri cache, hit wahi strings par.
+// Bundle sirf sources par; aakhri cache, hit wahi s
 function buildRuntimeBundle(provided, css) {
   const transformed = new Map();
   for (const [name, source] of provided) {
@@ -1423,7 +1420,7 @@ function buildRuntimeBundle(provided, css) {
     message: 'css contains a URL in text/comments (loads nothing)',
   });
 
-  // Sirf player-reachable inline; scans har module par.
+  // Sirf player-reachable inline; scans har module
   const shrunk = shrinkRuntime(transformed);
   const moduleCode = ordered.filter((name) => shrunk.has(name))
     .map((name) => {
@@ -1450,7 +1447,7 @@ function runtimeBundle(provided, css) {
   return bundleCache.bundle;
 }
 
-// Wave 44/45: 1024 KB nahi, kharab maan par 0 B; asal roop wahi.
+// Wave 44/45: 1024 KB nahi, kharab maan par 0 B; as
 export function formatKb(bytes) {
   const n = Number.isFinite(bytes) && bytes > 0 ? bytes : 0;
   if (n < 1024) return `${n} B`;
@@ -1461,14 +1458,14 @@ export function formatKb(bytes) {
   return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-/** Safe download filename for the exported game: '<slug>.html'. */
+/** Safe download filename for the exported game: '< */
 export function exportFilename(game) {
   const name =
     game && typeof game === 'object' && !Array.isArray(game) ? game.name : undefined;
   return gameFilename(name).replace(/\.json$/, '.html');
 }
 
-/** Single-file HTML export: buildExportHtml(game,sources). */
+/** Single-file HTML export: buildExportHtml(game,so */
 export function buildExportHtml(game, runtimeSources = {}, options = {}) {
   const filename = exportFilename(game);
   const opts = typeof options === 'string' ? { lang: options }
@@ -1522,7 +1519,7 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
       [
         err(
           'EXPORT_MISSING_RUNTIME',
-          // Wave 40 Task 264: count jaante hue (s) placeholder nahi.
+          // Wave 40 Task 264: count jaante hue (s)
           `missing ${missing.length} runtime module ` +
             `source${missing.length === 1 ? '' : 's'}: ${missing.join(', ')}`
         ),

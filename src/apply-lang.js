@@ -1,4 +1,4 @@
-// Kheluma apply-lang: static index.html text coverage.
+// Kheluma apply-lang: static index.html text covera
 
 import { STRINGS, LANGS, normalizeLang } from './strings.js';
 
@@ -9,7 +9,7 @@ const both = (target, key) => [text(target, key), aria(target, key)];
 const byId = (id) => ({ id });
 const bySel = (selector) => ({ selector });
 
-// Palette button index hi handle hai (id/data-type nahi).
+// Palette button index hi handle hai (id/data-type
 const PALETTE_KEYS = [
   'entityStart', 'entityCoin', 'entityKey', 'entityDoor',
   'entityCheckpoint', 'entityGoal', 'entityHazard', 'entityEnemy',
@@ -30,11 +30,11 @@ export const LANG_BINDINGS = Object.freeze([
   aria(bySel('section.templates'), 'templatesAria'),
   aria(byId('template-list'), 'templateListAria'),
 
-  // Editor toolbar: aria for state/dynamic buttons, text+aria else
+  // Editor toolbar: aria for state/dynamic buttons,
   aria(byId('mode'), 'modeAria'),
   aria(byId('lang'), 'language'),
   aria(byId('mute'), 'muteAria'),
-  // Task 267: sirf aria (select par text option mita dega).
+  // Task 267: sirf aria (select par text option mit
   aria(byId('theme-select'), 'themeLabel'),
   aria(byId('music-select'), 'musicLabel'),
   aria(byId('music-volume'), 'musicVolume'),
@@ -50,7 +50,7 @@ export const LANG_BINDINGS = Object.freeze([
   ...both(byId('zoom-out'), 'zoomOut'),
   ...both(byId('zoom-reset'), 'zoomReset'),
 
-  // Tool / layer / tile button groups (data-* selectors, no ids)
+  // Tool / layer / tile button groups (data-* selec
   ...both(bySel('[data-tool="paint"]'), 'paint'),
   ...both(bySel('[data-tool="erase"]'), 'erase'),
   ...both(bySel('[data-tool="fill"]'), 'fill'),
@@ -64,7 +64,7 @@ export const LANG_BINDINGS = Object.freeze([
   ...both(bySel('[data-tile="2"]'), 'tileOneWay'),
   ...both(bySel('[data-tile="3"]'), 'tileDecor'),
 
-  // Entity palette (generated buttons, index order = ENTITY_PALETTE)
+  // Entity palette (generated buttons, index order
   aria(byId('palette'), 'paletteAria'),
   ...PALETTE_KEYS.flatMap((key, index) => [
     { selector: '#palette button', index, key },
@@ -75,7 +75,7 @@ export const LANG_BINDINGS = Object.freeze([
   aria(byId('game'), 'canvasLabel'),
   aria(byId('touch'), 'touchAria'),
 
-  // Check/file toolbar aria (visible text already in applyLang)
+  // Check/file toolbar aria (visible text already i
   aria(byId('validate'), 'validate'),
   aria(byId('export'), 'export'),
   aria(byId('import'), 'import'),
@@ -85,19 +85,19 @@ export const LANG_BINDINGS = Object.freeze([
   aria(byId('export-html'), 'exportHtml'),
   aria(byId('share-link'), 'shareLinkAria'),
   aria(byId('share-qr'), 'shareQrAria'),
-  // Task 191: bada QR view (zoom button, overlay, hint, band).
+  // Task 191: bada QR view (zoom button, overlay, h
   ...both(byId('share-qr-zoom'), 'shareQrZoom'),
   aria(byId('share-qr-overlay'), 'shareQrBigAria'),
   aria(byId('share-qr-big'), 'shareQrAria'),
   text(byId('share-qr-hint'), 'shareQrHint'),
   ...both(byId('share-qr-close'), 'shareQrClose'),
-  // Task 153: share card button + auto preview panel labels.
+  // Task 153: share card button + auto preview pane
   ...both(byId('thumbnail'), 'shareCardButton'),
   text(byId('share-card-heading'), 'shareCardHeading'),
   { ...byId('share-card-img'), key: 'shareCardAlt', attr: 'alt' },
   ...both(byId('share-card-download'), 'shareCardDownload'),
   ...both(byId('share-card-share'), 'shareCardShare'),
-  // Task 158: haath se copy wale dabbe ka label + aria.
+  // Task 158: haath se copy wale dabbe ka label + a
   text(byId('share-card-copy-label'), 'shareCardCopyLabel'),
   aria(byId('share-card-copy'), 'shareCardCopyLabel'),
   aria(byId('projects'), 'myProjects'),
@@ -130,15 +130,15 @@ export const LANG_BINDINGS = Object.freeze([
   text(bySel('footer a[href="docs/CREATOR-GUIDE.md"]'), 'guideLink'),
   text(bySel('footer a[href="docs/PERF-GATE.md"]'), 'perfGate'),
 
-  // needsId: coordinator id/span jode tab; group aria-labels.
+  // needsId: coordinator id/span jode tab; group ar
   { id: 'group-zoom', key: 'zoomGroupAria', attr: 'aria-label' },
   { id: 'group-tool', key: 'toolGroupAria', attr: 'aria-label' },
   { id: 'group-layer', key: 'layer', attr: 'aria-label' },
   { id: 'group-tile', key: 'tileGroupAria', attr: 'aria-label' },
-  // The two div.toolbar elements (editor + check/file).
+  // The two div.toolbar elements (editor + check/fi
   { id: 'toolbar-editor', key: 'toolbarEditorAria', attr: 'aria-label' },
   { id: 'toolbar-file', key: 'toolbarFileAria', attr: 'aria-label' },
-  // Visible label text wrapping its control: wrap text in <span id=...>.
+  // Visible label text wrapping its control: wrap t
   { id: 'rule-when-label', key: 'jab' },
   { id: 'rule-then-label', key: 'toh' },
   { id: 'fb-easy-label', key: 'fbEasy' },
@@ -147,7 +147,7 @@ export const LANG_BINDINGS = Object.freeze([
   { id: 'fb-return-label', key: 'fbReturn' },
 ].map((b) => Object.freeze(b)));
 
-/** needsId bindings ke liye index.html additions. */
+/** needsId bindings ke liye index.html additions. * */
 export const NEEDS_ID_SUGGESTIONS = Object.freeze([
   'id="group-zoom" on the zoom span.group, id="group-tool" on the tool span.group, id="group-layer" on the layer span.group, id="group-tile" on the tile span.group',
   'id="toolbar-editor" on the first div.toolbar, id="toolbar-file" on the second div.toolbar',
@@ -158,7 +158,7 @@ export const NEEDS_ID_SUGGESTIONS = Object.freeze([
 const escText = (v) => String(v)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-/** Descriptor HTML: English hissa lang="en" mein. */
+/** Descriptor HTML: English hissa lang="en" mein. * */
 export function descriptorHTML(lang) {
   const code = normalizeLang(lang);
   const tagline = STRINGS[code]?.headerTagline ?? STRINGS.hi.headerTagline;
@@ -178,7 +178,7 @@ export function userTextLang(text, uiLang) {
   return ui === 'hinglish' ? 'hi-Latn' : ui;
 }
 
-/** Bhasha option HTML: har option apna lang leta hai. */
+/** Bhasha option HTML: har option apna lang leta ha */
 export function langOptionsHTML(lang) {
   const code = normalizeLang(lang);
   const table = STRINGS[code] ?? STRINGS.hi;

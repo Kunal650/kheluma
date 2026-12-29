@@ -97,7 +97,7 @@ function drawThemeBackdrop(ctx, theme, vw, vh, bgOffset) {
   }
 }
 
-/** Clamp devicePixelRatio for canvas backing-store sizing: 1..max. */
+/** Clamp devicePixelRatio for canvas backing-store */
 export function capDpr(dpr, max = 2) {
   const hi = Number.isFinite(max) && max >= 1 ? max : 2;
   if (!Number.isFinite(dpr) || dpr < 1) return 1;
@@ -141,7 +141,7 @@ export function cameraFor(player, viewport, game) {
   };
 }
 
-/** Inclusive-exclusive tile range visible for a camera + viewport, */
+/** Inclusive-exclusive tile range visible for a cam */
 export function visibleTileRange(camera, viewport, tileSize, game) {
   const rawTs = Number.isFinite(tileSize) && tileSize > 0 ? tileSize
     : Number.isFinite(game?.tileSize) && game.tileSize > 0 ? game.tileSize : 32;
@@ -317,7 +317,7 @@ function drawEntity(ctx, entity, x, y, ts) {
       break;
     case "switch":
       rect(ctx, "#5a4632", x + ts * 0.15, y + ts * 0.78, ts * 0.7, ts * 0.14);
-      circle(ctx, entity.props?.active ? "#2e9e5b" : "#e0483e", cx, y + ts * 0.68, ts * 0.2);
+      circle(ctx, entity.props?.active === true ? "#2e9e5b" : "#e0483e", cx, y + ts * 0.68, ts * 0.2);
       circle(ctx, "#ffffff", cx - ts * 0.06, y + ts * 0.6, ts * 0.06);
       break;
     case "start":
@@ -345,7 +345,7 @@ function drawPlayer(ctx, simState, camera, tileSize) {
   circle(ctx, "#222222", eyeX + p.facing * 2, eyeY, Math.max(1.5, p.w * 0.08));
 }
 
-/** Ek frame draw karo: {tilesDrawn,tilesCulled,entitiesDrawn} — */
+/** Ek frame draw karo: {tilesDrawn,tilesCulled,enti */
 export function drawGame(ctx, game, simState, viewport, opts = {}) {
   const tileSize = tileSizeOf(game?.tileSize);
   const vw = clampNum(viewport?.w, 0, 8192, 0);

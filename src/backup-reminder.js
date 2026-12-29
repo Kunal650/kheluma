@@ -13,7 +13,7 @@ export const BACKUP_REMINDER_LABELS = triTable({
 export function backupReminderLabels(lang) {
   return BACKUP_REMINDER_LABELS[lang] ?? BACKUP_REMINDER_LABELS.hi;
 }
-/** Chhota fingerprint (FNV-1a + lambai); kharab input par ''. */
+/** Chhota fingerprint (FNV-1a + lambai); kharab inp */
 export function gameFingerprint(game) {
   if (!game || typeof game !== 'object') return '';
   let text;
@@ -23,7 +23,7 @@ export function gameFingerprint(game) {
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
   return `${text.length}:${h.toString(36)}`;
 }
-/** Yaad rakha state; kharab/foreign record = khaali, throw kabhi nahi. */
+/** Yaad rakha state; kharab/foreign record = khaali */
 export function readBackupState(storage) {
   try {
     const raw = storage?.getItem?.(BACKUP_REMINDER_KEY);

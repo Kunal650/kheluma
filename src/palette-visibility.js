@@ -1,4 +1,4 @@
-// Entity-palette visibility: pure logic, toggling app.js ki.
+// Entity-palette visibility: pure logic, toggling a
 
 import { tri } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
@@ -8,12 +8,12 @@ export const TOOL_IDS = Object.freeze(['paint', 'erase', 'fill', 'entity']);
 /** The only tool that shows the entity palette. */
 export const ENTITY_TOOL = 'entity';
 
-/** Palette element id in index.html (coordinator wiring convenience). */
+/** Palette element id in index.html (coordinator wi */
 export const PALETTE_ELEMENT_ID = 'palette';
 
 export const PALETTE_LANGS = Object.freeze(['hi', 'en', 'hinglish']);
 
-/** Tool labels per lang (strings.js se, drift nahi). */
+/** Tool labels per lang (strings.js se, drift nahi) */
 export const TOOL_LABELS = Object.freeze({
   paint: tri('रंगो', 'Paint', 'Rango'),
   erase: tri('मिटाओ', 'Erase', 'Mitao'),
@@ -21,7 +21,7 @@ export const TOOL_LABELS = Object.freeze({
   entity: tri('चीज़ रखो', 'Place', 'Cheez rakho'),
 });
 
-// Task 267: hint usi bhasha ka asal button-naam leta hai.
+// Task 267: hint usi bhasha ka asal button-naam let
 export const PALETTE_HINTS = Object.freeze({
   hidden: tri('चीज़ रखने के लिए चीज़ रखो दबाओ', 'To place a thing, tap Place', 'Cheez rakhne ke liye Cheez rakho dabao'),
   visible: tri('चीज़ चुनो, फिर गेम पर टैप करो', 'Pick a thing, then tap the game', 'Cheez chuno, phir game par tap karo'),
@@ -29,7 +29,7 @@ export const PALETTE_HINTS = Object.freeze({
 
 const KNOWN_TOOLS = new Set(TOOL_IDS);
 
-/** Unknown/missing lang falls back to Hindi (Hindi-first UI). */
+/** Unknown/missing lang falls back to Hindi (Hindi- */
 export function normalizePaletteLang(lang) {
   return lang === 'en' || lang === 'hinglish' ? lang : 'hi';
 }
@@ -41,12 +41,12 @@ export function normalizeTool(tool) {
   return KNOWN_TOOLS.has(id) ? id : null;
 }
 
-/** True when `tool` is one of the four real toolbar tools. */
+/** True when `tool` is one of the four real toolbar */
 export function isKnownTool(tool) {
   return normalizeTool(tool) !== null;
 }
 
-/** Palette dikhe? Sirf 'entity' par true; kharab par false. */
+/** Palette dikhe? Sirf 'entity' par true; kharab pa */
 export function shouldShowPalette(tool) {
   return normalizeTool(tool) === ENTITY_TOOL;
 }
@@ -69,7 +69,7 @@ export function paletteVisibility(tool, lang = 'hi') {
   };
 }
 
-/** Toolbar tools display order + labels ke saath. */
+/** Toolbar tools display order + labels ke saath. * */
 export function toolOrder(lang = 'hi') {
   const l = normalizePaletteLang(lang);
   return TOOL_IDS.map((id) => ({

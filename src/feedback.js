@@ -1,4 +1,4 @@
-// Kheluma pilot feedback form logic — Wave 3 Task 50.
+// Kheluma pilot feedback form logic — Wave 3 Task 5
 
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
@@ -30,22 +30,22 @@ export const FEEDBACK_LABELS = triTable({
   errNotText: ['ये जवाब शब्दों में होना चाहिए।', 'This answer must be text.', 'Ye jawab shabdon me hona chahiye.'],
 });
 
-/** True when `lang` is one of the supported label languages. */
+/** True when `lang` is one of the supported label l */
 export function isFeedbackLang(lang) {
   return FEEDBACK_LANGS.includes(lang);
 }
 
-/** Return `lang` if supported, otherwise the Hindi-first default. */
+/** Return `lang` if supported, otherwise the Hindi- */
 export function normalizeFeedbackLang(lang) {
   return isFeedbackLang(lang) ? lang : DEFAULT_FEEDBACK_LANG;
 }
 
-/** Labels for `lang` (falls back to Hindi for unknown languages). */
+/** Labels for `lang` (falls back to Hindi for unkno */
 export function feedbackLabels(lang) {
   return FEEDBACK_LABELS[normalizeFeedbackLang(lang)];
 }
 
-/** HTML text/attribute ke liye escape — user-typed feedback */
+/** HTML text/attribute ke liye escape — user-typed */
 export function escapeHtml(value) {
   if (value === null || value === undefined) return '';
   return String(value)
@@ -148,7 +148,7 @@ function invalidError(errors) {
   return err;
 }
 
-/** Clipboard summary (Hindi default); invalid par throw. */
+/** Clipboard summary (Hindi default); invalid par t */
 export function buildFeedbackSummary(input, lang = DEFAULT_FEEDBACK_LANG) {
   const labels = feedbackLabels(lang);
   const { ok, errors, value } = validateFeedback(input, lang);
@@ -196,7 +196,7 @@ function adapterOps(storage) {
   return null;
 }
 
-/** Valid feedback storage se save karo: {saved, reason?}. */
+/** Valid feedback storage se save karo: {saved, rea */
 export function saveFeedback(input, storage = null, nowIso = null) {
   const { ok, errors, value } = validateFeedback(input);
   if (!ok) throw invalidError(errors);
@@ -211,7 +211,7 @@ export function saveFeedback(input, storage = null, nowIso = null) {
   return { saved: true, key: FEEDBACK_STORAGE_KEY };
 }
 
-/** Saved feedback load karo, ya null (adapter nahi / kuch save */
+/** Saved feedback load karo, ya null (adapter nahi */
 export function loadFeedback(storage = null) {
   const ops = adapterOps(storage);
   if (!ops) return null;
@@ -235,7 +235,7 @@ export function loadFeedback(storage = null) {
   return ok ? value : null;
 }
 
-/** Remove saved feedback through `storage`. Returns { cleared }. */
+/** Remove saved feedback through `storage`. Returns */
 export function clearFeedback(storage = null) {
   const ops = adapterOps(storage);
   if (!ops) return { cleared: false, reason: 'no-storage' };

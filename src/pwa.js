@@ -1,4 +1,4 @@
-// Kheluma PWA helpers, no deps. registerServiceWorker guarded
+// Kheluma PWA helpers, no deps. registerServiceWork
 
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
@@ -10,7 +10,7 @@ export function isSecurePwaContext(loc) {
   return LOCAL_HOSTS.has(loc.hostname);
 }
 
-/** Register sw.js. Resolves (never rejects) to one of: */
+/** Register sw.js. Resolves (never rejects) to one */
 export async function registerServiceWorker(options = {}) {
   const nav = options.navigator ?? globalThis.navigator;
   const loc = options.location ?? globalThis.location;
@@ -31,7 +31,7 @@ export async function registerServiceWorker(options = {}) {
   }
 }
 
-/** Install prompt: canInstall/promptInstall/dispose. */
+/** Install prompt: canInstall/promptInstall/dispose */
 export function createInstallPrompt(target = globalThis, { onChange } = {}) {
   let deferred = null;
   const notify = () => { try { onChange?.(deferred !== null); } catch { /* UI callback must not break capture */ } };
@@ -72,7 +72,7 @@ export function createInstallPrompt(target = globalThis, { onChange } = {}) {
 }
 export const captureInstallPrompt = createInstallPrompt;
 
-// Update prompt flow: pure pieces pehle (strings, detection,
+// Update prompt flow: pure pieces pehle (strings, d
 
 export const UPDATE_PROMPT_STRINGS = triTable({
   title: ["नया अपडेट तैयार है", "Update ready", "Naya update taiyaar hai"],
@@ -89,7 +89,7 @@ export function getUpdatePromptStrings(lang) {
   return UPDATE_PROMPT_STRINGS.hi; // Hindi-first default, unknown langs too
 }
 
-// Message the page posts to the waiting worker; sw.js listens for
+// Message the page posts to the waiting worker; sw.
 export const SKIP_WAITING_MESSAGE = Object.freeze({ type: 'SKIP_WAITING' });
 export function buildSkipWaitingMessage() {
   return { type: SKIP_WAITING_MESSAGE.type };
@@ -99,7 +99,7 @@ export function isSkipWaitingMessage(message) {
     && message.type === SKIP_WAITING_MESSAGE.type;
 }
 
-/** Waiting worker asal UPDATE hai? Controller na ho to woh first */
+/** Waiting worker asal UPDATE hai? Controller na ho */
 export function detectWaitingWorker(registration, controller) {
   if (!registration || typeof registration !== 'object') {
     return { hasUpdate: false, worker: null, reason: 'no-registration' };
@@ -124,7 +124,7 @@ const UPDATE_TRANSITIONS = Object.freeze({
   accepted: Object.freeze({ reset: 'idle' }),
 });
 
-/** Pure transition: update-available/dismiss/accept/reset. */
+/** Pure transition: update-available/dismiss/accept */
 export function transitionUpdateState(state, event) {
   const type = typeof event === 'string' ? event : event?.type;
   const from = UPDATE_STATES.includes(state?.status) ? state.status : 'idle';
@@ -188,7 +188,7 @@ export function createUpdatePrompt(options = {}) {
   };
 
   const onControllerChange = () => {
-    // Only an accepted update reloads; the first-install claim (or a
+    // Only an accepted update reloads; the first-in
     if (state.status === 'accepted') guard.tryReload();
   };
   const onUpdateFound = () => {
