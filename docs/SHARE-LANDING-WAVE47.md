@@ -1,5 +1,16 @@
 # Share Landing Aur — Wave 47 (Task 296)
 
+> **Wave 49 sweep note:** neeche wala paste-safai model
+> (`cleanPayload`, sirf whitespace/`-`/`_`/`.` percent-code, aur
+> "`;`/`?` wala hissa ab bhi invalid hai" wala pin) Wave 48
+> Task 302 mein aage badha (`docs/SHARE-PASTE-SAAF-WAVE48.md`):
+> chat vaakya/wrapper/zero-width/URL-encoded/fullwidth mein
+> chipka sahi link ab khulta hai, aur `;lang=`/`?utm=` param
+> hissa alag hokar link khulta hai — purana invalid pin ulta
+> hua. Kata/badla link ab bhi kabhi nahi khulta. Ye doc us
+> samay ka record hai. Real phone/screen-reader ab bhi
+> UNTESTED hai.
+
 Wave 46 (`docs/PLAY-MODE-LOAD-WAVE46.md`, Task 292) ne boot aur
 `hashchange` ko ek `openShareLanding()` raaste par laaya tha.
 Is task mein share landing ke kinare gehraai se jaanche —

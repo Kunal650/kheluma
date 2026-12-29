@@ -28,7 +28,7 @@ function isPlainObject(value) {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-// game + index ki jaanch. { rules } ya { errors } deta hai; kabhi throw nahi
+// game+index jaanch: {rules} ya {errors}; throw nahi.
 function checkGameAndIndex(game, index) {
   if (!isPlainObject(game)) {
     return { errors: [err('BAD_GAME', 'game', 'game must be an object with a rules array')] };
@@ -52,7 +52,7 @@ function checkGameAndIndex(game, index) {
   return { rules };
 }
 
-/** game.rules[index] hatao: baaki order bana rehta hai, nayi array lagti hai (purani achhooti). */
+/** rules[index] hatao; order bana, nayi array. */
 export function removeRule(game, index) {
   try {
     const check = checkGameAndIndex(game, index);
@@ -69,7 +69,7 @@ export function removeRule(game, index) {
   }
 }
 
-/** game.rules[index] newRule se badlo, validation ke saath. Id na ho to purana bana rehta hai; */
+/** rules[index] badlo, validation ke saath. */
 export function replaceRule(game, index, newRule) {
   try {
     const check = checkGameAndIndex(game, index);
@@ -118,7 +118,7 @@ export function replaceRule(game, index, newRule) {
 const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const MAX_SUMMARY_CHARS = 320;
 
-/** List ke liye ek-line summary (sentence rules.js ruleSentence se, reuse). */
+/** Ek-line summary (ruleSentence reuse). */
 export function ruleSummary(rule, lang = 'hi') {
   const labels = ruleDeleteLabels(lang);
   try {

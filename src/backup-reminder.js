@@ -1,4 +1,4 @@
-// Task 148 backup reminder: share/session-end par JSON/HTML backup yaad dilao.
+// Task 148: backup reminder share/session-end par.
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
 export const BACKUP_REMINDER_KEY = 'kheluma-backup-reminder-v1';
@@ -46,7 +46,7 @@ function writeState(storage, patch) {
 }
 export function dismissBackupReminder(storage) { return writeState(storage, { dismissed: true }); }
 export function noteBackupDone(storage, game) { return writeState(storage, { lastBackup: gameFingerprint(game) }); }
-/** Dikhana hai ya nahi. Session-end par `edited` zaroori (sirf khelne wale ko pareshan na karo); */
+/** Dikhana hai? Session-end par edited zaroori. */
 export function shouldShowBackupReminder({ storage, game, trigger, edited = false, dismissed = false } = {}) {
   if (trigger !== 'share' && trigger !== 'session-end') return { show: false, reason: 'unknown-trigger' };
   const state = readBackupState(storage);
@@ -56,7 +56,7 @@ export function shouldShowBackupReminder({ storage, game, trigger, edited = fals
   if (fp && fp === state.lastBackup) return { show: false, reason: 'already-backed-up' };
   return { show: true, reason: trigger };
 }
-/** Banner bharo (sandesh textContent se — injection nahi); kharab el/doc par false. */
+/** Banner bharo (textContent, injection nahi). */
 export function renderBackupReminder(el, { lang, gameName, onJson, onHtml, onLater, onDismiss } = {}, doc) {
   if (!el || typeof el !== 'object' || typeof el.appendChild !== 'function') return false;
   const owner = doc && typeof doc === 'object' ? doc

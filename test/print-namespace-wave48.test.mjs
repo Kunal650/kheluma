@@ -399,8 +399,12 @@ test('Wave 48 style ke andar nested breakout aur select token (purana guard PASS
     for (const body of [
       '<svg><style media="print"><desc><svg><p>.x{color:#000}' +
         '</p></svg></desc></style></svg>',
-      '<svg><style media="print"><math><mtext><mglyph><p>' +
-        '.x{color:#000}</p></mglyph></mtext></math></style></svg>',
+      // Wave 49 sudhaar: style>math SVG tatva hai,
+      // uska mtext integration nahi hai (breakout
+      // style band kar deta hai); asal MathML mtext
+      // desc ke andar hai.
+      '<svg><style media="print"><desc><math><mtext><mglyph><p>' +
+        '.x{color:#000}</p></mglyph></mtext></math></desc></style></svg>',
       '<svg><style media="print"><desc><svg><style><p>' +
         '.x{color:#000}</p></style></svg></desc></style></svg>',
     ]) {
@@ -476,7 +480,10 @@ test('Wave 48 annotation encoding, foreignObject HTML, nested svg/math aur self-
       '<desc><style>.x{color:#fff}</style></desc>',
       '<svg><title><style>.x{color:#fff}</style></title></svg>',
       '<svg><math><mtext><style>.x{color:#fff}</style></mtext></math></svg>',
-      '<math><svg><desc><style>.x{color:#fff}</style></desc></svg></math>',
+      // Wave 49 sudhaar: math>svg MathML tatva hai,
+      // uska desc integration nahi hai (style MathML
+      // hai, leak nahi); asal integration mi hai.
+      '<math><svg><mi><style>.x{color:#fff}</style></mi></svg></math>',
       '<math><mtext><svg><desc><style>.x{color:#fff}</style>' +
         '</desc></svg></mtext></math>',
       '<math><annotation-xml encoding="bogus"><svg><desc>' +
@@ -508,8 +515,11 @@ test('Wave 48 annotation encoding, foreignObject HTML, nested svg/math aur self-
       ['<svg><desc><svg/>' + shield + '</desc></svg>', 'clean'],
       ['<svg //><![CDATA[> ' + shield + ' ]]></svg>', 'clean'],
       ['<svg><svg/><desc>' + shield + '</desc></svg>', 'clean'],
-      ['<math><style><svg><style media="print">.x{color:#000}' +
-        '</style></svg></style></math>', 'clean'],
+      // Wave 49 sudhaar: math>style ke andar svg
+      // MathML tatva hai, andar ka style shield
+      // nakli hai; asal SVG style mtext ke andar hai.
+      ['<math><mtext><svg><style media="print">.x{color:#000}' +
+        '</style></svg></mtext></math>', 'clean'],
     ]) {
       const got = run(page(mode === 'leak' ? '' : white,
         body + '<p class="x">hi</p>')).violations;

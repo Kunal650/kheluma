@@ -56,7 +56,7 @@ function result({ mode, game = null, errors = [], warnings = [], lang, requested
   };
 }
 
-/** Location hash (poora URL, 'g=g1....' ya bare payload bhi) ko landing mode mein parse karo. */
+/** Hash/URL/payload landing mode mein parse karo. */
 export function parseLandingHash(hash, options = {}) {
   const opts = options && typeof options === 'object' ? options : {};
   const preferredLang = LANDING_LANGS.includes(opts.lang) ? opts.lang : null;
@@ -234,7 +234,7 @@ function isParsedLanding(value) {
   );
 }
 
-/** Hash/parse result ko UI faisle mein badlo (pure data, caller render kare): play = screen 'play', autoPlay, */
+/** Hash/parse -> UI faisla (pure data, caller render kare). */
 export function landingDecision(hashOrParsed, options = {}) {
   const opts = options && typeof options === 'object' ? options : {};
   const parsed = isParsedLanding(hashOrParsed)
@@ -300,7 +300,7 @@ export function landingDecision(hashOrParsed, options = {}) {
   };
 }
 
-/** Shared game ka ekmatra edit rasta: visitor ki apni remix copy (fresh id + suffix, */
+/** Shared game edit rasta: apni remix copy. */
 export function landingRemix(hashOrParsed, options = {}) {
   const opts = options && typeof options === 'object' ? options : {};
   const parsed = isParsedLanding(hashOrParsed)
@@ -382,7 +382,7 @@ function clearChildren(el) {
   } catch { /* best-effort; appending still works */ }
 }
 
-/** 3-tap first-visit path el mein render karo (doc optional, test mein fake do). */
+/** 3-tap first-visit path render karo. */
 export function renderFirstVisit(el, lang, doc) {
   if (!el || typeof el !== 'object' || typeof el.appendChild !== 'function') {
     return false;

@@ -16,12 +16,12 @@ const KEY_MAP = Object.freeze({
   Space: 'jump',
 });
 
-/** Map a KeyboardEvent.code to an action name, or null for non-game keys. */
+/** KeyboardEvent.code -> action ya null. */
 export function keyToAction(code) {
   return Object.prototype.hasOwnProperty.call(KEY_MAP, code) ? KEY_MAP[code] : null;
 }
 
-/** Wave 23 Task 180 (a11y): form control par game keys chhodo — pehle text dabbe mein a/d/w/space type nahi hota… */
+/** Task 180: form control par game keys chhodo (type ho sake). */
 export function isFormControlKeyEvent(event) {
   const el = event && event.target;
   if (!el || typeof el !== 'object') return false;
@@ -33,7 +33,7 @@ export function isFormControlKeyEvent(event) {
   return false;
 }
 
-/** Attach keydown/keyup listeners to `target` (window, document, or any EventTarget), */
+/** keydown/keyup listeners target par lagao. */
 export function attachKeyboard(target, state) {
   if (!target || typeof target.addEventListener !== 'function' ||
       typeof target.removeEventListener !== 'function') {
@@ -60,7 +60,7 @@ export function attachKeyboard(target, state) {
   };
 }
 
-/** Replay a scripted input sequence deterministically: one {left,right,jump} */
+/** Scripted input replay, deterministic. */
 export function replayInputs(game, inputScript) {
   if (!Array.isArray(inputScript)) {
     throw new TypeError('replayInputs: inputScript must be an array');

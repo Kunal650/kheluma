@@ -32,8 +32,7 @@ function unknownTemplateError(templateId) {
   return e;
 }
 
-/** Har remix starter ki metadata (hi/en/hinglish), fresh objects
- * har baar; id aur templateId ek hi value. */
+/** Remix starter metadata (hi/en/hinglish), fresh objects. */
 export function listRemixStarters() {
   return TEMPLATES.map((t) => ({
     id: t.id,
@@ -60,7 +59,7 @@ export function isRemixStarter(templateId) {
   return getTemplate(templateId) !== null;
 }
 
-/** One-tap remix: deep-copied game, fresh local id (idGen/newId injectable), */
+/** One-tap remix: deep copy, fresh local id. */
 export function startRemix(templateId, { lang = "hi", idGen, newId, validate = true } = {}) {
   const template = getTemplate(templateId);
   if (!template) throw unknownTemplateError(templateId);

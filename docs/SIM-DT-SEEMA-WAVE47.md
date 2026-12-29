@@ -1,5 +1,13 @@
 # Sim Dt Seema Aur — Wave 47 Task 297
 
+> **Wave 49 sweep note:** neeche wali dt/coord/tileSize seema ke
+> baad baaki field (player/enemy velocity, entity w/h,
+> invuln/coyote/buffer, lives/timer/score state, enemy/platform
+> field, camera/viewport, theme/music index) Wave 48 Task 303
+> mein seema par aaye (`docs/SIM-COORD-SEEMA-WAVE48.md`) —
+> kharab velocity/w/h hang aur invuln god-mode wahi band hue.
+> Ye doc us samay ka record hai. Real phone ab bhi UNTESTED hai.
+
 Wave 46 (`docs/NAN-SEEMA-WAVE46.md`) ke baad sim dt ki gehri jaanch:
 dt=0, negative, bahut chhota/bada, NaN, tab switch ke baad bada dt
 jump (spiral of death), accumulator, timer/lives seema, enemy speed

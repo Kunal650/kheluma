@@ -2,7 +2,7 @@
 
 import { SCHEMA_VERSION, TILE_SIZE, TILE } from "./schema.js";
 
-// --- tiny level builder (same shape as templates.js) ------------------------
+// tiny level builder (same shape as templates.js)
 
 function buildGame({ name, width, height, paint, entities, settings, rules }) {
   const size = width * height;
@@ -42,7 +42,7 @@ const tri = (hi, en, hinglish) => ({ hi, en, hinglish });
 
 // All three levels: height 12, floor row y=11, standing row y=10.
 
-// --- Level 1: chalna / koodna ------------------------------------------------
+// Level 1: chalna / koodna
 
 const pehlaKadam = buildGame({
   name: "पहला कदम",
@@ -80,7 +80,7 @@ const pehlaKadam = buildGame({
   ],
 });
 
-// --- Level 2: coin + key-door ------------------------------------------------
+// Level 2: coin + key-door
 
 const chaabiDarwaaza = buildGame({
   name: "चाबी और दरवाज़ा",
@@ -132,7 +132,7 @@ const chaabiDarwaaza = buildGame({
   ],
 });
 
-// --- Level 3: enemy + switch/platform ----------------------------------------
+// Level 3: enemy + switch/platform
 
 const pehredaarButton = buildGame({
   name: "दुश्मन और बटन",
@@ -175,7 +175,7 @@ const pehredaarButton = buildGame({
   ],
 });
 
-// --- catalogue -----------------------------------------------------------------
+// catalogue
 
 const LEVELS = [
   {

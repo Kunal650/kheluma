@@ -15,7 +15,7 @@ export const REDO_LABELS = tri('↪ फिर से', '↪ Redo', '↪ Phir se'
 const UNDO_ARIA = tri('वापस — Undo', 'Undo', 'Wapas — Undo');
 const REDO_ARIA = tri('फिर से — Redo', 'Redo', 'Phir se — Redo');
 
-/** Autosave texts per state/lang. Deliberately no backend name anywhere. */
+/** Autosave texts per state/lang; backend naam nahi. */
 export const SAVE_TEXTS = Object.freeze({
   idle: tri('', '', ''),
   saving: tri('सेव हो रहा है…', 'Saving…', 'Save ho raha hai…'),
@@ -25,7 +25,7 @@ export const SAVE_TEXTS = Object.freeze({
 
 export const SAVE_STATES = Object.freeze(['idle', 'saving', 'saved', 'error']);
 
-// ---- Undo / redo availability -------------------------------------------
+// Undo / redo availability
 
 function stackLength(value) {
   if (Array.isArray(value)) return value.length;
@@ -33,7 +33,7 @@ function stackLength(value) {
   return null;
 }
 
-/** Availability kisi bhi history shape se; anjaan shape = disabled, crash nahi. */
+/** History availability; anjaan shape=disabled. */
 function directionAvailable(history, kind) {
   if (!history || typeof history !== 'object') return false;
   const flag = kind === 'undo' ? history.canUndo : history.canRedo;
@@ -62,7 +62,7 @@ export function canUndo(history) {
   return directionAvailable(history, 'undo');
 }
 
-/** True when there is an undone action to redo. Accepts the editor object. */
+/** Redo uplabdh hai? Editor object chalega. */
 export function canRedo(history) {
   return directionAvailable(history, 'redo');
 }
@@ -100,7 +100,7 @@ export function historyButtonStates(history, lang = 'hi') {
   };
 }
 
-// ---- Autosave indicator ---------------------------------------------------
+// Autosave indicator
 
 const STATE_ALIASES = Object.freeze({
   idle: 'idle',
@@ -120,7 +120,7 @@ const STATE_ALIASES = Object.freeze({
   savefailed: 'error',
 });
 
-/** Normalise any state spelling to idle|saving|saved|error (junk → idle). */
+/** State normalise: idle|saving|saved|error. */
 export function normalizeSaveState(state) {
   const raw =
     state && typeof state === 'object'
@@ -137,8 +137,7 @@ function toTimeMs(value) {
   return NaN;
 }
 
-/** Saved-time insaani roop mein: '3:42 PM', now diya ho to
- * relative ('अभी-अभी'/'5 मिनट पहले' aadi). Galat input par ''. */
+/** Saved-time insaani roop: '3:42 PM' ya relative; galat par ''. */
 export function formatSavedTime(savedAt, lang = 'hi', now) {
   const ms = toTimeMs(savedAt);
   if (!Number.isFinite(ms)) return '';
@@ -216,7 +215,7 @@ export function autosaveIndicator(state, lang = 'hi', options = {}) {
   };
 }
 
-// ---- Debounced indicator controller ---------------------------------------
+// Debounced indicator controller
 
 /* Anti-flicker debounce around autosaveIndicator. */
 export function createAutosaveIndicator(onChange, delay = 300, options = {}) {
@@ -272,7 +271,7 @@ export function createAutosaveIndicator(onChange, delay = 300, options = {}) {
   }
 
   const controller = {
-    /** Last emitted indicator (a debounced 'saving' is not in here yet). */
+    /** Last emitted indicator. */
     get current() {
       return current;
     },
@@ -330,7 +329,7 @@ export function createAutosaveIndicator(onChange, delay = 300, options = {}) {
       return emit(autosaveIndicator('idle', lang));
     },
 
-    /** Generic entry: 'saving' debounces, every other state is instant. */
+    /** 'saving' debounce, baaki instant. */
     set(state, extra = {}) {
       const status = normalizeSaveState(state);
       if (status === 'saving') return controller.saving();
@@ -345,7 +344,7 @@ export function createAutosaveIndicator(onChange, delay = 300, options = {}) {
       return controller.idle();
     },
 
-    /** Emit a pending 'saving…' right now; no-op when nothing pending. */
+    /** Pending 'saving…' abhi emit karo. */
     flush() {
       if (!pendingSaving) return current;
       if (timer !== null) clearTimeoutFn(timer);
@@ -361,7 +360,7 @@ export function createAutosaveIndicator(onChange, delay = 300, options = {}) {
       return controller.cancel();
     },
 
-    /** Switch language; re-emits the visible state in the new language. */
+    /** Bhasha badlo; visible state phir emit. */
     setLang(nextLang) {
       const l = normalizeIndicatorLang(nextLang);
       if (l === lang) return current;
@@ -387,7 +386,7 @@ export function createAutosaveIndicator(onChange, delay = 300, options = {}) {
   return controller;
 }
 
-// ---- Tiny DOM appliers (element-shaped objects; fakes work) ---------------
+// Tiny DOM appliers (element-shaped objects; fakes work)
 
 function applyButton(button, state) {
   if (!button || typeof button !== 'object') return false;
@@ -400,7 +399,7 @@ function applyButton(button, state) {
   return true;
 }
 
-/** Write undo/redo disabled+label onto the toolbar buttons. applyHistoryButtons({ undo: undoBtn, */
+/** Undo/redo button disabled+label likho. */
 export function applyHistoryButtons(buttons, history, lang = 'hi') {
   const states = historyButtonStates(history, lang);
   if (buttons && typeof buttons === 'object') {

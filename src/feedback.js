@@ -75,7 +75,7 @@ function normalizeReturnAgain(value) {
   return undefined;
 }
 
-/** Raw feedback validate karo: rating zaroori whole number 1-5 (string reject), */
+/** Feedback validate: rating whole 1-5 zaroori. */
 export function validateFeedback(input, lang = DEFAULT_FEEDBACK_LANG) {
   const labels = feedbackLabels(lang);
   const errors = [];
@@ -148,7 +148,7 @@ function invalidError(errors) {
   return err;
 }
 
-/** Copy-to-clipboard plain-text summary (Hindi labels default). Invalid input par KhelumaFeedbackError throw —… */
+/** Clipboard summary (Hindi default); invalid par throw. */
 export function buildFeedbackSummary(input, lang = DEFAULT_FEEDBACK_LANG) {
   const labels = feedbackLabels(lang);
   const { ok, errors, value } = validateFeedback(input, lang);

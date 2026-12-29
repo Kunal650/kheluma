@@ -1,5 +1,4 @@
-// Kheluma project storage: IndexedDB autosave + project list,
-// Node-testable, no deps. Backends: "indexeddb" (browser, reload
+// Project storage: IndexedDB autosave + list, Node-testable.
 import { validateGame, gameNameProblem, MAX_NAME_CHARS } from './schema.js';
 import { tri } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
@@ -269,7 +268,7 @@ export function createProjectStore({
     return memoryOp();
   }
 
-  /** { exists, record } — exists even when the record is corrupt/null. */
+  /** {exists,record} — corrupt par bhi exists. */
   const getEntry = (id) =>
     withBackend(
       async () => {
@@ -290,7 +289,7 @@ export function createProjectStore({
       }
     );
 
-  /** [{ key, record }] capped at `limit` — key is the storage address. */
+  /** [{key,record}] limit tak. */
   const allEntries = (limit = MAX_LISTED_PROJECTS) =>
     withBackend(
       async () => {
@@ -343,7 +342,7 @@ export function createProjectStore({
       return backend;
     },
 
-    /** Game save karo: bina id naya project, id ke saath update (corrupt id par save = repair). */
+    /** Game save: bina id naya, id se update/repair. */
     async saveProject(game, { id } = {}) {
       const { ok, errors } = validateGame(game);
       if (!ok) {
@@ -379,7 +378,7 @@ export function createProjectStore({
       return { id: record.id, name: record.name, updatedAt: record.updatedAt };
     },
 
-    /** [{id,name,updatedAt}] newest first. Corrupt records {id,name:CORRUPT_PROJECT_NAME,updatedAt,corrupt:true}… */
+    /** [{id,name,updatedAt}] newest first; corrupt chinhit. */
     async listProjects() {
       const entries = await allEntries();
       const list = [];
@@ -397,7 +396,7 @@ export function createProjectStore({
       );
     },
 
-    /** Stored game ki deep copy, ya null (project nahi ya record corrupt — app current game par rehta hai, */
+    /** Stored game deep copy ya null (na ho/corrupt). */
     async loadProject(id) {
       if (!usableProjectId(id)) return null;
       const { exists, record } = await getEntry(id);
@@ -406,7 +405,7 @@ export function createProjectStore({
       return c.ok ? deepCopy(c.game) : null;
     },
 
-    /** Rename (game ka naam + updatedAt bhi, list mein upar). {id,name,updatedAt} ya null (project nahi). */
+    /** Rename: {id,name,updatedAt} ya null. */
     async renameProject(id, name) {
       if (gameNameProblem(name) !== null) {
         throw namedError(
@@ -489,7 +488,7 @@ export function createAutosaver(
       return lastError;
     },
 
-    /** Queue `game` for saving after `delayMs` of quiet. Latest edit wins. */
+    /** Save queue delayMs baad; latest edit jeete. */
     schedule(game, { id } = {}) {
       if (id !== undefined) {
         const nextId = usableProjectId(id);
@@ -503,7 +502,7 @@ export function createAutosaver(
       }, delayMs);
     },
 
-    /** Pending game abhi save karo: saveProject result, ya null (kuch pending nahi). */
+    /** Pending game abhi save, ya null. */
     async flush() {
       clearTimer();
       if (inFlight) {
@@ -547,8 +546,7 @@ export function createAutosaver(
       clearTimer(); pendingGame = null;
       projectId = usableProjectId(newId); lastError = null; epoch += 1;
     },
-    /** Drop the pending edit without saving. Chalti save fail ho to
-     * woh edit pending bankar wapas nahi aata (cancel matlab cancel). */
+    /** Pending edit drop; chalti save fail ho to wapas nahi aata. */
     cancel() {
       clearTimer();
       pendingGame = null;

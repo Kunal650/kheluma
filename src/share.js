@@ -2,13 +2,13 @@ import { validateGame, MAX_JSON_BYTES, MAX_NAME_CHARS, cleanGameName } from './s
 import { sanitizeGame, importGameJSON } from './transfer.js';
 import { tri, triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
-/** Long-link warning tier 1 (QR): byte-mode QR EC M par max 2,331 payload bytes (qr.js QR_MAX_PAYLOAD_BYTES; */
+/** Tier 1 (QR): byte-mode EC M max 2,331 payload bytes. */
 export const SHARE_QR_LIMIT_BYTES = 2331;
-/** Tier 2 (very long): ~8 KB aam per-field limit hai jisse link guzarta hai (Apache/nginx defaults); */
+/** Tier 2: ~8 KB per-field limit (Apache/nginx). */
 export const SHARE_URL_CAP = 8000;
 /** Hard cap on the base64url payload length, checked before decoding. */
 export const MAX_SHARE_PAYLOAD_CHARS = 720000;
-/** Whole-input cap for decodeShareHash/isShareHash, checked BEFORE any trim/split copies the string. */
+/** Whole-input cap, trim/split se pehle jaancho. */
 export const MAX_SHARE_INPUT_CHARS = MAX_SHARE_PAYLOAD_CHARS + 8192;
 /** Base URLs longer than this are not real share targets. */
 const MAX_BASE_URL_CHARS = 8192;
@@ -131,7 +131,7 @@ function lzHash(bytes, i) {
   return (v * 2654435761 >>> 0) >> (32 - LZ_HASH_BITS);
 }
 
-/** LZ77 tokenise hash chains + one-step lazy matching: ek byte baad wala match lamba ho to pehle literal —… */
+/** LZ77 tokenise: hash chains + one-step lazy matching. */
 function lzTokenise(bytes, maxMatch = Infinity, maxOffset = LZ_WINDOW) {
   const n = bytes.length;
   const tokens = [];
@@ -235,7 +235,7 @@ function lzCompress(bytes) {
   return lzCompressTokens(lzTokenise(bytes));
 }
 
-/** Decompress into exactly `expectedLength` bytes. Returns null on any inconsistency (truncation, bad offset, */
+/** Decompress exactly expectedLength; gadbad par null. */
 function lzDecompress(payload, expectedLength) {
   const out = new Uint8Array(expectedLength);
   let pos = 0; // write position
@@ -288,7 +288,7 @@ function dictSubstitute(jsonText) {
   return out;
 }
 
-/** dictSubstitute ka ulta, expansion cap ke saath: token bytes wala crafted frame JSON cap se ~22x phool sakta… */
+/** dictSubstitute ulta, expansion cap ke saath (~22x phool). */
 function dictExpand(text, maxChars) {
   let out = '';
   let start = 0;
@@ -414,7 +414,7 @@ function huffmanCompress(tokens) {
   return Uint8Array.from(out);
 }
 
-/** huffmanCompress ka ulta, exact expectedLength bytes mein. Hostile-safe: output capped length par… */
+/** huffmanCompress ulta, exact length, hostile-safe. */
 function huffmanDecompress(payload, expectedLength) {
   const tables = getHuffmanTables();
   if (!tables) return null;
@@ -504,7 +504,7 @@ function buildFrame(version, method, original, payload) {
   return frame;
 }
 
-/** JSON text sabse chhote frame candidate mein encode karo: v1 raw/LZ77 plain bytes, */
+/** JSON sabse chhote frame candidate mein encode. */
 function encodeFrame(jsonText, jsonBytes) {
   const candidates = [
     buildFrame(FRAME_VERSION_V1, METHOD_RAW, jsonBytes, jsonBytes),
@@ -529,7 +529,7 @@ function encodeFrame(jsonText, jsonBytes) {
   return best;
 }
 
-/** {bytes,dictionary} ya {error}; caps decompression se pehle. v1 par plain JSON bytes, */
+/** {bytes,dictionary} ya {error}; caps pehle. */
 function decodeFrame(frame) {
   if (frame.length < 4) return { error: err('SHARE_CORRUPT', 'share payload too short') };
   const version = frame[1];
@@ -582,7 +582,7 @@ function decodeFrame(frame) {
   return { bytes, dictionary: version === FRAME_VERSION_V2 };
 }
 
-/** Taiyaar share url ki lambai warning, ya null. Pure, throw kabhi nahi. */
+/** Share url lambai warning ya null; throw nahi. */
 export function shareLinkLengthWarning(url) {
   if (typeof url !== 'string' || url.length === 0) return null;
   const chars = url.length;
@@ -669,21 +669,50 @@ export function encodeShareLink(game, baseUrl = '') {
   };
 }
 
-/** Paste ki chhupi gadbad saaf karo (Task 302): zero-width/BOM/ */
+/** Paste ki chhupi gadbad saaf karo (Task 302/307): zero-width/BOM/ */
 const INVISIBLE_RE =
-  /[\u00ad\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]/g;
+  /[\u0000-\u0008\u000e-\u001f\u007f-\u0084\u0086-\u009f\u00ad\u034f\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufe00-\ufe0f\ufeff\u{E0000}-\u{E007F}\u{E0100}-\u{E01EF}]/gu;
+// Task 307: HTML named entity jo link ke nishan ban sakte hain.
+const NAMED_ENTITIES = {
+  num: '#', equals: '=', period: '.', sol: '/', colon: ':', semi: ';',
+  comma: ',', hyphen: '-', lowbar: '_', plus: '+', ast: '*', excl: '!',
+  quest: '?', lpar: '(', rpar: ')', lsqb: '[', rsqb: ']', lcub: '{',
+  rcub: '}', nbsp: ' ', ndash: '\u2013', mdash: '\u2014', hellip: '\u2026',
+  laquo: '\u00ab', raquo: '\u00bb',
+};
+function asciiEntity(code, whole) {
+  return code === 9 || code === 10 || code === 13 ||
+    (code >= 32 && code <= 126)
+    ? String.fromCharCode(code)
+    : whole;
+}
 export function normalizeSharePaste(input) {
   if (typeof input !== 'string') return '';
   return input
+    // Terminal copy: OSC8 mein asal URL (aaspas space), baaki
+    // OSC/ANSI rang code hatao.
+    .replace(/\u001b\]8;;([^\u0007\u001b]*)(?:\u0007|\u001b\\)/g, ' $1 ')
+    .replace(/\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)/g, ' ')
+    .replace(/\u001b\[[0-9;]*[A-Za-z]/g, '')
+    // Keycap emoji poora emoji hai, chipka ank nahi.
+    .replace(/[0-9#*]\ufe0f?\u20e3/g, '')
     .replace(INVISIBLE_RE, '')
     .replace(/[\uff01-\uff5e]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
     .replace(/\u3000/g, ' ')
     .replace(/\u3002/g, '.')
+    // Task 307: HTML numeric entity + JSON/JS escape; sirf ASCII, dohra decode nahi.
+    .replace(/&#(\d{1,7});/g, (m, dec) => asciiEntity(Number(dec), m))
+    .replace(/&#x([0-9a-f]{1,6});/gi, (m, hex) => asciiEntity(parseInt(hex, 16), m))
+    .replace(/\\u([0-9a-f]{4})/gi, (m, hex) => asciiEntity(parseInt(hex, 16), m))
+    .replace(/\\x([0-9a-f]{2})/gi, (m, hex) => asciiEntity(parseInt(hex, 16), m))
+    .replace(/\\\//g, '/')
     .replace(/&(?:amp|#38|#x26);/gi, '&')
     .replace(/&(?:quot|#34|#x22);/gi, '"')
     .replace(/&(?:apos|#39|#x27);/gi, "'")
     .replace(/&(?:lt|#60|#x3c);/gi, '<')
-    .replace(/&(?:gt|#62|#x3e);/gi, '>');
+    .replace(/&(?:gt|#62|#x3e);/gi, '>')
+    .replace(/&([a-z]+);/gi, (m, name) =>
+      NAMED_ENTITIES[name.toLowerCase()] ?? m);
 }
 
 /** Copy-paste mein chipki gadbad saaf karo (Task 296/302): sirf */
@@ -718,7 +747,7 @@ function extractPayload(input) {
 /** Share nishan dhoondho (Task 302): 'g=g1.' (bada-chhota, '=' */
 function findShareMarkers(s) {
   const markers = [];
-  const re = /g\s*=\s*g1\s*\.\s*|g1\s*\.\s*/gi;
+  const re = /g\s*=\s*g[1\u0967١]\s*[.:]\s*|g[1\u0967١]\s*[.:]\s*/gi;
   let m;
   while ((m = re.exec(s)) !== null) {
     const before = m.index > 0 ? s[m.index - 1] : '';
@@ -734,11 +763,27 @@ function structuralPercentDecode(s) {
     (m, hex) => String.fromCharCode(parseInt(hex, 16)));
 }
 
+/** Email quoted-printable roop (=3D matlab '='): sirf ASCII. */
+function qpDecode(s) {
+  return s.replace(/=([0-9A-F]{2})/gi, (m, hex) =>
+    asciiEntity(parseInt(hex, 16), m));
+}
+
 function sharePasteText(input) {
   let s = normalizeSharePaste(input);
   if (findShareMarkers(s).length === 0) {
-    const decoded = structuralPercentDecode(s);
-    if (decoded !== s && findShareMarkers(decoded).length > 0) s = decoded;
+    // Nishan chhupa ho to parat kholo: URL-encoded, quoted-
+    // printable, dono — pehla mile wahi. Dohra nahi khulta (302).
+    for (const decoded of [
+      structuralPercentDecode(s),
+      qpDecode(s),
+      qpDecode(structuralPercentDecode(s)),
+    ]) {
+      if (decoded !== s && findShareMarkers(decoded).length > 0) {
+        s = decoded;
+        break;
+      }
+    }
   }
   return s;
 }
@@ -763,9 +808,10 @@ export function hasSharePasteMarker(input) {
 const TOKEN_CHAR = /[A-Za-z0-9\-_+/=]/;
 const PCT_OK = /[A-Za-z0-9\-_+/=.~*]/;
 
-/** Nishan ke baad ke token tukde: pehla tukda sakht token hai */
-function tokenSegments(s, start) {
+/** Nishan ke baad ke token tukde aur unke beech ke separator */
+function tokenSegmentsDetailed(s, start) {
   const segments = [];
+  const separators = [];
   let i = start;
   while (segments.length < 160) {
     let seg = '';
@@ -781,21 +827,38 @@ function tokenSegments(s, start) {
     }
     if (seg === '') break;
     segments.push(seg);
-    // Separator: whitespace/%20 run, beech mein ek '>' quote bhi.
+    // Separator (Task 307): token-akshar chhod koi chhota run
+    // (space/emoji/bracket/danda/shabd/dot) — %XX sirf whitespace
+    // wala; har jod CRC-jaanchta, kata/badla kabhi nahi khulta.
     let j = i;
-    let sawSep = false;
-    for (;;) {
-      if (j < s.length && /\s/.test(s[j])) { j++; sawSep = true; continue; }
-      if (s[j] === '%' && /^(?:20|0a|0d|09)$/i.test(s.slice(j + 1, j + 3))) {
-        j += 3; sawSep = true; continue;
+    let sep = '';
+    while (j < s.length && sep.length < 64) {
+      const c = s[j];
+      if (TOKEN_CHAR.test(c)) break;
+      if (c === '%' && /^[0-9a-f]{2}$/i.test(s.slice(j + 1, j + 3))) {
+        const decoded = String.fromCharCode(parseInt(s.slice(j + 1, j + 3), 16));
+        if (!/\s/.test(decoded)) break;
+        sep += s.slice(j, j + 3);
+        j += 3;
+        continue;
       }
-      if (sawSep && s[j] === '>' && /\s/.test(s[j + 1] ?? '')) { j++; continue; }
-      break;
+      sep += c;
+      j++;
     }
-    if (!sawSep || j >= s.length) break;
+    if (sep === '' || j >= s.length) break;
+    const next = s[j];
+    const nextIsToken = TOKEN_CHAR.test(next) ||
+      (next === '%' && /^[0-9a-f]{2}$/i.test(s.slice(j + 1, j + 3)) &&
+        PCT_OK.test(String.fromCharCode(parseInt(s.slice(j + 1, j + 3), 16))));
+    if (!nextIsToken) break;
+    separators.push(sep);
     i = j;
   }
-  return segments;
+  return { segments, separators };
+}
+
+function tokenSegments(s, start) {
+  return tokenSegmentsDetailed(s, start).segments;
 }
 
 /** Ek token ke ummeedvaar roop, kram se: jaisa hai waisa, */
@@ -815,6 +878,8 @@ function tokenVariants(token) {
   if (plus > 0) push(token.slice(0, plus));
   const slash = token.indexOf('/');
   if (slash > 0) push(token.slice(0, slash));
+  // Task 307: payload ke beech quoted-printable akshar (=2D matlab '-').
+  if (/=[0-9A-Fa-f]{2}/.test(token)) push(qpDecode(token));
   return out;
 }
 
@@ -869,7 +934,7 @@ export function decodeShareHash(input) {
     ]);
   }
   if (markers.length === 1) {
-    const segments = tokenSegments(s, markers[0]);
+    const { segments, separators } = tokenSegmentsDetailed(s, markers[0]);
     if (segments.length === 0) {
       return fail([err('SHARE_BAD_ENCODING', 'share payload is not valid base64url')]);
     }
@@ -886,6 +951,41 @@ export function decodeShareHash(input) {
       }
       if (segments.length > 32 && segments.length <= 128) {
         joins.push(segments.join(''));
+      }
+      // Task 307 jod-ummeedvaar; har ek CRC+schema se khulta hai:
+      const maxK = Math.min(segments.length, 32);
+      // (a) Aakhir chipka '-'/ '=' hata kar jod.
+      for (let k = 2; k <= maxK; k++) {
+        joins.push(segments.slice(0, k)
+          .map((seg, idx) => (idx < k - 1 ? seg.replace(/[-=]$/, '') : seg))
+          .join(''));
+      }
+      // (b) Smart-dash asal '-' tha: utne '-' wala jod; em-dash
+      // akela '--' bana ho to woh jod bhi.
+      const dashCount = (sep) =>
+        (sep.match(/[\u2010\u2011\u2012\u2013\u2015\u2212]/g) || []).length;
+      if (separators.some((sep) => dashCount(sep) > 0 || sep.includes('\u2014'))) {
+        for (const emDash of ['-', '--']) {
+          for (let k = 2; k <= maxK; k++) {
+            let joinedDash = segments[0];
+            for (let idx = 1; idx < k; idx++) {
+              const sep = separators[idx - 1];
+              joinedDash += '-'.repeat(dashCount(sep)) +
+                (sep.includes('\u2014') ? emDash : '') + segments[idx];
+            }
+            joins.push(joinedDash);
+          }
+        }
+      }
+      // (c) Bullet/numbered nishan tukda chhod kar jod (ek hi).
+      let skipJoins = 0;
+      for (let skip = 1; skip < maxK && skipJoins < 64; skip++) {
+        if (!/^(?:[-_=+]{1,3}|\d{1,3})$/.test(segments[skip])) continue;
+        for (let k = skip + 1; k <= maxK && skipJoins < 64; k++) {
+          joins.push(segments.slice(0, k)
+            .filter((_, idx) => idx !== skip).join(''));
+          skipJoins++;
+        }
       }
     }
     let firstError = null;
@@ -955,7 +1055,7 @@ function shareLang(lang) {
   return lang === 'en' || lang === 'hinglish' ? lang : 'hi';
 }
 
-/* Share `url` (with optional `title`/`text`) the easiest way available. */
+/* Share url sabse aasan tareeke se. */
 export async function shareFlow(input = {}) {
   const opts = input && typeof input === 'object' ? input : {};
   const messages = SHARE_MESSAGES[shareLang(opts.lang)];

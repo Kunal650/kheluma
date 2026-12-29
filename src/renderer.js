@@ -104,7 +104,7 @@ export function capDpr(dpr, max = 2) {
   return Math.min(Math.max(dpr, 1), hi);
 }
 
-/** Parallax scroll offset for a camera at a given factor (0.5 = half speed). */
+/** Parallax offset camera factor par (0.5=half). */
 export function parallaxOffset(camera, factor = PARALLAX_FACTOR) {
   const f = Number.isFinite(factor) ? factor : PARALLAX_FACTOR;
   const at = (v) => { const r = (Number.isFinite(v) ? v : 0) * f;
@@ -126,7 +126,7 @@ function playerPixels(player, tileSize) {
   };
 }
 
-/** Camera top-left (pixels), centred on the player and clamped to the map. */
+/** Camera top-left, player-centred, map-clamped. */
 export function cameraFor(player, viewport, game) {
   const tileSize = tileSizeOf(game?.tileSize);
   const p = playerPixels(player, tileSize);

@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 302 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 307 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-29. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -736,3 +736,15 @@ Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/dow
 | 305 | Wave 46-47 retrospective | PASS | docs/RETROSPECTIVE-WAVE46-47.md ledger 287→297 sach, gate 0/10, deferred 104/106/107 barkarar, Captain650 sign-off pending sach, UNTESTED list; 12 tests |
 
 Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **302 / 100,000 PASS**. Coordinator: board 297→302 har surface, shell comment condense headroom 50.1 KiB cap nahi badhaya total 869.9 KiB initial 617.1 KiB, export DCE shrink se pin nahi badhaya (demo 103.9 KiB, largest pahadi-rasta 108,489 B 105.9 KiB pin 106 KiB se 55 B neeche, dense 127.6 KiB budget 128 KiB ke andar, 160 KiB gate se ~54 KiB neeche), load gzip budget drift par 214→212 KiB re-tighten, tests 2690/2690 boss re-run repo mein.
+
+## Wave 49 — export notice async fix/share paste aur roop CRC/sim seema/print namespace cross-nested/docs stale sweep (Tasks 306-310 PASS)
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 306 | Export notice async bug fix | PASS | test/export-notice-more.test.mjs 10 tests; asal boot() fake-DOM mein notice har export raaste par, bhasha badalne par nayi boli+lang ke saath phir bane, doosra saaf/fail export purani warning saaf kare, bina warning notice khaali, duplicate aria-live ghoshna nahi; docs/EXPORT-NOTICE-WAVE49.md, real phone/screen-reader UNTESTED |
+| 307 | Share paste aur roop CRC | PASS | test/share-paste-more.test.mjs; emoji/separator se tute tukde judkar khulte hain, har roop CRC+schema jaanch se hi khulta hai, kata/badla link kabhi nahi khulta; docs/SHARE-PASTE-WAVE49.md, real phone UNTESTED |
+| 308 | Sim seema boolean/container/platform/rules | PASS | test/sim-seema-more.test.mjs 8 tests; kharab boolean (dead/won/onGround/hazardGrace/alive), container state, platform active kharab import, rules huge array/context/addScore-addLife seema par hang/god-mode/jhoothi jeet band, normal hash pin barkarar; docs/SIM-SEEMA-WAVE49.md, real phone UNTESTED |
+| 309 | Print namespace cross-nested | PASS | test/print-namespace-more.test.mjs; foreign tatva ke andar svg/math parent ka namespace leta hai — cross-nested chhed synthetic saabit karke band, mutation proof, asal page leak koi nahi; docs/PRINT-NAMESPACE-WAVE49.md, asal print UNTESTED |
+| 310 | Docs stale sweep | PASS | test/docs-stale-sweep-wave49.test.mjs 8 tests; Wave 47/48 supersede notes, strings board + CSV last row + PERF kul lazy + headroom hisaab + deferred set guard bandhe, mutation proof; docs/DOCS-STALE-SWEEP-WAVE49.md |
+
+Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **307 / 100,000 PASS**. Coordinator: board 302→307 har surface, size re-naap initial 614.9 KiB gzip-sum 194.1 KiB total 868.2 KiB headroom 51.8 KiB cap nahi badhaya, export DCE slimRules se pin 106 KiB nahi badhaya (demo 102,417 B 100.0 KiB, largest 104,504 B 102.1 KiB pin se 4,040 B neeche, 160 KiB gate se ~58 KiB neeche), load raw 594,792 B gzip 179,552 B, tests 2735/2735 boss re-run repo mein.

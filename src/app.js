@@ -31,7 +31,7 @@ import { renderShareNotice } from './share-notice.js';
 import { createTabConflict, applyTabConflictWarning } from './tab-conflict.js';
 import { createWinSharePrompt, offerWinSharePrompt, dismissWinSharePrompt, noteWinShareShared, winShareText, renderWinSharePrompt } from './win-share-prompt.js';
 
-/** Demo level: monsoon gali — platforms, coins, key+door, enemy, goal. */
+/** Demo level: monsoon gali. */
 export function createDemoGame() {
   const game = createEmptyGame({ name: 'बारिश वाली गली', width: 32, height: 14 });
   const W = game.width;
@@ -103,6 +103,8 @@ export function boot(doc = document) {
   let shareSignboardWarnings = null;
   // Task 301: aakhiri safal export (JSON/HTML) ke signboard
   let exportSignboardWarnings = null;
+  // Task 306: der wala export naye click ka notice na kuchle.
+  let exportSeq = 0;
   let tutorialStorage = null;
   try { tutorialStorage = doc.defaultView?.localStorage ?? null; } catch { /* privacy mode */ }
   const tutorialProgress = createTutorialProgress({ storage: tutorialStorage });
@@ -124,7 +126,7 @@ export function boot(doc = document) {
     if (node && node.textContent !== value) node.textContent = value;
   };
   const setStatus = (text) => setLiveText(status, text);
-  // Task 299: share warning landing notice ke neeche role=status paragraph mein — dikhta bhi rahe, aria-live ghoshna bhi ho.
+  // Task 299: share warning role=status notice mein.
   function renderShareSignboardWarning() {
     const pn = el('landing-share-notice');
     if (!pn || pn.hidden || !shareSignboardWarnings) return;
@@ -290,6 +292,7 @@ export function boot(doc = document) {
     if (shareNotice) shareNotice.hidden = true;
     shareSignboardWarnings = null; // Task 299: purani warning naye game par nahi
     exportSignboardWarnings = null; // Task 301: purane export ki warning bhi nahi
+    exportSeq += 1; // Task 306: pending HTML export ab stale hai
     renderExportSignboardNotice();
     input.left = false; input.right = false; input.jump = false;
     ruleEngine = null; stomps = 0;
@@ -654,20 +657,27 @@ export function boot(doc = document) {
   });
 
   el('export')?.addEventListener('click', () => {
-    const out = exportGameJSON(editor.game);
-    if (!out.ok) {
-      noteExportSignboardWarnings(null); // Task 301: file bani nahi
-      setStatus(formatErrors(out.errors, lang)); return;
+    exportSeq += 1; // Task 306: pending HTML export ab stale hai
+    try {
+      const out = exportGameJSON(editor.game);
+      if (!out.ok) {
+        noteExportSignboardWarnings(null); // Task 301: file bani nahi
+        setStatus(formatErrors(out.errors, lang)); return;
+      }
+      const blob = new Blob([out.text], { type: 'application/json' });
+      const a = doc.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = out.filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      // Task 301: board kata/saaf/drop hua ho to dikhe — pehle
+      noteExportSignboardWarnings(out.warnings);
+      noteBackupDone(); // Task 148
+    } catch {
+      // Task 306: download throw par notice atka na rahe, error dikhe.
+      noteExportSignboardWarnings(null);
+      setStatus(formatError(null, lang));
     }
-    const blob = new Blob([out.text], { type: 'application/json' });
-    const a = doc.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = out.filename;
-    a.click();
-    URL.revokeObjectURL(a.href);
-    // Task 301: board kata/saaf/drop hua ho to dikhe — pehle
-    noteExportSignboardWarnings(out.warnings);
-    noteBackupDone(); // Task 148
   });
   const importInput = el('import-file');
   el('import')?.addEventListener('click', () => importInput?.click());
@@ -1558,23 +1568,31 @@ export function boot(doc = document) {
     return runtimeCache;
   }
   el('export-html')?.addEventListener('click', async () => {
+    exportSeq += 1; // Task 306: aakhiri click ka sach screen par
+    const seq = exportSeq;
+    const stale = () => seq !== exportSeq;
+    const gameAtClick = editor.game; // await ke baad naya game na ghuse
+    const langAtClick = lang;
     try {
       const { buildExportHtml, EXPORT_REQUIRED_MODULES } = await import('./exporter.js'); // Task 131: lazy
-      const out = buildExportHtml(editor.game, await loadRuntimeSources(EXPORT_REQUIRED_MODULES), { lang });
+      const out = buildExportHtml(gameAtClick, await loadRuntimeSources(EXPORT_REQUIRED_MODULES), { lang: langAtClick });
       if (!out.ok) {
+        if (stale()) return; // Task 306: naye click/adopt ko na kuchlo
         noteExportSignboardWarnings(null); // Task 301: file bani nahi
         setStatus(formatErrors(out.errors, lang)); return;
       }
       const a = doc.createElement('a');
       a.href = URL.createObjectURL(new Blob([out.html], { type: 'text/html' }));
       a.download = out.filename;
-      a.click();
+      a.click(); // stale ho tab bhi mangi file mile
       URL.revokeObjectURL(a.href);
+      if (stale()) return; // Task 306: notice/status aakhiri click ka
       setStatus('⬇ ' + (out.sizeReport[lang] || out.sizeReport.hi));
       // Task 301: board kata/saaf/drop hua ho to size report ke
       noteExportSignboardWarnings(out.warnings);
       noteBackupDone(); // Task 148
     } catch {
+      if (stale()) return; // Task 306: stale fail nayi warning na mitaye
       noteExportSignboardWarnings(null); // Task 301: file bani nahi
       setStatus(formatError('EXPORT_MISSING_RUNTIME', lang));
     }
@@ -1619,7 +1637,7 @@ export function boot(doc = document) {
         });
         return true;
       }
-      // Task 296: maujooda kaam save nahi ho paya (limit/quota) to link abhi mat kholo — adopt + remix draft overwrite karke woh kaam…
+      // Task 296: maujooda kaam save na hua ho to link mat kholo — draft overwrite hoga.
       if (autosaver.lastError) {
         const body = {
           hi: 'तुम्हारा मौजूदा काम सेव नहीं हो पाया है, इसलिए ये लिंक अभी नहीं खोला — काम गुम न हो इसलिए। पहले कोई पुराना गेम हटाकर सेव होने दो या बैकअप डाउनलोड करो, फिर पेज दोबारा खोलो, लिंक चल जाएगा।',
@@ -1636,15 +1654,14 @@ export function boot(doc = document) {
       if (remixBtn) { remixBtn.hidden = false; remixBtn.textContent = landingStrings(lang).remix || S.remix; }
       const pn2 = el('landing-share-notice');
       if (pn2) { renderShareNotice(pn2, lang, 'player', doc); pn2.hidden = false; }
-      // Task 299: link khulte hi board kata/saaf warning sthir
-      // notice mein (status play HUD se har frame badalta hai).
+      // Task 299: board warning sthir notice mein (HUD badalta rehta hai).
       shareSignboardWarnings = landing.warnings ?? null;
       renderShareSignboardWarning();
       enterPlayMode();
       return true;
     }
     if (decision.mode === 'invalid') {
-      // Kharab link game na mitaaye; play mein card (HUD status mita deta).
+      // Kharab link game na mitaaye; card dikhao.
       if (session.mode === 'play') {
         const render = (l) => `<div class="text-card" role="dialog" aria-label="${escapeHTML(landingStrings(l).invalidTitle)}"><p>⚠️ ${escapeHTML(landingStrings(l).invalidBody)}</p><button type="button" data-dismiss>${escapeHTML(STRINGS[l].ok)}</button></div>`;
         showCard(render(lang), { render });
@@ -1750,8 +1767,7 @@ export function boot(doc = document) {
 
   let last = performance.now(); let acc = 0;
   function frame(now) {
-    // Wave47: tab-switch bada delta 0.1s cap (spiral nahi); negative/
-    // NaN delta acc ko kharab karke khel freeze na kare.
+    // Wave47: delta 0.1s cap; negative/NaN acc kharab na kare.
     const delta = (now - last) / 1000;
     if (Number.isFinite(delta) && delta > 0) acc += Math.min(0.1, delta);
     last = now;

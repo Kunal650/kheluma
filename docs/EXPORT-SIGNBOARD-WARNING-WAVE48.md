@@ -1,5 +1,15 @@
 # Export Signboard Warning — Wave 48 Task 301
 
+> **Wave 49 sweep note:** neeche test hisse mein likha
+> "120 pass, 1 fail" (`export-shrink` budget, parallel Wave 48
+> kaam ke dauraan ka naap) aur "poora suite nahi chalaya"
+> integration se pehle ki haalat hai — Wave 48 integration par
+> coordinator ne export DCE shrink karke demo/largest pin ke
+> andar laaya (pin nahi badhaya) aur poora suite boss re-run
+> mein pass hua; current size naap `docs/PERF-GATE.md` ke
+> Wave 48 re-naap mein hai. Ye doc us samay ka record hai.
+> Real phone/screen-reader ab bhi UNTESTED hai.
+
 Wave 47 Task 299 ne signboard kata/saaf/drop warning
 import/share/editor par teeno bhasha (hi/en/hinglish) mein
 user tak pahuncha di thi, lekin `docs/SIGNBOARD-WARNING-WAVE47.md`

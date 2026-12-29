@@ -18,21 +18,18 @@ export const QR_MAX_PAYLOAD_BYTES = 2331;
 export const QR_QUIET_ZONE_MODULES = 4;
 /** Inline share QR cap (CSS px; styles.css width:min(100%,560px)). */
 export const QR_INLINE_MAX_PX = 560;
-/** Bada view: hint+band-button ki jagah (CSS px; styles.css
- *  width:min(100vw, calc(100dvh - 112px)) — wahi number). */
+/** Bada view chrome jagah (CSS px; styles.css wahi 112px). */
 export const QR_FULLSCREEN_CHROME_PX = 112;
 
-/** Ek module kitne CSS px ka dikhega: displayPx / (size + quiet*2).
- *  Galat input par 0 (kabhi throw nahi, kabhi NaN nahi). */
+/** Ek module ke CSS px: displayPx/(size+quiet*2); galat par 0. */
 export function qrModulePx(displayPx, size) {
   if (!Number.isFinite(displayPx) || displayPx <= 0) return 0;
   if (!Number.isInteger(size) || size <= 0) return 0;
   return displayPx / (size + QR_QUIET_ZONE_MODULES * 2);
 }
 
-/** Chhoti screen par QR size ka pure hisaab (styles.css niyam):
- * inline container cap 560, fullscreen min(vw, vh-chrome); galat
- * input = 0. Asal scan UNTESTED (docs/SHARE-QR-SMALL-SCREEN.md). */
+/** Chhoti screen QR size hisaab (styles.css): cap 560,
+ * fullscreen min(vw,vh-chrome); galat input=0. Scan UNTESTED. */
 export function qrDisplayPlan({ size, containerWidth, viewportWidth, viewportHeight } = {}) {
   const inlinePx = Number.isFinite(containerWidth) && containerWidth > 0
     ? Math.min(containerWidth, QR_INLINE_MAX_PX)
@@ -444,9 +441,8 @@ class QrMatrix {
   }
 }
 
-/** Encode text (byte mode, EC M, smallest fitting version):
- * {ok:true,version,size,mask,modules,payloadBytes} ya
- * {ok:false,error} code QR_EMPTY/QR_TOO_LARGE. Truncate kabhi nahi. */
+/** Encode text (byte mode, EC M, smallest version):
+ * {ok,version,size,mask,modules} ya {ok:false,error}. Truncate nahi. */
 export function encodeQR(text) {
   if (typeof text !== 'string' || text.length === 0) {
     return {
@@ -505,9 +501,8 @@ export function encodeQR(text) {
   };
 }
 
-/** Standalone SVG string (quiet zone samet). opts: scale=8,
- * border=4, dark/light, label (escaped), decorative (aria-hidden).
- * Colours verbatim jaate hain — sirf trusted literals do. */
+/** Standalone SVG (quiet zone samet). opts scale/border/dark/
+ * light/label/decorative. Colours verbatim — trusted literals hi. */
 export function qrToSVG(text, opts = {}) {
   const encoded = encodeQR(text);
   if (!encoded.ok) return encoded;
@@ -543,9 +538,8 @@ export function qrToSVG(text, opts = {}) {
 
 const wiredQrOverlays = new WeakSet();
 
-/** Bada QR view: tap/zoom -> fullscreen overlay; band button,
- * khaali tap ya Escape -> band; focus dono taraf sambhala jaata
- * hai. zoomButton/overlay na mile to null. {open,close,isOpen}. */
+/** Bada QR view: tap/zoom fullscreen; band button/khaali tap/
+ * Escape band; focus sambhala. Na mile to null. {open,close,isOpen}. */
 export function wireShareQrZoom({ qrEl, zoomButton, overlay, closeButton, doc } = {}) {
   if (!zoomButton || !overlay) return null;
   const isOpen = () => overlay.hidden === false;

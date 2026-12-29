@@ -1,5 +1,4 @@
-// Kheluma game schema v1: validation, creation, serialization.
-// No deps; saare modules ka shared contract. validateGame throw
+// Game schema v1: validation/creation/serialization, no deps.
 import { validateRules, MAX_RULES } from "./rules.js";
 
 export const SCHEMA_VERSION = 1;
@@ -57,7 +56,7 @@ function segmentGraphemes(text) {
   }
 }
 
-/** Grapheme-safe kaat: क्ष/family/flag/skin-tone aadha kabhi nahi. */
+/** Grapheme-safe kaat: aadha kabhi nahi. */
 export function truncateGameName(name, maxChars = MAX_NAME_CHARS) {
   if (typeof name !== "string") return "";
   const max = Number.isInteger(maxChars) && maxChars > 0 ? maxChars : MAX_NAME_CHARS;
@@ -112,8 +111,7 @@ export function cleanGameName(name, maxChars = MAX_NAME_CHARS) {
   return truncateGameName(cleaned, max).trimEnd().replace(/[\u200C\u200D]+$/u, "");
 }
 
-/** null = sahi; warna "not-string"|"empty"|"too-long"|"hidden-chars".
- *  Kinare/do space galti nahi (purana save kharab na ho). */
+/** null=sahi; warna not-string/empty/too-long/hidden-chars. */
 export function gameNameProblem(name) {
   if (typeof name !== "string") return "not-string";
   if (name.length > MAX_NAME_CHARS * 2) return "too-long"; // bina gine
@@ -133,7 +131,7 @@ export function gameNameProblem(name) {
 }
 /** Entity ids are `<type>-N` in the editor; 128 is generous headroom. */
 export const MAX_ENTITY_ID_CHARS = 128;
-/** Reported validation errors ki cap. Truncation-marker code abhi nahi: naya code pehle validator.js… */
+/** Validation errors cap; truncation code abhi nahi. */
 export const MAX_VALIDATION_ERRORS = 100;
 const MAX_ERROR_TEXT_CHARS = 256;
 
@@ -149,7 +147,7 @@ function isPlainObject(v) {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
-/** Game schema v1 ke khilaf validate karo: {ok, errors:[{code, path,message}]}, */
+/** Schema v1 validate: {ok,errors}. */
 export function validateGame(game) {
   try {
     return validateGameInner(game);

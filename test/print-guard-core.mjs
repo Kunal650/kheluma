@@ -112,6 +112,20 @@
 // hai, aur svg/math tatva ka apna color
 // presentation attribute bhi jaancha jaata hai.
 // Detail: docs/PRINT-NAMESPACE-WAVE48.md.
+// Wave 49 Task 309 mein cross-nested svg/math band
+// hua: foreign tatva ke andar <math>/<svg> token
+// apna namespace nahi laata, parent ka namespace
+// leta hai (svg>math SVG tatva hai, uska mtext
+// integration nahi hai; math>svg MathML tatva hai,
+// uska desc integration nahi hai). Sirf MathML
+// annotation-xml ke andar <svg> SVG namespace ka
+// hai, aur integration point/HTML jagah mein
+// svg/math apne namespace ke hain. Purana guard
+// token naam se namespace maan kar svg>math>mtext
+// aur math>svg>desc ke link/style/CDATA shield
+// asal maan kar PASS deta tha, aur svg>math ke
+// andar ka safed SVG style dekh hi nahi paata tha.
+// Detail: docs/PRINT-NAMESPACE-WAVE49.md.
 import {
   readFileSync, readdirSync, mkdtempSync, mkdirSync,
   writeFileSync, rmSync,
@@ -2742,18 +2756,41 @@ function applyImpliedCloses(stack, name, floor = 0) {
 // CDATA asal hai aur shield chhupa hai (Wave 48).
 // Template ke andar caption/tr/td aadi tatva bante
 // hain, isliye inTemplate par woh rok nahi hai.
+//
+// Cross-nested svg/math (Wave 49): foreign tatva ke
+// andar <math>/<svg> token apna namespace nahi
+// laata — tatva parent ke namespace mein banta hai
+// (svg>math SVG tatva hai, uske andar mtext/mi/
+// annotation-xml integration nahi hain aur style
+// SVG style hai; math>svg MathML tatva hai, uske
+// andar desc/title/foreignObject integration nahi
+// hain aur style MathML style hai). Sirf do jagah
+// token apna namespace laata hai: HTML/integration
+// jagah (desc>math MathML hai, mtext>svg SVG hai)
+// aur MathML annotation-xml ke andar <svg> (woh
+// SVG hai, encoding kuch bhi ho). Purana guard
+// token naam se namespace maan kar svg>math>mtext
+// aur math>svg>desc ke link/style/CDATA shield
+// asal maan kar PASS deta tha, jabki kagaz par
+// safed chhapta tha, aur svg>math>style ka safed
+// SVG style use dikhta hi nahi tha.
 function pushStackEntry(stack, tag, opts = {}) {
   const floor = opts.floor || 0;
+  const top = stackTop(stack);
   if (tag.name === 'svg' || tag.name === 'math') {
     if (!tag.selfClosing) {
+      const inherit = top?.foreign &&
+        !(top.ns === 'math' &&
+          top.name === 'annotation-xml' &&
+          tag.name === 'svg');
+      const ns = inherit ? top.ns : tag.name;
       stack.push({
-        name: tag.name, foreign: true, ns: tag.name,
-        elNs: tag.name, integration: false, mathText: false,
+        name: tag.name, foreign: true, ns,
+        elNs: ns, integration: false, mathText: false,
       });
     }
     return;
   }
-  const top = stackTop(stack);
   if (top?.foreign) {
     if (tag.selfClosing) return;
     if (isIntegrationPoint(top.ns, tag.name, tag.attrs)) {
@@ -3689,10 +3726,21 @@ function scanHtmlElements(html) {
         (tag.name === 'mglyph' || tag.name === 'malignmark');
       const effectiveForeign = inForeign() || mglyph ||
         tag.name === 'svg' || tag.name === 'math';
-      const effectiveNs =
-        (tag.name === 'svg' || tag.name === 'math')
+      // Cross-nested svg/math parent ka namespace
+      // leta hai (Wave 49, pushStackEntry wala
+      // niyam): svg>math SVG tatva hai, math>svg
+      // MathML tatva hai; sirf MathML annotation-xml
+      // ke andar svg apna SVG namespace laata hai.
+      const inheritNs = topEntry?.foreign &&
+        (tag.name === 'svg' || tag.name === 'math') &&
+        !(topEntry.ns === 'math' &&
+          topEntry.name === 'annotation-xml' &&
+          tag.name === 'svg')
+        ? topEntry.ns : null;
+      const effectiveNs = inheritNs ||
+        ((tag.name === 'svg' || tag.name === 'math')
           ? tag.name
-          : mglyph && !inForeign() ? 'math' : currentNs();
+          : mglyph && !inForeign() ? 'math' : currentNs());
       elements.push({
         ...tag, foreign: effectiveForeign, ns: effectiveNs,
       });

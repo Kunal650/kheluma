@@ -9,11 +9,14 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 302/100,000 PASS
-(Waves 1–48; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 307/100,000 PASS
+(Waves 1–49; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 49 — export notice async fix/share paste aur roop CRC/sim seema boolean-container-platform-rules/print namespace cross-nested/docs stale sweep (tasks 306–310 PASS, 2026-12-29)
+- Export notice async kinare fix (notice har raaste par sach, bhasha badalne par phir bane, purani warning saaf, duplicate ghoshna nahi); share paste aur roop (emoji/separator tukde judkar khulte hain) par har roop CRC+schema jaanch se hi khulta hai, kata/badla link kabhi nahi; sim seema kharab boolean/container/platform active/rules huge-array/context maan par hang/god-mode/jhoothi jeet band, hash pin barkarar; print namespace cross-nested svg/math parent namespace chhed synthetic band mutation proof asal print UNTESTED; docs stale sweep supersede notes + guard sakht (strings/CSV/headroom/deferred bandhe). Size re-naap initial 614.9 KiB total 868.2 KiB headroom 51.8 KiB cap nahi badhaya, export DCE slimRules se pin 106 KiB nahi badhaya (demo 100.0 KiB, largest 102.1 KiB, 160 KiB gate se ~58 KiB neeche), load raw 594,792 B gzip 179,552 B. Real phone UNTESTED. Users 0, revenue ₹0.
 
 ### Wave 48 — export signboard warning/share paste saaf/sim coord seema/print namespace/retrospective (tasks 301–305 PASS, 2026-12-29)
 - Export par signboard kata/saaf/drop warning ab export karne wale ko teeno bhasha mein dikhti hai (pehle app warnings phenk deta tha), export file ke andar warning text nahi; share paste safai chat vaakya/wrapper/zero-width/URL-encoded/fullwidth roop kholti hai par kata/badla link CRC se kabhi nahi khulta; sim coord seema velocity/entity size/lives/timer/score/camera/theme kharab maan par hang/god-mode/amar band, hash pin barkarar; print namespace guard mglyph/foreign end tag/template seema chhed synthetic band mutation proof asal print UNTESTED; Wave 46–47 retrospective gate 0/10 sach. Shell comment condense + export-speed cache headroom 50.1 KiB cap nahi badhaya, export DCE shrink se pin nahi badhaya (largest 105.9 KiB, 160 KiB gate se ~54 KiB neeche). Real phone UNTESTED. Users 0, revenue ₹0.

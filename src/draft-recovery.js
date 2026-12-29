@@ -74,7 +74,7 @@ export function parseDraft(raw) {
   };
 }
 
-/** Banner faisla (shudh flag logic): flag "open"/missing + sahi draft -> banner; flag "clean" -> kabhi nahi; */
+/** Banner faisla: flag open/missing + draft -> banner. */
 export function decideRecovery({ flag = null, draft = null } = {}) {
   if (flag?.state === "clean") return { showBanner: false, reason: "clean-exit" };
   if (!draft) return { showBanner: false, reason: "no-draft" };
@@ -121,7 +121,7 @@ function defaultSessionId(nowMs) {
     .slice(2, 10)}`;
 }
 
-/** Ek page-session ki recovery: begin() pichla session jaanchkar is session ko "open" mark karta hai; */
+/** Page-session recovery: begin pichla jaanch, open mark. */
 export function createDraftRecovery({
   storage,
   now = () => Date.now(),
@@ -177,7 +177,7 @@ export function createDraftRecovery({
       return candidate;
     },
 
-    /** Pichla session jaancho, is session "open" mark + heartbeat. Banner na ho to purana/kharab draft hata do; */
+    /** Pichla session jaancho, is session open+heartbeat. */
     begin() {
       // bfcache se wapas par begin() dobara: wahi session, pichla
       if (active) {
@@ -213,7 +213,7 @@ export function createDraftRecovery({
       return candidate;
     },
 
-    /** Heartbeat: flag ka timestamp taaza karo — par sirf tab jab flag abhi bhi is session ka ho (doosre tab ne le… */
+    /** Heartbeat: flag timestamp taaza, sirf apna flag ho tab. */
     heartbeat() {
       const current = parseSessionFlag(store.get(SESSION_FLAG_KEY));
       if (current && current.sessionId !== ownSessionId) return false;
@@ -221,7 +221,7 @@ export function createDraftRecovery({
       return writeFlag("open");
     },
 
-    /** Har edit par draft ki synchronous local copy. Game schema-valid aur size-cap ke andar ho tabhi likha jaata… */
+    /** Har edit par draft ki local copy (valid+cap mein ho tab). */
     noteDraft(game, { projectId = null } = {}) {
       // Banner faisla baaki ho to naya edit crash draft overwrite
       if (candidate.showBanner) return false;
@@ -249,18 +249,18 @@ export function createDraftRecovery({
       return parseDraft(store.get(DRAFT_STORAGE_KEY));
     },
 
-    /** "वापस लाओ" chuna gaya: banner-faisla khatam, draft ab is session ka hai — noteDraft phir likh sakta hai. */
+    /** "वापस लाओ": draft ab session ka, noteDraft likh sakta hai. */
     acceptDraft() {
       candidate = { showBanner: false, reason: "restored", draft: null };
     },
 
-    /** "Chhod do": draft copy hatao. "मेरे गेम" wala save nahi chhuta. */
+    /** "Chhod do": draft hatao, save nahi chhuta. */
     discardDraft() {
       store.remove(DRAFT_STORAGE_KEY);
       candidate = { showBanner: false, reason: "discarded", draft: null };
     },
 
-    /** Saaf band hone ka nishan (pagehide). Kuch unsaved ho to nishan NAHI lagta aur false milta hai — agle open par… */
+    /** Saaf band nishan (pagehide); unsaved ho to nishan nahi. */
     markCleanExit({ hasUnsaved = false } = {}) {
       stopHeartbeat();
       // Unsaved ho to session "active" rehta hai (bfcache wapas

@@ -162,7 +162,9 @@ function buildContext(game, closedDoorIds) {
       Number.isInteger(e.x) && Number.isInteger(e.y) &&
       Number.isInteger(wTiles) && wTiles <= 12 &&
       Number.isInteger(distance * 2) && distance <= 20;
-    if (props.active === false || !aligned) {
+    // Wave49: sim jaisa — active='false'/0 band platform, model nahi.
+    if (props.active === false || props.active === 'false'
+        || props.active === 0 || !aligned) {
       unmodelledPlatformIds.add(e.id);
       continue;
     }
@@ -793,7 +795,7 @@ function keyOpensDoor(keyEntity, doorEntity) {
   return keyEntity.id === doorKeyId;
 }
 
-/** Validate a level for solvability and safety. Returns { ok, errors, warnings, unreachable, solutionLength, */
+/** Level solvability/safety: {ok,errors,warnings,...}. */
 export function validateLevel(game, opts = {}) {
   const maxSoftLockReports = Number.isFinite(opts.maxSoftLockReports)
     && opts.maxSoftLockReports >= 0

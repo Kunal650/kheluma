@@ -1,4 +1,4 @@
-// Kheluma win share prompt — Wave 25 Task 189. Jeet par EK baar Hindi-first prompt, [दोस्तों को भेजो] [बाद में].
+// Win share prompt (Task 189): jeet par EK baar Hindi-first prompt.
 import { triTable } from './strings.js'; // [hi, en, hinglish] rows
 import { cleanGameName } from './schema.js';
 
@@ -14,7 +14,7 @@ export const normalizeWinShareLang = (lang) =>
   lang === 'en' || lang === 'hinglish' ? lang : 'hi';
 export const winShareLabels = (lang) => WIN_SHARE_LABELS[normalizeWinShareLang(lang)];
 
-/** shareFlow() ka `text` — jeet ki khabar, inaam ka vaada nahi. gameName ho to naam ke saath (Task 194:… */
+/** shareFlow text: jeet ki khabar, inaam vaada nahi. */
 export function winShareText(lang, gameName) {
   const name = cleanGameName(gameName);
   return (name ? {
@@ -32,7 +32,7 @@ export function winShareText(lang, gameName) {
 export const createWinSharePrompt = () => ({ shown: false, dismissed: false, shared: false });
 const isState = (s) => !!s && typeof s === 'object' && !Array.isArray(s);
 
-/** Frame loop se har frame bulao: dikhana ho to { lang, title, share, later, */
+/** Har frame bulao: dikhana ho to prompt data. */
 export function offerWinSharePrompt(state, sim, lang) {
   try {
     if (!isState(state) || state.shown || state.dismissed || state.shared) return null;
@@ -43,7 +43,7 @@ export function offerWinSharePrompt(state, sim, lang) {
   } catch { return null; } // frozen/hostile state — nag se behtar chup
 }
 
-/** "बाद में" / share dab gaya: is session mein phir kabhi nahi. */
+/** "बाद में"/share: is session phir kabhi nahi. */
 export function dismissWinSharePrompt(state) {
   try { if (!isState(state)) return false; state.dismissed = true; return true; }
   catch { return false; }
@@ -53,7 +53,7 @@ export function noteWinShareShared(state) {
   catch { return false; }
 }
 
-/** Host `el` mein render (purana content badal kar). Button pehle host chhupata hai, */
+/** Host mein render; button pehle host chhupata hai. */
 export function renderWinSharePrompt(el, { lang, onShare, onLater } = {}, doc) {
   try {
     if (!el || typeof el !== 'object' || typeof el.appendChild !== 'function') return false;

@@ -1,9 +1,8 @@
-// Kheluma entity-palette visibility: pure logic, no DOM/deps;
-// toggling coordinator (app.js/index.html) karta hai.
+// Entity-palette visibility: pure logic, toggling app.js ki.
 
 import { tri } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
-/** Toolbar order, exactly as the [data-tool] buttons appear in index.html. */
+/** Toolbar order, index.html jaisa. */
 export const TOOL_IDS = Object.freeze(['paint', 'erase', 'fill', 'entity']);
 
 /** The only tool that shows the entity palette. */
@@ -14,7 +13,7 @@ export const PALETTE_ELEMENT_ID = 'palette';
 
 export const PALETTE_LANGS = Object.freeze(['hi', 'en', 'hinglish']);
 
-/** Tool button labels per lang — copied from src/strings.js, do not drift. */
+/** Tool labels per lang (strings.js se, drift nahi). */
 export const TOOL_LABELS = Object.freeze({
   paint: tri('रंगो', 'Paint', 'Rango'),
   erase: tri('मिटाओ', 'Erase', 'Mitao'),
@@ -35,7 +34,7 @@ export function normalizePaletteLang(lang) {
   return lang === 'en' || lang === 'hinglish' ? lang : 'hi';
 }
 
-/** Tool value ko known id mein normalise karo, ya null. Sirf asal strings — friendly toString wale… */
+/** Tool value known id mein normalise, ya null. */
 export function normalizeTool(tool) {
   if (typeof tool !== 'string') return null;
   const id = tool.trim().toLowerCase();
@@ -47,12 +46,12 @@ export function isKnownTool(tool) {
   return normalizeTool(tool) !== null;
 }
 
-/** Palette dikhe? Sirf 'entity' par true. Unknown/hostile par false jaanboojh kar: tooti state mein 11 button… */
+/** Palette dikhe? Sirf 'entity' par true; kharab par false. */
 export function shouldShowPalette(tool) {
   return normalizeTool(tool) === ENTITY_TOOL;
 }
 
-/** Coordinator ke liye poora faisla: paletteVisibility(tool, lang) ->… */
+/** Poora faisla: paletteVisibility(tool,lang). */
 export function paletteVisibility(tool, lang = 'hi') {
   const l = normalizePaletteLang(lang);
   const id = normalizeTool(tool);
@@ -70,7 +69,7 @@ export function paletteVisibility(tool, lang = 'hi') {
   };
 }
 
-/** Toolbar tools in display order with labels, for any coordinator UI that needs the order/labels without… */
+/** Toolbar tools display order + labels ke saath. */
 export function toolOrder(lang = 'hi') {
   const l = normalizePaletteLang(lang);
   return TOOL_IDS.map((id) => ({

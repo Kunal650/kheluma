@@ -9,8 +9,7 @@ const both = (target, key) => [text(target, key), aria(target, key)];
 const byId = (id) => ({ id });
 const bySel = (selector) => ({ selector });
 
-// Palette buttons app.js ENTITY_PALETTE order mein banata hai
-// (id/data-type nahi), isliye '#palette button' index hi handle
+// Palette button index hi handle hai (id/data-type nahi).
 const PALETTE_KEYS = [
   'entityStart', 'entityCoin', 'entityKey', 'entityDoor',
   'entityCheckpoint', 'entityGoal', 'entityHazard', 'entityEnemy',
@@ -19,7 +18,7 @@ const PALETTE_KEYS = [
 ];
 
 export const LANG_BINDINGS = Object.freeze([
-  // --- Header / landing leftovers ---
+  // Header / landing leftovers
   text(bySel('header h1'), 'title'),
   text(bySel('.descriptor'), 'headerTagline'),
   text(bySel('.skeleton-text'), 'loading'),
@@ -27,7 +26,7 @@ export const LANG_BINDINGS = Object.freeze([
   text(bySel('.pilot a[href="docs/PILOT-SCORECARD.md"]'), 'pilotScorecard'),
   aria(byId('first-visit'), 'firstVisitAria'),
 
-  // --- Templates section ---
+  // Templates section
   aria(bySel('section.templates'), 'templatesAria'),
   aria(byId('template-list'), 'templateListAria'),
 
@@ -72,7 +71,7 @@ export const LANG_BINDINGS = Object.freeze([
     { selector: '#palette button', index, key, attr: 'title' },
   ]),
 
-  // --- Canvas / touch ---
+  // Canvas / touch
   aria(byId('game'), 'canvasLabel'),
   aria(byId('touch'), 'touchAria'),
 
@@ -103,7 +102,7 @@ export const LANG_BINDINGS = Object.freeze([
   aria(byId('share-card-copy'), 'shareCardCopyLabel'),
   aria(byId('projects'), 'myProjects'),
 
-  // --- Rules section ---
+  // Rules section
   aria(bySel('section.rules'), 'rules'),
   text(bySel('.rules h2'), 'rulesHeading'),
   aria(byId('rule-when'), 'jab'),
@@ -111,7 +110,7 @@ export const LANG_BINDINGS = Object.freeze([
   aria(byId('rule-add'), 'ruleAdd'),
   aria(byId('rules-list'), 'rulesListAria'),
 
-  // --- Pilot feedback section ---
+  // Pilot feedback section
   aria(bySel('section.feedback'), 'feedbackTitle'),
   text(bySel('.feedback h2'), 'feedbackTitle'),
   text(bySel('.feedback p'), 'feedbackIntro'), // Wave 8 F16: intro p ab collapsed <details> ke andar, pehla p wahi hai
@@ -125,14 +124,13 @@ export const LANG_BINDINGS = Object.freeze([
   text(bySel('#fb-return option[value="na"]'), 'fbNo'),
   ...both(byId('feedback-copy'), 'feedbackCopy'),
 
-  // --- Help text + footer anchors ---
+  // Help text + footer anchors
   text(byId('help-text'), 'help'),
   text(bySel('footer a[href="docs/BOARD.md"]'), 'honestBoard'),
   text(bySel('footer a[href="docs/CREATOR-GUIDE.md"]'), 'guideLink'),
   text(bySel('footer a[href="docs/PERF-GATE.md"]'), 'perfGate'),
 
-  // needsId: no-op until coordinator adds the id/span (see header)
-  // Group aria-labels: four identical span.group elements.
+  // needsId: coordinator id/span jode tab; group aria-labels.
   { id: 'group-zoom', key: 'zoomGroupAria', attr: 'aria-label' },
   { id: 'group-tool', key: 'toolGroupAria', attr: 'aria-label' },
   { id: 'group-layer', key: 'layer', attr: 'aria-label' },
@@ -149,7 +147,7 @@ export const LANG_BINDINGS = Object.freeze([
   { id: 'fb-return-label', key: 'fbReturn' },
 ].map((b) => Object.freeze(b)));
 
-/** index.html additions the coordinator should make for needsId bindings. */
+/** needsId bindings ke liye index.html additions. */
 export const NEEDS_ID_SUGGESTIONS = Object.freeze([
   'id="group-zoom" on the zoom span.group, id="group-tool" on the tool span.group, id="group-layer" on the layer span.group, id="group-tile" on the tile span.group',
   'id="toolbar-editor" on the first div.toolbar, id="toolbar-file" on the second div.toolbar',
@@ -160,7 +158,7 @@ export const NEEDS_ID_SUGGESTIONS = Object.freeze([
 const escText = (v) => String(v)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-/** Header descriptor ka HTML: English hissa hamesha lang="en" span mein, */
+/** Descriptor HTML: English hissa lang="en" mein. */
 export function descriptorHTML(lang) {
   const code = normalizeLang(lang);
   const tagline = STRINGS[code]?.headerTagline ?? STRINGS.hi.headerTagline;
@@ -169,7 +167,7 @@ export function descriptorHTML(lang) {
   return `<span lang="en">${escText(head)}</span>${tail}`;
 }
 
-/** User ke likhe text (game naam aadi) ka lang script se: Devanagari zyada to hi, */
+/** User text ka lang script se pehchano. */
 export function userTextLang(text, uiLang) {
   const t = String(text ?? '');
   const dev = (t.match(/[\u0900-\u097F]/g) || []).length;
@@ -180,7 +178,7 @@ export function userTextLang(text, uiLang) {
   return ui === 'hinglish' ? 'hi-Latn' : ui;
 }
 
-/** Bhasha-select ke option HTML: har option apna lang khud leta hai (हिन्दी = hi, English = en, */
+/** Bhasha option HTML: har option apna lang leta hai. */
 export function langOptionsHTML(lang) {
   const code = normalizeLang(lang);
   const table = STRINGS[code] ?? STRINGS.hi;
@@ -205,7 +203,7 @@ function resolve(doc, binding) {
   }
 }
 
-/** Ek bhasha har bound static element par lagao. Asal ya fake DOM dono; */
+/** Bhasha har bound element par lagao. */
 export function applyLangTo(doc, lang, bindings = LANG_BINDINGS) {
   const code = normalizeLang(lang);
   const table = STRINGS[code] ?? STRINGS.hi;

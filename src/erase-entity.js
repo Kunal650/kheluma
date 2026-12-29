@@ -1,12 +1,11 @@
-// Kheluma erase-entity: मिटाओ tool touch se entity bhi hataye
-// (pehle sirf keyboard Shift+E tha). Ye module sirf FAISLA karta
+// Erase-entity: मिटाओ tool touch se entity bhi hataye; sirf faisla yahan.
 
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
-/** Jin types ki aakhri copy hatana roka jaata hai: schema ko exactly ek 'start' chahiye, */
+/** Aakhri copy hatana roka: exactly ek start chahiye. */
 export const PROTECTED_ENTITY_TYPES = Object.freeze(['start', 'goal']);
 
-/** Erase-tap ke baad status mein dikhane wali lines, teeno bhashaon mein. */
+/** Erase status lines, teeno bhasha. */
 export const ERASE_LABELS = triTable({
   entityRemoved: ["चीज़ हट गई — वापस लाना हो तो ↩ वापस दबाओ।", "Thing removed — tap ↩ Undo to bring it back.", "Cheez hat gayi — wapas lana ho to ↩ Wapas dabao."],
   tileErased: ["टाइल मिट गई।", "Tile erased.", "Tile mit gayi."],
@@ -37,7 +36,7 @@ function deepCopy(value) {
   }
 }
 
-/** Tile (tx,ty) par entity ya null: kai hon to sabse upar wali (array mein sabse baad wali — jo dikhta hai wahi… */
+/** Tile par entity ya null; kai hon to sabse upar wali. */
 export function entityAt(game, tx, ty) {
   const entities = entitiesOf(game);
   if (!entities || !validTileCoord(tx, ty)) return null;
@@ -60,7 +59,7 @@ export function protectedReason(game, entity) {
   return count <= 1 ? `last-${entity.type}` : null;
 }
 
-/** Ek erase-tap ka faisla (game mutate NAHI hota). Niyam: pehle entity, na ho to tile. */
+/** Erase-tap faisla (mutate nahi): pehle entity, phir tile. */
 export function eraseAt(game, tx, ty) {
   if (!entitiesOf(game) || !validTileCoord(tx, ty)) return { removed: null };
   const entity = entityAt(game, tx, ty);

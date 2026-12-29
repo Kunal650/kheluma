@@ -21,7 +21,7 @@ export const HELP_GROUPS = Object.freeze({
 const E = (id, group, hi, en, hinglish) => ({ id, group, hi, en, hinglish });
 
 const RAW = [
-  // --- #toolbar-editor: mode + settings ---
+  // #toolbar-editor: mode + settings
   E('mode', 'mode',
     ['खेलो / बनाओ', 'खेलने और बनाने के बीच बदलता है।', 'बनाओ में टाइल रखो, फिर खेलो दबाकर खुद परखो।'],
     ['Play / Edit', 'Switches between playing and editing.', 'Place tiles in Edit, then press Play to try it.'],
@@ -90,7 +90,7 @@ const RAW = [
     ['घुमाओ', 'टाइल रखे बिना नज़ारा इधर-उधर खिसकाने देता है।', 'चालू करके गेम को खींचो; काम हो जाए तो बंद कर दो।'],
     ['Pan', 'Lets you slide the view around without placing tiles.', 'Turn it on and drag the game; turn it off when done.'],
     ['Ghumao', 'Tile rakhe bina nazaara idhar-udhar khiskane deta hai.', 'Chalu karke game ko kheecho; kaam ho jaye to band kar do.']),
-  // --- [data-tool] ---
+  // [data-tool]
   E('paint', 'tool',
     ['रंगो', 'चुनी हुई टाइल गेम में रखता है।', 'औज़ार चुनो, टाइल चुनो, फिर गेम पर टैप या खींचो।'],
     ['Paint', 'Places the chosen tile into the game.', 'Pick the tool, pick a tile, then tap or drag on the game.'],
@@ -107,7 +107,7 @@ const RAW = [
     ['चीज़ रखो', 'सिक्का, चाबी, दरवाज़ा जैसी चीज़ें गेम में रखता है।', 'औज़ार चुनो, नीचे से चीज़ चुनो, फिर गेम पर टैप करो।'],
     ['Place entity', 'Places things like coins, keys and doors in the game.', 'Pick the tool, choose a thing below, then tap on the game.'],
     ['Cheez rakho', 'Sikka, chaabi, darwaza jaisi cheezein game me rakhta hai.', 'Auzaar chuno, neeche se cheez chuno, phir game par tap karo.']),
-  // --- [data-layer] ---
+  // [data-layer]
   E('layer-background', 'layer',
     ['पीछे वाली परत', 'सबसे पीछे की परत — सिर्फ़ सजावट, इस पर चला नहीं जाता।', 'परत चुनकर रंगो; खिलाड़ी इसके आगे से गुज़रेगा।'],
     ['Background layer', 'The back layer — decoration only, you cannot walk on it.', 'Select the layer and paint; the player passes in front of it.'],
@@ -120,7 +120,7 @@ const RAW = [
     ['आगे वाली परत', 'सबसे आगे की परत — खिलाड़ी के सामने दिखती है।', 'परत चुनकर रंगो; छिपी जगह बनाने में काम आती है।'],
     ['Foreground layer', 'The front layer — drawn in front of the player.', 'Select the layer and paint; handy for hiding spots.'],
     ['Aage wali parat', 'Sabse aage ki parat — khiladi ke saamne dikhti hai.', 'Parat chun kar rango; chhipi jagah banane me kaam aati hai.']),
-  // --- [data-tile] ---
+  // [data-tile]
   E('tile-1', 'tile',
     ['ईंट', 'ठोस टाइल — ज़मीन और दीवार बनाने के काम आती है।', 'टाइल चुनो, फिर रंगो से गेम पर रखो।'],
     ['Brick', 'A solid tile for ground and walls.', 'Choose the tile, then place it with Paint.'],
@@ -133,7 +133,7 @@ const RAW = [
     ['सजावट', 'सजावट वाली टाइल — दिखने के लिए, रोकती नहीं।', 'टाइल चुनकर जहाँ सजाना है वहाँ रखो।'],
     ['Decor', 'A decoration tile — for looks, it does not block you.', 'Choose the tile and place it wherever you want decoration.'],
     ['Sajawat', 'Sajawat wali tile — dikhne ke liye, rokti nahi.', 'Tile chun kar jahan sajana hai wahan rakho.']),
-  // --- #toolbar-file ---
+  // #toolbar-file
   E('new-game', 'file',
     ['नया गेम', 'खाली नया गेम शुरू करता है।', 'दबाओ और पूछा जाए तो पक्का करो; पुराना गेम ‘मेरे गेम’ में रहेगा।'],
     ['New game', 'Starts a fresh, empty game.', 'Press it and confirm if asked; your old game stays under My games.'],
@@ -194,7 +194,7 @@ const RAW = [
     ['मेरे गेम', 'इस फ़ोन पर सेव किए गए तुम्हारे गेम खोलता है।', 'सूची से गेम चुनो, वह खुल जाएगा।'],
     ['My games', 'Opens your games saved on this phone.', 'Pick a game from the list and it opens.'],
     ['Mere game', 'Is phone par save kiye gaye tumhare game kholta hai.', 'List se game chuno, woh khul jayega.']),
-  // --- rules builder ---
+  // rules builder
   E('rule-when', 'rules',
     ['जब', 'नियम कब चलेगा, वह घटना चुनता है।', 'सूची से घटना चुनो, जैसे सिक्का मिलना।'],
     ['When', 'Chooses the event that triggers the rule.', 'Pick an event from the list, like collecting a coin.'],

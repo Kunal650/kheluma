@@ -1,5 +1,4 @@
-// Kheluma editor one-finger pan mode: pure module, no DOM;
-// coordinator button + pointer wiring karta hai, yahan state +
+// One-finger pan mode: pure state, wiring coordinator ki.
 
 import { panByScreen } from './zoom.js';
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
@@ -27,7 +26,7 @@ function normalizeOn(state) {
   return false;
 }
 
-/** Naya pan-mode state. Default OFF — paint hi default rahega, toggle */
+/** Naya pan state; default OFF (paint default). */
 export function createPanMode(init = false) {
   return { on: normalizeOn(init) };
 }
@@ -42,7 +41,7 @@ export function togglePanMode(state) {
   return { on: !normalizeOn(state) };
 }
 
-/** Pan mode seedha set karo (jaise tool/tile chunne par coordinator OFF kar de, */
+/** Pan mode seedha set karo. */
 export function setPanMode(state, on) {
   void state; // purana state sirf signature ki safai ke liye; naya banta hai
   return { on: on === true };
@@ -53,12 +52,12 @@ export function panHint(state, lang = 'hi') {
   return panLabel(lang, isPanMode(state) ? 'hintOn' : 'hintOff');
 }
 
-/** Ek ungli drag se pan: naya zoom state. Delta CANVAS-INTERNAL px mein (coordinator client delta pehle badle:… */
+/** Ek ungli drag pan: naya zoom state (canvas-internal px). */
 export function panBy(zoom, dxScreenPx, dyScreenPx, bounds = null) {
   return panByScreen(zoom, dxScreenPx, dyScreenPx, bounds);
 }
 
-/** Pointer faisla: count>=2 'pinch' (pan mode kuch bhi ho), 1 ungli + ON 'pan', 1 ungli + OFF 'paint', */
+/** Pointer faisla: 2+ pinch, 1+ON pan, 1+OFF paint. */
 export function pointerAction(panState, pointerCount) {
   if (!Number.isInteger(pointerCount) || pointerCount <= 0) return 'ignore';
   if (pointerCount >= 2) return 'pinch';

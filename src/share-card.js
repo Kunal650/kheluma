@@ -1,4 +1,4 @@
-// Kheluma share card flow: share par game naam se card image apne aap banti hai (drawing thumbnail.js ki, duplicate canvas nahi).
+// Share card flow: naam se card image apne aap (drawing thumbnail.js ki).
 import { thumbnailCard } from './thumbnail.js';
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
@@ -16,7 +16,7 @@ function cardLang(lang) {
   return lang === 'en' || lang === 'hinglish' ? lang : 'hi';
 }
 
-/** Share card taiyaar karo (thumbnail.js reuse). opts {shareUrl, size='share', title, createCanvas}. */
+/** Share card taiyaar (thumbnail reuse); opts shareUrl/size. */
 export function buildShareCard(game, opts = {}) {
   const card = thumbnailCard(game, { size: 'share', ...opts });
   return { ok: typeof card.dataUrl === 'string' && card.dataUrl.length > 0, ...card };
@@ -74,7 +74,7 @@ export function downloadShareCard(doc, card) {
   }
 }
 
-/** Card sabse aasan tareeke se bhejo: 1) navigator.share({files}) 2) download 3) game link clipboard copy 4)… */
+/** Card bhejo: share(files) -> download -> link copy. */
 export async function shareCardFlow(input = {}) {
   const opts = input && typeof input === 'object' ? input : {};
   const messages = SHARE_CARD_MESSAGES[cardLang(opts.lang)];
@@ -126,8 +126,7 @@ export async function shareCardFlow(input = {}) {
       }
     }
 
-    // Task 158: native + download fail — game link copy kar do,
-    // taaki phone par user khaali haath na rahe.
+    // Task 158: share+download fail to game link copy kar do.
     if (url) {
       const clipboard = opts.clipboard !== undefined ? opts.clipboard : nav?.clipboard;
       try {

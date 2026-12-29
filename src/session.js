@@ -1,4 +1,4 @@
-// Kheluma edit/play session, no deps. Session edit-mode game ka malik hai (source of truth): play mein deep copy se FRESH sim banta…
+// Edit/play session, no deps; play mein deep copy se fresh sim.
 
 let defaultCreateSim = null;
 let defaultStepSim = null;
@@ -22,7 +22,7 @@ function deepCopy(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
-/** Edit mode session game ki deep copy par. simFactory function (createSim) ya {createSim,stepSim} object; */
+/** Edit session deep copy par; simFactory function/object. */
 export function createSession(game, simFactory, stepFn) {
   if (game === null || typeof game !== 'object' || Array.isArray(game)) {
     throw new TypeError('createSession: game must be an object');
@@ -59,19 +59,19 @@ export function enterPlay(session) {
   return session;
 }
 
-/** Return to edit mode: sim discarded, edit game exactly as it was before */
+/** Edit mode wapas: sim discard, game waisa hi. */
 export function exitToEdit(session) {
   session.mode = 'edit';
   session.sim = null;
   return session;
 }
 
-/** Toggle edit ⇄ play. Returns the session (read session.mode for state). */
+/** Edit ⇄ play toggle; session.mode dekho. */
 export function toggleMode(session) {
   return session.mode === 'play' ? exitToEdit(session) : enterPlay(session);
 }
 
-/** Advance the sim one step. No-op in edit mode (returns null). In play, returns the current sim state. */
+/** Sim ek step; edit mode mein no-op (null). */
 export function stepSession(session, input = {}, dt = 1 / 60) {
   if (session.mode !== 'play' || session.sim === null) return null;
   let result;

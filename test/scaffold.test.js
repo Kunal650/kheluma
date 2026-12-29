@@ -21,7 +21,7 @@ test("README has exact descriptor, Hindi title, honest board zeros", () => {
   assert.ok(md.includes("खेलुमा — ब्राउज़र में 2D गेम बनाओ"));
   assert.ok(md.includes("Users | 0") || /Users\s*\|\s*0/.test(md));
   assert.ok(md.includes("₹0"));
-  assert.ok(md.includes("302/100,000"));
+  assert.ok(md.includes("307/100,000"));
   // Hindi before English title
   assert.ok(md.indexOf("खेलुमा") < md.indexOf("Kheluma: make"));
   // positioning + gross math + pack conditions
@@ -51,6 +51,6 @@ test("charter pack + board copied into docs/", () => {
   }
   const board = read("docs/BOARD.md");
   assert.ok(board.includes("₹0"));
-  assert.ok(board.includes("302/100,000"));
+  assert.ok(board.includes("307/100,000"));
   assert.match(board, /pilot/i);
 });

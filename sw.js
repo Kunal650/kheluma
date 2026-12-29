@@ -1,6 +1,6 @@
 // Kheluma service worker (PWA offline). Versioned cache: har
 
-const CACHE_VERSION = 'v50'; // v50: Wave 48 (Tasks 301-305) board 302
+const CACHE_VERSION = 'v51'; // v51: Wave 49 (Tasks 306-310) board 307
 const CACHE_NAME = `kheluma-cache-${CACHE_VERSION}`;
 
 // App shell. MUST cover index, styles, manifest, icon and every src/*.js */

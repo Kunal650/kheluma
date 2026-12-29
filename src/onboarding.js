@@ -53,7 +53,7 @@ export function escapeHtml(value) {
     .replace(/'/g, "&#39;");
 }
 
-/** Detect prefers-reduced-motion through an injected matchMedia-shaped function (window.matchMedia in the… */
+/** prefers-reduced-motion injected matchMedia se jaancho. */
 export function prefersReducedMotion(matchMediaFn) {
   try {
     if (typeof matchMediaFn !== "function") return false;
@@ -64,14 +64,14 @@ export function prefersReducedMotion(matchMediaFn) {
   }
 }
 
-// --- storage adapter normalisation -----------------------------------------
+// storage adapter normalisation
 
 function adaptStorage(storage) {
   const ops = storageOps(storage);
   return !ops || (!ops.get && !ops.set) ? null : ops;
 }
 
-/** First-run tour banao. Options {storage, lang='hi', reducedMotion=false, steps, seenKey}. */
+/** First-run tour: {storage,lang,reducedMotion,steps}. */
 export function createOnboarding({
   storage,
   lang = "hi",
@@ -127,7 +127,7 @@ export function createOnboarding({
       return Boolean(reducedMotion);
     },
 
-    /** Task 241: khula tour bhasha badalne par nayi bhasha mein. Step/status/seen wahi rehte hain, */
+    /** Task 241: khula tour bhasha badalne par nayi bhasha. */
     setLang(next) {
       language = normalizeOnboardingLang(next);
       labels = ONBOARDING_LABELS[language];
@@ -137,7 +137,7 @@ export function createOnboarding({
       return status === "active";
     },
 
-    /** Seen-flag value ('finished' | 'skipped' | other truthy) or null. */
+    /** Seen-flag value ya null. */
     seenOutcome() {
       const value = readSeen();
       return value && value !== "0" && value !== "false" ? value : null;
@@ -150,7 +150,7 @@ export function createOnboarding({
       return status === "idle" && !tour.hasSeen();
     },
 
-    /** Begin (or restart) the tour. Returns false without changing state */
+    /** Tour begin/restart; na ho to false. */
     start({ force = false } = {}) {
       if (!force && tour.hasSeen()) return false;
       status = "active";
@@ -158,7 +158,7 @@ export function createOnboarding({
       return true;
     },
 
-    /** Localised view model for the current step, or null when inactive. */
+    /** Current step view model ya null. */
     current() {
       if (status !== "active") return null;
       const step = steps[index];
@@ -214,7 +214,7 @@ export function createOnboarding({
       return status;
     },
 
-    /** Complete the tour and remember it was seen. Returns final status. */
+    /** Tour complete, seen yaad rakho. */
     finish() {
       if (status === "active" || status === "idle") {
         status = "done";
@@ -333,7 +333,7 @@ export function clearTourHighlight(doc) {
   return cleared;
 }
 
-/** Step se target selector: step/view model {target:"#id"}, bare selector/id string, */
+/** Step se target selector nikalo. */
 function tourTargetSelector(step) {
   if (typeof step === "string") return step.trim() || null;
   if (!step || typeof step !== "object") return null;
@@ -345,7 +345,7 @@ function tourTargetSelector(step) {
 }
 
 function findTourTarget(doc, step) {
-  // An element passed directly (has classList/className) is its own target.
+  // Element seedha diya ho to wahi target hai.
   if (
     step && typeof step === "object" &&
     (step.classList || typeof step.className === "string") &&
@@ -379,7 +379,7 @@ function findTourTarget(doc, step) {
   return bySelector(selector);
 }
 
-/** Current step target highlight karo: purana highlight saaf, target par class + centre scroll (reduced-motion… */
+/** Step target highlight: purana saaf, class + centre scroll. */
 export function highlightTourTarget(doc, step, options = {}) {
   if (!doc || typeof doc !== "object") return false;
   const opts = options && typeof options === "object" ? options : {};

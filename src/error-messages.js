@@ -91,7 +91,7 @@ function normalizeLang(lang) {
   return lang === 'en' || lang === 'hinglish' ? lang : 'hi';
 }
 
-/** Ek error code ka samjhaya message, chuni bhasha mein (galat/khaali lang = Hindi). */
+/** Error code ka message, chuni bhasha (galat=hi). */
 export function errorMessage(code, lang = 'hi') {
   const l = normalizeLang(lang);
   const key = typeof code === 'string' ? code.trim().toUpperCase() : '';
@@ -106,7 +106,7 @@ export function formatError(code, lang = 'hi') {
   return `⚠️ ${errorMessage(code, lang)}`;
 }
 
-/** Errors list ([{code}] ya code strings) ek status line mein: duplicate code ek baar, messages jude hue. */
+/** Errors ek status line mein; duplicate code ek baar. */
 export function formatErrors(errors, lang = 'hi') {
   const seen = new Set();
   const lines = [];
@@ -143,7 +143,7 @@ function rulesNoticeCounted(count, lang) {
     : `⚠️ ${count} नियम नहीं आए — खराब, दोहरे या 100 की सीमा से बाहर के नियम छूट जाते हैं। ${RULES_NOTICE_ACTION.hi}`;
 }
 
-/** Import warnings se rule-loss notice, ya null jab koi rule nahi chhoota. */
+/** Rule-loss notice ya null. */
 export function formatRulesImportNotice(warnings, lang = 'hi') {
   const l = normalizeLang(lang);
   if (!Array.isArray(warnings)) return null;
@@ -177,7 +177,7 @@ export function formatRulesImportNotice(warnings, lang = 'hi') {
   )[l]} ${RULES_NOTICE_ACTION[l]}`;
 }
 
-// Task 299: signboard kata/saaf/drop warning. Pehle import/share warnings sirf andar ke English code the — user ko kuch dikhta hi…
+// Task 299: signboard kata/saaf/drop warning user ko dikhe.
 const SIGNBOARD_WARNING_PATH = /^entities\[(\d+)\]\.props\.(?:text|textHi|textEn)$/;
 
 function signboardNoticePart(kind, count, lang) {
@@ -236,9 +236,8 @@ function signboardNoticePart(kind, count, lang) {
       : `${n} बोर्डों के संदेश शब्दों में नहीं थे — वे हिस्से हटा दिए गए हैं।`;
 }
 
-// Gin-ti alag board (entity) ki hai — ek board ke text+textHi
-// dono katein ya do TRUNCATED aayein, board ek hi gina jaata
-// hai. WARNINGS_TRUNCATED ho to gin-ti pakki nahi (count null).
+// Gin-ti board (entity) ki hai, warning ki nahi; WARNINGS_
+// TRUNCATED ho to gin-ti pakki nahi (count null).
 function signboardWarningBoards(warnings) {
   if (!Array.isArray(warnings)) return null;
   const boards = { truncated: new Set(), cleaned: new Set(), dropped: new Set() };
@@ -268,7 +267,7 @@ function signboardNotice(warnings, lang, partFn) {
   return parts.length ? `⚠️ ${parts.join(' ')}` : null;
 }
 
-/** Import/share warnings se signboard notice, ya null jab koi board kata/saaf/drop nahi hua. */
+/** Warnings se signboard notice ya null. */
 export function formatSignboardImportNotice(warnings, lang = 'hi') {
   return signboardNotice(warnings, normalizeLang(lang), signboardNoticePart);
 }
@@ -329,7 +328,8 @@ function signboardExportNoticePart(kind, count, lang) {
       : `${n} बोर्डों के संदेश शब्दों में नहीं थे — वे हिस्से फ़ाइल में नहीं गए।`;
 }
 
-/** Export (JSON/HTML) warnings se signboard notice, ya null jab koi board kata/saaf/drop nahi hua. Sirf safal export par dikhao — file bani hi na ho to "file me gaya" jhooth hoga. */
+/** Export warnings se signboard notice ya null; sirf safal
+ * export par dikhao, warna "file me gaya" jhooth hoga. */
 export function formatSignboardExportNotice(warnings, lang = 'hi') {
   return signboardNotice(warnings, normalizeLang(lang),
     signboardExportNoticePart);

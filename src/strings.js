@@ -41,7 +41,7 @@ const ROWS = {
   won: ["🎉 मंज़िल मिल गई!", "🎉 You reached the goal!", "🎉 Manzil mil gayi!"],
   dead: ["💥 ओह! फिर कोशिश करो — बनाओ दबाकर फिर खेलो", "💥 Ouch! Try again — press Edit, then Play", "💥 Oh! Phir koshish karo — Banao dabakar phir khelo"],
   help: ["फ़ोन पर नीचे वाले बटन दबाओ। बनाओ मोड में गेम पर टैप करके टाइल या चीज़ रखो, फिर ▶ खेलो दबाओ। कीबोर्ड: ← → चलो, ↑ / Space कूदो। कीबोर्ड की पूरी मदद के लिए पहले गेम पर टैप या क्लिक करके उसे चुनो, फिर ? दबाओ — बिना चुने ? काम नहीं करेगा।", "On a phone use the buttons below the game. In Edit mode tap the canvas to place tiles/entities, then press ▶ Play. Keyboard: ← → move, ↑ / Space jump. For full keyboard help, first tap or click the game (canvas) to select it, then press ? — ? will not work until the game is selected.", "Phone par game ke neeche wale button dabao. Banao mode me game par tap karke tile ya cheez rakho, phir ▶ Khelo dabao. Keyboard: ← → chalo, ↑ / Space koodo. Keyboard ki poori madad ke liye pehle game par tap ya click karke use chuno, phir ? dabao — bina chune ? kaam nahi karega."],
-  board: ["Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 302/100,000", "Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 302/100,000", "Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 302/100,000"],
+  board: ["Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 307/100,000", "Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 307/100,000", "Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 307/100,000"],
   validate: ["🔍 जाँचो", "🔍 Check", "🔍 Jaancho"],
   levelOk: ["लेवल पूरा हो सकता है!", "Level can be finished!", "Level poora ho sakta hai!"],
   levelBad: ["लेवल में दिक्कत है", "Level has a problem", "Level me dikkat hai"],
@@ -58,7 +58,7 @@ const ROWS = {
   jab: ["जब", "When", "Jab"],
   agar: ["अगर", "If", "Agar"],
   toh: ["तो", "then", "toh"],
-  // Share / remix / export / install (coordinator wiring: Tasks 21-23, 25+)
+  // Share/remix/export/install (Tasks 21-23, 25+)
   share: ["🔗 शेयर करो", "🔗 Share", "🔗 Share karo"],
   copyLink: ["लिंक कॉपी करो", "Copy link", "Link copy karo"],
   copied: ["लिंक कॉपी हो गया!", "Link copied!", "Link copy ho gaya!"],
@@ -70,16 +70,14 @@ const ROWS = {
   installed: ["ऐप लग गया!", "App installed!", "App lag gaya!"],
   templates: ["🎮 तैयार गेम", "🎮 Ready-made games (templates)", "🎮 Taiyaar game"],
   templateUse: ["📖 तैयार गेम गाइड के साथ शुरू करो", "📖 Use this template — start with the guide", "📖 Ye taiyaar game — guide ke saath shuru karo"],
-  // Wave 8 Task 91 (audit F7): do button saaf alag — pehla guide ke
-  // saath, dusra bina guide apni copy. Dono asli template nahi badalte.
+  // Task 91: do button alag — guide wala aur bina guide; template safe.
   templateRemix: ["♻️ रीमिक्स — अपनी कॉपी बनाओ, बिना गाइड", "♻️ Remix — make your own copy, no guide", "♻️ Remix — apni copy banao, bina guide"],
   templateButtonsHint: ["पहला बटन दबाओ तो गाइड के कदम खुलेंगे। दूसरा बटन बिना गाइड सीधे तुम्हारी अपनी कॉपी बनाएगा। दोनों में असली तैयार गेम नहीं बदलता।", "The first button opens the guide steps. The second button makes your own copy straight away, with no guide. Neither one changes the original template.", "Pehla button dabao to guide ke kadam khulenge. Doosra button bina guide seedha tumhari apni copy banayega. Dono me asli taiyaar game nahi badalta."],
   difficultyLabel: ["कितना मुश्किल", "Difficulty", "Kitna mushkil"],
   difficultyEasy: ["आसान", "Easy", "Aasan"],
   difficultyMedium: ["बीच वाला", "Medium", "Beech wala"],
   difficultyHard: ["मुश्किल", "Hard", "Mushkil"],
-  // Wave 8 Task 92 (audit F15): board ke number waise ke waise,
-  // ye line sirf samjhati hai ki wo line hai kya.
+  // Task 92: board number waise hi, line sirf samjhati hai.
   themeLabel: ["पीछे का नज़ारा", "Background theme", "Peeche ka nazara"],
   musicLabel: ["धुन", "Music", "Dhun"],
   musicNone: ["कोई धुन नहीं", "No music", "Koi dhun nahi"],
@@ -147,8 +145,7 @@ const ROWS = {
   cbSafeOff: ["आसान रंग-पहचान बंद", "Colour-blind safe colours off", "Aasan rang-pehchan band"],
   cbSafeHint: ["लाल-हरा पहचानने में दिक्कत हो तो ये रंग चालू करो", "Turn these colours on if red and green are hard to tell apart", "Laal-hara pehchanne me dikkat ho to ye rang chalu karo"],
   canvasLabel: ["गेम की जगह — बनाओ मोड में टैप करके टाइल रखो, खेलो मोड में ← → चलो और ↑ कूदो", "Game canvas — tap to place tiles in Edit mode; in Play mode use left/right arrows to move and up arrow to jump", "Game ki jagah — Banao mode me tap karke tile rakho, Khelo mode me left/right chalo aur up koodo"],
-  // Wave 7 Task 83 (audit F9): static UI that applyLang() never changed.
-  // Bound by src/apply-lang.js LANG_BINDINGS; coordinator wires it.
+  // Task 83: static UI jo applyLang nahi badalta; LANG_BINDINGS bandha hai.
   headerTagline: ["Kheluma: make 2D games in your browser · अपना खेल बनाओ, लिंक से सबको खिलाओ।", "Kheluma: make 2D games in your browser · Make your game, share it with a link.", "Kheluma: make 2D games in your browser · Apna khel banao, link se sabko khilao."],
   loading: ["लोड हो रहा है…", "Loading…", "Load ho raha hai…"],
   guideLink: ["बनाने की गाइड", "Creator guide", "Banane ki guide"],
@@ -234,10 +231,7 @@ export const isLang = (lang) => Object.prototype.hasOwnProperty.call(STRINGS, la
 /** Unknown/missing language falls back to Hindi (default). */
 export const normalizeLang = (lang) => (isLang(lang) ? lang : DEFAULT_LANG);
 
-/**
- * Translate. Fallback chain (unchanged from Wave 1, extended to hinglish):
- * requested lang -> Hindi -> the key itself.
- */
+/** Translate fallback: lang -> Hindi -> key itself. */
 export const t = (lang, key) =>
   STRINGS[lang]?.[key] ?? STRINGS[DEFAULT_LANG][key] ?? key;
 
@@ -250,10 +244,7 @@ export function allKeys(table = STRINGS) {
   return [...keys].sort();
 }
 
-/**
- * Missing-key detection: { lang: [keys present in some other lang but
- * missing or empty here], ... }. All-empty arrays = tables in sync.
- */
+/** Missing-key detection: {lang:[missing keys]}; khaali = sync. */
 export function missingKeys(table = STRINGS) {
   const union = allKeys(table);
   const out = {};

@@ -1,7 +1,6 @@
-// Kheluma — touch controls (Wave 1, Tasks 4+6; Wave 8 Task 99 hinglish). Vanilla JS ES module, no dependencies, offline,
+// Touch controls (Tasks 4+6, 99 hinglish), no deps, offline.
 
-// labelHinglish spellings match strings.js STRINGS.hinglish left/right/jump
-// and exporter.js localizeChrome, so app and exported player agree.
+// labelHinglish spellings strings.js + exporter localizeChrome se match.
 export const TOUCH_BUTTONS = [
   { action: "left", labelHi: "बायाँ", labelEn: "Left", labelHinglish: "Baayaan", symbol: "◀" },
   { action: "right", labelHi: "दायाँ", labelEn: "Right", labelHinglish: "Daayaan", symbol: "▶" },
@@ -13,7 +12,7 @@ export const MIN_TARGET_PX = 48;
 
 const ACTIONS = new Set(TOUCH_BUTTONS.map((b) => b.action));
 
-/** HTML for the on-screen controls. lang 'hi' (default, and fallback for unknown values) shows Devanagari Hindi… */
+/** On-screen controls HTML; lang hi default/fallback. */
 export function touchControlsHTML(lang = "hi") {
   const g = lang === "en" ? "Game controls / खेल के बटन"
     : lang === "hinglish" ? "Khel ke button" : "खेल के बटन / Game controls";
@@ -47,7 +46,7 @@ function findTouchElements(root) {
   return found;
 }
 
-/** Bind every [data-touch] element under root to inputState. pointerdown presses, */
+/** [data-touch] elements inputState se bandho. */
 export function bindTouchButtons(root, inputState) {
   const state = inputState || {};
   for (const a of ACTIONS) if (typeof state[a] !== "boolean") state[a] = false;

@@ -464,7 +464,7 @@ export function getTemplate(id) {
 
 let remixCounter = 0;
 
-/** Deep copy of a template's game for remixing, stamped with a fresh id (`<templateId>-remix-<n>`) and a remix… */
+/** Template game deep copy, fresh remix id ke saath. */
 export function templateCopy(id, newId) {
   const template = getTemplate(id);
   if (!template) return null;

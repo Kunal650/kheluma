@@ -1,5 +1,13 @@
 # Sim Coord Seema Aur — Wave 48 Task 303
 
+> **Wave 49 sweep note:** neeche "Seema / note" mein likha
+> shell headroom pin fail (33739 B, "coordinator ko shrink
+> karna hoga") integration se pehle ki haalat hai — Wave 48
+> integration par coordinator ne comment condense karke
+> headroom pin wapas pass kiya, cap nahi badhaya; current
+> naap `docs/PERF-GATE.md` ke Wave 48 re-naap mein hai. Ye
+> doc us samay ka record hai. Real phone ab bhi UNTESTED hai.
+
 Wave 46–47 (`docs/NAN-SEEMA-WAVE46.md`, `docs/SIM-DT-SEEMA-WAVE47.md`)
 ke baad baaki coord/velocity/size field: player/enemy velocity,
 gravity/jump, entity w/h, camera, lives/timer/score, rule param

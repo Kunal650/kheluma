@@ -1,5 +1,13 @@
 # Print CDATA Aur — Wave 47 Task 298
 
+> **Wave 49 sweep note:** neeche wala namespace-stack model
+> Wave 48 Task 304 mein aur sakht hua
+> (`docs/PRINT-NAMESPACE-WAVE48.md`) — mglyph/malignmark,
+> foreign end tag integration ke peeche, template-noscript
+> seema, integration ignore token aur meta namespace ke chhed
+> wahi band hue; neeche ka model akela current nahi hai. Ye
+> doc us samay ka record hai. Asal print ab bhi UNTESTED hai.
+
 Wave 46 mein CDATA sirf SVG style mein asal hua tha
 aur HTML style ka CDATA lapeta nakli shield band hua
 tha (`docs/PRINT-SCRIPT-ESCAPE-WAVE46.md`). Is task

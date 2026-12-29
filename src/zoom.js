@@ -62,7 +62,7 @@ export function clampPan(zoom, levelW, levelH, viewW, viewH) {
   };
 }
 
-/** Visible window ka world-size (pixels): { w: viewW/scale, h: viewH/scale }. */
+/** Visible window world-size {w,h}. */
 export function visibleWorldSize(zoom, viewW, viewH) {
   const { scale } = sanitize(zoom);
   return { w: finite(viewW, 0) / scale, h: finite(viewH, 0) / scale };
@@ -79,7 +79,7 @@ export function zoomViewport(zoom, viewW, viewH) {
   return visibleWorldSize(zoom, viewW, viewH);
 }
 
-/** Scale badlo (clamp 1..3), center screen par wahi rakho. center canvas-internal px mein; */
+/** Scale badlo (clamp 1..3), center wahi rakho. */
 export function setScale(zoom, scale, center = null, bounds = null) {
   const z = sanitize(zoom);
   // Task 221: Infinity scale clamp hokar ZOOM_MAX (upar dekho);
@@ -103,13 +103,13 @@ export function setScale(zoom, scale, center = null, bounds = null) {
   return applyBounds({ scale: next, panX, panY }, bounds);
 }
 
-/** Ek button-step bada karo (x1.5, clamp 3). center/bounds setScale jaise. */
+/** Ek step bada (x1.5, clamp 3). */
 export function zoomIn(zoom, center = null, bounds = null) {
   const z = sanitize(zoom);
   return setScale(z, z.scale * ZOOM_STEP, center, bounds);
 }
 
-/** Ek button-step chhota karo (/1.5, clamp 1). center/bounds setScale jaise. */
+/** Ek step chhota (/1.5, clamp 1). */
 export function zoomOut(zoom, center = null, bounds = null) {
   const z = sanitize(zoom);
   return setScale(z, z.scale / ZOOM_STEP, center, bounds);
@@ -120,7 +120,7 @@ export function resetZoom() {
   return createZoom();
 }
 
-/** Pan ko world pixels mein khiskao (dx,dy judte hain). bounds do to clamp. */
+/** Pan world px mein khiskao; bounds par clamp. */
 export function panBy(zoom, dx, dy, bounds = null) {
   const z = sanitize(zoom);
   return applyBounds({
@@ -130,7 +130,7 @@ export function panBy(zoom, dx, dy, bounds = null) {
   }, bounds);
 }
 
-/** Ungli/mouse drag (canvas-internal px) se pan: content ungli ke saath chalta hai, */
+/** Drag se pan: content ungli ke saath. */
 export function panByScreen(zoom, dxScreen, dyScreen, bounds = null) {
   const z = sanitize(zoom);
   return panBy(z, -finite(dxScreen, 0) / z.scale, -finite(dyScreen, 0) / z.scale, bounds);
@@ -165,7 +165,7 @@ function pointXY(p) {
   return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
 }
 
-/** Client point -> world pixels. point {x,y}|{clientX,clientY}, rect canvas bounding rect, */
+/** Client point -> world pixels. */
 export function screenToWorld(zoom, point, rect, view) {
   const p = pointXY(point);
   const lv = normalizeView(view);
@@ -198,7 +198,7 @@ export function tileAtScreen(zoom, point, rect, view, tileSize = 32) {
   return { x: Math.floor(w.x / ts), y: Math.floor(w.y / ts) };
 }
 
-/** Do touch point ke beech ki doori (px). Point {x,y} ya {clientX,clientY}. */
+/** Do touch point ki doori (px). */
 export function pinchDistance(p1, p2) {
   const a = pointXY(p1);
   const b = pointXY(p2);
@@ -214,7 +214,7 @@ export function pinchCenter(p1, p2) {
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
 }
 
-/** Pinch ratio = currentDistance / startDistance. Ungliyan phailao to >1 (zoom in), sikodo to <1 (zoom out). */
+/** Pinch ratio: phailao >1 zoom in, sikodo <1 out. */
 export function pinchRatio(startDistance, currentDistance) {
   if (typeof startDistance !== 'number' || Number.isNaN(startDistance)
       || startDistance <= 0) return 1;
@@ -224,7 +224,7 @@ export function pinchRatio(startDistance, currentDistance) {
   return currentDistance / startDistance;
 }
 
-/** Pinch lagao: scale = startScale x ratio (clamp 1..3), center (canvas px) sthir. */
+/** Pinch: scale=startScale x ratio (clamp 1..3). */
 export function applyPinch(zoom, startScale, ratio, center = null, bounds = null) {
   const base = Number.isFinite(startScale) ? startScale : sanitize(zoom).scale;
   const r = typeof ratio === 'number' && !Number.isNaN(ratio) && ratio >= 0

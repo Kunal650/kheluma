@@ -146,8 +146,11 @@ test('Wave 47 SVG style ke andar integration CDATA bogus comment hai (purana gua
         '<![CDATA[.x{color:#000}]]></foreignObject></style></svg>',
       '<svg><style media="print"><desc>' +
         '<![CDATA[.x{color:#000}]]></desc></style></svg>',
-      '<svg><style media="print"><math><mtext>' +
-        '<![CDATA[.x{color:#000}]]></mtext></math></style></svg>',
+      // Wave 49 sudhaar: style>math SVG tatva hai,
+      // uska mtext integration nahi hai (CDATA asal
+      // hai); asal MathML mtext desc ke andar hai.
+      '<svg><style media="print"><desc><math><mtext>' +
+        '<![CDATA[.x{color:#000}]]></mtext></math></desc></style></svg>',
       '<svg><style media="print"><desc><div></desc>' +
         '<![CDATA[.x{color:#000}]]></div></desc></style></svg>',
     ]) {

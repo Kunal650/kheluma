@@ -31,7 +31,7 @@ export async function registerServiceWorker(options = {}) {
   }
 }
 
-/** Install prompt pakdo: canInstall(), promptInstall() -> {ok:true,outcome} | {ok:false,reason}, dispose(). */
+/** Install prompt: canInstall/promptInstall/dispose. */
 export function createInstallPrompt(target = globalThis, { onChange } = {}) {
   let deferred = null;
   const notify = () => { try { onChange?.(deferred !== null); } catch { /* UI callback must not break capture */ } };
@@ -81,7 +81,7 @@ export const UPDATE_PROMPT_STRINGS = triTable({
   later: ["बाद में", "Later", "Baad me"],
 });
 
-/** Prompt strings for a lang ('hi' default); 'hi-IN'/'en-US' prefixes ok. */
+/** Prompt strings lang par ('hi' default). */
 export function getUpdatePromptStrings(lang) {
   const code = String(lang ?? 'hi').toLowerCase();
   if (code === 'hinglish') return UPDATE_PROMPT_STRINGS.hinglish;
@@ -124,7 +124,7 @@ const UPDATE_TRANSITIONS = Object.freeze({
   accepted: Object.freeze({ reset: 'idle' }),
 });
 
-/** Pure transition; event is 'update-available'|'dismiss'|'accept'|'reset' or {type}. */
+/** Pure transition: update-available/dismiss/accept/reset. */
 export function transitionUpdateState(state, event) {
   const type = typeof event === 'string' ? event : event?.type;
   const from = UPDATE_STATES.includes(state?.status) ? state.status : 'idle';
@@ -133,7 +133,7 @@ export function transitionUpdateState(state, event) {
   return next ? { status: next } : (state?.status === from ? state : { status: from });
 }
 
-/** controllerchange par reload-at-most-once guard (reload loop kamzor phone par brick jaisa lagta hai). */
+/** controllerchange reload-at-most-once guard. */
 export function createReloadOnceGuard(reloadFn) {
   let reloaded = false;
   return {
@@ -148,7 +148,7 @@ export function createReloadOnceGuard(reloadFn) {
   };
 }
 
-/** Post SKIP_WAITING to a worker. Returns false (never throws) if it cannot. */
+/** SKIP_WAITING bhejo; na ho to false. */
 export function requestSkipWaiting(worker) {
   if (!worker || typeof worker.postMessage !== 'function') return false;
   try {
@@ -159,7 +159,7 @@ export function requestSkipWaiting(worker) {
   }
 }
 
-/** Update prompt registration se jodo: check()/watch()/accept()/ dismiss()/state()/strings()/dispose(). */
+/** Update prompt: check/watch/accept/dismiss/state. */
 export function createUpdatePrompt(options = {}) {
   const registration = options.registration ?? null;
   const container = options.serviceWorker
@@ -209,7 +209,7 @@ export function createUpdatePrompt(options = {}) {
   return {
     state: () => ({ ...state }),
     strings,
-    /** Task 241: khula update banner bhasha badalne par nayi bhasha mein. */
+    /** Task 241: khula banner nayi bhasha mein. */
     setLang(next) {
       if (next === currentLang) return strings();
       currentLang = next;

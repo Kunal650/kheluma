@@ -45,10 +45,10 @@ export function summarize(results) {
 }
 
 
-/** Minimum touch-target edge in CSS px (matches src/touch.js MIN_TARGET_PX). */
+/** Min touch-target edge CSS px (touch.js jaisa). */
 export const MIN_TAP_TARGET_PX = 48;
 
-/** Judge measured tap-target sizes: [{ id?, width, height }, ...] (a bare number means a square of that edge). */
+/** Tap-target sizes judge karo: [{id?,width,height}]. */
 export function checkTapTargets(sizes, minPx = MIN_TAP_TARGET_PX) {
   if (!(Number.isFinite(minPx) && minPx > 0)) minPx = MIN_TAP_TARGET_PX;
   const rows = (Array.isArray(sizes) ? sizes : []).map((s, i) => {
@@ -76,7 +76,7 @@ export const FPS_THRESHOLDS = Object.freeze({
   jankMs: 1000 / 30, // slower than two 60 Hz frames
 });
 
-/** rAF timestamps se frame-time naap (pure): non-finite stamps aur non-positive deltas drop + gine jaate hain, */
+/** rAF timestamps se frame-time (pure); kharab stamps drop. */
 export function measureFrameTimes(timestamps, thresholds = FPS_THRESHOLDS) {
   const t = { ...FPS_THRESHOLDS };
   for (const k in t) if (Number.isFinite(thresholds?.[k])

@@ -23,8 +23,8 @@ import {
   EXPORT_REQUIRED_MODULES,
 } from '../src/exporter.js';
 
-/** Shrunk-export budget: largest template Wave 48 mein 108,489 B (105.9 KiB). */
-const SHRUNK_BUDGET_BYTES = 106 * 1024; // Wave 47 pin 106 KiB tha; Wave 48 Task 301-305 sim/renderer/sfx seema code se demo 111,147 B, largest (pahadi-rasta) 113,234 B ho gaya tha — pin nahi badhaya, asal DCE shrink kiya (editor SIGNBOARD_EDIT_LABELS table pure-data restructure se giri, import-marking fixpoint se simHash/tri gire, minify ';}' gira): demo 106,402 B (103.9 KiB), largest 108,489 B (105.9 KiB), pin se sirf 55 B neeche, 160 KiB gate se ~54 KiB neeche. Agli growth yahan consciously fail karegi
+/** Shrunk-export budget: largest template Wave 49 mein 104,504 B (102.1 KiB). */
+const SHRUNK_BUDGET_BYTES = 106 * 1024; // Pin 106 KiB kabhi nahi badhaya. Wave 48 DCE ke baad largest 108,489 B (pin se 55 B neeche); Wave 49 sim/rules growth se haveli 109,122 B, largest pahadi-rasta 110,062 B ho gaya tha — pin nahi badhaya, asal DCE shrink kiya (exporter slimRules: rules editor label/phrase/HINGLISH/PARAM_FORM copy player export se giri, sirf player exports used hon tab): demo 102,417 B (100.0 KiB), largest 104,504 B (102.1 KiB), pin se 4,040 B neeche, 160 KiB gate se ~58 KiB neeche. Agli growth yahan consciously fail karegi
 /** Sanity floor: an export missing its runtime would be far smaller. */
 const EXPORT_FLOOR_BYTES = 50 * 1024;
 

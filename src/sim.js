@@ -29,7 +29,7 @@ function num(value, fallback) {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }
 
-// Wave47: kharab tile coord (1e308/NaN) px mein Infinity/NaN ban kar tile-loop ko hang kar deta tha (Infinity par tx++ kabhi aage…
+// Wave47: kharab tile coord (1e308/NaN) tile-loop hang karta tha.
 const MAX_TILE_COORD = 512;
 function tileCoord(value) {
   return Math.min(MAX_TILE_COORD, Math.max(-MAX_TILE_COORD, num(value, 0)));
@@ -37,9 +37,45 @@ function tileCoord(value) {
 function mapDim(value) {
   return Math.min(256, Math.max(0, Math.floor(num(value, 0))));
 }
-// Wave48: kharab velocity/size/state seema par (docs/SIM-COORD-SEEMA-WAVE48.md)
+// Wave48: kharab velocity/size/state seema par.
 const clampNum = (v, lo, hi, fb) => Math.min(hi, Math.max(lo, num(v, fb)));
 function sanitizeState(state) {
+  // Wave49: kharab type/boolean/container state crash/freeze/
+  // jhoothi jeet deta tha — type-seema yahin.
+  if (!state.player || typeof state.player !== 'object') {
+    state.player = { x: 0, y: 0, vx: 0, vy: 0, w: PLAYER_W, h: PLAYER_H,
+      onGround: false, coyote: 0, buffer: 0, facing: 1, jumpHeld: false, invuln: 0 };
+  }
+  for (const k of ['spawn', 'respawnPoint']) {
+    if (!state[k] || typeof state[k] !== 'object') {
+      state[k] = { x: num(state.player.x, 0), y: num(state.player.y, 0) };
+    }
+  }
+  state.dead = state.dead === true;
+  state.won = state.won === true;
+  state._hazardGrace = state._hazardGrace === true;
+  state.player.onGround = state.player.onGround === true;
+  state.player.jumpHeld = state.player.jumpHeld === true;
+  for (const k of ['collected', 'collectedKeys', 'keys', 'activeSwitches',
+    '_insideSwitches', '_insideSignboards', '_pendingDoorCloses']) {
+    if (!(state[k] instanceof Set)) {
+      state[k] = new Set(Array.isArray(state[k]) ? state[k] : []);
+    }
+  }
+  if (!(state.openedDoors instanceof Set)) {
+    state.openedDoors = new OpenedDoorSet(
+      Array.isArray(state.openedDoors) ? state.openedDoors : []);
+  }
+  for (const k of ['enemies', 'platforms']) {
+    if (!Array.isArray(state[k])) state[k] = [];
+    state[k] = state[k].filter((e) => e && typeof e === 'object');
+  }
+  for (const e of state.enemies) e.alive = e.alive === true;
+  for (const pl of state.platforms) pl.active = pl.active === true;
+  if (state.game && Array.isArray(state.game.entities)
+      && state.game.entities.length > 2000) {
+    state.game.entities.length = 2000; // tick O(n) freeze na kare
+  }
   const rawTs = num(state.tileSize, 32);
   state.tileSize = rawTs > 0 ? clampNum(rawTs, 8, 256, 32) : 32;
   state.width = mapDim(state.width);
@@ -80,8 +116,8 @@ function sanitizeState(state) {
 }
 
 class OpenedDoorSet extends Set {
-  constructor() {
-    super();
+  constructor(iterable) {
+    super(iterable);
     this.version = 0;
   }
   add(value) {
@@ -115,7 +151,7 @@ function tileSpawn(tileSize, tx, ty) {
   };
 }
 
-/** Create a fresh simulation state from a Game JSON v1 object. The game data is deep-copied, */
+/** Fresh sim state; game deep-copied. */
 export function createSim(game) {
   const entities = game && Array.isArray(game.entities) ? game.entities : [];
   const start = entities.find((e) => e && e.type === 'start');
@@ -160,7 +196,9 @@ export function createSim(game) {
         speed: Math.min(400, Math.max(0, num(props.speed, 60))),
         offset: 0,
         dir: 1,
-        active: props.active !== false,
+        // Wave49: active='false'/0 (kharab import) bhi band platform.
+        active: !(props.active === false || props.active === 'false'
+          || props.active === 0),
         dx: 0,
         dy: 0,
       };
@@ -1031,7 +1069,7 @@ function stepOnce(state, input, dt) {
 
   if (state.timeLeft !== null && !state.won && !state.dead) {
     state.timeLeft -= dt;
-    // Wave47: float residual (0.05s par 6.9e-18) maut 1 tick der karta tha.
+    // Wave47: float residual maut 1 tick der karta tha.
     if (state.timeLeft <= EPS) {
       state.timeLeft = 0;
       state.dead = true;
@@ -1065,7 +1103,7 @@ export function stepSim(state, input, dt = PHYSICS.fixedDt) {
   return state;
 }
 
-/** Deterministic string hash of the observable state: tick, rounded player position/velocity, score, */
+/** Observable state ka deterministic hash. */
 export function simHash(state) {
   const p = state.player;
   const round = (v) => {

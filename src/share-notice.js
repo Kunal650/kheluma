@@ -7,7 +7,7 @@ export const SHARE_NOTICE_CONTEXTS = Object.freeze(['creator', 'player']);
 export function normalizeShareNoticeLang(lang) {
   return SHARE_NOTICE_LANGS.includes(lang) ? lang : 'hi';
 }
-/** Unknown/missing context -> 'creator' (share UI is the default home). */
+/** Unknown context -> 'creator'. */
 export function normalizeShareNoticeContext(context) {
   return SHARE_NOTICE_CONTEXTS.includes(context) ? context : 'creator';
 }
@@ -51,7 +51,7 @@ function clearChildren(el) {
     el.textContent = '';
   } catch { /* best-effort; appending still works */ }
 }
-/** Render the notice into host element `el` as <p class="share-notice" data-context="creator|player" lang="…">, */
+/** Notice host mein <p class="share-notice"> roop mein. */
 export function renderShareNotice(el, lang, context = 'creator', doc) {
   let owner;
   try {

@@ -36,7 +36,7 @@ function isPlainObject(v) {
   return v !== null && typeof v === 'object' && !Array.isArray(v);
 }
 
-/** Editor game ki deep copy par banta hai; caller ka game kabhi mutate nahi. */
+/** Editor deep copy par; caller game safe. */
 export function createEditor(game) {
   if (!isPlainObject(game)) throw new TypeError('createEditor: game must be an object');
   const copy = deepCopy(game);
@@ -96,12 +96,12 @@ export function paintTile(editor, layer, x, y, tile) {
   return true;
 }
 
-/** Erase one tile (set to 0). Returns true if changed, false for a no-op. */
+/** Tile erase (0); badla to true. */
 export function eraseTile(editor, layer, x, y) {
   return paintTile(editor, layer, x, y, 0);
 }
 
-/** Drag line ke saare tile (Bresenham, dono sire samet): tez drag mein pointermove har tile par nahi aata, */
+/** Drag line ke tile (Bresenham, dono sire samet). */
 export function tileLine(x0, y0, x1, y1) {
   if (![x0, y0, x1, y1].every(Number.isInteger)) return [];
   const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0);
@@ -118,7 +118,7 @@ export function tileLine(x0, y0, x1, y1) {
   }
 }
 
-/** tileLine map ke aas-paas clip karke (Liang-Barsky, ek tile margin): drag kinare se bahut bahar jaaye to bhi… */
+/** tileLine map ke aas-paas clip (Liang-Barsky, ek tile margin). */
 export function tileLineInBounds(x0, y0, x1, y1, width, height) {
   if (![x0, y0, x1, y1, width, height].every(Number.isInteger)
     || width <= 0 || height <= 0) return [];
@@ -201,7 +201,7 @@ function nextEntityId(game, type) {
   return candidate;
 }
 
-/** Entity tile (x,y) par rakho: placed copy, ya null (unknown type/bahar/bad props). */
+/** Entity tile par rakho: copy ya null. */
 export function placeEntity(editor, type, x, y, props) {
   const { game } = editor;
   if (!ENTITY_TYPES.includes(type) || !inBounds(game, x, y)) return null;
@@ -224,7 +224,7 @@ export function placeEntity(editor, type, x, y, props) {
   return deepCopy(entity);
 }
 
-/** Topmost (most recently placed) entity at tile (x, y), as a copy, or null. */
+/** Topmost entity copy ya null. */
 export function entityAt(editor, x, y) {
   const { entities } = editor.game;
   for (let i = entities.length - 1; i >= 0; i -= 1) {
@@ -244,7 +244,7 @@ export function removeEntity(editor, id) {
   return true;
 }
 
-/** Remove the topmost entity at tile (x, y). Returns true if one was removed. */
+/** Topmost entity hatao; hata to true. */
 export function removeEntityAt(editor, x, y) {
   const { game } = editor;
   for (let i = game.entities.length - 1; i >= 0; i -= 1) {
@@ -339,17 +339,17 @@ function stepHistory(editor, from, to, direction) {
   return false;
 }
 
-/** Undo the last recorded action. Returns false when there is nothing to undo. */
+/** Undo last action; na ho to false. */
 export function undo(editor) {
   return stepHistory(editor, editor.undoStack, editor.redoStack, 'undo');
 }
 
-/** Redo the last undone action. Returns false when there is nothing to redo. */
+/** Redo; na ho to false. */
 export function redo(editor) {
   return stepHistory(editor, editor.redoStack, editor.undoStack, 'redo');
 }
 
-/** Canonical JSON string: object keys sorted recursively, array order kept. */
+/** Canonical JSON: keys sorted, array order wahi. */
 export function canonicalStringify(value) {
   if (value === null || typeof value !== 'object') return JSON.stringify(value);
   if (Array.isArray(value)) return `[${value.map(canonicalStringify).join(',')}]`;
@@ -357,7 +357,7 @@ export function canonicalStringify(value) {
   return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalStringify(value[k])}`).join(',')}}`;
 }
 
-/** Stable content hash of a game (an editor may also be passed; its game is hashed). */
+/** Game ka stable content hash. */
 export function gameHash(game) {
   const target =
     isPlainObject(game) && isPlainObject(game.game) && Array.isArray(game.undoStack)

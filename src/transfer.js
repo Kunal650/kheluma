@@ -1,5 +1,4 @@
-// Kheluma JSON export/import. Sanitised round-trip: export ->
-// import -> clean game ka canonical hash identical (editor.js).
+// JSON export/import; sanitised round-trip hash identical.
 import { validateGame, MAX_JSON_BYTES, MAX_NAME_CHARS, cleanGameName } from './schema.js';
 import { validateRules, truncateGraphemes } from './rules.js';
 import {
@@ -9,8 +8,7 @@ import {
 } from './signboard.js';
 
 export const MAX_RULES = 100;
-/** Cap on sanitiser warnings (plus one WARNINGS_TRUNCATED marker,
- * plus pehla rule-loss warning har kind ka — Task 231, warn() dekho). */
+/** Sanitiser warnings cap (+TRUNCATED marker, +rule-loss Task 231). */
 export const MAX_SANITIZE_WARNINGS = 100;
 const MAX_STRING_CHARS = 1000;
 const MAX_ARRAY_ITEMS = 100;
@@ -66,7 +64,7 @@ function byteLength(text) {
   return new TextEncoder().encode(text).length;
 }
 
-/** Sanitise one data value. Returns { keep, value } — keep:false means the value is not inert plain data and… (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Sanitise one data value: {keep,value}; keep:false = inert plain data nahi. */
 function sanitizeValue(value, depth, path, warnings) {
   if (value === null || typeof value === 'boolean') return { keep: true, value };
   if (typeof value === 'number') {
@@ -77,9 +75,7 @@ function sanitizeValue(value, depth, path, warnings) {
     return { keep: true, value };
   }
   if (typeof value === 'string') {
-    // Task 291: akela surrogate stored na rahe; 1000-kat
-    // grapheme-safe ho (slice aadha family/lone surrogate
-    // chhod deta tha).
+    // Task 291: akela surrogate stored na rahe; kat grapheme-safe.
     const wellFormed = stripLoneSurrogates(value);
     if (wellFormed !== value) {
       warn(warnings, 'STRING_CLEANED', path, 'lone surrogate characters removed');
@@ -156,7 +152,7 @@ function sanitizeEntity(entity, index, warnings) {
       out.props = isPlainObject(entity.props)
         ? sanitizeObject(entity.props, PROPS_DEPTH, `${path}.props`, warnings)
         : entity.props;
-      // Task 291: stored signboard display cap (280) se lamba na rahe — import/share/export/remix sab yahin se guzarte hain. (Wave 47 comment shrink; poori jaankari docs/ mein)
+      // Task 291: stored signboard 280 cap se lamba na rahe — sab raaste yahin se.
       if (entity.type === 'signboard' && isPlainObject(out.props)) {
         for (const k of ['text', 'textHi', 'textEn']) {
           if (!(k in out.props)) continue;
@@ -167,10 +163,8 @@ function sanitizeEntity(entity, index, warnings) {
               'signboard message must be text; dropped');
             continue;
           }
-          // Task 299: TRUNCATED sirf jab saaf roop cap se lamba
-          // asal mein kata ho — pehle raw lambai >280 par bhi
-          // TRUNCATED bolta tha, chahe sirf kinare ki jagah ya
-          // control nishaan hate hon (warning jhoothi padti thi).
+          // Task 299: TRUNCATED sirf asal kata ho tab — kinare ki
+          // jagah/control hatne par warning jhoothi padti thi.
           const info = cleanSignboardTextInfo(v);
           if (info.text !== v) {
             warn(warnings,
@@ -232,7 +226,7 @@ function sanitizeRules(rules, warnings) {
   return out;
 }
 
-/** Game whitelisted keys se dobara banao (props/rules/settings sanitised). (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Game whitelisted keys se dobara banao (sanitised). */
 export function sanitizeGame(game) {
   const warnings = [];
   if (!isPlainObject(game)) return { game, warnings };
@@ -302,9 +296,8 @@ export function sanitizeGame(game) {
   return { game: out, warnings };
 }
 
-/** Game naam se safe download filename (lowercase ASCII, digits,
- * hyphens). Hindi-only naam par "kheluma-game.json" fallback;
- * asal Hindi naam file ke andar rehta hai. */
+/** Safe download filename (ASCII/digits/hyphen); Hindi-only
+ * naam par "kheluma-game.json", asal naam file ke andar. */
 export function gameFilename(name) {
   const slug = (typeof name === 'string' ? name.slice(0, 200) : '')
     .toLowerCase()
@@ -315,7 +308,7 @@ export function gameFilename(name) {
   return slug ? `${slug}.json` : 'kheluma-game.json';
 }
 
-/** Export a game as pretty JSON. Returns { ok, text, filename, errors, (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Export game as pretty JSON: {ok,text,filename,errors}. */
 export function exportGameJSON(game) {
   const filename = gameFilename(isPlainObject(game) ? game.name : undefined);
   const { ok, errors } = validateGame(game);
@@ -337,7 +330,7 @@ export function exportGameJSON(game) {
   return { ok: true, text, filename, errors: [], warnings };
 }
 
-/** Game JSON text import karo (untrusted; size cap parse se pehle). (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Game JSON import (untrusted; cap parse se pehle). */
 export function importGameJSON(text) {
   if (typeof text !== 'string') {
     return {

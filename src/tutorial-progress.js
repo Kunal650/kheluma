@@ -28,7 +28,7 @@ export function tutorialProgressLabels(lang) {
   return TUTORIAL_PROGRESS_LABELS[lang] ?? TUTORIAL_PROGRESS_LABELS.hi;
 }
 
-// --- storage adapter normalisation (same contract as onboarding.js) --------
+// storage adapter normalisation (same contract as onboarding.js)
 
 function adaptStorage(storage) {
   const ops = storageOps(storage);
@@ -124,7 +124,7 @@ export function createTutorialProgress({
         completed: done,
       };
     },
-    /** Ek level poora mark karke local save karo: {ok,newlyCompleted,completed,persisted}. */
+    /** Level poora mark + save: {ok,newlyCompleted,...}. */
     markComplete(id) {
       if (!known.has(id)) {
         return {
@@ -151,7 +151,7 @@ export function createTutorialProgress({
         persisted,
       };
     },
-    /** Saare ✓ bhool jao (sirf is module ki key; games/projects achhoote). */
+    /** Saare ✓ bhool jao (sirf is module ki key). */
     reset() {
       completed = new Set();
       let cleared = false;

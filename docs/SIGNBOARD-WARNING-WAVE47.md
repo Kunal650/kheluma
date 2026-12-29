@@ -1,5 +1,14 @@
 # Signboard Warning Hindi — Wave 47 Task 299
 
+> **Wave 49 sweep note:** neeche "Seema / note" mein likhi export
+> wali seema (export JSON/HTML par kata board ki warning user ko
+> nahi dikhti) Wave 48 Task 301 mein band hui
+> (`docs/EXPORT-SIGNBOARD-WARNING-WAVE48.md`) — sthir
+> `export-notice` aria-live par teeno bhasha mein warning aati
+> hai. Share link kholne par rules-loss notice wali seema ab bhi
+> waisi hai. Ye doc us samay ka record hai. Real phone ab bhi
+> UNTESTED hai.
+
 Wave 46 Task 291 ne stored signboard safai pakki ki thi
 (`docs/SIGNBOARD-STORED-WAVE46.md`): 280 grapheme cap,
 `STRING_CLEANED`/`TRUNCATED` warning code. Is task mein
