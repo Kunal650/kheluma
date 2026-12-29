@@ -1,6 +1,6 @@
 import { validateGame, MAX_JSON_BYTES } from "./schema.js";
-import { triTable } from './strings.js'; // Task 171: tri rows
-import { storageOps, MAX_PROJECT_ID_CHARS } from './storage.js'; // Task 171: shared adapter picker
+import { triTable } from './strings.js'; // Task 171
+import { storageOps, MAX_PROJECT_ID_CHARS } from './storage.js';
 export const DRAFT_STORAGE_KEY = "kheluma-draft-v1";
 export const SESSION_FLAG_KEY = "kheluma-session-flag-v1";
 export const HEARTBEAT_MS = 5000;
@@ -40,24 +40,17 @@ export function parseSessionFlag(raw) {
   return {
     state: flag.state,
     sessionId: typeof flag.sessionId === "string" && flag.sessionId.length <= 256 ? flag.sessionId : null,
-    startedAt: saneMs(flag.startedAt),
-    heartbeatAt: saneMs(flag.heartbeatAt),
-    endedAt: saneMs(flag.endedAt),
+    startedAt: saneMs(flag.startedAt), heartbeatAt: saneMs(flag.heartbeatAt), endedAt: saneMs(flag.endedAt),
   };
 }
 export function parseDraft(raw) {
   const draft = parseJSON(raw);
   if (!draft || !validateGame(draft.game).ok) return null;
   return {
-    game: draft.game,
-    savedAt: saneMs(draft.savedAt),
-    projectId:
-      typeof draft.projectId === "string" &&
-      draft.projectId.length > 0 &&
-      draft.projectId.length <= MAX_PROJECT_ID_CHARS
+    game: draft.game, savedAt: saneMs(draft.savedAt), projectId: typeof draft.projectId === "string" &&
+      draft.projectId.length > 0 && draft.projectId.length <= MAX_PROJECT_ID_CHARS
         ? draft.projectId
-        : null,
-  };
+        : null, };
 }
 export function decideRecovery({ flag = null, draft = null } = {}) {
   if (flag?.state === "clean") return { showBanner: false, reason: "clean-exit" };
@@ -77,23 +70,18 @@ function adaptStorage(storage) {
       } catch {
         return null;
       }
-    },
-    set(k, v) {
+    }, set(k, v) {
       try {
         set(k, v);
         return true;
       } catch {
-        return false; // quota / privacy mode: recovery band, editor chale
+        return false;
       }
-    },
-    remove(k) {
+    }, remove(k) {
       try {
         remove(k);
-      } catch {
-        /* ignore */
-      }
-    },
-  };
+      } catch {}
+    }, };
 }
 let sessionCounter = 0;
 function defaultSessionId(nowMs) {
@@ -103,12 +91,8 @@ function defaultSessionId(nowMs) {
     .slice(2, 10)}`;
 }
 export function createDraftRecovery({
-  storage,
-  now = () => Date.now(),
-  sessionId,
-  heartbeatMs: heartbeatOption = HEARTBEAT_MS,
-  setIntervalFn = (fn, ms) => setInterval(fn, ms),
-  clearIntervalFn = (handle) => clearInterval(handle),
+  storage, now = () => Date.now(), sessionId, heartbeatMs: heartbeatOption = HEARTBEAT_MS,
+  setIntervalFn = (fn, ms) => setInterval(fn, ms), clearIntervalFn = (handle) => clearInterval(handle),
 } = {}) {
   const heartbeatMs = heartbeatOption === Infinity ? HEARTBEAT_MS
     : Number.isFinite(heartbeatOption) && heartbeatOption > 0
@@ -119,23 +103,15 @@ export function createDraftRecovery({
     const ms = t instanceof Date ? t.getTime() : Number(t);
     return Number.isFinite(ms) ? ms : Date.now();
   };
-  const ownSessionId =
-    typeof sessionId === "string" && sessionId ? sessionId : defaultSessionId(nowMs());
+  const ownSessionId = typeof sessionId === "string" && sessionId ? sessionId : defaultSessionId(nowMs());
   let startedAt = null;
   let timer = null;
-  let active = false; // begin() ho chuka, saaf exit nahi hua (bfcache resume)
+  let active = false;
   let candidate = { showBanner: false, reason: "not-started", draft: null };
   function writeFlag(state) {
     const t = nowMs();
-    return store.set(
-      SESSION_FLAG_KEY,
-      JSON.stringify({
-        state,
-        sessionId: ownSessionId,
-        startedAt,
-        heartbeatAt: t,
-        endedAt: state === "clean" ? t : null,
-      }),
+    return store.set( SESSION_FLAG_KEY, JSON.stringify({
+        state, sessionId: ownSessionId, startedAt, heartbeatAt: t, endedAt: state === "clean" ? t : null, }),
     );
   }
   function stopHeartbeat() {
@@ -147,11 +123,9 @@ export function createDraftRecovery({
   const recovery = {
     get sessionId() {
       return ownSessionId;
-    },
-    get candidate() {
+    }, get candidate() {
       return candidate;
-    },
-    begin() {
+    }, begin() {
       if (active) {
         recovery.heartbeat();
         stopHeartbeat();
@@ -170,36 +144,28 @@ export function createDraftRecovery({
         store.remove(DRAFT_STORAGE_KEY);
       }
       candidate = {
-        showBanner: decision.showBanner,
-        reason: decision.reason,
-        draft: decision.showBanner ? draft : null,
-        previousHeartbeatAt: prevFlag?.heartbeatAt ?? null,
-      };
+        showBanner: decision.showBanner, reason: decision.reason, draft: decision.showBanner ? draft : null,
+        previousHeartbeatAt: prevFlag?.heartbeatAt ?? null, };
       startedAt = nowMs();
       writeFlag("open");
       stopHeartbeat();
       if (heartbeatMs > 0) {
         timer = setIntervalFn(() => recovery.heartbeat(), heartbeatMs);
-        timer?.unref?.(); // Node tests ko latkaaye nahi
+        timer?.unref?.();
       }
       return candidate;
-    },
-    heartbeat() {
+    }, heartbeat() {
       const current = parseSessionFlag(store.get(SESSION_FLAG_KEY));
       if (current && current.sessionId !== ownSessionId) return false;
       if (current?.state === "clean") return false;
       return writeFlag("open");
-    },
-    noteDraft(game, { projectId = null } = {}) {
+    }, noteDraft(game, { projectId = null } = {}) {
       if (candidate.showBanner) return false;
       if (!validateGame(game).ok) return false;
       let text;
       try {
         text = JSON.stringify({
-          game,
-          savedAt: nowMs(),
-          projectId:
-            typeof projectId === "string" && projectId ? projectId : null,
+          game, savedAt: nowMs(), projectId: typeof projectId === "string" && projectId ? projectId : null,
         });
       } catch {
         return false;
@@ -208,18 +174,14 @@ export function createDraftRecovery({
       const ok = store.set(DRAFT_STORAGE_KEY, text);
       if (!ok) store.remove(DRAFT_STORAGE_KEY);
       return ok;
-    },
-    readDraft() {
+    }, readDraft() {
       return parseDraft(store.get(DRAFT_STORAGE_KEY));
-    },
-    acceptDraft() {
+    }, acceptDraft() {
       candidate = { showBanner: false, reason: "restored", draft: null };
-    },
-    discardDraft() {
+    }, discardDraft() {
       store.remove(DRAFT_STORAGE_KEY);
       candidate = { showBanner: false, reason: "discarded", draft: null };
-    },
-    markCleanExit({ hasUnsaved = false } = {}) {
+    }, markCleanExit({ hasUnsaved = false } = {}) {
       stopHeartbeat();
       if (hasUnsaved) return false;
       const current = parseSessionFlag(store.get(SESSION_FLAG_KEY));
@@ -228,10 +190,8 @@ export function createDraftRecovery({
       }
       active = false;
       return writeFlag("clean");
-    },
-    stop() {
+    }, stop() {
       stopHeartbeat();
-    },
-  };
+    }, };
   return recovery;
 }

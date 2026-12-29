@@ -1,5 +1,12 @@
 # Export CSS @layer — Wave 57 (Task 346)
 
+> **Wave 59 sweep note:** neeche ka naap (94,565/96,652 B) aur
+> "poora suite coordinator ke paas" integration se pehle ke
+> hain. Wave 58 Task 351 mein uppercase `@IMPORT` external-scan
+> kinara bhi band hua (`docs/EXPORT-CSS-UPPERCASE-WAVE58.md`);
+> current naap `docs/PERF-GATE.md` par hai. Purana record
+> historical hai, real phone UNTESTED barkaraar.
+
 Wave 56 ke `@layer` dedup precedence fix ke aage
 `@layer` ke aur kinare jaanche: nested `@layer`,
 anonymous layer, order statement banam block,

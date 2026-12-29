@@ -321,7 +321,7 @@ export function exportJSON(editor) {
       : editor;
   return JSON.stringify(game, null, 2);
 }
-export const LEVEL_SIZES = [ // [id, labelHi, labelEn, labelHinglish, width, height]
+export const LEVEL_SIZES = [ // [id,hi,en,hinglish,w,h]
   ["chhota", "छोटा", "Small", "Chhota", 20, 12],
   ["beech", "बीच वाला", "Medium", "Beech wala", 32, 14],
   ["bada", "बड़ा", "Large", "Bada", 48, 16],

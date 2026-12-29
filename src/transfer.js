@@ -10,8 +10,8 @@ export const MAX_SANITIZE_WARNINGS = 100;
 const MAX_STRING_CHARS = 1000;
 const MAX_ARRAY_ITEMS = 100;
 const MAX_OBJECT_KEYS = 100;
-const PROPS_DEPTH = 1; // one level of nested plain object inside props
-const DEEP_DEPTH = 4; // bounded recursion for rules / settings
+const PROPS_DEPTH = 1;
+const DEEP_DEPTH = 4;
 const TOP_LEVEL_KEYS = [
   'version',
   'name',
@@ -125,7 +125,7 @@ function sanitizeObject(obj, depth, path, warnings) {
 }
 function sanitizeEntity(entity, index, warnings) {
   const path = `entities[${index}]`;
-  if (!isPlainObject(entity)) return entity; // validateGame reports BAD_ENTITY
+  if (!isPlainObject(entity)) return entity;
   const out = {};
   for (const key of Object.keys(entity)) {
     if (DANGEROUS_KEYS.has(key)) {
@@ -235,7 +235,7 @@ export function sanitizeGame(game) {
         }
       }
     } else {
-      out.name = game.name; // validateGame BAD_NAME dega
+      out.name = game.name;
     }
   }
   if ('layers' in game) {
@@ -256,18 +256,18 @@ export function sanitizeGame(game) {
       }
       out.layers = layers;
     } else {
-      out.layers = game.layers; // validateGame reports BAD_LAYERS
+      out.layers = game.layers;
     }
   }
   if ('entities' in game) {
     out.entities = Array.isArray(game.entities)
       ? game.entities.map((e, i) => sanitizeEntity(e, i, warnings))
-      : game.entities; // validateGame reports BAD_ENTITIES
+      : game.entities;
   }
   if ('settings' in game) {
     out.settings = isPlainObject(game.settings)
       ? sanitizeObject(game.settings, DEEP_DEPTH, 'settings', warnings)
-      : game.settings; // validateGame reports BAD_SETTINGS
+      : game.settings;
   }
   if ('rules' in game) {
     const rules = sanitizeRules(game.rules, warnings);
@@ -275,8 +275,7 @@ export function sanitizeGame(game) {
   }
   return { game: out, warnings };
 }
-/** Safe download filename (ASCII/digits/hyphen); Hindi-only
- * naam par "kheluma-game.json", asal naam file ke andar. */
+/* Safe download filename */
 export function gameFilename(name) {
   const slug = (typeof name === 'string' ? name.slice(0, 200) : '')
     .toLowerCase()

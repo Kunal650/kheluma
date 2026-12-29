@@ -1,11 +1,11 @@
 export const PHYSICS = Object.freeze({
-  gravity: 1800, // px / s^2
-  moveSpeed: 220, // px / s
-  jumpVelocity: 620, // px / s (upward)
-  coyoteTime: 0.10, // s of grace after leaving a ledge
-  jumpBuffer: 0.12, // s a jump press is remembered before landing
-  jumpCutMultiplier: 0.45, // vy multiplier when jump is released while rising
-  maxFall: 900, // px / s terminal velocity
+  gravity: 1800, // px/s^2
+  moveSpeed: 220, // px/s
+  jumpVelocity: 620, // px/s up
+  coyoteTime: 0.10, // s grace
+  jumpBuffer: 0.12, // s yaad
+  jumpCutMultiplier: 0.45, // vy x, jump chhode par
+  maxFall: 900, // px/s max
   fixedDt: 1 / 60, // s
 });
 const PLAYER_W = 24;
@@ -13,9 +13,9 @@ const PLAYER_H = 28;
 const ENEMY_W = 28;
 const ENEMY_H = 28;
 const EPS = 1e-6;
-const RESPAWN_INVULN = 1; // s of enemy-contact invulnerability after respawn
-const STOMP_BOUNCE = 420; // px/s upward velocity after stomping an enemy
-const DOOR_REACH = 6; // px: how close the player must be for a key to open a door
+const RESPAWN_INVULN = 1; // s suraksha
+const STOMP_BOUNCE = 420; // px/s up
+const DOOR_REACH = 6; // px, chaabi-door doori
 const FALL_MARGIN_TILES = 3;
 function deepCopy(value) {
   if (typeof structuredClone === 'function') return structuredClone(value);
@@ -70,12 +70,12 @@ function sanitizeState(state) {
   }
   for (const e of state.enemies) {
     e.alive = e.alive === true;
-    e.onGround = e.onGround === true; // Wave50
+    e.onGround = e.onGround === true; // Wave 50
   }
   for (const pl of state.platforms) pl.active = pl.active === true;
   if (state.game && Array.isArray(state.game.entities)
       && state.game.entities.length > 2000) {
-    state.game.entities.length = 2000; // tick O(n) freeze na kare
+    state.game.entities.length = 2000;
   }
   const rawTs = num(state.tileSize, 32);
   state.tileSize = rawTs > 0 ? clampNum(rawTs, 8, 256, 32) : 32;
@@ -318,7 +318,7 @@ function doorRects(state) {
     const doors = entities.filter((e) => e && e.type === 'door');
     state._doorRects = doors.map((e) => ({
       id: e.id,
-      x: tileCoord(e.x) * ts, // Wave47: 1e308 coord index-loop hang karta tha
+      x: tileCoord(e.x) * ts, // Wave 47
       y: tileCoord(e.y) * ts,
       w: ts,
       h: ts,
@@ -408,7 +408,7 @@ function doorIndex(state) {
       reps.push(rep);
       const cx1 = Math.floor((rect.x + rect.w) / ts);
       const cy1 = Math.floor((rect.y + rect.h) / ts);
-      if (!Number.isFinite(cx1) || !Number.isFinite(cy1)) continue; // Wave47
+      if (!Number.isFinite(cx1) || !Number.isFinite(cy1)) continue;
       for (let cy = Math.floor(rect.y / ts); cy <= cy1; cy++) {
         for (let cx = Math.floor(rect.x / ts); cx <= cx1; cx++) {
           const key = cx * 8192 + cy;
@@ -453,7 +453,7 @@ function refreshDoorClosedCounts(state) {
   state._doorCountsVersion = version;
 }
 function closedDoorsNear(state, x, y, w, h) {
-  if (!Number.isFinite(x) || !Number.isFinite(y)) return []; // Wave47 hang-guard
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return [];
   const byCell = doorIndex(state);
   if (byCell.size === 0) return [];
   refreshDoorClosedCounts(state);
@@ -554,7 +554,7 @@ function moveX(state, dt) {
   let edge = p.vx > 0 ? Infinity : -Infinity;
   for (let ty = y0; ty <= y1; ty++) {
     for (let tx = x0; tx <= x1; tx++) {
-      if (!isSolid(tileAt(state, tx, ty))) continue; // one-way never blocks sideways
+      if (!isSolid(tileAt(state, tx, ty))) continue;
       hit = true;
       edge = p.vx > 0 ? Math.min(edge, tx * ts) : Math.max(edge, (tx + 1) * ts);
     }
@@ -751,7 +751,7 @@ function updateEnemies(state, dt) {
         const clampedX = clampRectX(state, enemy.x, enemy.y, enemy.w, enemy.h, step);
         if (clampedX !== enemy.x) {
           enemy.x = clampedX;
-          enemy.dir = step > 0 ? -1 : 1; // turn at the wall
+          enemy.dir = step > 0 ? -1 : 1;
         }
       }
     }
@@ -977,7 +977,7 @@ function checkEntities(state) {
   }
 }
 function stepOnce(state, input, dt) {
-  if (state.dead || state.won) return; // terminal states are frozen
+  if (state.dead || state.won) return;
   const p = state.player;
   const left = !!(input && input.left === true);
   const right = !!(input && input.right === true);
@@ -998,7 +998,7 @@ function stepOnce(state, input, dt) {
     p.buffer = 0;
     jumped = true;
   } else if (jumpReleased && p.vy < 0) {
-    p.vy *= PHYSICS.jumpCutMultiplier; // variable jump height
+    p.vy *= PHYSICS.jumpCutMultiplier;
   }
   const dir = (right ? 1 : 0) - (left ? 1 : 0);
   p.vx = dir * PHYSICS.moveSpeed;
@@ -1036,10 +1036,10 @@ function snapshotInput(input) {
 }
 export function stepSim(state, input, dt = PHYSICS.fixedDt) {
   state.events = [];
-  sanitizeState(state); // Wave48
+  sanitizeState(state); // Wave 48
   if (!Number.isFinite(dt) || dt <= 0) return state;
   const snap = snapshotInput(input);
-  let remaining = Math.min(dt, 60); // Wave46: huge dt hang na kare
+  let remaining = Math.min(dt, 60); // Wave 46
   while (remaining > EPS) {
     const h = remaining >= PHYSICS.fixedDt - 1e-9
       ? PHYSICS.fixedDt
@@ -1054,7 +1054,7 @@ export function simHash(state) {
   const p = state.player;
   const round = (v) => {
     const r = Math.round(v * 1000) / 1000;
-    return (r === 0 ? 0 : r).toFixed(3); // normalise -0
+    return (r === 0 ? 0 : r).toFixed(3); // -0 nahi
   };
   const sorted = (set) => [...(set || [])].map(String).sort().join(',');
   const enemies = (state.enemies || [])
@@ -1096,7 +1096,7 @@ export function hudText(state, defaults = {}) {
   const label = (v, fallback) =>
     (typeof v === 'string' && v.trim() ? v : fallback);
   const shown = (v, fb) => Number.isFinite(v) ? Math.max(0, v) : fb;
-  if (!isOffFlag(hud.showScore)) { // Wave50: 'false'/0 bhi chhupaye
+  if (!isOffFlag(hud.showScore)) {
     parts.push(`${label(hud.scoreLabel, defaults.score || 'सिक्के')}: ${shown(state.score, 0)}`);
   }
   if (!isOffFlag(hud.showLives)) {

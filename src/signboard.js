@@ -263,7 +263,7 @@ export function findSignboardAt(game, tx, ty) {
   }
   return null;
 }
-/* Tile (tx, ty) wale board ka sandesh badlo. Board mile to live entity */
+/* Tile (tx, ty) wale board ka sandesh */
 export function editSignboardText(game, tx, ty, text) {
   const board = findSignboardAt(game, tx, ty);
   if (!board) {

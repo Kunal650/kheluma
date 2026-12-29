@@ -91,10 +91,10 @@ function transformModule(name, source) {
   const lines = source.split('\n');
   const out = [];
   const deps = [];
-  const imports = []; // { dep, exported, local } for shrink keep-sets
-  const reExports = []; // { dep, exported, as } re-exported from a dep
-  const exportMap = new Map(); // exported name -> local name (null: re-export)
-  const exportEntries = []; // "exported: local" strings for the return object
+  const imports = []; // {dep,exported,local}
+  const reExports = []; // {dep,exported,as}
+  const exportMap = new Map(); // exported -> local|null
+  const exportEntries = [];
   const unsupported = (what) => ({
     error: err(
       'EXPORT_UNSUPPORTED_SOURCE',
@@ -203,7 +203,7 @@ function orderModules(transformed) {
     (a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0)
   );
   const ordered = [];
-  const state = new Map(); // name -> 'visiting' | 'done'
+  const state = new Map(); // name -> visiting|done
   let cycle = false;
   const visit = (name) => {
     if (state.get(name) === 'done') return;
@@ -248,6 +248,164 @@ function scanExternal(text, where, findings) {
     if (re.test(text)) findings.push(`${where}: ${what}`);
   }
 }
+// Wave 59: CSS scan alag hai
+function cssEscapeAt(src, i, inString) {
+  // src[i]='\\' -> {value,next}|null
+  const c = src[i + 1];
+  if (c === undefined) return { value: '\uFFFD', next: i + 1 };
+  if (c === '\n' || c === '\r' || c === '\f') {
+    if (!inString) return null;
+    return { value: '', next: i + 2 + (c === '\r' && src[i + 2] === '\n' ? 1 : 0) };
+  }
+  if (/[0-9a-fA-F]/.test(c)) {
+    let j = i + 1;
+    while (j < src.length && j < i + 7 && /[0-9a-fA-F]/.test(src[j])) j++;
+    let next = j;
+    if (src[next] === '\r' && src[next + 1] === '\n') next += 2;
+    else if (/[ \t\n\r\f]/.test(src[next] || '')) next++;
+    const cp = parseInt(src.slice(i + 1, j), 16);
+    const bad = cp === 0 || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF);
+    return { value: bad ? '\uFFFD' : String.fromCodePoint(cp), next };
+  }
+  const ch = String.fromCodePoint(src.codePointAt(i + 1));
+  return { value: ch, next: i + 1 + ch.length };
+}
+function cssIdentStart(src, i) {
+  const c = src[i];
+  if (c === '\\') return cssEscapeAt(src, i, false) !== null;
+  return c !== undefined && (/[A-Za-z_\u0080-\uFFFF]/.test(c) ||
+    (c === '-' && /[A-Za-z_\u0080-\uFFFF-]/.test(src[i + 1] || '') ||
+      (c === '-' && src[i + 1] === '\\' &&
+        cssEscapeAt(src, i + 1, false) !== null)));
+}
+function readCssIdent(src, i) {
+  let value = '';
+  let j = i;
+  while (j < src.length) {
+    const c = src[j];
+    if (c === '\\') {
+      const esc = cssEscapeAt(src, j, false);
+      if (!esc) break;
+      value += esc.value; j = esc.next;
+    } else if (/[-\w\u0080-\uFFFF]/.test(c)) {
+      value += c; j++;
+    } else break;
+  }
+  return { value, next: j };
+}
+function readCssString(src, i) {
+  const quote = src[i];
+  let value = '';
+  let j = i + 1;
+  while (j < src.length) {
+    const c = src[j];
+    if (c === quote) return { value, next: j + 1 };
+    if (c === '\n' || c === '\r' || c === '\f') return { value, next: j };
+    if (c === '\\') {
+      const esc = cssEscapeAt(src, j, true);
+      value += esc.value; j = esc.next;
+    } else { value += c; j++; }
+  }
+  return { value, next: j };
+}
+function skipCssSpaceComments(src, i) {
+  let j = i;
+  for (;;) {
+    while (j < src.length && /[ \t\n\r\f]/.test(src[j])) j++;
+    if (src[j] === '/' && src[j + 1] === '*') {
+      const end = src.indexOf('*/', j + 2);
+      j = end === -1 ? src.length : end + 2;
+      continue;
+    }
+    return j;
+  }
+}
+function cssUrlFinding(value) {
+  // URL-parser normalize (tab/newline hate)
+  const v = value.replace(/[\t\n\r]/g, '')
+    .replace(/^[\u0000-\u0020]+|[\u0000-\u0020]+$/g, '');
+  if (/^[\\/]{2}/.test(v)) return 'url(//...)';
+  const scheme = v.match(/^([A-Za-z][A-Za-z0-9+.-]*):/)?.[1].toLowerCase();
+  if (!scheme || scheme === 'data' || scheme === 'blob') return null;
+  if (scheme === 'http' || scheme === 'https') return 'url(//...)';
+  return `url(${scheme}:...)`;
+}
+function scanCssFunctionStrings(src, i, name, findings) {
+  // image()/src() string se bhi load
+  let depth = 1;
+  let j = i;
+  while (j < src.length && depth) {
+    const c = src[j];
+    if (c === '/' && src[j + 1] === '*') {
+      j = skipCssSpaceComments(src, j);
+    } else if (c === '"' || c === "'") {
+      const s = readCssString(src, j);
+      if (cssUrlFinding(s.value)) findings.push(`css: ${name}()`);
+      j = s.next;
+    } else {
+      if (c === '(') depth++;
+      else if (c === ')') depth--;
+      j++;
+    }
+  }
+}
+function scanExternalCss(css, findings) {
+  const src = String(css);
+  let i = 0;
+  while (i < src.length) {
+    const c = src[i];
+    if (c === '/' && src[i + 1] === '*') {
+      i = skipCssSpaceComments(src, i);
+      continue;
+    }
+    if (c === '"' || c === "'") {
+      i = readCssString(src, i).next;
+      continue;
+    }
+    if (c === '@' && cssIdentStart(src, i + 1)) {
+      const id = readCssIdent(src, i + 1);
+      if (id.value.toLowerCase() === 'import') findings.push('css: @import');
+      i = id.next;
+      continue;
+    }
+    if (cssIdentStart(src, i) && !/[-\w.#]/.test(src[i - 1] || '')) {
+      const id = readCssIdent(src, i);
+      const name = id.value.toLowerCase();
+      if (src[id.next] !== '(') { i = id.next; continue; }
+      if (name === 'image-set' || name === '-webkit-image-set') {
+        findings.push('css: image-set()');
+        i = id.next + 1;
+        continue;
+      }
+      if (name === 'cross-fade' || name === '-webkit-cross-fade' ||
+          name === 'image' || name === 'src') {
+        scanCssFunctionStrings(src, id.next + 1, name, findings);
+        i = id.next + 1;
+        continue;
+      }
+      if (name !== 'url') { i = id.next; continue; }
+      // url( mein comment = bad-url
+      let j = skipCssSpaceComments(src, id.next + 1);
+      let value = '';
+      if (src[j] === '"' || src[j] === "'") {
+        const s = readCssString(src, j);
+        value = s.value; j = s.next;
+      } else {
+        while (j < src.length && !/[ \t\n\r\f()"' ]/.test(src[j])) {
+          if (src[j] === '\\') {
+            const esc = cssEscapeAt(src, j, true);
+            value += esc.value; j = esc.next;
+          } else { value += src[j]; j++; }
+        }
+      }
+      const finding = cssUrlFinding(value);
+      if (finding) findings.push(`css: ${finding}`);
+      i = j;
+      continue;
+    }
+    i++;
+  }
+}
 function escapeJsonForScript(json) {
   return json
     .replace(/</g, '\\u003c')
@@ -286,7 +444,7 @@ function scanJsString(src, i) {
   while (j < src.length) {
     if (src[j] === '\\') { j += 2; continue; }
     if (src[j] === quote) return j + 1;
-    if (src[j] === '\n') return j; // unterminated: stop, copy verbatim
+    if (src[j] === '\n') return j;
     j++;
   }
   return j;
@@ -402,7 +560,7 @@ function minifySeparator(prev, tok) {
 function tokenizeJsUncached(source) {
   const src = String(source);
   const tokens = [];
-  const braceStack = []; // 'block' | 'object' per open '{'
+  const braceStack = [];
   let pendingNewline = false;
   let prev = null;
   let i = 0;
@@ -421,7 +579,7 @@ function tokenizeJsUncached(source) {
       if (prev.text === '}') return prev.closesBlock === true;
       return ![')', ']', '++', '--'].includes(prev.text);
     }
-    return false; // string/template/regex/number: division
+    return false;
   };
   const braceIsObject = () => {
     if (!prev) return false;
@@ -439,7 +597,7 @@ function tokenizeJsUncached(source) {
     }
     if (c === '/' && src[i + 1] === '/') {
       while (i < src.length && src[i] !== '\n') i++;
-      continue; // the newline itself is handled as whitespace
+      continue;
     }
     if (c === '/' && src[i + 1] === '*') {
       const end = src.indexOf('*/', i + 2);
@@ -715,13 +873,83 @@ function shortenWord(tokens, k, letConsts) {
   if (['{', ','].includes(prev) && ['}', ','].includes(next)) return text;
   return 'void 0';
 }
+// Wave 59: lagatar same-kind decl merge (let a=1,b=2; var/
+// const->let bhi). Sirf pakka statement-start (prev start/;/{/}/:,
+// if/for-body kabhi nahi) + dusra usi depth par turant baad.
+const DECL_CONTINUATION = new Set(['.', '?.', '(', '[', '+', '-', '*',
+  '/', '%', '**', '<', '>', '<=', '>=', '==', '!=', '===', '!==', '&',
+  '|', '^', '&&', '||', '??', '<<', '>>', '>>>', '=', '+=', '-=', '*=',
+  '/=', '%=', '**=', '&=', '|=', '^=', '<<=', '>>=', '>>>=', '&&=',
+  '||=', '??=', '?', ':', ',', '=>', 'instanceof', 'in']);
+function mergeDecls(tokens, letConsts) {
+  const mergeAt = new Set();
+  const dropSemi = new Set();
+  const kindOf = (k) => {
+    const t = tokens[k];
+    if (!t || t.kind !== 'word') return null;
+    if (t.text === 'let' || t.text === 'var') return t.text;
+    if (t.text === 'const' && letConsts.has(k)) return 'let';
+    return null;
+  };
+  const declaratorNext = (k) => {
+    const n = tokens[k + 1];
+    return !!n && (n.kind === 'word' || n.text === '{' || n.text === '[');
+  };
+  for (let k = 0; k < tokens.length; k++) {
+    const kind = kindOf(k);
+    if (!kind || !declaratorNext(k)) continue;
+    const prevText = tokens[k - 1]?.text;
+    if (prevText !== undefined &&
+        ![';', '{', '}', ':'].includes(prevText)) continue;
+    let brace = 0; let paren = 0; let bracket = 0;
+    let endSemi = -1; let nextAt = -1;
+    for (let m = k + 1; m < tokens.length; m++) {
+      const t = tokens[m];
+      if (!brace && !paren && !bracket) {
+        if (t.text === ';') { endSemi = m; nextAt = m + 1; break; }
+        if (t.text === '}' || t.text === ')' || t.text === ']') break;
+        if (t.newlineBefore && m > k + 1) {
+          const p = tokens[m - 1];
+          const prevOperand = ['string', 'template', 'regex', 'number']
+              .includes(p.kind) ||
+            (p.kind === 'word' && !REGEX_AFTER_KEYWORD.has(p.text) &&
+              !NEWLINE_AFTER_KEYWORD.has(p.text) &&
+              p.text !== 'else' && p.text !== 'do') ||
+            (p.kind === 'punct' &&
+              [')', ']', '}', '++', '--'].includes(p.text));
+          // ++/-- ke baad newline = ASI; template tag = continuation
+          const continuation = t.kind === 'template' ||
+            DECL_CONTINUATION.has(t.text);
+          if (prevOperand && !continuation) { nextAt = m; break; }
+        }
+      }
+      if (t.kind === 'punct') {
+        const d = DEPTH_DELTA[t.text];
+        if (d) { brace += d[0]; paren += d[1]; bracket += d[2]; }
+      }
+    }
+    if (nextAt === -1 || kindOf(nextAt) !== kind ||
+        !declaratorNext(nextAt)) continue;
+    mergeAt.add(nextAt);
+    if (endSemi !== -1) dropSemi.add(endSemi);
+  }
+  return { mergeAt, dropSemi };
+}
 function minifyJs(source) {
   const tokens = tokenizeJs(source);
   const letConsts = constToLet(tokens);
+  const { mergeAt, dropSemi } = mergeDecls(tokens, letConsts);
   let out = '';
   let prev = null;
   let dropNewline = false;
   for (let k = 0; k < tokens.length; k++) {
+    if (dropSemi.has(k)) continue;
+    if (mergeAt.has(k)) {
+      out += ',';
+      prev = { text: ',', kind: 'punct', newlineBefore: false };
+      dropNewline = false;
+      continue;
+    }
     if (tokens[k].text === ';' && tokens[k + 1]?.text === '}') continue;
     if (tokens[k].text === ',' &&
         ['}', ']', ')'].includes(tokens[k + 1]?.text) &&
@@ -787,7 +1015,7 @@ function deadCssSelector(sel) {
       else if (d === close) depth--;
       i++;
     }
-    if (depth) return false; // unbalanced: rakho
+    if (depth) return false;
     if (c === '[') {
       const attr = sel.slice(start + 1, i - 1).match(
         /^\s*(class|id)\s*(~=|=)\s*(?:"([^"]*)"|'([^']*)'|([-\w]+))\s*([is])?\s*$/i);
@@ -886,7 +1114,7 @@ function pruneCssRules(src, kfRefs) {
       }
     } else if (/\{/.test(inner.replace(
         /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, ''))) {
-      out.push(`${prelude}{${inner}}`); // CSS nesting: chhuo mat
+      out.push(`${prelude}{${inner}}`);
     } else {
       const sels = splitCssSelectors(prelude);
       if (!sels) return null;
@@ -900,7 +1128,7 @@ function pruneCssRules(src, kfRefs) {
 }
 function pruneExportCss(css) {
   const src = String(css);
-  if (/url\s*\(/i.test(src)) return src; // url ke andar /* na kate
+  if (/url\s*\(/i.test(src)) return src;
   let clean = '';
   for (let i = 0; i < src.length;) {
     if (src[i] === '"' || src[i] === "'") {
@@ -920,7 +1148,7 @@ function pruneExportCss(css) {
   const kfRefs = new Set();
   for (const m of first.matchAll(
       /(?:-webkit-)?animation(?:-name)?\s*:([^;}]*)/gi)) {
-    if (/var\s*\(/i.test(m[1])) return first; // naam runtime par
+    if (/var\s*\(/i.test(m[1])) return first;
     for (const t of m[1].matchAll(
         /"([^"]*)"|'([^']*)'|(-?[_A-Za-z][\w-]*)/g)) {
       kfRefs.add(t[1] ?? t[2] ?? t[3]);
@@ -1028,7 +1256,7 @@ function matchDecl(src, tokens, k) {
       if (t.text === ';') {
         return { name: nameTok.text, kind, start: tokens[k].index, end: t.end };
       }
-      if (t.text === ',') return 'failed'; // multi-declarator
+      if (t.text === ',') return 'failed';
       if (t.newlineBefore) {
         const p = tokens[m - 1];
         const prevOperand = ['string', 'template', 'regex', 'number'].includes(p.kind) ||
@@ -1110,11 +1338,11 @@ function pureVarDecl(src, decl) {
   const eq = text.indexOf('=');
   if (eq === -1) return true; // `let x;`
   const init = text.slice(eq + 1).trim();
-  if (/^(async\s+)?function\b/.test(init)) return true; // body never runs
+  if (/^(async\s+)?function\b/.test(init)) return true;
   if (/^(async\s*)?(\([^()]*\)|[A-Za-z_$][\w$]*)\s*=>/.test(init)) return true;
   if (/\b(new|await|yield|delete)\b/.test(text)) return false;
   if (text.includes('++') || text.includes('--')) return false;
-  if (/[A-Za-z_$][\w$]*\s*`/.test(text)) return false; // tagged template
+  if (/[A-Za-z_$][\w$]*\s*`/.test(text)) return false;
   const eqs = text.match(/(?<![=!<>+\-*/%&|^])=(?![=>])/g);
   if (!eqs || eqs.length !== 1) return false;
   const scan = text.replace(/\bObject\s*\.\s*keys\s*\(/g, 'freeze(');
@@ -1129,7 +1357,7 @@ function removeSpans(code, spans) {
   const parts = [];
   let pos = 0;
   for (const d of [...spans].sort((a, b) => a.start - b.start)) {
-    if (d.start < pos) { // overlap: purana descending tareeka
+    if (d.start < pos) {
       let cur = code;
       for (const x of [...spans].sort((a, b) => b.start - a.start)) {
         cur = cur.slice(0, x.start) + cur.slice(x.end);
@@ -1291,7 +1519,7 @@ function slimRules(code) {
       if (args[i].length !== 1 || args[i][0].kind !== 'string') return code;
       edits.push({ start: args[i][0].index, end: args[i][0].end, text: "''" });
     }
-    if (isEntry && ++entries && args.length === 7) { // condition arg hatao
+    if (isEntry && ++entries && args.length === 7) {
       edits.push({ start: args[5].at(-1).end, end: args[6].at(-1).end, text: '' });
     }
   }
@@ -1502,7 +1730,7 @@ function khelumaExportBootstrap(exportLang) {
         muteBtn.setAttribute('aria-pressed', String(muted));
       };
       muteBtn.addEventListener('click', function () {
-        try { sfx.setMuted(!sfx.isMuted()); } catch (e) { /* best-effort */ }
+        try { sfx.setMuted(!sfx.isMuted()); } catch (e) {}
         syncMute();
       });
       syncMute();
@@ -1530,7 +1758,7 @@ function khelumaExportBootstrap(exportLang) {
     volEl.value = String(Math.round((typeof st0.musicVolume === 'number' ? st0.musicVolume : 0.6) * 100));
     volEl.addEventListener('input', function () {
       if (sfx && typeof sfx.setMusicVolume === 'function') {
-        try { sfx.setMusicVolume(Number(volEl.value) / 100); } catch (e) { /* best-effort */ }
+        try { sfx.setMusicVolume(Number(volEl.value) / 100); } catch (e) {}
       }
     });
   }
@@ -1542,43 +1770,60 @@ function khelumaExportBootstrap(exportLang) {
   var ruleEngine = null;
   var stomps = 0;
   var cardOpen = false;
-  var cardReturnFocus = null; // Wave56: app jaisa card focus
+  var cardBack = null; // Wave 56
   function inCard(el) {
-    return !!(el && cardEl && cardEl.contains && cardEl.contains(el));
+    return !!(el && cardEl && (el === cardEl ||
+      (cardEl.contains && cardEl.contains(el))));
   }
+  // Wave 59: app card niyam export par bhi
+  function usable(n) {
+    return !!(n && n !== doc.body && !n.disabled && !n.hidden &&
+      n.isConnected !== false && !n.closest?.('[hidden]'));
+  }
+  function typing(n) {
+    var t = n && n.tagName ? String(n.tagName).toUpperCase() : '';
+    return !!(n && (n.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t)));
+  }
+  function tryFocus(n) { try { n.focus(); } catch (e) {} }
   function hideCard() {
     var a = doc.activeElement;
-    var dying = !a || a === doc.body || inCard(a);
     if (cardEl) { cardEl.hidden = true; if (cardEl.innerHTML !== '') cardEl.innerHTML = ''; }
     cardOpen = false;
-    var back = cardReturnFocus;
-    cardReturnFocus = null;
-    if (dying && back && back !== doc.body && back.focus) {
-      try { back.focus(); } catch (e) { /* chup */ }
-    }
+    var back = cardBack;
+    cardBack = null;
+    if (a && a !== doc.body && !inCard(a)) return;
+    var target = usable(back) && !inCard(back) ? back : canvas;
+    tryFocus(target);
+    if (doc.activeElement !== target && target !== canvas) tryFocus(canvas);
   }
   function showCard(html) {
     if (!cardEl) return;
-    var localized = localizeChrome(html);
-    if (cardOpen && !cardEl.hidden && cardEl.innerHTML === localized) return;
+    html = localizeChrome(html);
+    if (cardOpen && !cardEl.hidden && cardEl.innerHTML === html) return;
     var a = doc.activeElement;
-    if (a && a !== doc.body && !inCard(a)) cardReturnFocus = a;
-    cardEl.innerHTML = localized;
+    if (a && a !== doc.body && !inCard(a)) cardBack = a;
+    cardEl.innerHTML = html;
     cardEl.hidden = false;
     cardOpen = true;
     var btn = cardEl.querySelector('[data-dismiss], [data-action="dismiss-signboard"]');
     if (btn) btn.addEventListener('click', hideCard);
-    var tag = a && a.tagName ? String(a.tagName).toUpperCase() : '';
-    if (btn && btn.focus && !(a && (a.isContentEditable ||
-        /^(INPUT|TEXTAREA|SELECT)$/.test(tag)))) {
-      try { btn.focus(); } catch (e) { /* chup */ }
-    }
+    if (typing(a)) return;
+    var target = usable(btn) ? btn : cardEl;
+    cardEl.tabIndex = -1;
+    tryFocus(target);
+    if (target !== cardEl && doc.activeElement !== target) tryFocus(cardEl);
   }
-  if (cardEl && cardEl.addEventListener) {
-    cardEl.addEventListener('keydown', function (ev) {
-      if (ev && ev.key === 'Escape' && cardOpen) hideCard();
-    });
+  function cardEscape(ev) {
+    var a = doc.activeElement;
+    if (!ev || ev.key !== 'Escape' || !cardOpen || ev.ctrlKey ||
+        ev.metaKey || ev.altKey || ev.isComposing ||
+        ev.keyCode === 229 || ev.defaultPrevented ||
+        (!inCard(a) && typing(a))) return;
+    ev.preventDefault?.();
+    if (!ev.repeat) hideCard();
   }
+  if (cardEl && cardEl.addEventListener) cardEl.addEventListener('keydown', cardEscape);
+  if (doc.addEventListener) doc.addEventListener('keydown', cardEscape);
   function lockedDoorText() {
     var p = sim.player;
     if (!p || !sim.openedDoors || !sim.keys) return null;
@@ -1638,7 +1883,7 @@ function khelumaExportBootstrap(exportLang) {
       var ev = events[i];
       if (sfx && typeof M.sfx.soundForEvent === 'function') {
         var sound = null;
-        try { sound = M.sfx.soundForEvent(ev.type); } catch (e) { /* best-effort */ }
+        try { sound = M.sfx.soundForEvent(ev.type); } catch (e) {}
         if (sound) playSound(sound);
       }
       if (ev.type === 'signboard') {
@@ -1692,7 +1937,7 @@ function khelumaExportBootstrap(exportLang) {
   var last = performance.now();
   var acc = 0;
   function frame(now) {
-    var delta = (now - last) / 1000; // Wave47: negative/NaN delta freeze na kare
+    var delta = (now - last) / 1000; // Wave 47
     if (isFinite(delta) && delta > 0) acc += Math.min(0.1, delta);
     last = now;
     if (!cardOpen && !sim.won && !sim.dead) {
@@ -1797,6 +2042,21 @@ function specializeBootstrap(source, lang) {
   for (const e of edits.sort((a, b) => b.start - a.start)) {
     out = out.slice(0, e.start) + e.text + out.slice(e.end);
   }
+  // Wave 59 lang-fold: lang init seedha literal; hi/en par
+  // [lang]->.hi/.en. Pattern na mile to fail-safe.
+  const langInit =
+    "var lang = exportLang === 'en' || exportLang === 'hinglish' ? exportLang : 'hi';";
+  if (out.split(langInit).length === 2) {
+    out = out.replace(langInit, `var lang = '${lang}';`);
+    if (lang.length <= 2) {
+      out = out.split('FALLBACK[lang]').join(`FALLBACK.${lang}`);
+      out = out.split('M.strings.STRINGS[lang]')
+        .join(`M.strings.STRINGS.${lang}`);
+      if (out.split('}[lang]').length === 2) {
+        out = out.replace('}[lang]', `}.${lang}`);
+      }
+    }
+  }
   return out;
 }
 function buildRuntimeBundle(provided, css, lang) {
@@ -1850,7 +2110,7 @@ function buildRuntimeBundle(provided, css, lang) {
           `import${unresolved.length === 1 ? '' : 's'}: ${unresolved.join(', ')}`)] };
   }
   const findings = [];
-  scanExternal(css, 'css', findings);
+  scanExternalCss(css, findings);
   for (const name of ordered) scanExternal(provided.get(name), `module "${name}"`, findings);
   if (findings.length) {
     const bad = new Set();
@@ -1905,7 +2165,7 @@ function sfxFunctionForm(code, decls, local, seen = new Set()) {
   }
   if (decl.kind !== 'var' || !text.includes('=')) return null;
   const rhs = text.slice(text.indexOf('=') + 1).replace(/;\s*$/, '').trim();
-  if (/^\([\s\S]*\)\s*\(\s*\)$/.test(rhs)) return null; // IIFE: return ajnabi
+  if (/^\([\s\S]*\)\s*\(\s*\)$/.test(rhs)) return null;
   if (/^(?:function\s*(?:[\w$]+\s*)?\(|\([^)]*\)\s*=>|[\w$]+\s*=>)/
     .test(rhs)) return decl;
   const alias = rhs.match(/^([\w$]+)$/);
@@ -1943,7 +2203,7 @@ function sfxReturnValueOk(value) {
         !['{', ',', 'get', 'set', 'async'].includes(prev)) continue;
     const key = t.kind === 'string' ? t.text.slice(1, -1) : t.text;
     keys.add(key);
-    const val = v[k + 2]; // isMuted: false method nahi hai
+    const val = v[k + 2];
     if (next === ':' && SFX_METHODS.includes(key) && val &&
         (['null', 'undefined', 'true', 'false', '{', '[']
           .includes(val.text) ||
@@ -1968,7 +2228,7 @@ function sfxReturnOk(code, decl) {
     else if (!paren && !bracket && t === '=>' && arrow === -1) arrow = k;
     else if (!paren && !bracket && t === '{') {
       if (fnBody || arrow !== -1) body = k;
-      break; // pehla top-level '{' hi body hai ya kuch nahi
+      break;
     }
   }
   if (decl.kind !== 'function' && arrow !== -1 &&
@@ -2072,7 +2332,7 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
       ? runtimeSources.lang : undefined)
   );
   const ui = EXPORT_UI[lang];
-  let degraded = []; // Task 321: ['sfx'|'css'] jo file mein nahi gaya
+  let degraded = []; // Task 321
   const fail = (errors, warnings = [], externalRequests = 0, badSources = []) => ({
     ok: false,
     html: null,
@@ -2080,7 +2340,7 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
     overCap: false,
     lang,
     degraded,
-    badSources: [...badSources], // Task 326+332: copy, bundle cache zehreela na ho
+    badSources: [...badSources], // Task 326+332
     sizeReport: { hi: '', en: '', hinglish: '' },
     externalRequests,
     filename,
@@ -2114,7 +2374,7 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
       ],
       warnings,
       0,
-      ['css', ...provided.keys()] // Task 326: bada zehreela cache atke nahi
+      ['css', ...provided.keys()] // Task 326
     );
   }
   if (!sfxUsable(provided)) {
@@ -2137,7 +2397,7 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
     );
   }
   const cssFindings = [];
-  if (typeof sources.css === 'string') scanExternal(sources.css, 'css', cssFindings);
+  if (typeof sources.css === 'string') scanExternalCss(sources.css, cssFindings);
   const css = cssOk || cssFindings.length
     ? sources.css : FALLBACK_CSS;
   const bundle = runtimeBundle(provided, css, lang);
@@ -2146,7 +2406,7 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
       bundle.externalRequests, bundle.badSources ?? []);
   }
   warnings.push(...bundle.urlWarnings.map((w) => ({ ...w })));
-  for (const name of degraded) warnings.push({ // Task 321
+  for (const name of degraded) warnings.push({
     code: `EXPORT_DEGRADED_${name.toUpperCase()}`, path: name,
     message: `exported file degraded: ${name} missing or broken`,
   });

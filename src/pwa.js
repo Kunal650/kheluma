@@ -1,4 +1,4 @@
-import { triTable } from './strings.js'; // Task 171: tri rows
+import { triTable } from './strings.js'; // Task 171
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 export function isSecurePwaContext(loc) {
   if (!loc) return false;
@@ -43,7 +43,7 @@ export function createInstallPrompt(target = globalThis, { onChange } = {}) {
     async promptInstall() {
       if (!deferred) return { ok: false, reason: 'unavailable' };
       const event = deferred;
-      deferred = null; // a stashed prompt can only be used once
+      deferred = null;
       notify();
       try {
         await event.prompt();
@@ -73,7 +73,7 @@ export function getUpdatePromptStrings(lang) {
   const code = String(lang ?? 'hi').toLowerCase();
   if (code === 'hinglish') return UPDATE_PROMPT_STRINGS.hinglish;
   if (code.startsWith('en')) return UPDATE_PROMPT_STRINGS.en;
-  return UPDATE_PROMPT_STRINGS.hi; // Hindi-first default, unknown langs too
+  return UPDATE_PROMPT_STRINGS.hi;
 }
 export const SKIP_WAITING_MESSAGE = Object.freeze({ type: 'SKIP_WAITING' });
 export function buildSkipWaitingMessage() {
@@ -202,7 +202,7 @@ export function createUpdatePrompt(options = {}) {
     accept() {
       if (state.status !== 'update-available') return { ok: false, reason: 'not-available' };
       if (!requestSkipWaiting(waitingWorker)) {
-        return { ok: false, reason: 'no-waiting-worker' }; // stay promptable, honestly
+        return { ok: false, reason: 'no-waiting-worker' };
       }
       apply('accept');
       return { ok: true, outcome: 'accepted' };

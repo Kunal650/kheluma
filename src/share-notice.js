@@ -1,4 +1,4 @@
-import { triTable } from './strings.js'; // Task 171: tri rows
+import { triTable } from './strings.js'; // Task 171
 export const SHARE_NOTICE_LANGS = Object.freeze(['hi', 'en', 'hinglish']);
 export const SHARE_NOTICE_CONTEXTS = Object.freeze(['creator', 'player']);
 export function normalizeShareNoticeLang(lang) {
@@ -30,7 +30,7 @@ function clearChildren(el) {
       el.replaceChildren();
       return;
     }
-  } catch { /* fall through */ }
+  } catch {}
   try {
     let guard = 0;
     while (el.firstChild && typeof el.removeChild === 'function' && guard < 10000) {
@@ -38,7 +38,7 @@ function clearChildren(el) {
       guard += 1;
     }
     if (!el.firstChild) return;
-  } catch { /* fall through */ }
+  } catch {}
   try {
     el.textContent = '';
   } catch { /* best-effort; appending still works */ }
@@ -63,7 +63,7 @@ export function renderShareNotice(el, lang, context = 'creator', doc) {
             : null;
     if (!owner || typeof owner.createElement !== 'function') return false;
   } catch {
-    return false; // hostile getter/proxy wala element/document
+    return false;
   }
   const notice = shareNotice(lang, context);
   let p;

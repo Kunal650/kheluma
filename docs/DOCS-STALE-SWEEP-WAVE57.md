@@ -1,5 +1,10 @@
 # Docs Stale Sweep — Wave 57, Task 350
 
+> **Wave 59 sweep note:** neeche ke coordinator flags poore
+> ho chuke hain aur board uske baad aage badha hai — current
+> board `docs/BOARD.md` par hai. Is doc ke number historical
+> record hain, nahi chhue gaye; UNTESTED sach barkaraar hai.
+
 > Kheluma: make 2D games in your browser
 > खेलुमा — ब्राउज़र में 2D गेम बनाओ
 >

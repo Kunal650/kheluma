@@ -1,5 +1,5 @@
 import { ruleSentence, validateRules, normalizeRuleLang, truncateGraphemes } from './rules.js';
-import { triTable } from './strings.js'; // Task 171: tri rows
+import { triTable } from './strings.js'; // Task 171
 export const RULE_DELETE_LABELS = triTable({
   remove: ["हटाओ", "Remove", "Hatao"],
   removeAria: ["नियम हटाओ", "Remove rule", "Niyam hatao"],

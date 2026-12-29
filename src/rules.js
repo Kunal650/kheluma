@@ -15,7 +15,7 @@ export function truncateGraphemes(text, maxLength) {
       segments = graphemeSegmenter.segment(text);
     }
   } catch {
-    segments = null; // purana engine: code-point fallback neeche hai
+    segments = null;
   }
   let out = '';
   if (segments) {
@@ -59,7 +59,7 @@ export const RULE_ACTIONS = [
   ruleEntry("loseGame", "खेल हराओ", "Lose the game", "खिलाड़ी हार जाए", "the player loses", []),
   ruleEntry("playSound", "आवाज़ बजाओ", "Play a sound", "आवाज़ बजे ({name})", "play the {name} sound", [param("name", "sound", true, "कौन-सी आवाज़", "Which sound", { options: RULE_SOUNDS })]),
 ];
-const HINGLISH_ENTRIES = { // [label, phrase, condition?]
+const HINGLISH_ENTRIES = { // [label,phrase,cond?]
   coinCollected: ["Sikka mile", "sikka mile", "agar sikke {count} ya zyada hon"],
   keyCollected: ["Chaabi mile", "chaabi mile"],
   doorOpened: ["Darwaza khule", "darwaza khule ({doorId})"],
@@ -358,13 +358,13 @@ export function defaultRuleParams(kind, id, context) {
     }
     if (value === '' || value === undefined || value === null) {
       if (!param.required) continue;
-      if (value === '') continue; // required but unfilled: omit, don't store ''
+      if (value === '') continue;
     }
     params[param.name] = value;
   }
   return params;
 }
-/* Coerce raw form values (strings from inputs, or numbers) into */
+/* Coerce raw form values (strings from */
 export function coerceRuleParams(kind, id, raw = {}, context) {
   const found = entryFor(kind, id);
   if (!found) {

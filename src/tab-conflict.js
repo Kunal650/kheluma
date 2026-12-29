@@ -1,16 +1,16 @@
-import { triTable } from './strings.js'; // Task 171: tri rows
-import { storageOps } from './storage.js'; // Task 171: shared adapter picker
-import { cleanGameName, truncateGameName } from './schema.js'; // Task 199 naam safai
+import { triTable } from './strings.js'; // Task 171
+import { storageOps } from './storage.js';
+import { cleanGameName, truncateGameName } from './schema.js'; // Task 199
 export const TAB_CONFLICT_CHANNEL = "kheluma-tab-conflict-v1";
 export const TAB_PRESENCE_KEY = "kheluma-tab-presence-v1";
 export const TAB_HEARTBEAT_MS = 2500;
 export const TAB_STALE_MS = 10000;
 const MESSAGE_TYPES = new Set(["hello", "here", "ping", "bye", "leave"]);
-const MAX_ID_CHARS = 256; // storage.js MAX_PROJECT_ID_CHARS jaisa
+const MAX_ID_CHARS = 256;
 export const MAX_TAB_MESSAGE_CHARS = 2048;
 export const MAX_TAB_PEERS = 32;
-const MAX_TAB_NAME_CHARS = 80; // schema.js game-name cap jaisa
-const HERE_WINDOW_MS = 1000; // hello-flood par jawab/presence-write throttle
+const MAX_TAB_NAME_CHARS = 80;
+const HERE_WINDOW_MS = 1000;
 const HOSTILE_ID_CHARS = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069\ufeff]/;
 export const TAB_CONFLICT_LABELS = triTable({
   warning: [(name) =>
@@ -35,8 +35,7 @@ export function tabConflictWarning(lang = "hi", gameName = null) {
   if (typeof gameName === "string") {
     const clean = cleanGameName(gameName, 4096);
     if (clean) {
-      name =
-        [...clean].length > MAX_TAB_NAME_CHARS
+      name = [...clean].length > MAX_TAB_NAME_CHARS
           ? truncateGameName(clean, MAX_TAB_NAME_CHARS - 1).trimEnd() + "…"
           : clean;
     }
@@ -44,9 +43,7 @@ export function tabConflictWarning(lang = "hi", gameName = null) {
   return tabConflictLabels(lang).warning(name);
 }
 function usableId(value) {
-  return typeof value === "string" &&
-    value.length > 0 &&
-    value.length <= MAX_ID_CHARS &&
+  return typeof value === "string" && value.length > 0 && value.length <= MAX_ID_CHARS &&
     !HOSTILE_ID_CHARS.test(value)
     ? value
     : null;
@@ -54,7 +51,7 @@ function usableId(value) {
 export function parseTabMessage(raw) {
   let msg = raw;
   if (typeof raw === "string") {
-    if (raw.length > MAX_TAB_MESSAGE_CHARS) return null; // parse se pehle cap
+    if (raw.length > MAX_TAB_MESSAGE_CHARS) return null;
     try {
       msg = JSON.parse(raw);
     } catch {
@@ -67,16 +64,12 @@ export function parseTabMessage(raw) {
     const tabId = usableId(msg.tabId);
     if (!tabId) return null;
     return {
-      type: msg.type,
-      tabId,
-      projectId: usableId(msg.projectId),
-      at:
+      type: msg.type, tabId, projectId: usableId(msg.projectId), at:
         typeof msg.at === "number" && Number.isFinite(msg.at) && msg.at >= 0
           ? msg.at
-          : null,
-    };
+          : null, };
   } catch {
-    return null; // hostile getter/proxy wala object
+    return null;
   }
 }
 export function isConflictingPeer(peer, { ownTabId, projectId, nowMs, staleMs }) {
@@ -94,7 +87,7 @@ function adaptStorage(storage) {
   try {
     ops = storageOps(storage);
   } catch {
-    return noop; // getter/proxy wala storage object
+    return noop;
   }
   if (!ops || !ops.get || !ops.set || !ops.remove) return noop;
   const { get, set, remove } = ops;
@@ -105,33 +98,28 @@ function adaptStorage(storage) {
       } catch {
         return null;
       }
-    },
-    set(k, v) {
+    }, set(k, v) {
       try {
         set(k, v);
         return true;
       } catch {
-        return false; // quota / privacy mode: chetaavni band, editor chale
+        return false;
       }
-    },
-    remove(k) {
+    }, remove(k) {
       try {
         remove(k);
-      } catch {
-        /* ignore */
-      }
-    },
-  };
+      } catch {}
+    }, };
 }
 function defaultChannel() {
   try {
     if (typeof globalThis.BroadcastChannel === "function") {
       const channel = new globalThis.BroadcastChannel(TAB_CONFLICT_CHANNEL);
-      channel.unref?.(); // Node mein process ko latkaaye nahi
+      channel.unref?.();
       return channel;
     }
   } catch {
-    /* purana browser / band: storage heartbeat hi chalega */
+    /* purana browser / band: storage */
   }
   return null;
 }
@@ -139,7 +127,7 @@ function defaultStorage() {
   try {
     return globalThis.localStorage ?? null;
   } catch {
-    return null; // file:// / privacy mode
+    return null;
   }
 }
 let tabCounter = 0;
@@ -151,17 +139,9 @@ function defaultTabId(nowMs) {
 }
 export function createTabConflict(opts = {}) {
   const {
-    channel,
-    storage,
-    storageEvents,
-    now = () => Date.now(),
-    tabId,
-    projectId: initialProjectId = null,
-    heartbeatMs = TAB_HEARTBEAT_MS,
-    staleMs = TAB_STALE_MS,
-    onConflictChange = () => {},
-    setIntervalFn = (fn, ms) => setInterval(fn, ms),
-    clearIntervalFn = (handle) => clearInterval(handle),
+    channel, storage, storageEvents, now = () => Date.now(), tabId, projectId: initialProjectId = null,
+    heartbeatMs = TAB_HEARTBEAT_MS, staleMs = TAB_STALE_MS, onConflictChange = () => {},
+    setIntervalFn = (fn, ms) => setInterval(fn, ms), clearIntervalFn = (handle) => clearInterval(handle),
   } = opts && typeof opts === "object" ? opts : {};
   const nowMs = () => {
     try {
@@ -175,18 +155,15 @@ export function createTabConflict(opts = {}) {
   const ownTabId = usableId(tabId) ?? defaultTabId(nowMs());
   const chan = channel === undefined ? defaultChannel() : channel;
   const store = adaptStorage(storage === undefined ? defaultStorage() : storage);
-  const events =
-    storageEvents === undefined
+  const events = storageEvents === undefined
       ? typeof globalThis.addEventListener === "function"
         ? globalThis
         : null
       : storageEvents;
-  const stale =
-    typeof staleMs === "number" && Number.isFinite(staleMs) && staleMs > 0
+  const stale = typeof staleMs === "number" && Number.isFinite(staleMs) && staleMs > 0
       ? Math.min(60_000, Math.max(100, staleMs))
       : TAB_STALE_MS;
-  const heartbeat =
-    typeof heartbeatMs === "number" && Number.isFinite(heartbeatMs) && heartbeatMs > 0
+  const heartbeat = typeof heartbeatMs === "number" && Number.isFinite(heartbeatMs) && heartbeatMs > 0
       ? Math.min(60_000, Math.max(250, heartbeatMs))
       : 0;
   let projectId = usableId(initialProjectId);
@@ -213,14 +190,10 @@ export function createTabConflict(opts = {}) {
   function snapshot() {
     const t = nowMs();
     const clashing = [...peers.values()].filter((peer) =>
-      isConflictingPeer(peer, { ownTabId, projectId, nowMs: t, staleMs: stale }),
-    );
+      isConflictingPeer(peer, { ownTabId, projectId, nowMs: t, staleMs: stale }), );
     return {
-      conflict: clashing.length > 0,
-      projectId,
-      peerCount: clashing.length,
-      peers: clashing.map((peer) => peer.tabId),
-    };
+      conflict: clashing.length > 0, projectId, peerCount: clashing.length,
+      peers: clashing.map((peer) => peer.tabId), };
   }
   function reevaluate() {
     const state = snapshot();
@@ -229,7 +202,7 @@ export function createTabConflict(opts = {}) {
       try {
         onConflictChange(state);
       } catch {
-        /* coordinator ka banner fail ho to bhi editor na ruke */
+        /* coordinator ka banner fail ho to bhi */
       }
     }
     return state;
@@ -238,46 +211,30 @@ export function createTabConflict(opts = {}) {
     try {
       if (!chan || typeof chan.postMessage !== "function") return;
       chan.postMessage({
-        v: 1,
-        type,
-        tabId: ownTabId,
-        projectId: forProjectId,
-        at: nowMs(),
-      });
+        v: 1, type, tabId: ownTabId, projectId: forProjectId, at: nowMs(), });
     } catch {
       /* channel band: storage heartbeat phir bhi hai */
     }
   }
   function writePresence() {
-    if (!projectId) return; // unsaved game ka daava nahi, key na kuchlo
-    store.set(
-      TAB_PRESENCE_KEY,
-      JSON.stringify({
-        v: 1,
-        type: "ping",
-        tabId: ownTabId,
-        projectId,
-        at: nowMs(),
-      }),
-    );
+    if (!projectId) return;
+    store.set( TAB_PRESENCE_KEY, JSON.stringify({
+        v: 1, type: "ping", tabId: ownTabId, projectId, at: nowMs(), }), );
   }
   function readPresence(raw) {
     const msg = parseTabMessage(raw ?? store.get(TAB_PRESENCE_KEY));
     if (!msg || msg.tabId === ownTabId || msg.at === null) return;
     const age = nowMs() - msg.at;
-    if (age > stale || age < -stale) return; // purana nishan, tab gaya
+    if (age > stale || age < -stale) return;
     rememberPeer({
-      tabId: msg.tabId,
-      projectId: msg.projectId,
-      lastSeenAt: msg.at,
-    });
+      tabId: msg.tabId, projectId: msg.projectId, lastSeenAt: msg.at, });
   }
   function onMessage(event) {
     let msg;
     try {
       msg = parseTabMessage(event?.data ?? event);
     } catch {
-      return; // hostile event object
+      return;
     }
     if (!msg || msg.tabId === ownTabId) return;
     if (msg.type === "bye" || msg.type === "leave") {
@@ -286,10 +243,7 @@ export function createTabConflict(opts = {}) {
       return;
     }
     rememberPeer({
-      tabId: msg.tabId,
-      projectId: msg.projectId,
-      lastSeenAt: nowMs(), // apni ghadi: sender ki ghadi par bharosa nahi
-    });
+      tabId: msg.tabId, projectId: msg.projectId, lastSeenAt: nowMs(), });
     if (msg.type === "hello" && projectId && msg.projectId === projectId) {
       const t = nowMs();
       if (t - hereWindowStart >= HERE_WINDOW_MS) {
@@ -308,26 +262,22 @@ export function createTabConflict(opts = {}) {
     try {
       if (!event || (event.key !== TAB_PRESENCE_KEY && event.key !== null)) return;
       if (event.key === TAB_PRESENCE_KEY) readPresence(event.newValue);
-      else readPresence(); // key null = clear(): key phir padho
+      else readPresence();
     } catch {
-      return; // hostile event object
+      return;
     }
     reevaluate();
   }
   const tabs = {
     get tabId() {
       return ownTabId;
-    },
-    get projectId() {
+    }, get projectId() {
       return projectId;
-    },
-    get conflict() {
+    }, get conflict() {
       return snapshot().conflict;
-    },
-    state() {
+    }, state() {
       return snapshot();
-    },
-    start(opts = {}) {
+    }, start(opts = {}) {
       if (started) return tabs.state();
       if (opts && typeof opts === "object" && "projectId" in opts) {
         projectId = usableId(opts.projectId);
@@ -347,9 +297,7 @@ export function createTabConflict(opts = {}) {
       if (events && typeof events.addEventListener === "function") {
         try {
           events.addEventListener("storage", onStorageEvent);
-        } catch {
-          /* ignore */
-        }
+        } catch {}
       }
       readPresence();
       if (projectId) {
@@ -359,14 +307,13 @@ export function createTabConflict(opts = {}) {
       if (heartbeat > 0) {
         try {
           timer = setIntervalFn(() => tabs.heartbeat(), heartbeat);
-          timer?.unref?.(); // Node tests ko latkaaye nahi
+          timer?.unref?.();
         } catch {
-          timer = null; // timer na mile to manual ping phir bhi hai
+          timer = null;
         }
       }
       return reevaluate();
-    },
-    setProject(nextProjectId) {
+    }, setProject(nextProjectId) {
       const next = usableId(nextProjectId);
       if (next === projectId) {
         if (started && projectId) tabs.ping();
@@ -383,8 +330,7 @@ export function createTabConflict(opts = {}) {
         }
       }
       return reevaluate();
-    },
-    heartbeat() {
+    }, heartbeat() {
       if (!started) return tabs.state();
       readPresence();
       prunePeers();
@@ -393,11 +339,9 @@ export function createTabConflict(opts = {}) {
         writePresence();
       }
       return reevaluate();
-    },
-    ping() {
+    }, ping() {
       return tabs.heartbeat();
-    },
-    stop() {
+    }, stop() {
       if (!started) return tabs.state();
       started = false;
       if (timer !== null) {
@@ -414,21 +358,16 @@ export function createTabConflict(opts = {}) {
           } else if (chan.onmessage === onMessage) {
             chan.onmessage = null;
           }
-        } catch {
-          /* ignore */
-        }
+        } catch {}
       }
       if (events && typeof events.removeEventListener === "function") {
         try {
           events.removeEventListener("storage", onStorageEvent);
-        } catch {
-          /* ignore */
-        }
+        } catch {}
       }
       peers.clear();
       return reevaluate();
-    },
-  };
+    }, };
   return tabs;
 }
 export function applyTabConflictWarning(element, state, lang = "hi", gameName = null) {
@@ -446,6 +385,6 @@ export function applyTabConflictWarning(element, state, lang = "hi", gameName = 
     }
     return { conflict: clashing, text: element.textContent };
   } catch {
-    return null; // hostile element/state: banner fail, editor chale
+    return null;
   }
 }

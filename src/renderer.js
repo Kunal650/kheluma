@@ -1,14 +1,14 @@
 export const TILE_COLORS = {
   0: "rgba(0,0,0,0)", // empty
-  1: "#8a5a33", // solid — mitti (earth brown)
-  2: "#c98f4e", // one-way platform — halki lakdi (light wood)
-  3: "#5da85d", // variant — hara (grass green)
-  4: "#7d8590", // variant — patthar (stone grey)
-  5: "#b5654d", // variant — eent (brick)
-  6: "#4e7fa8", // variant — neela (blue)
-  7: "#d9b44a", // variant — sunehra (golden)
-  8: "#8e6bbf", // variant — baingani (purple)
-  9: "#4fb3a9", // variant — firozi (teal)
+  1: "#8a5a33", // solid, mitti
+  2: "#c98f4e", // one-way, halki lakdi
+  3: "#5da85d", // hara
+  4: "#7d8590", // patthar
+  5: "#b5654d", // eent
+  6: "#4e7fa8", // neela
+  7: "#d9b44a", // sunehra
+  8: "#8e6bbf", // baingani
+  9: "#4fb3a9", // firozi
 };
 const BG_TILE_COLORS = {
   1: "#9fc7e8",
@@ -279,7 +279,7 @@ function drawEntity(ctx, entity, x, y, ts) {
     case "movingPlatform": {
       const rawW = entity.props?.wTiles || entity.props?.width || 3;
       const wTiles = Number.isFinite(rawW) && rawW > 0
-        ? Math.min(256, rawW) : 3; // Wave46: huge wTiles loop hang na kare
+        ? Math.min(256, rawW) : 3; // Wave 46
       const w = Math.max(1, wTiles) * ts;
       rect(ctx, "#4e7fa8", x, y + ts * 0.3, w, ts * 0.34);
       rect(ctx, "#aee7ff", x, y + ts * 0.3, w, Math.max(3, ts / 10));

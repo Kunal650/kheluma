@@ -334,8 +334,6 @@ test('innocent chipka text + seema pin', () => {
   naKhule(`${url}khelo123`, 'shabd+ank chipka Wave 50 pin');
   naKhule(`${url}A khelo`, 'akshar + space shabd Wave 48 pin');
   naKhule(`${url}ABC`, 'all-caps chipka Wave 50 pin');
-    assert.match(shareSrc, /Wave 58: do bare chipke/);
-    assert.match(shareSrc, /Wave 58: aam viram/);
-    assert.match(shareSrc, /Wave 58: chipka shabd/);
-    assert.match(landingSrc, /Wave 58: chipka ank viram/);
+                assert.match(shareSrc, /Wave 58: chipke bare\/viram\/shabd/);
+                assert.match(landingSrc, /Wave 58: chipka ank viram/);
   });

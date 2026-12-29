@@ -1,6 +1,6 @@
 import { validateGame, gameNameProblem, MAX_NAME_CHARS } from './schema.js';
-import { tri } from './strings.js'; // Task 171: tri rows
-import { ERROR_MESSAGES } from './error-messages.js'; // shared rows
+import { tri } from './strings.js'; // Task 171
+import { ERROR_MESSAGES } from './error-messages.js';
 export function storageOps(storage) {
   if (!storage || typeof storage !== 'object') return null;
   const pick = (...names) => {
@@ -22,11 +22,12 @@ export const DEFAULT_AUTOSAVE_DELAY_MS = 800;
 export const MAX_PROJECT_ID_CHARS = 256;
 export const CORRUPT_PROJECT_NAME = '⚠️ खराब गेम — खुल नहीं पाया';
 const STORE_NAME = 'projects';
+const shared = (k) => Object.freeze({ ...ERROR_MESSAGES[k] });
 export const STORAGE_ERROR_MESSAGES = Object.freeze({
-  QUOTA_EXCEEDED: Object.freeze({ ...ERROR_MESSAGES.QUOTA_EXCEEDED }),
-  STORAGE_UNAVAILABLE: Object.freeze({ ...ERROR_MESSAGES.STORAGE_UNAVAILABLE }),
-  CORRUPT_PROJECT: Object.freeze({ ...ERROR_MESSAGES.CORRUPT_PROJECT }),
-  PROJECT_LIMIT: Object.freeze({ ...ERROR_MESSAGES.PROJECT_LIMIT }),
+  QUOTA_EXCEEDED: shared('QUOTA_EXCEEDED'),
+  STORAGE_UNAVAILABLE: shared('STORAGE_UNAVAILABLE'),
+  CORRUPT_PROJECT: shared('CORRUPT_PROJECT'),
+  PROJECT_LIMIT: shared('PROJECT_LIMIT'),
   INVALID_GAME: tri('गेम में कुछ गड़बड़ है, इसलिए सेव नहीं हुआ।', 'The game has a problem, so it was not saved.', 'Game me kuch gadbad hai, isliye save nahi hua.'),
   BAD_ID: tri('गेम की नाम-पहचान ठीक नहीं है, इसलिए सेव नहीं हुआ।', 'The game name ID is not valid, so it was not saved.', 'Game ki naam-pehchan theek nahi hai, isliye save nahi hua.'),
   BAD_NAME: tri('नाम खाली या बहुत लंबा है — छोटा-सा नाम लिखो।', 'The name is empty or too long — write a shorter name.', 'Naam khaali ya bahut lamba hai — chhota-sa naam likho.'),
@@ -107,7 +108,6 @@ function defaultIdGen(nowMs) {
   const rand = Math.random().toString(36).slice(2, 10);
   return `p-${nowMs.toString(36)}-${idCounter.toString(36)}-${rand}`;
 }
-/* Create a project store. */
 export function createProjectStore({
   indexedDB: idbOption,
   dbName = DEFAULT_DB_NAME,
@@ -173,7 +173,6 @@ export function createProjectStore({
     }
     return dbPromise;
   }
-  /* Run one IndexedDB request. `makeRequest(db)` returns */
   async function idbRequest(makeRequest, isRetry = false) {
     const db = await openDb();
     try {
@@ -215,7 +214,7 @@ export function createProjectStore({
       });
     } catch (e) {
       if (!isRetry && e && e.name === 'InvalidStateError') {
-        dbPromise = null; // dead connection: reopen once
+        dbPromise = null;
         return idbRequest(makeRequest, true);
       }
       const wrapped = wrapStorageError(e);
@@ -237,7 +236,7 @@ export function createProjectStore({
         return await idbOp();
       } catch (e) {
         if (e && e.storageFallback) backend = 'memory';
-        if (backend !== 'memory') throw e; // real op failure, not fallback
+        if (backend !== 'memory') throw e;
       }
     }
     return memoryOp();
@@ -275,7 +274,7 @@ export function createProjectStore({
             )
           );
         } catch {
-          keys = null; // records alone still list fine
+          keys = null;
         }
         const keyList = Array.isArray(keys) ? keys : [];
         return list.map((record, i) => ({
@@ -400,7 +399,7 @@ export function createProjectStore({
   };
   return store;
 }
-/* Debounced autosaver around a project store. */
+/* Debounced autosaver. */
 export function createAutosaver(
   store,
   {
@@ -412,7 +411,7 @@ export function createAutosaver(
   } = {}
 ) {
   const delayMs = Number.isFinite(delayOption) && delayOption > 0
-    ? delayOption : DEFAULT_AUTOSAVE_DELAY_MS; // Wave46 kharab delay
+    ? delayOption : DEFAULT_AUTOSAVE_DELAY_MS; // Wave 46
   let projectId = usableProjectId(initialId);
   let pendingGame = null;
   let timer = null;

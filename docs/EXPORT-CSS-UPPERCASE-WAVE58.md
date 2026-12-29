@@ -1,5 +1,11 @@
 # Export CSS Uppercase — Wave 58 (Task 351)
 
+> **Wave 59 sweep note:** neeche ka "poora suite aur board
+> coordinator ke paas" integration se pehle ka hai — Wave 58
+> integration ho gaya, current board `docs/BOARD.md` aur
+> current naap `docs/PERF-GATE.md` par hai. Purana record
+> historical hai, real phone UNTESTED barkaraar.
+
 Wave 57 ke `@layer` kaam ke aage exporter CSS prune
 mein uppercase/mixed-case kinare jaanche: at-rules
 (`@LAYER`/`@MEDIA`/`@KEYFRAMES`/`@SUPPORTS` aur

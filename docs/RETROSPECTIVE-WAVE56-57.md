@@ -1,5 +1,11 @@
 # Kheluma — Wave 56–57 Retrospective
 
+> **Wave 59 sweep note:** neeche ka board Wave 57 ant ka
+> historical record hai; Wave 58 integration ke baad board
+> aage badha — current board `docs/BOARD.md`, current naap
+> `docs/PERF-GATE.md` par hai. Historical numbers nahi chhue
+> gaye, UNTESTED sach barkaraar hai.
+
 > Kheluma: make 2D games in your browser
 > खेलुमा — ब्राउज़र में 2D गेम बनाओ
 

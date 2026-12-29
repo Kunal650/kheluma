@@ -1,4 +1,4 @@
-import { triTable } from './strings.js'; // Task 171: tri rows
+import { triTable } from './strings.js'; // Task 171
 export const FEEDBACK_VERSION = 1;
 export const FEEDBACK_STORAGE_KEY = 'kheluma-pilot-feedback';
 export const RATING_MIN = 1;
@@ -84,7 +84,7 @@ export function validateFeedback(input, lang = DEFAULT_FEEDBACK_LANG) {
       fail(field, 'not-text', labels.errNotText);
       return '';
     }
-    if (raw.length > 8192) { // Task 195: regex/trim se pehle cap
+    if (raw.length > 8192) { // Task 195
       fail(field, 'too-long', longMessage);
       return '';
     }
@@ -186,7 +186,7 @@ export function loadFeedback(storage = null) {
   } catch {
     return null;
   }
-  if (typeof raw !== 'string' || raw === '' || raw.length > 8192) return null; // Task 195 cap
+  if (typeof raw !== 'string' || raw === '' || raw.length > 8192) return null;
   let record;
   try {
     record = JSON.parse(raw);

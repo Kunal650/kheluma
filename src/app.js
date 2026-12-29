@@ -71,7 +71,7 @@ export function boot(doc = document) {
   const el = (id) => doc.getElementById(id);
   const view = doc.defaultView;
   let lang = 'hi';
-  try { lang = normalizeLang(view?.localStorage?.getItem('kheluma-lang')); } catch { /* file:// */ }
+  try { lang = normalizeLang(view?.localStorage?.getItem('kheluma-lang')); } catch {}
   let S = STRINGS[lang];
   const sfx = createSfx();
   const canvas = el('game');
@@ -91,19 +91,19 @@ export function boot(doc = document) {
   let keysState = createEditorKeysState({ width: editor.game.width, height: editor.game.height, lang });
   let keysCursorVisible = false;
   let cardReturnFocus = null;
-  let zoom = createZoom(); // Wave 6 Task 72 editor zoom 1x-3x
-  let panMode = createPanMode(); // Wave 7 Task 88 one-finger pan
+  let zoom = createZoom(); // Wave 6 Task 72
+  let panMode = createPanMode(); // Wave 7 Task 88
   let panning = false;
-  let pendingStatus = null; // draw() ke baad dikhane wala message
+  let pendingStatus = null;
   let shareSignboardWarnings = null;
   let exportSignboardWarnings = null;
   let exportSeq = 0;
   let tutorialStorage = null;
-  try { tutorialStorage = doc.defaultView?.localStorage ?? null; } catch { /* privacy mode */ }
+  try { tutorialStorage = doc.defaultView?.localStorage ?? null; } catch {}
   const tutorialProgress = createTutorialProgress({ storage: tutorialStorage });
   let activeTutorialId = null;
-  let tutorialView = null; // Task 237: dikhta tutorial bhasha badalne par phir bane
-  let tutorialWinRecorded = false; // one mark per play session
+  let tutorialView = null; // Task 237
+  let tutorialWinRecorded = false;
   let sharedGame = null;
   let lastShareCard = null;
   el('touch').innerHTML = touchControlsHTML(lang);
@@ -111,7 +111,7 @@ export function boot(doc = document) {
   attachKeyboard(view || doc, input);
   const status = el('status');
   const setLiveText = (node, text) => {
-    const value = text ?? ''; // Task 237: undefined "undefined" na sunaye
+    const value = text ?? '';
     if (node && node.textContent !== value) node.textContent = value;
   };
   const setStatus = (text) => setLiveText(status, text);
@@ -139,7 +139,7 @@ export function boot(doc = document) {
         .filter(Boolean).join(' ') || null : null;
     if (!text) { node.hidden = true; setLiveText(node, ''); return; }
     node.setAttribute?.('lang', lang === 'hinglish' ? 'hi-Latn' : lang);
-    node.hidden = false; // pehle dikhao, phir likho — ghoshna ho
+    node.hidden = false;
     setLiveText(node, text);
   }
   function noteExportSignboardWarnings(warnings) {
@@ -148,8 +148,8 @@ export function boot(doc = document) {
   }
   const modeBtn = el('mode');
   const cardEl = el('card');
-  const remixBtn = el('remix'); // Task 292: adoptGame chhupata hai
-  const winShareEl = el('win-share'); // Task 292: adoptGame chhupata hai
+  const remixBtn = el('remix'); // Task 292
+  const winShareEl = el('win-share');
   const viewport = { w: canvas.width, h: canvas.height };
   const store = createProjectStore();
   const saveStatus = el('save-status');
@@ -160,7 +160,7 @@ export function boot(doc = document) {
   const undoBtn = el('undo');
   const redoBtn = el('redo');
   function syncHistoryButtons() { applyHistoryButtons({ undo: undoBtn, redo: redoBtn }, editor, lang); }
-  let refreshSeq = 0; let adoptSeq = 0; // Task 282: purani async list/load naye ko na kuchle
+  let refreshSeq = 0; let adoptSeq = 0; // Task 282
   async function refreshProjects() {
     if (!projectSelect) return;
     const seq = ++refreshSeq;
@@ -179,7 +179,7 @@ export function boot(doc = document) {
     projectSelect.value = has ? projectId : '';
   }
   let localStore = null;
-  try { localStore = view?.localStorage ?? null; } catch { /* file:// */ }
+  try { localStore = view?.localStorage ?? null; } catch {}
   const recovery = createDraftRecovery({ storage: localStore });
   const backupBanner = el('backup-banner');
   let backupEdited = false, backupSnoozed = false, backupDismissed = false, backupTrigger = 'share';
@@ -187,7 +187,7 @@ export function boot(doc = document) {
   async function maybeBackupReminder(trigger, force = false) {
     backupTrigger = trigger;
     if (!backupBanner || backupSnoozed || backupDismissed) return;
-    if (!force && !backupBanner.hidden) return; // Task 232: wahi banner dobara nahi
+    if (!force && !backupBanner.hidden) return; // Task 232
     try {
       const m = await import('./backup-reminder.js');
       if (!m.shouldShowBackupReminder({ storage: localStore, game: editor.game, trigger, edited: backupEdited, dismissed: backupDismissed }).show) return;
@@ -211,7 +211,7 @@ export function boot(doc = document) {
   tabConflict.start();
   const draftBanner = el('draft-banner');
   let autosaveInFlight = 0;
-  let autosaveSeq = 0; // Wave 26: sirf aakhri queue indicator badle
+  let autosaveSeq = 0; // Wave 26
   function queueAutosave(projectId) {
     backupEdited = true; // Task 148
     const seq = ++autosaveSeq;
@@ -262,7 +262,7 @@ export function boot(doc = document) {
     }
   }
   function adoptGame(game, projectId = null) {
-    adoptSeq += 1; // Task 282: chalti purani load/import ab stale hai
+    adoptSeq += 1;
     if (autosaver.pending) autosaver.flush().catch(() => { /* draft/indicator sach bolega */ });
     editor.game = game; activeTutorialId = null;
     tutorialView = null;
@@ -274,9 +274,9 @@ export function boot(doc = document) {
     if (remixBtn) remixBtn.hidden = true;
     const shareNotice = el('landing-share-notice');
     if (shareNotice) shareNotice.hidden = true;
-    shareSignboardWarnings = null; // Task 299: purani warning naye game par nahi
-    exportSignboardWarnings = null; // Task 301: purane export ki warning bhi nahi
-    exportSeq += 1; // Task 306: pending HTML export ab stale hai
+    shareSignboardWarnings = null; // Task 299
+    exportSignboardWarnings = null; // Task 301
+    exportSeq += 1; // Task 306
     renderExportSignboardNotice();
     input.left = false; input.right = false; input.jump = false;
     ruleEngine = null; stomps = 0;
@@ -285,11 +285,11 @@ export function boot(doc = document) {
     if (session.mode === 'play') { exitToEdit(session); hideCard(false); }
     else hideCard(false);
     clearTourHighlight(doc);
-    sfx.stopMusic(); // Task 282: purani dhun naye music-select ke khilaaf na baje
+    sfx.stopMusic();
     resetTemplateListenButtons();
     if (ruleParamsReady) renderRuleParams();
     syncWave9Controls();
-    clampZoomToGame(); // Wave 30 Task 212: chhota game aaye to pan bahar na atke
+    clampZoomToGame(); // Wave 30 Task 212
     autosaver.reset(projectId); syncProjectSelect(projectId); refreshProjects();
     clearHistory(editor); syncHistoryButtons();
   }
@@ -320,7 +320,7 @@ export function boot(doc = document) {
     restoreBtn.className = 'primary';
     restoreBtn.textContent = L.restore;
     restoreBtn.addEventListener('click', () => {
-      recovery.acceptDraft(); // Wave 26: faisla ho gaya, draft phir likh sakta hai
+      recovery.acceptDraft();
       adoptGame(draft.game, draft.projectId || null);
       draftCandidate = { showBanner: false, reason: 'restored', draft: null };
       renderDraftBanner();
@@ -361,7 +361,7 @@ export function boot(doc = document) {
   projectSelect?.addEventListener('change', async () => {
     const id = projectSelect.value;
     if (!id) { syncProjectSelect(); return; }
-    const seq = ++adoptSeq; // Task 282: baad wala chunav/adopt jeete
+    const seq = ++adoptSeq;
     const game = await store.loadProject(id).catch(() => null);
     if (seq !== adoptSeq) return;
     if (game && validateGame(game).ok) {
@@ -370,7 +370,7 @@ export function boot(doc = document) {
       recovery.noteDraft(editor.game, { projectId: id });
       renderRules();
       draw();
-    } else { syncProjectSelect(); refreshProjects(); } // corrupt/gayab: select asal game par laute
+    } else { syncProjectSelect(); refreshProjects(); }
   });
   refreshProjects();
   function syncSessionGame() { session.game = JSON.parse(JSON.stringify(editor.game)); }
@@ -452,11 +452,12 @@ export function boot(doc = document) {
   function showCard(html, open = null) {
     if (!cardEl) return false;
     if (cardOpen && !cardEl.hidden && cardEl.innerHTML === html) {
-      if (open) openCard = open; // wahi card, naya state yaad rakho
-      return false; // Task 232
+      if (open) openCard = open;
+      return false;
     }
     const active = doc.activeElement;
-    if (active && active !== doc.body && !cardEl.contains?.(active)) {
+    if (active && active !== doc.body && active !== cardEl &&
+        !cardEl.contains?.(active)) {
       cardReturnFocus = active;
     }
     cardEl.innerHTML = html;
@@ -467,18 +468,20 @@ export function boot(doc = document) {
     let focusTarget = focusUsable(dismiss) ? dismiss
       : cardEl.querySelector('[data-action="next"], [data-action="finish"]');
     if (!focusUsable(focusTarget)) {
-      try { cardEl.tabIndex = -1; } catch { /* chup */ }
+      try { cardEl.tabIndex = -1; } catch {}
       focusTarget = cardEl;
     }
     const typing = isTypingNode(active);
     const qrOverlay = el('share-qr-overlay');
     const modalOpen = !!(qrOverlay && qrOverlay.hidden === false);
     if (!typing && !modalOpen) {
-      try { focusTarget?.focus?.(); } catch {
+      // Wave 59: focus na lage to card par
+      try { focusTarget?.focus?.(); } catch {}
+      if (focusTarget !== cardEl && doc.activeElement !== focusTarget) {
         try { cardEl.tabIndex = -1; cardEl.focus?.(); } catch { /* card dikh to raha hai */ }
       }
     }
-    return true; // Task 237: caller jaane card announce hua ya wahi tha
+    return true;
   }
   function cardFocusSelector(active) {
     const action = active?.dataset?.action;
@@ -491,13 +494,21 @@ export function boot(doc = document) {
     const html = openCard.render(lang);
     if (!html || html === cardEl.innerHTML) return;
     const active = doc.activeElement;
-    const focusSel = active && cardEl.contains?.(active)
-      ? cardFocusSelector(active) : null;
+    const focusInCard = !!(active && active !== cardEl &&
+      cardEl.contains?.(active));
+    const focusSel = focusInCard ? cardFocusSelector(active) : null;
     cardEl.innerHTML = html;
     wireCardDismiss();
     openCard.wire?.();
-    if (focusSel) {
-      try { cardEl.querySelector(focusSel)?.focus?.(); } catch { /* card dikh raha hai */ }
+    if (focusInCard) {
+      // Wave 59: naya node focus na le to card
+      const next = focusSel ? cardEl.querySelector(focusSel) : null;
+      if (focusUsable(next)) {
+        try { next.focus?.(); } catch {}
+      }
+      if (doc.activeElement !== next) {
+        try { cardEl.tabIndex = -1; cardEl.focus?.(); } catch { /* card dikh raha hai */ }
+      }
     }
   }
   function renderTutorial() {
@@ -514,12 +525,12 @@ export function boot(doc = document) {
   }
   function hideCard(redraw = true) {
     let active = null;
-    try { active = doc.activeElement; } catch { /* chup */ }
+    try { active = doc.activeElement; } catch {}
     const focusDying = !active || active === doc.body || active === cardEl ||
       !!(cardEl && cardEl.contains?.(active));
     if (cardEl) { cardEl.hidden = true; if (cardEl.innerHTML !== '') cardEl.innerHTML = ''; }
     cardOpen = false;
-    openCard = null; // Task 241: band card bhasha par na jage
+    openCard = null; // Task 241
     const back = cardReturnFocus;
     cardReturnFocus = null;
     const qrOverlay = el('share-qr-overlay');
@@ -529,18 +540,29 @@ export function boot(doc = document) {
     if (modalOpen) {
       if (focusUsable(modalClose)) target = modalClose;
       else {
-        try { qrOverlay.tabIndex = -1; } catch { /* chup */ }
+        try { qrOverlay.tabIndex = -1; } catch {}
         target = qrOverlay;
       }
-    } else if (focusUsable(back) && !(cardEl && cardEl.contains?.(back))) {
+    } else if (focusUsable(back) && back !== cardEl &&
+        !(cardEl && cardEl.contains?.(back))) {
       target = back;
-    } else if (back) {
-      target = canvas; // opener tha, ab kaam ka nahi: ghar canvas hai
+    } else {
+      // Wave 59: opener bekaar/nahi to canvas
+      target = canvas;
     }
     if (focusDying && target) {
-      try { target.focus?.(); } catch {
-        if (target !== canvas && !modalOpen) {
-          try { canvas.focus?.(); } catch { /* focus best-effort hai */ }
+      try { target.focus?.(); } catch {}
+      if (doc.activeElement !== target) {
+        // Focus na laga: modal fallback
+        const fallback = modalOpen
+          ? (target === qrOverlay && focusUsable(modalClose)
+            ? modalClose : qrOverlay)
+          : canvas;
+        if (fallback && fallback !== target) {
+          try {
+            if (fallback === qrOverlay) qrOverlay.tabIndex = -1;
+            fallback.focus?.();
+          } catch {}
         }
       }
     }
@@ -558,19 +580,19 @@ export function boot(doc = document) {
     if (!ev || ev.key !== 'Escape') return;
     const qrOverlay = el('share-qr-overlay');
     const modalOpen = !!(qrOverlay && qrOverlay.hidden === false);
-    if (!cardOpen && !modalOpen) return; // kuch khula nahi: Escape azaad
-    if (ev.repeat) { // dabaye rakha Escape: dusra dialog band na ho
-      try { ev.preventDefault?.(); } catch { /* chup */ }
+    if (!cardOpen && !modalOpen) return;
+    if (ev.repeat) {
+      try { ev.preventDefault?.(); } catch {}
       return;
     }
-    if (!cardOpen || !plainEscape(ev)) return; // modal akela: qr.js ka kaam
+    if (!cardOpen || !plainEscape(ev)) return;
     let active = null;
-    try { active = doc.activeElement; } catch { /* chup */ }
+    try { active = doc.activeElement; } catch {}
     const inCard = !!(active && cardEl &&
       (active === cardEl || cardEl.contains?.(active)));
-    if (modalOpen && !inCard) return; // upar wala modal pehle band ho
-    if (!inCard && isTypingNode(active)) return; // Escape us dabbe ka hai
-    try { ev.preventDefault?.(); } catch { /* chup */ }
+    if (modalOpen && !inCard) return;
+    if (!inCard && isTypingNode(active)) return;
+    try { ev.preventDefault?.(); } catch {}
     hideCard();
   });
   function handleSimEvents() {
@@ -628,7 +650,7 @@ export function boot(doc = document) {
     const check = validateGame(session.game);
     if (!check.ok) { setStatus(formatErrors(check.errors, lang)); return false; }
     enterPlay(session); modeBtn.textContent = S.edit;
-    tutorialWinRecorded = false; // Task 132: ek play session, ek ✓ mark
+    tutorialWinRecorded = false; // Task 132
     stomps = 0;
     ruleEngine = createRuleEngine(session.game.rules ?? []);
     if (ruleEngine.ok) ruleEngine.fire('gameStart', {}, session.sim);
@@ -660,7 +682,7 @@ export function boot(doc = document) {
   const validateBtn = doc.getElementById('validate');
   let validateRunning = false;
   validateBtn?.addEventListener('click', async () => {
-    if (validateRunning) return; // double-tap: dusri jaanch nahi
+    if (validateRunning) return;
     validateRunning = true;
     validateBtn.disabled = true;
     validateBtn.setAttribute('aria-busy', 'true');
@@ -700,11 +722,11 @@ export function boot(doc = document) {
     }
   });
   el('export')?.addEventListener('click', () => {
-    exportSeq += 1; // Task 306: pending HTML export ab stale hai
+    exportSeq += 1;
     try {
       const out = exportGameJSON(editor.game);
       if (!out.ok) {
-        noteExportSignboardWarnings(null); // Task 301: file bani nahi
+        noteExportSignboardWarnings(null);
         setStatus(formatErrors(out.errors, lang)); return;
       }
       const blob = new Blob([out.text], { type: 'application/json' });
@@ -714,7 +736,7 @@ export function boot(doc = document) {
       a.click();
       URL.revokeObjectURL(a.href);
       noteExportSignboardWarnings(out.warnings);
-      noteBackupDone(); // Task 148
+      noteBackupDone();
     } catch {
       noteExportSignboardWarnings(null);
       setStatus(formatError(null, lang));
@@ -724,9 +746,9 @@ export function boot(doc = document) {
   el('import')?.addEventListener('click', () => importInput?.click());
   importInput?.addEventListener('change', async () => {
     const file = importInput.files?.[0];
-    importInput.value = ''; // Task 282: wahi file dobara chunne par bhi change aaye
+    importInput.value = '';
     if (!file) return;
-    const seq = ++adoptSeq; // Task 282: beech mein template/project aaye to import stale
+    const seq = ++adoptSeq;
     if (typeof file.size === 'number' && file.size > MAX_JSON_BYTES) {
       setStatus(formatErrors([{ code: 'TOO_LARGE' }], lang)); return;
     }
@@ -812,7 +834,7 @@ export function boot(doc = document) {
     if (!ok) { setStatus(formatErrors(errors, lang)); return; }
     editor.game.rules = [...existing, rule];
     renderRules();
-    updateRulePreview(); // Task 276: 100va judte hi cap bole
+    updateRulePreview(); // Task 276
     queueAutosave();
   });
   renderRules();
@@ -833,7 +855,7 @@ export function boot(doc = document) {
     const v = paletteVisibility(tool, lang);
     if (paletteEl) {
       if (v.hidden && paletteEl.contains?.(doc.activeElement)) {
-        try { canvas.focus?.(); } catch { /* ignore */ }
+        try { canvas.focus?.(); } catch {}
       }
       paletteEl.hidden = v.hidden; paletteEl.setAttribute('aria-hidden', String(v.ariaHidden));
     }
@@ -904,7 +926,7 @@ export function boot(doc = document) {
       { w: canvas.width, h: canvas.height }, editor.game.tileSize);
   }
   let painting = false;
-  let lastTile = null; // Wave 28 Task 203: tez drag ke gap bharne ko
+  let lastTile = null; // Wave 28 Task 203
   const canvasPoint = (ev) => {
     const r = canvasRect();
     return {
@@ -928,11 +950,11 @@ export function boot(doc = document) {
     };
   };
   canvas.addEventListener('pointerdown', (ev) => {
-    keysCursorVisible = false; // Wave 23: pointer aate hi keyboard cursor chhupe
+    keysCursorVisible = false; // Wave 23
     if (session.mode !== 'edit') return;
     ev.preventDefault();
-    try { canvas.setPointerCapture?.(ev.pointerId); } catch { /* best-effort */ }
-    pointers.set(ev.pointerId, canvasPoint(ev)); // Task 221: canvas px
+    try { canvas.setPointerCapture?.(ev.pointerId); } catch {}
+    pointers.set(ev.pointerId, canvasPoint(ev)); // Task 221
     if (pointers.size >= 2) {
       painting = false; panning = false;
       if (pointers.size === 2) startPinch(); else pinch = null;
@@ -941,7 +963,7 @@ export function boot(doc = document) {
     if (pointerAction(panMode, pointers.size) === 'pan') { panning = true; return; }
     painting = true;
     const startTile = canvasTile(ev);
-    if (!startTile) { lastTile = null; return; } // galat coord: kuch mat karo
+    if (!startTile) { lastTile = null; return; }
     const { x, y } = startTile;
     lastTile = { x, y };
     if (tool === 'paint') paintTile(editor, layer, x, y, tile);
@@ -984,20 +1006,20 @@ export function boot(doc = document) {
       }
     }
     queueAutosave();
-    if (tool === 'entity' || tool === 'erase') syncRuleParamEntities(); // Task 282
+    if (tool === 'entity' || tool === 'erase') syncRuleParamEntities();
     draw();
   });
   canvas.addEventListener('pointermove', (ev) => {
     if (session.mode !== 'edit') return;
-    if (!Number.isFinite(ev.clientX) || !Number.isFinite(ev.clientY)) return; // Task 217: upar dekho
-    if (!pointers.has(ev.pointerId)) return; // bina dabaye hover: kuch nahi
+    if (!Number.isFinite(ev.clientX) || !Number.isFinite(ev.clientY)) return; // Task 217
+    if (!pointers.has(ev.pointerId)) return;
     const prevPointer = pointers.get(ev.pointerId);
-    const point = canvasPoint(ev); // Task 221: canvas px, rect jo bhi ho
+    const point = canvasPoint(ev);
     pointers.set(ev.pointerId, point);
-    if (!pinch && pointers.size === 2) startPinch(); // NaN down ke baad sahi point aaye to wahi baseline
+    if (!pinch && pointers.size === 2) startPinch();
     if (pinch && pointers.size === 2) {
       const [a, b] = [...pointers.values()];
-      const center = pinchCenter(a, b); // pehle se canvas px mein
+      const center = pinchCenter(a, b);
       zoom = applyPinch(pinch.startZoom, pinch.startScale,
         pinchRatio(Math.max(pinch.startDist, pinch.startFloor ?? 24),
           pinchDistance(a, b)), center, null);
@@ -1017,7 +1039,7 @@ export function boot(doc = document) {
     }
     if (!painting || pointers.size !== 1 || (tool !== 'paint' && tool !== 'erase')) return;
     const moveTile = canvasTile(ev);
-    if (!moveTile) return; // galat coord: lastTile wahi, drag wahi se aage
+    if (!moveTile) return;
     const { x, y } = moveTile;
     for (const t of tileLineInBounds(lastTile?.x ?? x, lastTile?.y ?? y, x, y,
       editor.game.width, editor.game.height)) {
@@ -1032,7 +1054,7 @@ export function boot(doc = document) {
     draw();
   });
   const endPointer = (ev) => {
-    if (!pointers.delete(ev.pointerId)) return; // canvas ke bahar ki tap: haath mat lagao
+    if (!pointers.delete(ev.pointerId)) return;
     if (pointers.size === 2) startPinch(); // 3 -> 2: pinch wahi se, jhatka nahi
     else if (pointers.size < 2) pinch = null;
     if (pointers.size === 1) panning = isPanMode(panMode);
@@ -1053,7 +1075,7 @@ export function boot(doc = document) {
   el('new-game')?.addEventListener('click', async () => {
     const L = NEW_GAME_LABELS[lang] ?? NEW_GAME_LABELS.hi;
     if (!view?.confirm(L.confirmNewGame)) return;
-    try { await store.saveProject(editor.game, autosaver.id ? { id: autosaver.id } : {}); } catch { /* purana save na ho to bhi aage badho, confirm sach tha */ }
+    try { await store.saveProject(editor.game, autosaver.id ? { id: autosaver.id } : {}); } catch { /* purana save na ho to bhi aage badho */ }
     const naam = view?.prompt(L.namePrompt, DEFAULT_GAME_NAME);
     if (naam === null || naam === undefined) return;
     adoptGame(createBlankGame(naam));
@@ -1071,7 +1093,7 @@ export function boot(doc = document) {
   });
   const langSelect = doc.getElementById('lang');
   let lastAppliedLang = null;
-  let updatePrompt = null; // Task 241: khula update banner bhasha le
+  let updatePrompt = null;
   function applyLang() {
     const langChanged = lang !== lastAppliedLang;
     lastAppliedLang = lang;
@@ -1101,14 +1123,14 @@ export function boot(doc = document) {
         touchFocus = active.dataset?.touch ||
           active.getAttribute?.('data-touch') || null;
       }
-    } catch { /* chup */ }
-    unbindTouch?.(); // Task 292: daba button input atka na chhode
-    touchEl.innerHTML = touchControlsHTML(lang); // Wave 8 Task 99: hinglish labels, not Hindi fallback
+    } catch {}
+    unbindTouch?.();
+    touchEl.innerHTML = touchControlsHTML(lang); // Wave 8 Task 99
     unbindTouch = bindTouchButtons(touchEl, input);
     if (touchFocus) {
       try {
         touchEl.querySelector?.(`[data-touch="${touchFocus}"]`)?.focus?.();
-      } catch { /* focus best-effort */ }
+      } catch {}
     }
     applyLangTo(doc, lang);
     try {
@@ -1127,9 +1149,9 @@ export function boot(doc = document) {
     const pn = el('landing-share-notice');
     if (pn && !pn.hidden) {
       renderShareNotice(pn, lang, 'player', doc);
-      renderShareSignboardWarning(); // Task 299: bhasha ke saath warning bhi
+      renderShareSignboardWarning();
     }
-    renderExportSignboardNotice(); // Task 301: export warning nayi bhasha mein
+    renderExportSignboardNotice();
     applyTabConflictWarning(tabBanner, tabConflict.state(), lang, editor.game.name);
     if (langChanged && winShareEl && !winShareEl.hidden) showWinSharePrompt();
     if (tutorialView && el('tutorial') && !el('tutorial').hidden) renderTutorial();
@@ -1149,10 +1171,10 @@ export function boot(doc = document) {
         `<option value="${a.id}">${escapeHTML(lang === 'en' ? a.labelEn : lang === 'hinglish' ? a.labelHinglish : a.labelHi)}</option>`).join('');
       if (wv) whenSelect.value = wv;
       if (tv) thenSelect.value = tv;
-      renderRuleParams(true); // Task 277: param choice bachi rahe
+      renderRuleParams(true); // Task 277
     }
     if (langSelect) { langSelect.innerHTML = langOptionsHTML(lang); langSelect.value = lang; }
-    const fbReturn = el('fb-return'); // Task 287: bogus value blank select na chhode
+    const fbReturn = el('fb-return'); // Task 287
     if (fbReturn && !['', 'haan', 'na'].includes(fbReturn.value)) fbReturn.value = '';
     syncMute(); syncWave9Controls(); renderTemplates(); renderRules(); refreshProjects(); draw();
   }
@@ -1161,7 +1183,7 @@ export function boot(doc = document) {
     langSelect.value = lang;
     langSelect.addEventListener('change', () => {
       lang = normalizeLang(langSelect.value);
-      try { view?.localStorage?.setItem('kheluma-lang', lang); } catch { /* ignore */ }
+      try { view?.localStorage?.setItem('kheluma-lang', lang); } catch {}
       applyLang();
     });
   }
@@ -1198,7 +1220,7 @@ export function boot(doc = document) {
   }
   el('theme-select')?.addEventListener('change', (ev) => {
     if (setGameSetting(editor, 'theme', ev.target.value)) { queueAutosave(); hideShareCard(); draw(); }
-    else syncWave9Controls(); // Task 282: fail par select jhooth na bole
+    else syncWave9Controls();
   });
   el('music-select')?.addEventListener('change', (ev) => {
     if (setGameSetting(editor, 'music', ev.target.value)) {
@@ -1215,7 +1237,7 @@ export function boot(doc = document) {
   el('level-size')?.addEventListener('change', (ev) => {
     const r = resizeGame(editor, ev.target.value);
     if (r.ok) { clampZoomToGame(); if (pinch) startPinch(); queueAutosave(); syncWave9Controls(); syncKeysToGame(); syncRuleParamEntities(); draw(); }
-    else syncWave9Controls(); // Task 282
+    else syncWave9Controls();
   });
   el('hud-customize')?.addEventListener('click', () => {
     const cur = (editor.game.settings || {}).hud || {};
@@ -1274,7 +1296,7 @@ export function boot(doc = document) {
         banner.hidden = false;
       },
     });
-    updatePrompt = update; // Task 241: applyLang ise nayi bhasha dega
+    updatePrompt = update;
     update.watch();
   }).catch(() => {});
   const installBtn = el('install');
@@ -1314,7 +1336,7 @@ export function boot(doc = document) {
         const listenBtn = doc.createElement('button');
         listenBtn.type = 'button'; listenBtn.className = 'template-listen-btn';
         listenBtn.dataset.action = 'template-listen';
-        listenBtn.dataset.templateName = name; // Task 292: reset par aria-label
+        listenBtn.dataset.templateName = name;
         listenBtn.textContent = '🎵 ' + S.musicPreview;
         listenBtn.setAttribute('aria-label', `${name} — ${S.musicPreview}`);
         listenBtn.setAttribute('aria-pressed', 'false');
@@ -1352,9 +1374,9 @@ export function boot(doc = document) {
       remixStartBtn.textContent = S.templateRemix;
       remixStartBtn.setAttribute('aria-label', `${name} — ${S.templateRemix}`);
       remixStartBtn.addEventListener('click', async () => {
-        const seq = ++adoptSeq; // Task 282: beech wala adopt jeete
+        const seq = ++adoptSeq;
         try {
-          const { startRemix } = await import('./remix.js'); // Task 171: lazy
+          const { startRemix } = await import('./remix.js'); // Task 171
           if (seq !== adoptSeq) return;
           adoptGame(startRemix(tpl.id, { lang }));
         } catch { return; }
@@ -1426,6 +1448,19 @@ export function boot(doc = document) {
   let shareCardModule = null;
   function hideShareCard() {
     lastShareCard = null;
+    // Wave 59: khula QR modal band ho
+    const qrOverlay = el('share-qr-overlay');
+    const qrClose = el('share-qr-close');
+    const qrZoom = el('share-qr-zoom');
+    let focusDying = false;
+    if (qrOverlay && qrOverlay.hidden === false) {
+      let active = null;
+      try { active = doc.activeElement; } catch {}
+      focusDying = !active || active === doc.body ||
+        active === qrOverlay || active === qrClose ||
+        active === qrZoom || !!qrOverlay.contains?.(active);
+    }
+    if (qrZoom) qrZoom.setAttribute?.('aria-expanded', 'false');
     const panel = el('share-card');
     if (panel) panel.hidden = true;
     const manual = el('share-card-manual');
@@ -1438,6 +1473,9 @@ export function boot(doc = document) {
     }
     const copyInput = el('share-card-copy');
     if (copyInput) copyInput.value = '';
+    if (focusDying) {
+      try { canvas.focus?.(); } catch {}
+    }
   }
   function showManualCopyBox(url) {
     const manual = el('share-card-manual');
@@ -1460,7 +1498,7 @@ export function boot(doc = document) {
   }
   async function showShareCard(link) {
     try {
-      shareCardModule = await import('./share-card.js'); // Task 131: lazy
+      shareCardModule = await import('./share-card.js'); // Task 131
       const card = shareCardModule.buildShareCard(editor.game, {
         shareUrl: link.ok ? link.url : undefined,
       });
@@ -1510,7 +1548,7 @@ export function boot(doc = document) {
       const bigEl = el('share-qr-big');
       const overlayEl = el('share-qr-overlay');
       try {
-        const { qrToSVG, wireShareQrZoom } = await import('./qr.js'); // Task 131: lazy
+        const { qrToSVG, wireShareQrZoom } = await import('./qr.js');
         const qr = qrToSVG(link.url, { scale: 4, decorative: true });
         const zoom = wireShareQrZoom({
           qrEl, zoomButton: zoomBtn, overlay: overlayEl,
@@ -1536,7 +1574,7 @@ export function boot(doc = document) {
     const card = await showShareCard(link);
     if (card) setStatus(status.textContent + ' ' + (card.qr.drawn ? S.shareCardReady : S.shareCardReadyNoQr));
     sfx.play('tap');
-    if (res.method !== 'cancelled') maybeBackupReminder('share'); // Task 148
+    if (res.method !== 'cancelled') maybeBackupReminder('share');
   }
   async function downloadCardOrFallback(card) {
     if (shareCardModule?.downloadShareCard(doc, card)) {
@@ -1591,7 +1629,7 @@ export function boot(doc = document) {
     remixBtn.hidden = true;
     if (session.mode === 'play') { exitToEdit(session); modeBtn.textContent = S.play; hideCard(false); }
     renderRules();
-    queueAutosave(); // Task 292: indicator/tab-conflict sach bole
+    queueAutosave();
     draw();
   });
   const runtimeCache = { css: null, jsModules: {} };
@@ -1633,13 +1671,13 @@ export function boot(doc = document) {
     return runtimePromise;
   }
   el('export-html')?.addEventListener('click', async () => {
-    exportSeq += 1; // Task 306: aakhiri click ka sach screen par
+    exportSeq += 1;
     const seq = exportSeq;
     const stale = () => seq !== exportSeq;
-    const gameAtClick = editor.game; // await ke baad naya game na ghuse
+    const gameAtClick = editor.game;
     const langAtClick = lang;
     try {
-      const { buildExportHtml, EXPORT_REQUIRED_MODULES } = await import('./exporter.js'); // Task 131: lazy
+      const { buildExportHtml, EXPORT_REQUIRED_MODULES } = await import('./exporter.js');
       const sources = await loadRuntimeSources(EXPORT_REQUIRED_MODULES);
       const out = buildExportHtml(gameAtClick, sources, { lang: langAtClick });
       for (const w of out.warnings) {
@@ -1659,22 +1697,22 @@ export function boot(doc = document) {
         }
       }
       if (!out.ok) {
-        if (stale()) return; // Task 306: naye click/adopt ko na kuchlo
-        noteExportSignboardWarnings(null); // Task 301: file bani nahi
+        if (stale()) return;
+        noteExportSignboardWarnings(null);
         setStatus(formatErrors(out.errors, lang)); return;
       }
       const a = doc.createElement('a');
       a.href = URL.createObjectURL(new Blob([out.html], { type: 'text/html' }));
       a.download = out.filename;
-      a.click(); // stale ho tab bhi mangi file mile
+      a.click();
       URL.revokeObjectURL(a.href);
-      if (stale()) return; // Task 306: notice/status aakhiri click ka
+      if (stale()) return;
       setStatus('⬇ ' + (out.sizeReport[lang] || out.sizeReport.hi));
       noteExportSignboardWarnings(out.warnings);
-      noteBackupDone(gameAtClick); // Task 148 + 311: file wala game
+      noteBackupDone(gameAtClick); // Task 148 + 311
     } catch {
-      if (stale()) return; // Task 306: stale fail nayi warning na mitaye
-      noteExportSignboardWarnings(null); // Task 301: file bani nahi
+      if (stale()) return;
+      noteExportSignboardWarnings(null);
       setStatus(formatError('EXPORT_MISSING_RUNTIME', lang));
     }
   });
@@ -1683,10 +1721,10 @@ export function boot(doc = document) {
     const on = doc.body?.classList.contains(CB_SAFE_CLASS);
     if (cbBtn) { cbBtn.setAttribute('aria-pressed', String(!!on)); cbBtn.textContent = on ? S.cbSafeOff : S.cbSafe; }
   }
-  try { if (view?.localStorage?.getItem(CB_SAFE_STORAGE_KEY) === '1') doc.body?.classList.add(CB_SAFE_CLASS); } catch { /* ignore */ }
+  try { if (view?.localStorage?.getItem(CB_SAFE_STORAGE_KEY) === '1') doc.body?.classList.add(CB_SAFE_CLASS); } catch {}
   cbBtn?.addEventListener('click', () => {
     const on = doc.body?.classList.toggle(CB_SAFE_CLASS);
-    try { view?.localStorage?.setItem(CB_SAFE_STORAGE_KEY, on ? '1' : '0'); } catch { /* ignore */ }
+    try { view?.localStorage?.setItem(CB_SAFE_STORAGE_KEY, on ? '1' : '0'); } catch {}
     syncCb();
   });
   el('first-visit')?.addEventListener('click', (ev) => {
@@ -1724,7 +1762,7 @@ export function boot(doc = document) {
         return true;
       }
       adoptGame(JSON.parse(JSON.stringify(landing.game)));
-      sharedGame = landing.game; // adopt purana shared saaf karta hai
+      sharedGame = landing.game;
       renderRules();
       if (remixBtn) { remixBtn.hidden = false; remixBtn.textContent = landingStrings(lang).remix || S.remix; }
       const pn2 = el('landing-share-notice');
@@ -1807,9 +1845,9 @@ export function boot(doc = document) {
       return;
     }
     if (['paint','erase','fill','placeEntity','removeEntity','undo','redo'].includes(it.type)) queueAutosave();
-    if (it.type === 'undo' || it.type === 'redo') syncWave9Controls(); // Task 277
-    if (it.type === 'undo' || it.type === 'redo') syncKeysToGame(); // Task 292
-    if (['placeEntity', 'removeEntity', 'undo', 'redo'].includes(it.type)) syncRuleParamEntities(); // Task 282
+    if (it.type === 'undo' || it.type === 'redo') syncWave9Controls();
+    if (it.type === 'undo' || it.type === 'redo') syncKeysToGame();
+    if (['placeEntity', 'removeEntity', 'undo', 'redo'].includes(it.type)) syncRuleParamEntities();
     if (capStatus) pendingStatus = capStatus;
     else if (r.announcement) pendingStatus = r.announcement[lang] ?? r.announcement.hi ?? '';
     draw();
@@ -1826,7 +1864,7 @@ export function boot(doc = document) {
     const out = el('feedback-status');
     let summary;
     try {
-      const { buildFeedbackSummary, validateFeedback } = await import('./feedback.js'); // Task 131: lazy
+      const { buildFeedbackSummary, validateFeedback } = await import('./feedback.js');
       const check = validateFeedback(input, lang);
       if (!check.ok) { setLiveText(out, '⚠️ ' + check.errors.map((e) => e.message || e.code).join(' ')); return; }
       summary = buildFeedbackSummary(input, lang);

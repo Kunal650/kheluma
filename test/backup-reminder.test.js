@@ -197,7 +197,7 @@ test('148 wiring: banner, lazy import, share/session-end trigger, export hooks',
   assert.match(app, /onHtml: \(\) => doc\.getElementById\('export-html'\)\?\.click\(\)/);
   // Dono export success par backup note hota hai; dismiss storage mein.
   // Task 311: HTML wala note file (click) wale game par lage.
-  assert.equal((app.match(/noteBackupDone\(\); \/\/ Task 148/g) || []).length, 1);
+  assert.equal((app.match(/noteBackupDone\(\);/g) || []).length, 1);
   assert.match(app, /noteBackupDone\(gameAtClick\); \/\/ Task 148 \+ 311/);
   assert.match(app, /m\.dismissBackupReminder\(localStore\)/);
   assert.match(app, /backupSnoozed = true/);

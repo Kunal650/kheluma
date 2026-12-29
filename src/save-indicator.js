@@ -1,4 +1,4 @@
-import { tri } from './strings.js'; // Task 171: tri rows
+import { tri } from './strings.js'; // Task 171
 export const SAVE_INDICATOR_LANGS = Object.freeze(['hi', 'en', 'hinglish']);
 export function normalizeIndicatorLang(lang) {
   return lang === 'en' || lang === 'hinglish' ? lang : 'hi';
@@ -8,8 +8,7 @@ export const REDO_LABELS = tri('↪ फिर से', '↪ Redo', '↪ Phir se'
 const UNDO_ARIA = tri('वापस — Undo', 'Undo', 'Wapas — Undo');
 const REDO_ARIA = tri('फिर से — Redo', 'Redo', 'Phir se — Redo');
 export const SAVE_TEXTS = Object.freeze({
-  idle: tri('', '', ''),
-  saving: tri('सेव हो रहा है…', 'Saving…', 'Save ho raha hai…'),
+  idle: tri('', '', ''), saving: tri('सेव हो रहा है…', 'Saving…', 'Save ho raha hai…'),
   saved: tri('सेव हो गया ✓', 'Saved ✓', 'Save ho gaya ✓'),
   error: tri('सेव नहीं हुआ — फिर कोशिश करो', 'Save failed — try again', 'Save nahi hua — phir koshish karo'),
 });
@@ -53,13 +52,8 @@ function buttonState(history, kind, lang) {
   const labels = kind === 'undo' ? UNDO_LABELS : REDO_LABELS;
   const aria = kind === 'undo' ? UNDO_ARIA : REDO_ARIA;
   return {
-    disabled: !available,
-    label: labels[l],
-    labels: { ...labels },
-    ariaLabel: aria[l],
-    lang: l,
-    ...(kind === 'undo' ? { canUndo: available } : { canRedo: available }),
-  };
+    disabled: !available, label: labels[l], labels: { ...labels }, ariaLabel: aria[l], lang: l,
+    ...(kind === 'undo' ? { canUndo: available } : { canRedo: available }), };
 }
 export function undoButtonState(history, lang = 'hi') {
   return buttonState(history, 'undo', lang);
@@ -69,30 +63,14 @@ export function redoButtonState(history, lang = 'hi') {
 }
 export function historyButtonStates(history, lang = 'hi') {
   return {
-    undo: undoButtonState(history, lang),
-    redo: redoButtonState(history, lang),
-  };
+    undo: undoButtonState(history, lang), redo: redoButtonState(history, lang), };
 }
 const STATE_ALIASES = Object.freeze({
-  idle: 'idle',
-  ready: 'idle',
-  none: 'idle',
-  saving: 'saving',
-  pending: 'saving',
-  dirty: 'saving',
-  queued: 'saving',
-  saved: 'saved',
-  success: 'saved',
-  ok: 'saved',
-  done: 'saved',
-  error: 'error',
-  failed: 'error',
-  failure: 'error',
-  savefailed: 'error',
-});
+  idle: 'idle', ready: 'idle', none: 'idle', saving: 'saving', pending: 'saving', dirty: 'saving',
+  queued: 'saving', saved: 'saved', success: 'saved', ok: 'saved', done: 'saved', error: 'error',
+  failed: 'error', failure: 'error', savefailed: 'error', });
 export function normalizeSaveState(state) {
-  const raw =
-    state && typeof state === 'object'
+  const raw = state && typeof state === 'object'
       ? (state.status ?? state.state ?? state.phase)
       : state;
   if (typeof raw !== 'string') return 'idle';
@@ -145,8 +123,7 @@ export function autosaveIndicator(state, lang = 'hi', options = {}) {
   const opts = options && typeof options === 'object' ? options : {};
   const savedAt = opts.savedAt ?? bag.savedAt ?? bag.updatedAt ?? bag.time;
   const error = opts.error ?? bag.error;
-  const savedTime =
-    status === 'saved' ? formatSavedTime(savedAt, l, opts.now ?? bag.now) : '';
+  const savedTime = status === 'saved' ? formatSavedTime(savedAt, l, opts.now ?? bag.now) : '';
   let detail = '';
   if (status === 'error' && error && typeof error === 'object') {
     const localised = error[l] ?? error.hi;
@@ -162,17 +139,8 @@ export function autosaveIndicator(state, lang = 'hi', options = {}) {
     text = detail;
   }
   return {
-    status,
-    text,
-    label: text,
-    visible: status !== 'idle',
-    isError: status === 'error',
-    lang: l,
-    savedTime,
-    detail,
-    role: 'status',
-    ariaLive: 'polite',
-  };
+    status, text, label: text, visible: status !== 'idle', isError: status === 'error', lang: l, savedTime,
+    detail, role: 'status', ariaLive: 'polite', };
 }
 /* Anti-flicker debounce around autosaveIndicator. */
 export function createAutosaveIndicator(onChange, delay = 300, options = {}) {
@@ -185,16 +153,13 @@ export function createAutosaveIndicator(onChange, delay = 300, options = {}) {
     opts = delay;
     delayMs = opts.delayMs ?? opts.delay ?? 300;
   }
-  delayMs =
-    typeof delayMs === 'number' && Number.isFinite(delayMs) && delayMs > 0
+  delayMs = typeof delayMs === 'number' && Number.isFinite(delayMs) && delayMs > 0
       ? delayMs
       : 0;
-  const setTimeoutFn =
-    typeof opts.setTimeoutFn === 'function'
+  const setTimeoutFn = typeof opts.setTimeoutFn === 'function'
       ? opts.setTimeoutFn
       : (fn, ms) => setTimeout(fn, ms);
-  const clearTimeoutFn =
-    typeof opts.clearTimeoutFn === 'function'
+  const clearTimeoutFn = typeof opts.clearTimeoutFn === 'function'
       ? opts.clearTimeoutFn
       : (handle) => clearTimeout(handle);
   let lang = normalizeIndicatorLang(opts.lang);
@@ -218,58 +183,43 @@ export function createAutosaveIndicator(onChange, delay = 300, options = {}) {
   function emitSaving() {
     timer = null;
     pendingSaving = false;
-    if (current.status === 'saving') return current; // already showing
+    if (current.status === 'saving') return current;
     return emit(autosaveIndicator('saving', lang));
   }
   const controller = {
     get current() {
       return current;
-    },
-    get state() {
+    }, get state() {
       return current.status;
-    },
-    get pending() {
+    }, get pending() {
       return pendingSaving;
-    },
-    get lang() {
+    }, get lang() {
       return lang;
-    },
-    saving() {
+    }, saving() {
       if (current.status === 'saving' && !pendingSaving) return current;
       clearTimer();
       if (delayMs === 0) return emitSaving();
       pendingSaving = true;
       timer = setTimeoutFn(emitSaving, delayMs);
       return current;
-    },
-    saved(savedAt, extra = {}) {
+    }, saved(savedAt, extra = {}) {
       clearTimer();
       lastSavedAt = savedAt;
       lastError = undefined;
-      return emit(
-        autosaveIndicator({ status: 'saved', savedAt }, lang, {
-          includeTime: !!opts.includeTime,
-          now: opts.now,
-          ...extra,
-        })
+      return emit( autosaveIndicator({ status: 'saved', savedAt }, lang, {
+          includeTime: !!opts.includeTime, now: opts.now, ...extra, })
       );
-    },
-    error(error, extra = {}) {
+    }, error(error, extra = {}) {
       clearTimer();
       lastError = error;
-      return emit(
-        autosaveIndicator({ status: 'error', error }, lang, {
-          useErrorDetail: !!opts.useErrorDetail,
-          ...extra,
-        })
+      return emit( autosaveIndicator({ status: 'error', error }, lang, {
+          useErrorDetail: !!opts.useErrorDetail, ...extra, })
       );
-    },
-    idle() {
+    }, idle() {
       clearTimer();
       if (current.status === 'idle') return current;
       return emit(autosaveIndicator('idle', lang));
-    },
-    set(state, extra = {}) {
+    }, set(state, extra = {}) {
       const status = normalizeSaveState(state);
       if (status === 'saving') return controller.saving();
       if (status === 'saved') {
@@ -281,20 +231,16 @@ export function createAutosaveIndicator(onChange, delay = 300, options = {}) {
         return controller.error(extra.error ?? bag.error, extra);
       }
       return controller.idle();
-    },
-    flush() {
+    }, flush() {
       if (!pendingSaving) return current;
       if (timer !== null) clearTimeoutFn(timer);
       return emitSaving();
-    },
-    cancel() {
+    }, cancel() {
       clearTimer();
       return current;
-    },
-    dispose() {
+    }, dispose() {
       return controller.cancel();
-    },
-    setLang(nextLang) {
+    }, setLang(nextLang) {
       const l = normalizeIndicatorLang(nextLang);
       if (l === lang) return current;
       lang = l;
@@ -302,19 +248,12 @@ export function createAutosaveIndicator(onChange, delay = 300, options = {}) {
         current = autosaveIndicator('idle', lang);
         return current;
       }
-      return emit(
-        autosaveIndicator(
-          { status: current.status, savedAt: lastSavedAt, error: lastError },
-          lang,
-          {
-            includeTime: !!opts.includeTime,
-            useErrorDetail: !!opts.useErrorDetail,
-            now: opts.now,
-          }
+      return emit( autosaveIndicator( { status: current.status, savedAt: lastSavedAt, error: lastError },
+          lang, {
+            includeTime: !!opts.includeTime, useErrorDetail: !!opts.useErrorDetail, now: opts.now, }
         )
       );
-    },
-  };
+    }, };
   return controller;
 }
 function applyButton(button, state) {
@@ -337,10 +276,7 @@ export function applyHistoryButtons(buttons, history, lang = 'hi') {
 }
 export function applySaveIndicator(element, state, lang = 'hi', options = {}) {
   if (!element || typeof element !== 'object') return null;
-  const indicator =
-    state &&
-    typeof state === 'object' &&
-    typeof state.text === 'string' &&
+  const indicator = state && typeof state === 'object' && typeof state.text === 'string' &&
     SAVE_STATES.includes(state.status)
       ? state
       : autosaveIndicator(state, lang, options);

@@ -1,4 +1,4 @@
-import { tri } from './strings.js'; // Task 171: tri rows
+import { tri } from './strings.js'; // Task 171
 export const TOOL_IDS = Object.freeze(['paint', 'erase', 'fill', 'entity']);
 export const ENTITY_TOOL = 'entity';
 export const PALETTE_ELEMENT_ID = 'palette';

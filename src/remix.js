@@ -1,7 +1,7 @@
 import { TEMPLATES, getTemplate, templateCopy } from "./templates.js";
 import { validateLevel } from "./validator.js";
 import { MAX_NAME_CHARS, cleanGameName } from "./schema.js";
-import { tri, triTable } from './strings.js'; // Task 171: tri rows
+import { tri, triTable } from './strings.js'; // Task 171
 export const REMIX_SUFFIX = tri(" (मेरा वर्शन)", " (Remix)", " (mera version)");
 export const REMIX_LABELS = triTable({
   remixThis: ["रीमिक्स करो — अपनी कॉपी बनाओ", "Remix — make your own copy", "Remix karo — apni copy banao"],

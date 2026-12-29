@@ -2,8 +2,8 @@ export const TUTORIAL_LEVEL_IDS = Object.freeze([
   'tutorial-1-pehla-kadam', 'tutorial-2-chaabi-darwaaza',
   'tutorial-3-pehredaar-button',
 ]);
-import { triTable } from './strings.js'; // Task 171: tri rows
-import { storageOps } from './storage.js'; // Task 171: shared adapter picker
+import { triTable } from './strings.js'; // Task 171
+import { storageOps } from './storage.js';
 export const TUTORIAL_PROGRESS_KEY = 'kheluma-tutorial-progress-v1';
 export const TUTORIAL_PROGRESS_VERSION = 1;
 export const TUTORIAL_PROGRESS_LABELS = triTable({
@@ -46,12 +46,12 @@ export function createTutorialProgress({
     } catch {
       return null;
     }
-    if (typeof raw !== 'string' || raw === '' || raw.length > 4096) return null; // Task 195 cap
+    if (typeof raw !== 'string' || raw === '' || raw.length > 4096) return null; // Task 195
     let record;
     try {
       record = JSON.parse(raw);
     } catch {
-      return null; // corrupt record = nothing completed, never a crash
+      return null;
     }
     if (!record || typeof record !== 'object' ||
         record.version !== TUTORIAL_PROGRESS_VERSION ||

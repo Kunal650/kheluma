@@ -1,31 +1,22 @@
 import { LAYERS, ENTITY_PALETTE } from './editor.js';
-import { tri } from './strings.js'; // Task 171: tri rows
+import { tri } from './strings.js'; // Task 171
 export { LAYERS };
 export const BRUSHES = Object.freeze([
   Object.freeze({ tile: 1, labelHi: 'ईंट', labelEn: 'Brick', labelHinglish: 'Eent' }),
   Object.freeze({ tile: 2, labelHi: 'प्लेटफ़ॉर्म', labelEn: 'Platform', labelHinglish: 'Platform' }),
-  Object.freeze({ tile: 3, labelHi: 'सजावट', labelEn: 'Decoration', labelHinglish: 'Sajawat' }),
-]);
+  Object.freeze({ tile: 3, labelHi: 'सजावट', labelEn: 'Decoration', labelHinglish: 'Sajawat' }), ]);
 export const LAYER_LABELS = Object.freeze({
-  background: tri('पीछे', 'Background', 'Peeche'),
-  solid: tri('ज़मीन', 'Ground', 'Zameen'),
-  foreground: tri('आगे', 'Foreground', 'Aage'),
-});
+  background: tri('पीछे', 'Background', 'Peeche'), solid: tri('ज़मीन', 'Ground', 'Zameen'),
+  foreground: tri('आगे', 'Foreground', 'Aage'), });
 const ENTITY_HINGLISH = Object.freeze({
   start: 'Shuruaat', coin: 'Sikka', key: 'Chaabi', door: 'Darwaza',
   checkpoint: 'Checkpoint', goal: 'Manzil', hazard: 'Khatra',
   enemy: 'Dushman', flyer: 'Udne wala', guardian: 'Bada rakshak', movingPlatform: 'Chalta platform',
-  signboard: 'Board', switch: 'Button',
-});
-export const ENTITY_CHOICES = Object.freeze(
-  ENTITY_PALETTE.map((e) => Object.freeze({
-    type: e.type,
-    labelHi: e.labelHi,
-    labelEn: e.labelEn,
+  signboard: 'Board', switch: 'Button', });
+export const ENTITY_CHOICES = Object.freeze( ENTITY_PALETTE.map((e) => Object.freeze({
+    type: e.type, labelHi: e.labelHi, labelEn: e.labelEn,
     labelHinglish: ENTITY_HINGLISH[e.props?.variant] ?? ENTITY_HINGLISH[e.type] ?? e.labelEn,
-    ...(e.props ? { props: Object.freeze({ ...e.props }) } : {}),
-  })),
-);
+    ...(e.props ? { props: Object.freeze({ ...e.props }) } : {}), })), );
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const wrap = (i, n) => ((i % n) + n) % n;
 const intOr = (v, fallback) => (Number.isInteger(v) ? v : fallback);
@@ -35,14 +26,9 @@ export function createEditorKeysState(opts = {}) {
   const height = clamp(intOr(opts.height, 12), 1, 256);
   const layer = LAYERS.includes(opts.layer) ? opts.layer : 'solid';
   return {
-    width,
-    height,
-    x: clamp(intOr(opts.x, 0), 0, width - 1),
-    y: clamp(intOr(opts.y, 0), 0, height - 1),
-    layer,
+    width, height, x: clamp(intOr(opts.x, 0), 0, width - 1), y: clamp(intOr(opts.y, 0), 0, height - 1), layer,
     brushIndex: wrap(intOr(opts.brushIndex, 0), BRUSHES.length),
-    entityIndex: wrap(intOr(opts.entityIndex, 0), ENTITY_CHOICES.length),
-  };
+    entityIndex: wrap(intOr(opts.entityIndex, 0), ENTITY_CHOICES.length), };
 }
 function normalize(state) {
   return createEditorKeysState(state && typeof state === 'object' ? state : {});
@@ -76,8 +62,7 @@ export function announcementFor(state, intent = null) {
   };
   let text;
   switch (intent?.type) {
-    case 'move':
-      text = intent.moved
+    case 'move': text = intent.moved
         ? pos
         : {
             hi: `किनारा आ गया, ${pos.hi} से आगे नहीं जा सकते`,
@@ -85,73 +70,61 @@ export function announcementFor(state, intent = null) {
             hinglish: `Kinaara aa gaya, ${pos.hinglish} se aage nahi ja sakte`,
           };
       break;
-    case 'paint':
-      text = {
+    case 'paint': text = {
         hi: `${brushLabel(brush, 'hi')} रखा, ${pos.hi}`,
         en: `Painted ${brushLabel(brush, 'en')} at ${pos.en}`,
         hinglish: `${brushLabel(brush, 'hinglish')} rakha, ${pos.hinglish}`,
       };
       break;
-    case 'erase':
-      text = {
+    case 'erase': text = {
         hi: `मिटाया, ${pos.hi}`,
         en: `Erased at ${pos.en}`,
         hinglish: `Mitaaya, ${pos.hinglish}`,
       };
       break;
-    case 'fill':
-      text = {
+    case 'fill': text = {
         hi: `${brushLabel(brush, 'hi')} से भरा, ${pos.hi} से शुरू`,
         en: `Filled with ${brushLabel(brush, 'en')} from ${pos.en}`,
         hinglish: `${brushLabel(brush, 'hinglish')} se bhara, ${pos.hinglish} se shuru`,
       };
       break;
-    case 'placeEntity':
-      text = {
+    case 'placeEntity': text = {
         hi: `${entityLabel(entity, 'hi')} रखा, ${pos.hi}`,
         en: `Placed ${entityLabel(entity, 'en')} at ${pos.en}`,
         hinglish: `${entityLabel(entity, 'hinglish')} rakha, ${pos.hinglish}`,
       };
       break;
-    case 'removeEntity':
-      text = {
+    case 'removeEntity': text = {
         hi: `चीज़ हटाई, ${pos.hi}`,
         en: `Removed the thing at ${pos.en}`,
         hinglish: `Cheez hataai, ${pos.hinglish}`,
       };
       break;
-    case 'layer':
-      text = {
+    case 'layer': text = {
         hi: `परत: ${layerLabel(s.layer, 'hi')}`,
         en: `Layer: ${layerLabel(s.layer, 'en')}`,
         hinglish: `Parat: ${layerLabel(s.layer, 'hinglish')}`,
       };
       break;
-    case 'brush':
-      text = {
+    case 'brush': text = {
         hi: `ब्रश: ${brushLabel(brush, 'hi')}`,
         en: `Brush: ${brushLabel(brush, 'en')}`,
         hinglish: `Brush: ${brushLabel(brush, 'hinglish')}`,
       };
       break;
-    case 'entity':
-      text = {
+    case 'entity': text = {
         hi: `चीज़: ${entityLabel(entity, 'hi')} (Shift+Enter से रखो)`,
         en: `Thing: ${entityLabel(entity, 'en')} (Shift+Enter to place)`,
         hinglish: `Cheez: ${entityLabel(entity, 'hinglish')} (Shift+Enter se rakho)`,
       };
       break;
-    case 'undo':
-      text = tri('वापस किया', 'Undone', 'Wapas kiya');
+    case 'undo': text = tri('वापस किया', 'Undone', 'Wapas kiya');
       break;
-    case 'redo':
-      text = tri('फिर से किया', 'Redone', 'Phir se kiya');
+    case 'redo': text = tri('फिर से किया', 'Redone', 'Phir se kiya');
       break;
-    case 'help':
-      text = tri('कीबोर्ड मदद खुली है', 'Keyboard help is open', 'Keyboard madad khuli hai');
+    case 'help': text = tri('कीबोर्ड मदद खुली है', 'Keyboard help is open', 'Keyboard madad khuli hai');
       break;
-    default:
-      text = cursorLabel(s);
+    default: text = cursorLabel(s);
   }
   return { ...text, ariaLive: 'polite' };
 }
@@ -169,8 +142,7 @@ export const EDITOR_KEY_HELP = Object.freeze([
   keyRow("Home / End", "पंक्ति की शुरुआत / अंत पर जाओ", "Go to the start / end of the row", "Pankti ki shuruaat / ant par jao"),
   keyRow("Ctrl+Z", "वापस करो", "Undo", "Wapas karo"),
   keyRow("Ctrl+Shift+Z / Ctrl+Y", "फिर से करो", "Redo", "Phir se karo"),
-  keyRow("?", "यह मदद देखो", "Show this help", "Ye madad dekho"),
-]);
+  keyRow("?", "यह मदद देखो", "Show this help", "Ye madad dekho"), ]);
 export function helpText(lang = 'hi') {
   const l = lang === 'en' || lang === 'hinglish' ? lang : 'hi';
   return EDITOR_KEY_HELP.map((row) => `${row.keys} — ${row[l]}`);
@@ -180,13 +152,10 @@ function normalizeKey(input) {
   if (!input || typeof input !== 'object') return null;
   return {
     key: typeof input.key === 'string' ? input.key : '',
-    code: typeof input.code === 'string' ? input.code : '',
-    ctrl: !!(input.ctrlKey || input.metaKey),
-    shift: !!input.shiftKey,
-    alt: !!input.altKey,
+    code: typeof input.code === 'string' ? input.code : '', ctrl: !!(input.ctrlKey || input.metaKey),
+    shift: !!input.shiftKey, alt: !!input.altKey,
     target: input.target && typeof input.target === 'object' ? input.target : null,
-    composing: !!input.isComposing,
-  };
+    composing: !!input.isComposing, };
 }
 function isFormControlKey(k) {
   if (k.composing || k.key === 'Process') return true;
@@ -199,28 +168,22 @@ function isFormControlKey(k) {
   try {
     role = typeof el.getAttribute === 'function'
       ? el.getAttribute('role') : el.role;
-  } catch { return true; } // kharab target: typing na roko
-  if (['textbox', 'searchbox', 'spinbutton', 'combobox', 'listbox',
-    'slider'].includes(role)) return true;
+  } catch { return true; }
+  if (['textbox', 'searchbox', 'spinbutton', 'combobox', 'listbox', 'slider'].includes(role)) return true;
   if ((k.key === ' ' || k.key === 'Enter' || k.code === 'Space') &&
       (tag === 'BUTTON' || tag === 'SUMMARY' || tag === 'A')) return true;
   return false;
 }
 const MOVE_KEYS = Object.freeze({
   ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
-  a: [-1, 0], d: [1, 0], w: [0, -1], s: [0, 1],
-});
+  a: [-1, 0], d: [1, 0], w: [0, -1], s: [0, 1], });
 const MOVE_CODES = Object.freeze({
-  KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1],
-});
+  KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1], });
 export function handleEditorKey(state, input) {
   const s = normalize(state);
   const k = normalizeKey(input);
   const none = (reason) => ({
-    state: s,
-    intent: { type: 'none', reason },
-    announcement: announcementFor(s, null),
-    preventDefault: false,
+    state: s, intent: { type: 'none', reason }, announcement: announcementFor(s, null), preventDefault: false,
   });
   if (!k || (!k.key && !k.code)) return none('no-key');
   let form = false;
@@ -228,11 +191,7 @@ export function handleEditorKey(state, input) {
   if (form) return none(k.composing || k.key === 'Process' ? 'composing' : 'form-control');
   if (k.alt) return none('alt-combo');
   const done = (next, intent) => ({
-    state: next,
-    intent,
-    announcement: announcementFor(next, intent),
-    preventDefault: true,
-  });
+    state: next, intent, announcement: announcementFor(next, intent), preventDefault: true, });
   const lower = k.key.length === 1 ? k.key.toLowerCase() : k.key;
   if (k.ctrl) {
     if (lower === 'z' || k.code === 'KeyZ') {
@@ -247,30 +206,23 @@ export function handleEditorKey(state, input) {
     const y = clamp(s.y + delta[1], 0, s.height - 1);
     const next = { ...s, x, y };
     return done(next, {
-      type: 'move', x, y, dx: x - s.x, dy: y - s.y, moved: x !== s.x || y !== s.y,
-    });
+      type: 'move', x, y, dx: x - s.x, dy: y - s.y, moved: x !== s.x || y !== s.y, });
   }
   if (k.key === 'Home' || k.key === 'End') {
     const x = k.key === 'Home' ? 0 : s.width - 1;
     const next = { ...s, x };
     return done(next, {
-      type: 'move', x, y: s.y, dx: x - s.x, dy: 0, moved: x !== s.x,
-    });
+      type: 'move', x, y: s.y, dx: x - s.x, dy: 0, moved: x !== s.x, });
   }
   if (k.key === 'Enter' || k.key === ' ' || k.key === 'Spacebar' || k.code === 'Space') {
     if (k.shift) {
       const choice = ENTITY_CHOICES[s.entityIndex];
       return done(s, {
-        type: 'placeEntity',
-        entityType: choice.type,
-        ...(choice.props ? { entityProps: { ...choice.props } } : {}),
-        x: s.x, y: s.y,
-      });
+        type: 'placeEntity', entityType: choice.type,
+        ...(choice.props ? { entityProps: { ...choice.props } } : {}), x: s.x, y: s.y, });
     }
     return done(s, {
-      type: 'paint', layer: s.layer, x: s.x, y: s.y,
-      tile: BRUSHES[s.brushIndex].tile,
-    });
+      type: 'paint', layer: s.layer, x: s.x, y: s.y, tile: BRUSHES[s.brushIndex].tile, });
   }
   if (lower === 'e' || k.code === 'KeyE') {
     if (k.shift) return done(s, { type: 'removeEntity', x: s.x, y: s.y });
@@ -278,9 +230,7 @@ export function handleEditorKey(state, input) {
   }
   if (lower === 'f' || k.code === 'KeyF') {
     return done(s, {
-      type: 'fill', layer: s.layer, x: s.x, y: s.y,
-      tile: BRUSHES[s.brushIndex].tile,
-    });
+      type: 'fill', layer: s.layer, x: s.x, y: s.y, tile: BRUSHES[s.brushIndex].tile, });
   }
   const digit = /^[123]$/.test(k.key) ? Number(k.key)
     : /^Digit[123]$/.test(k.code) ? Number(k.code.slice(5)) : 0;
@@ -295,15 +245,12 @@ export function handleEditorKey(state, input) {
   if (bracket === '[' || bracket === ']') {
     const brushIndex = wrap(s.brushIndex + (bracket === ']' ? 1 : -1), BRUSHES.length);
     return done({ ...s, brushIndex }, {
-      type: 'brush', brushIndex, tile: BRUSHES[brushIndex].tile,
-    });
+      type: 'brush', brushIndex, tile: BRUSHES[brushIndex].tile, });
   }
   if (bracket === '{' || bracket === '}') {
-    const entityIndex = wrap(
-      s.entityIndex + (bracket === '}' ? 1 : -1), ENTITY_CHOICES.length);
+    const entityIndex = wrap( s.entityIndex + (bracket === '}' ? 1 : -1), ENTITY_CHOICES.length);
     return done({ ...s, entityIndex }, {
-      type: 'entity', entityIndex, entityType: ENTITY_CHOICES[entityIndex].type,
-    });
+      type: 'entity', entityIndex, entityType: ENTITY_CHOICES[entityIndex].type, });
   }
   if (k.key === '?' || (k.shift && (k.key === '/' || k.code === 'Slash'))) {
     return done(s, { type: 'help', help: EDITOR_KEY_HELP });

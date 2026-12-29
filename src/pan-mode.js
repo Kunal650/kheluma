@@ -1,5 +1,5 @@
 import { panByScreen } from './zoom.js';
-import { triTable } from './strings.js'; // Task 171: tri rows
+import { triTable } from './strings.js'; // Task 171
 export const PAN_LABELS = triTable({
   toggle: ["✋ घुमाओ", "✋ Pan", "✋ Ghumao"],
   hintOn: ["✋ घुमाना चालू — एक उँगली से खिसकाओ, रंग नहीं लगेगा", "✋ Panning on — drag with one finger to move the view, nothing will paint", "✋ Ghumana chalu — ek ungli se khiskao, rang nahi lagega"],
@@ -28,7 +28,7 @@ export function togglePanMode(state) {
   return { on: !normalizeOn(state) };
 }
 export function setPanMode(state, on) {
-  void state; // purana state sirf signature ki safai ke liye; naya banta hai
+  void state;
   return { on: on === true };
 }
 export function panHint(state, lang = 'hi') {

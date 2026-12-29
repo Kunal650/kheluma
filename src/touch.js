@@ -54,12 +54,12 @@ export function bindTouchButtons(root, inputState) {
     const kbdIds = new Set(Object.values(kbdKeys));
     const press = (ev) => {
       try {
-        if (ev?.button) return; // right/middle/eraser: daba nahi, pd bhi nahi
+        if (ev?.button) return;
         const id = ev?.pointerId ?? null;
         if (!active.has(id)) active.set(id, {});
         setInputHeld(state, a, active.get(id), true);
         pdSafe(ev);
-        try { el.setPointerCapture?.(id); } catch { /* best-effort */ }
+        try { el.setPointerCapture?.(id); } catch {}
       } catch { /* kharab event getter: daba na lage */ }
     };
     const release = (ev) => {
@@ -75,7 +75,7 @@ export function bindTouchButtons(root, inputState) {
         } else active.delete(id);
         if (token) setInputHeld(state, a, token, false);
         pdSafe(ev);
-      } catch { // pointerId getter kharab: is button ka daba atke nahi
+      } catch {
         for (const token of active.values()) setInputHeld(state, a, token, false);
         active.clear();
       }
@@ -84,7 +84,7 @@ export function bindTouchButtons(root, inputState) {
       (ev.key === ' ' ? kbdKeys.Space
         : ev.key === 'Enter' ? kbdKeys.Enter : null));
     const keyRel = (id) => {
-      const ids = id ? [id] : [...kbdIds]; // blur: saare kbd holder
+      const ids = id ? [id] : [...kbdIds];
       for (const k of ids) {
         const token = active.get(k);
         active.delete(k);
@@ -105,7 +105,7 @@ export function bindTouchButtons(root, inputState) {
               ev.keyCode === 229) return;
           if (!active.has(id)) active.set(id, {});
           setInputHeld(state, a, active.get(id), true);
-          pdSafe(ev); // scroll/click-activation roko, hold hi kaam
+          pdSafe(ev);
         } catch { /* kharab event: chup */ }
       },
       keyup: (ev) => {
@@ -143,7 +143,7 @@ export function bindTouchButtons(root, inputState) {
     unwatch();
     for (const [el, a, h, active] of bindings) {
       for (const [t, fn] of Object.entries(h)) {
-        try { el.removeEventListener?.(t, fn); } catch { /* chup */ }
+        try { el.removeEventListener?.(t, fn); } catch {}
       }
       for (const token of active.values()) setInputHeld(state, a, token, false);
       active.clear();

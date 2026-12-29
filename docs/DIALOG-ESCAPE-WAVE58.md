@@ -1,5 +1,11 @@
 # Dialog Escape Aur — Wave 58 Task 354
 
+> **Wave 59 sweep note:** neeche ka "poora suite coordinator
+> integration par" integration se pehle ka hai — Wave 58
+> integration ho gaya, current board `docs/BOARD.md` par hai.
+> Purana record historical hai, real phone/screen-reader
+> UNTESTED barkaraar.
+
 Wave 57 mein QR dialog Tab trap + stacked card/QR Escape fix hua tha
 (`docs/FOCUS-TRAP-WAVE57.md`). Is wave mein Escape ke baaki kinare:
 stacked dialog, Escape bubble, opener gaya, koi focusable nahi,

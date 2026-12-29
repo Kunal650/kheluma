@@ -118,7 +118,7 @@ function storageAdapter(storage) {
         write: (v) => storage.set(MUTE_STORAGE_KEY, v),
       };
     }
-  } catch { return null; } // Task 342: throwing getter wala storage
+  } catch { return null; } // Task 342
   return null;
 }
 function clampVolume(volume) {
@@ -126,7 +126,7 @@ function clampVolume(volume) {
   return Math.min(MAX_VOLUME, Math.max(0, v));
 }
 const MAX_VOICES = 32;
-const MAX_MUSIC_VOICES = 60; // Task 347: music tick baadh ki seema
+const MAX_MUSIC_VOICES = 60; // Task 347
 export function createSfx(options = {}) {
   const opts = options && typeof options === 'object' ? options : {};
   const cf = safeGet(opts, 'contextFactory');
@@ -143,21 +143,40 @@ export function createSfx(options = {}) {
     const saved = store ? store.read() : null;
     muted = saved === '1' || saved === 'true' || saved === true;
   } catch {
-    muted = false; // unreadable storage: default to sound on
+    muted = false;
   }
   let ctx = null;
   let master = null;
   let contextFailed = false;
-  let ctxFails = 0; // lagataar nakami ki seema (churn na ho)
-  let closedN = 0; // band context dobara banane ki seema
+  let ctxFails = 0;
+  let closedN = 0;
   let musicGain = null;
   let musicTimer = null;
   let musicId = null;
-  let musicGen = 0; // purana tick nayi dhun mein na ghuse
-  let musicNextAt = 0; // Task 347: scheduled loop kab khatam hoga
-  let musicVolume = 0.6; // 0..1 user level, scaled into master cap
+  let musicGen = 0;
+  let musicNextAt = 0;
+  let musicVolume = 0.6;
   const sfxV = new Set();
   const musicV = new Set();
+  // Task 357
+  let musicBusy = false;
+  const musicQueue = [];
+  function musicOp(fn, queuedReturn) {
+    if (musicBusy) { musicQueue.push(fn); return queuedReturn; }
+    musicBusy = true;
+    try { return fn(); } finally {
+      musicBusy = false;
+      let drained = 0;
+      while (musicQueue.length && drained < 32) {
+        drained += 1;
+        const next = musicQueue.shift();
+        musicBusy = true;
+        quiet(next);
+        musicBusy = false;
+      }
+      musicQueue.length = 0;
+    }
+  }
   function now(context) {
     const t = safeGet(context, 'currentTime');
     return typeof t === 'number' && Number.isFinite(t) && t > 0 ? t : 0;
@@ -166,7 +185,7 @@ export function createSfx(options = {}) {
     const s = safeGet(context, 'state');
     return typeof s === 'string' ? s : null;
   }
-  const quiet = (f) => { try { f(); } catch { /* best-effort */ } };
+  const quiet = (f) => { try { f(); } catch {} };
   function dropV(set, voice, stopIt) {
     set.delete(voice);
     if (stopIt) quiet(() => voice.osc.stop());
@@ -188,7 +207,7 @@ export function createSfx(options = {}) {
   }
   function ensureContext() {
     if (ctx && ctxState(ctx) === 'closed') {
-      stopMusic();
+      stopMusicNow();
       dropAll(sfxV);
       ctx = master = musicGain = null;
       if (++closedN > 8) { contextFailed = true; return null; }
@@ -300,7 +319,7 @@ export function createSfx(options = {}) {
   }
   function play(name) {
     const recipe = own(SOUND_RECIPES, name);
-    if (!recipe || muted) return false; // unknown name / muted: no nodes
+    if (!recipe || muted) return false;
     if (!ensureContext()) return false;
     resume();
     const startAt = now(ctx);
@@ -320,7 +339,7 @@ export function createSfx(options = {}) {
     muted = Boolean(value);
     try {
       if (store) store.write(muted ? '1' : '0');
-    } catch { /* persistence is best-effort; in-memory flag still set */ }
+    } catch {}
     return muted;
   }
   function ensureMusicGain(context) {
@@ -347,7 +366,7 @@ export function createSfx(options = {}) {
     playLine(loop.bass, 'triangle', 0.22);
     return scheduled;
   }
-  function stopMusic() {
+  function stopMusicNow() {
     musicGen += 1;
     if (musicTimer) { quiet(() => clearTimeout(musicTimer)); musicTimer = null; }
     musicId = null;
@@ -355,7 +374,7 @@ export function createSfx(options = {}) {
     dropAll(musicV);
     quiet(() => { if (musicGain?.gain) musicGain.gain.value = 0; });
   }
-  function startMusic(id, vol) {
+  function startMusicNow(id, vol) {
     const loop = own(MUSIC_LOOPS, id);
     if (!loop || muted) return false;
     if (typeof vol === 'number' && Number.isFinite(vol)) {
@@ -363,23 +382,23 @@ export function createSfx(options = {}) {
     }
     if (!ensureContext()) return false;
     resume();
-    stopMusic();
+    stopMusicNow();
     try {
       ensureMusicGain(ctx);
       if (musicGain.gain) musicGain.gain.value = musicVolume * 0.5;
       const dur = loopDurationSec(loop);
       const startAt = now(ctx) + 0.05;
       if (!(dur > 0) || scheduleLoop(loop, startAt) === 0) {
-        stopMusic();
+        stopMusicNow();
         return false;
       }
       musicNextAt = startAt + dur;
       musicId = id;
       const gen = ++musicGen;
-      const tick = () => {
+      const tickNow = () => {
         if (gen !== musicGen || musicId !== id) return;
         try {
-          if (!ctx || ctxState(ctx) === 'closed') { stopMusic(); return; }
+          if (!ctx || ctxState(ctx) === 'closed') { stopMusicNow(); return; }
           const t = now(ctx);
           pruneV(musicV, t);
           const state = ctxState(ctx);
@@ -396,16 +415,17 @@ export function createSfx(options = {}) {
           }
           const nextAt = Math.max(t + 0.05, musicNextAt);
           if (scheduleLoop(loop, nextAt) === 0) {
-            stopMusic();
+            stopMusicNow();
             return;
           }
           musicNextAt = nextAt + dur;
           musicTimer = setTimeout(tick, dur * 1000);
-        } catch { stopMusic(); return; } // tick throw uncaught na bane
+        } catch { stopMusicNow(); return; }
       };
+      const tick = () => musicOp(tickNow);
       musicTimer = setTimeout(tick, dur * 1000);
       return true;
-    } catch { stopMusic(); return false; }
+    } catch { stopMusicNow(); return false; }
   }
   function setMusicVolume(vol) {
     if (typeof vol === 'number' && Number.isFinite(vol)) {
@@ -417,21 +437,23 @@ export function createSfx(options = {}) {
     return musicVolume;
   }
   return {
-    play,
-    setMuted: (v) => {
+    play: (name) => musicOp(() => play(name), true),
+    setMuted: (v) => musicOp(() => {
       const m = setMuted(v);
       if (m) {
-        stopMusic();
+        stopMusicNow();
         dropAll(sfxV);
       }
       return m;
-    },
+    }, Boolean(v)),
     isMuted: () => muted,
     names: SOUND_NAMES,
-    unlock,
+    unlock: () => musicOp(unlock, true),
     volume,
-    startMusic,
-    stopMusic,
+    // Invalid theme: turant mana
+    startMusic: (id, vol) => own(MUSIC_LOOPS, id)
+      ? musicOp(() => startMusicNow(id, vol), true) : false,
+    stopMusic: () => musicOp(stopMusicNow),
     setMusicVolume,
     musicPlaying: () => musicId,
     musicVolume: () => musicVolume,

@@ -1,5 +1,5 @@
-import { tri, triTable } from './strings.js'; // Task 171: tri rows
-import { storageOps } from './storage.js'; // Task 171: shared adapter picker
+import { tri, triTable } from './strings.js'; // Task 171
+import { storageOps } from './storage.js';
 export const ONBOARDING_SEEN_KEY = "kheluma-onboarding-seen-v1";
 export const ONBOARDING_LANGS = ["hi", "en", "hinglish"];
 const tourStep = (id, target, title, body) => Object.freeze({ id, target, title, body });
@@ -10,11 +10,9 @@ export const ONBOARDING_STEPS = Object.freeze([
   tourStep("templates", "#template-list",
     tri("तैयार गेम से शुरू करो", "Start from a ready-made game", "Taiyaar game se shuru karo"),
     tri("पहली बार खाली जगह से शुरू करना मुश्किल होता है। एक तैयार गेम चुनो और उसे बदलकर अपना बनाओ — यही सबसे आसान शुरुआत है। हर कार्ड का पहला बटन (📖 तैयार गेम गाइड के साथ शुरू करो) दबाओ; दूसरा बटन (♻️ रीमिक्स) बिना गाइड अपनी कॉपी बनाता है, पहली बार के लिए पहला ही काफ़ी है।", "Starting from an empty spot is hard the first time. Pick a ready-made game and change it into yours — that is the easiest start. Press the first button on a card (📖 Use this template — start with the guide); the second button (♻️ Remix) makes your own copy without the guide, but the first is enough for your first game.", "Pehli baar khaali jagah se shuru karna mushkil hota hai. Ek taiyaar game chuno aur use badal kar apna banao — yahi sabse aasan shuruaat hai. Har card ka pehla button (📖 Ye taiyaar game — guide ke saath shuru karo) dabao; doosra button (♻️ Remix) bina guide apni copy banata hai, pehli baar ke liye pehla hi kaafi hai.")),
-  tourStep("play-edit", "#mode",
-    tri("खेलो या बनाओ", "Play or Edit", "Khelo ya Banao"),
+  tourStep("play-edit", "#mode", tri("खेलो या बनाओ", "Play or Edit", "Khelo ya Banao"),
     tri("यह बटन खेलने और बनाने के बीच बदलता है। बनाओ मोड में टाइल रखो, फिर खेलो दबाकर खुद परखो। फ़ोन पर चलने-कूदने के बटन पेज के सबसे नीचे हैं — खेलो दबाने के बाद वहाँ तक स्क्रॉल करो।", "This button switches between playing and editing. Place tiles in Edit mode, then press Play to try it yourself. On a phone, the move/jump buttons are at the very bottom of the page — scroll down to them after pressing Play.", "Ye button khelne aur banane ke beech badalta hai. Banao mode me tile rakho, phir Khelo dabakar khud parkho. Phone par chalne-koodne ke button page ke sabse neeche hain — Khelo dabane ke baad wahan tak scroll karo.")),
-  tourStep("canvas", "#game",
-    tri("यहीं गेम बनता है", "Your game is built here", "Yahin game banta hai"),
+  tourStep("canvas", "#game", tri("यहीं गेम बनता है", "Your game is built here", "Yahin game banta hai"),
     tri("बनाओ मोड में पहले ऊपर से औज़ार चुनो (रंगो / मिटाओ / चीज़ रखो), फिर इस जगह पर टैप या खींचकर ईंट, प्लेटफ़ॉर्म और सिक्के जैसी चीज़ें रखो। खेलो मोड में तीर वाले बटन या फ़ोन के बटन से चलो और कूदो।", "In Edit mode, first pick a tool above (Paint / Erase / Place entity), then tap or drag here to place bricks, platforms and things like coins. In Play mode, move and jump with the arrow keys or the phone buttons.", "Banao mode me pehle upar se auzaar chuno (Rango / Mitao / Cheez rakho), phir is jagah par tap ya kheench kar eent, platform aur sikke jaisi cheezein rakho. Khelo mode me teer wale button ya phone ke button se chalo aur koodo.")),
   tourStep("validate", "#validate",
     tri("जाँचो — गेम पूरा हो सकता है?", "Check — can the level be finished?", "Jaancho — game poora ho sakta hai?"),
@@ -25,8 +23,7 @@ export const ONBOARDING_STEPS = Object.freeze([
 ]);
 export const ONBOARDING_LABELS = triTable({
   dialog: ["पहली बार की जानकारी — खेलुमा गाइड", "First-run guide — Kheluma guide", "Pehli baar ki jaankari — Kheluma guide"],
-  next: ["आगे", "Next", "Aage"],
-  back: ["पीछे", "Back", "Peeche"],
+  next: ["आगे", "Next", "Aage"], back: ["पीछे", "Back", "Peeche"],
   skip: ["छोड़ो, सीधे बनाओ", "Skip, start building", "Chhodo, seedha banao"],
   finish: ["हो गया, अब बनाओ!", "Done, now build!", "Ho gaya, ab banao!"],
   stepOf: [(n, total) => `कदम ${n} / ${total}`, (n, total) => `Step ${n} of ${total}`, (n, total) => `Kadam ${n} / ${total}`],
@@ -56,11 +53,7 @@ function adaptStorage(storage) {
   return !ops || (!ops.get && !ops.set) ? null : ops;
 }
 export function createOnboarding({
-  storage,
-  lang = "hi",
-  reducedMotion = false,
-  steps = ONBOARDING_STEPS,
-  seenKey = ONBOARDING_SEEN_KEY,
+  storage, lang = "hi", reducedMotion = false, steps = ONBOARDING_STEPS, seenKey = ONBOARDING_SEEN_KEY,
 } = {}) {
   if (!Array.isArray(steps) || steps.length === 0) {
     throw new TypeError("createOnboarding: steps must be a non-empty array");
@@ -68,8 +61,8 @@ export function createOnboarding({
   let language = normalizeOnboardingLang(lang);
   let labels = ONBOARDING_LABELS[language];
   const store = adaptStorage(storage);
-  let memorySeen = null; // fallback when no adapter / adapter fails
-  let status = "idle"; // idle | active | done | skipped
+  let memorySeen = null;
+  let status = "idle";
   let index = 0;
   const readSeen = () => {
     try {
@@ -93,114 +86,80 @@ export function createOnboarding({
   const tour = {
     get status() {
       return status;
-    },
-    get index() {
+    }, get index() {
       return index;
-    },
-    get total() {
+    }, get total() {
       return steps.length;
-    },
-    get lang() {
+    }, get lang() {
       return language;
-    },
-    get reducedMotion() {
+    }, get reducedMotion() {
       return Boolean(reducedMotion);
-    },
-    setLang(next) {
+    }, setLang(next) {
       language = normalizeOnboardingLang(next);
       labels = ONBOARDING_LABELS[language];
       return language;
-    },
-    get isActive() {
+    }, get isActive() {
       return status === "active";
-    },
-    seenOutcome() {
+    }, seenOutcome() {
       const value = readSeen();
       return value && value !== "0" && value !== "false" ? value : null;
-    },
-    hasSeen() {
+    }, hasSeen() {
       return tour.seenOutcome() !== null;
-    },
-    shouldShow() {
+    }, shouldShow() {
       return status === "idle" && !tour.hasSeen();
-    },
-    start({ force = false } = {}) {
+    }, start({ force = false } = {}) {
       if (!force && tour.hasSeen()) return false;
       status = "active";
       index = 0;
       return true;
-    },
-    current() {
+    }, current() {
       if (status !== "active") return null;
       const step = steps[index];
       const isFirst = index === 0;
       const isLast = index === steps.length - 1;
       return {
-        stepId: step.id,
-        target: step.target,
-        index,
-        total: steps.length,
-        isFirst,
-        isLast,
-        title: localized(step.title),
-        body: localized(step.body),
-        progressText: labels.stepOf(index + 1, steps.length),
-        progress: (index + 1) / steps.length,
-        reducedMotion: Boolean(reducedMotion),
-        aria: {
-          dialog: labels.dialog,
-          next: labels.next,
-          back: labels.back,
-          skip: labels.skip,
-          finish: labels.finish,
-        },
-        labels: { ...labels },
-      };
-    },
-    next() {
+        stepId: step.id, target: step.target, index, total: steps.length, isFirst, isLast,
+        title: localized(step.title), body: localized(step.body),
+        progressText: labels.stepOf(index + 1, steps.length), progress: (index + 1) / steps.length,
+        reducedMotion: Boolean(reducedMotion), aria: {
+          dialog: labels.dialog, next: labels.next, back: labels.back, skip: labels.skip,
+          finish: labels.finish, }, labels: { ...labels }, };
+    }, next() {
       if (status !== "active") return tour.current();
       if (index >= steps.length - 1) {
         tour.finish();
-        return null; // tour over; check tour.status === 'done'
+        return null;
       }
       index += 1;
       return tour.current();
-    },
-    back() {
+    }, back() {
       if (status !== "active") return tour.current();
       index = Math.max(0, index - 1);
       return tour.current();
-    },
-    skip() {
+    }, skip() {
       if (status === "active" || status === "idle") {
         status = "skipped";
         writeSeen("skipped");
       }
       return status;
-    },
-    finish() {
+    }, finish() {
       if (status === "active" || status === "idle") {
         status = "done";
         writeSeen("finished");
       }
       return status;
-    },
-    reset() {
+    }, reset() {
       memorySeen = null;
       try {
         store?.remove?.(seenKey);
-      } catch {
-        /* ignore */
-      }
+      } catch {}
       status = "idle";
       index = 0;
       return tour;
-    },
-    renderHTML() {
+    }, renderHTML() {
       const view = tour.current();
       return view ? renderOnboardingHTML(view, language) : "";
-    },
-  };
+    }, };
   return tour;
 }
 export function renderOnboardingHTML(view, lang = "hi") {
@@ -220,7 +179,7 @@ export function renderOnboardingHTML(view, lang = "hi") {
     ` aria-describedby="onboarding-body"`,
     ` data-step="${escapeHtml(view.stepId)}"`,
     ` data-target="${escapeHtml(view.target)}"`,
-    ` data-reduced-motion="${reduced}" lang="${language === "hinglish" ? "hi-Latn" : language}">`, // Task 252: hinglish ka BCP-47 roop hi-Latn
+    ` data-reduced-motion="${reduced}" lang="${language === "hinglish" ? "hi-Latn" : language}">`, // Task 252
     `<p class="onboarding-progress" aria-live="polite">${escapeHtml(view.progressText)}</p>`,
     `<h2 class="onboarding-title">${escapeHtml(view.title)}</h2>`,
     `<p class="onboarding-body" id="onboarding-body">${escapeHtml(view.body)}</p>`,
@@ -257,7 +216,7 @@ function removeClass(el, name) {
       .split(/\s+/)
       .filter((part) => part && part !== name)
       .join(" ");
-  } catch { /* ignore */ }
+  } catch {}
 }
 export function clearTourHighlight(doc) {
   if (!doc || typeof doc !== "object") return 0;
@@ -291,9 +250,7 @@ function tourTargetSelector(step) {
   return null;
 }
 function findTourTarget(doc, step) {
-  if (
-    step && typeof step === "object" &&
-    (step.classList || typeof step.className === "string") &&
+  if ( step && typeof step === "object" && (step.classList || typeof step.className === "string") &&
     !tourTargetSelector(step)
   ) {
     return step;
@@ -311,7 +268,7 @@ function findTourTarget(doc, step) {
     try {
       return typeof doc.querySelector === "function" ? doc.querySelector(sel) : null;
     } catch {
-      return null; // invalid selector in a real DOM: not a crash
+      return null;
     }
   };
   if (selector.startsWith("#")) {
@@ -330,20 +287,17 @@ export function highlightTourTarget(doc, step, options = {}) {
   if (!el || typeof el !== "object") return false;
   addClass(el, TOUR_HIGHLIGHT_CLASS);
   if (opts.scroll !== false && typeof el.scrollIntoView === "function") {
-    const reduced =
-      typeof opts.reducedMotion === "boolean"
+    const reduced = typeof opts.reducedMotion === "boolean"
         ? opts.reducedMotion
-        : prefersReducedMotion(
-            typeof opts.matchMedia === "function"
+        : prefersReducedMotion( typeof opts.matchMedia === "function"
               ? opts.matchMedia
-              : doc.defaultView?.matchMedia?.bind(doc.defaultView),
-          );
+              : doc.defaultView?.matchMedia?.bind(doc.defaultView), );
     const scrollOptions = { block: "center", behavior: reduced ? "auto" : "smooth" };
     try {
       el.scrollIntoView(scrollOptions);
     } catch {
       try {
-        el.scrollIntoView(); // very old engines reject the options object
+        el.scrollIntoView();
       } catch { /* highlighted is enough; scrolling is best-effort */ }
     }
   }

@@ -1,6 +1,6 @@
 const msg = (hi, en, hinglish) => Object.freeze({ hi, en, hinglish });
 export const ERROR_MESSAGE_LANGS = Object.freeze(['hi', 'en', 'hinglish']);
-const EXPORT_FAIL = msg('HTML फ़ाइल बन नहीं पाई — पेज को फिर खोलकर कोशिश करो, या गेम फ़ाइल निकाल लो।', 'The HTML file could not be built — reload the page and try again, or export the game file instead.', 'HTML file ban nahi paayi — page ko phir kholkar koshish karo, ya game file nikaal lo.'); // unsupported/cycle ek hi sach
+const EXPORT_FAIL = msg('HTML फ़ाइल बन नहीं पाई — पेज को फिर खोलकर कोशिश करो, या गेम फ़ाइल निकाल लो।', 'The HTML file could not be built — reload the page and try again, or export the game file instead.', 'HTML file ban nahi paayi — page ko phir kholkar koshish karo, ya game file nikaal lo.');
 export const ERROR_MESSAGES = Object.freeze({
   BAD_GAME: msg('गेम की जानकारी पढ़ी नहीं जा रही — सही गेम फ़ाइल चुनो या नया गेम बनाओ।', 'The game could not be read — choose a valid game file or make a new game.', 'Game ki jaankari padhi nahi ja rahi — sahi game file chuno ya naya game banao.'),
   BAD_VERSION: msg('यह गेम किसी और ढंग से बना है — खेलुमा में बना गेम चुनो।', 'This game was made in a different format — choose a game made in Kheluma.', 'Ye game kisi aur dhang se bana hai — Kheluma me bana game chuno.'),
@@ -290,8 +290,6 @@ function signboardExportNoticePart(kind, count, lang) {
       ? '1 बोर्ड का संदेश शब्दों में नहीं था — वह हिस्सा फ़ाइल में नहीं गया।'
       : `${n} बोर्डों के संदेश शब्दों में नहीं थे — वे हिस्से फ़ाइल में नहीं गए।`;
 }
-/** Export warnings se signboard notice ya null; sirf safal
- * export par dikhao, warna "file me gaya" jhooth hoga. */
 export function formatSignboardExportNotice(warnings, lang = 'hi') {
   return signboardNotice(warnings, normalizeLang(lang),
     signboardExportNoticePart);

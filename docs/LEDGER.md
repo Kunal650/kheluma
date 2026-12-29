@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 352 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 357 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-29. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -856,3 +856,15 @@ Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/dow
 | 355 | Wave 56-57 retrospective | PASS | docs/RETROSPECTIVE-WAVE56-57.md ledger 337→347 sach, gate 0/10, deferred 104/106/107 barkarar, Captain650 sign-off pending sach, UNTESTED list; 12 tests |
 
 Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download/clipboard UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **352 / 100,000 PASS**. Coordinator: board 347→352 har surface, comment condense se shell headroom 50.2 KiB cap nahi badhaya total 869.8 KiB initial 605.3 KiB gzip-sum 181.1 KiB, export pin 106 KiB nahi badhaya (demo 93,573 B 91.4 KiB, largest pahadi-rasta 95,660 B 93.4 KiB pin se 12,884 B neeche), load raw 590,921 B gzip 170,720 B, tests 3178/3178 boss re-run.
+
+## Wave 59 — export CSS import/sfx music zombie/share chipka/dialog focus/docs stale sweep (Tasks 356-360 PASS)
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 356 | Export CSS import test aur + fix | PASS | test/export-css-import-wave59.test.mjs 8 tests; escaped/scheme/protocol-relative @import aur url() external scan se nikal jaate the — CSS-aware scan fix fail-closed, asal styles.css style hissa byte-identical; docs/EXPORT-CSS-IMPORT-WAVE59.md, real phone UNTESTED |
+| 357 | SFX music zombie test aur + fix | PASS | test/sfx-music-zombie-wave59.test.mjs 14 tests; beech-mein mute/stop/theme-switch aadhi state overwrite karke zombie dhun banata tha — FIFO queue fix; docs/SFX-MUSIC-ZOMBIE-WAVE59.md, asal awaaz/phone UNTESTED |
+| 358 | Share chipka test aur + fix | PASS | test/share-chipka-wave59.test.mjs 9 tests; chipka viram/dash/date/prefix roop fix, kata/badla kabhi nahi khulta CRC pin barkarar; docs/SHARE-CHIPKA-WAVE59.md, real phone UNTESTED |
+| 359 | Dialog focus aur + fix | PASS | test/dialog-focus-wave59.test.mjs 10 tests; QR/share/card/export dialog focus kinare fix, hash pin barkarar; docs/DIALOG-FOCUS-WAVE59.md, real phone/screen-reader UNTESTED |
+| 360 | Docs stale sweep | PASS | test/docs-stale-sweep-wave59.test.mjs 5 tests; Wave 57/58 docs par supersede/integration note, guard sakht, historical numbers nahi chhue; docs/DOCS-STALE-SWEEP-WAVE59.md |
+
+Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download/clipboard UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **357 / 100,000 PASS**. Coordinator: board 352→357 har surface, shell headroom 51.1 KiB cap nahi badhaya total 868.9 KiB initial 598.6 KiB gzip-sum 177.7 KiB, export pin 106 KiB nahi badhaya (demo 93,651 B 91.5 KiB, largest pahadi-rasta 95,738 B 93.5 KiB pin se 12,806 B neeche), load raw 584,126 B (570.4 KiB) gzip 167,296 B (163.4 KiB), tests 3224/3224 boss re-run.

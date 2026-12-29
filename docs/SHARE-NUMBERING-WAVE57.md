@@ -1,5 +1,12 @@
 # Share Numbering Aur — Wave 57 (Task 348)
 
+> **Wave 59 sweep note:** neeche ki chipka seema aur
+> "coordinator badlega" integration se pehle ke hain. Wave 58
+> Task 353 mein chipka ank/viram aur do-bare-link kinare band
+> hue (`docs/SHARE-CHIPKA-WAVE58.md`); current board
+> `docs/BOARD.md` par hai. Purana record historical hai,
+> real phone/screen-reader UNTESTED barkaraar.
+
 Wave 56 (`docs/SHARE-ANK-WAVE56.md`) mein share paste
 numbering ke mile-jule ank (Devanagari+Latin) fix hue
 the. Is task mein numbering ke aur roop probe se

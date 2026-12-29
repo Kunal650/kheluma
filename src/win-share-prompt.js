@@ -1,4 +1,4 @@
-import { triTable } from './strings.js'; // [hi, en, hinglish] rows
+import { triTable } from './strings.js'; // tri rows
 import { cleanGameName } from './schema.js';
 export const WIN_SHARE_LABELS = triTable({
   title: ["🎉 तुम जीत गए! ये गेम दोस्तों को भेजो?", "🎉 You won! Send this game to your friends?", "🎉 Tum jeet gaye! Ye game doston ko bhejo?"],
@@ -30,7 +30,7 @@ export function offerWinSharePrompt(state, sim, lang) {
     state.shown = true;
     const language = normalizeWinShareLang(lang);
     return { lang: language, ...WIN_SHARE_LABELS[language] };
-  } catch { return null; } // frozen/hostile state — nag se behtar chup
+  } catch { return null; }
 }
 export function dismissWinSharePrompt(state) {
   try { if (!isState(state)) return false; state.dismissed = true; return true; }
@@ -58,7 +58,7 @@ export function renderWinSharePrompt(el, { lang, onShare, onLater } = {}, doc) {
     title.className = 'win-share-title';
     title.textContent = L.title;
     root.appendChild(title);
-    const hide = () => { try { el.hidden = true; el.textContent = ''; } catch { /* best-effort */ } };
+    const hide = () => { try { el.hidden = true; el.textContent = ''; } catch {} };
     for (const [action, label, handler] of [
       ['win-share', L.share, onShare], ['win-share-later', L.later, onLater],
     ]) {

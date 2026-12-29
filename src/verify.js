@@ -60,7 +60,7 @@ export const FPS_THRESHOLDS = Object.freeze({
   passP95Ms: 50,
   smoothAvgFps: 50,
   smoothP95Ms: 25,
-  jankMs: 1000 / 30, // slower than two 60 Hz frames
+  jankMs: 1000 / 30,
 });
 export function measureFrameTimes(timestamps, thresholds = FPS_THRESHOLDS) {
   const t = { ...FPS_THRESHOLDS };

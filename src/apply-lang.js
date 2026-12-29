@@ -84,7 +84,7 @@ export const LANG_BINDINGS = Object.freeze([
   aria(byId('rules-list'), 'rulesListAria'),
   aria(bySel('section.feedback'), 'feedbackTitle'),
   text(bySel('.feedback h2'), 'feedbackTitle'),
-  text(bySel('.feedback p'), 'feedbackIntro'), // Wave 8 F16: intro p ab collapsed <details> ke andar, pehla p wahi hai
+  text(bySel('.feedback p'), 'feedbackIntro'), // Wave 8
   text(bySel('.feedback legend'), 'feedbackRating'),
   aria(byId('fb-easy'), 'fbEasy'),
   aria(byId('fb-hard'), 'fbHard'),
@@ -154,7 +154,7 @@ function resolve(doc, binding) {
     }
     return doc.querySelector?.(binding.selector) ?? null;
   } catch {
-    return null; // a selector the host DOM rejects must not break applyLang
+    return null;
   }
 }
 export function applyLangTo(doc, lang, bindings = LANG_BINDINGS) {

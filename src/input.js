@@ -16,11 +16,11 @@ export function setInputHeld(state, action, holder, held) {
   try { state[action] = holders.size > 0; } catch { /* frozen state: chup */ }
 }
 export function watchBlurHidden(blurNodes, doc, fn) {
-  const run = () => { try { fn(); } catch { /* chup */ } };
+  const run = () => { try { fn(); } catch {} };
   const onVis = () => {
     let hidden = false;
-    try { hidden = doc.visibilityState === 'hidden'; } catch { /* chup */ }
-    try { hidden = hidden || !!doc.hidden; } catch { /* chup */ }
+    try { hidden = doc.visibilityState === 'hidden'; } catch {}
+    try { hidden = hidden || !!doc.hidden; } catch {}
     if (hidden) run();
   };
   const nodes = Array.isArray(blurNodes) ? blurNodes : [blurNodes];
@@ -28,10 +28,10 @@ export function watchBlurHidden(blurNodes, doc, fn) {
     .flatMap((n) => [[n, 'blur', run], [n, 'pagehide', run]]);
   try {
     if (typeof doc?.addEventListener === 'function') extra.push([doc, 'visibilitychange', onVis]);
-  } catch { /* chup */ }
-  for (const [n, t, f] of extra) try { n.addEventListener(t, f); } catch { /* best-effort */ }
+  } catch {}
+  for (const [n, t, f] of extra) try { n.addEventListener(t, f); } catch {}
   return () => {
-    for (const [n, t, f] of extra) try { n.removeEventListener?.(t, f); } catch { /* chup */ }
+    for (const [n, t, f] of extra) try { n.removeEventListener?.(t, f); } catch {}
   };
 }
 const KEY_MAP = Object.freeze({
@@ -61,10 +61,10 @@ export function isFormControlKeyEvent(event) {
     if (event.code === 'Space' &&
         (tag === 'BUTTON' || tag === 'SUMMARY' || tag === 'A')) return true;
     return false;
-  } catch { return true; } // kharab target: typing/shortcut na roko
+  } catch { return true; }
 }
 export function pdSafe(event) {
-  try { event.preventDefault(); } catch { /* chup */ }
+  try { event.preventDefault(); } catch {}
 }
 export function attachKeyboard(target, state) {
   if (!target || typeof target.addEventListener !== 'function' ||
@@ -89,7 +89,7 @@ export function attachKeyboard(target, state) {
           event.keyCode === 229 || isFormControlKeyEvent(event)) return;
       setInputHeld(st, action, tokenFor(event.code), true);
       pdSafe(event);
-    } catch { /* kharab event getter: daba na lage, shortcut na ruke */ }
+    } catch { /* kharab event getter: daba na lage */ }
   };
   const onKeyUp = (event) => {
     try {
@@ -99,22 +99,22 @@ export function attachKeyboard(target, state) {
       if (event.ctrlKey || event.metaKey || event.altKey ||
           isFormControlKeyEvent(event)) return;
       pdSafe(event);
-    } catch { releaseAll(); } // code getter kharab: keyboard daba atke nahi
+    } catch { releaseAll(); }
   };
   let doc = target, win = null;
   try { doc = target.ownerDocument || target.document || target; } catch { /* target hi kaafi */ }
-  try { win = target.defaultView || doc.defaultView || null; } catch { /* chup */ }
+  try { win = target.defaultView || doc.defaultView || null; } catch {}
   const unwatch = watchBlurHidden([target, win !== target ? win : null], doc, releaseAll);
   try {
     target.addEventListener('keydown', onKeyDown);
     target.addEventListener('keyup', onKeyUp);
-  } catch (err) { unwatch(); throw err; } // aadha attach: watcher leak nahi
+  } catch (err) { unwatch(); throw err; }
   let detached = false;
   return function detach() {
     if (detached) return;
     detached = true;
     for (const [t, f] of [['keydown', onKeyDown], ['keyup', onKeyUp]]) {
-      try { target.removeEventListener(t, f); } catch { /* chup */ }
+      try { target.removeEventListener(t, f); } catch {}
     }
     unwatch();
   };

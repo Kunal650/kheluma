@@ -1,5 +1,12 @@
 # Focus Trap Aur — Wave 57 Task 349
 
+> **Wave 59 sweep note:** neeche ka Escape vyavhaar aur
+> "poora suite coordinator par" integration se pehle ke hain.
+> Wave 58 Task 354 mein focus-bahar/repeat/modal-trap Escape
+> kinare band hue (`docs/DIALOG-ESCAPE-WAVE58.md`). Purana
+> record historical hai, real phone/screen-reader UNTESTED
+> barkaraar.
+
 Wave 56 mein QR dialog Tab trap + card focus fix hua tha
 (`docs/INPUT-FOCUS-WAVE56.md`). Is wave mein trap ke baaki kinare:
 Shift+Tab ulta chakkar, trap mein sirf ek focusable, koi focusable

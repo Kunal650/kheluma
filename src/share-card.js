@@ -1,5 +1,5 @@
 import { thumbnailCard } from './thumbnail.js';
-import { triTable } from './strings.js'; // Task 171: tri rows
+import { triTable } from './strings.js'; // Task 171
 export const SHARE_CARD_MESSAGES = triTable({
   native: ["✅ शेयर कार्ड भेज दिया — दोस्त को तस्वीर मिल जाएगी!", "✅ Share card sent — your friend will get the picture!", "✅ Share card bhej diya — dost ko tasveer mil jayegi!"],
   download: ["🖼 शेयर कार्ड उतर गया — लिंक के साथ भेजो!", "🖼 Share card downloaded — send it with your link!", "🖼 Share card utar gaya — link ke saath bhejo!"],

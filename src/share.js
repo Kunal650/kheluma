@@ -1,16 +1,16 @@
-// Wave 58: do bare chipke; Wave 58: aam viram; Wave 58: chipka shabd
+// Wave 58: chipke bare/viram/shabd
 import { validateGame, MAX_JSON_BYTES, MAX_NAME_CHARS, cleanGameName } from './schema.js';
 import { sanitizeGame, importGameJSON } from './transfer.js';
-import { tri, triTable } from './strings.js'; // Task 171: tri rows
+import { tri, triTable } from './strings.js'; // Task 171
 export const SHARE_QR_LIMIT_BYTES = 2331;
 export const SHARE_URL_CAP = 8000;
 export const MAX_SHARE_PAYLOAD_CHARS = 720000;
 export const MAX_SHARE_INPUT_CHARS = MAX_SHARE_PAYLOAD_CHARS + 8192;
 const MAX_BASE_URL_CHARS = 8192;
 export const SHARE_HASH_PREFIX = '#g=g1.';
-const FRAME_MAGIC = 0x4b; // 'K'
-const FRAME_VERSION_V1 = 1; // methods 0/1 over plain JSON bytes
-const FRAME_VERSION_V2 = 2; // methods 2/3/4 over dictionary bytes
+const FRAME_MAGIC = 0x4b; // K
+const FRAME_VERSION_V1 = 1; // methods 0/1, plain JSON
+const FRAME_VERSION_V2 = 2; // methods 2/3/4, dictionary
 const METHOD_RAW = 0;
 const METHOD_LZ77 = 1;
 const METHOD_DICT_RAW = 2;
@@ -22,6 +22,7 @@ function err(code, message) {
 function byteLength(text) {
   return new TextEncoder().encode(text).length;
 }
+const fail = (errors, warnings = []) => ({ ok: false, game: null, errors, warnings });
 const CRC_TABLE = (() => {
   const table = new Int32Array(256);
   for (let n = 0; n < 256; n++) {
@@ -133,7 +134,7 @@ function lzTokenise(bytes, maxMatch = Infinity, maxOffset = LZ_WINDOW) {
       const chainLimit = n > 32768 ? 32 : LZ_MAX_CHAIN;
       while (candidate >= 0 && chain < chainLimit) {
         const offset = i - candidate;
-        if (offset > maxOffset) break; // chain is newest-first
+        if (offset > maxOffset) break;
         if (bestLen > 0 && bytes[candidate + bestLen] !== bytes[i + bestLen]) {
           candidate = prev[candidate];
           chain++;
@@ -156,7 +157,7 @@ function lzTokenise(bytes, maxMatch = Infinity, maxOffset = LZ_WINDOW) {
   while (i < n) {
     const [len, offset] = findMatch(i);
     if (len >= LZ_MIN_MATCH && len < maxMatch && i + 1 < n) {
-      insert(i); // so the i+1 search can match against position i
+      insert(i);
       const [nextLen] = findMatch(i + 1);
       if (nextLen > len) {
         tokens.push({ lit: bytes[i] });
@@ -213,7 +214,7 @@ function lzCompress(bytes) {
 }
 function lzDecompress(payload, expectedLength) {
   const out = new Uint8Array(expectedLength);
-  let pos = 0; // write position
+  let pos = 0;
   let i = 0; // read position
   while (pos < expectedLength) {
     if (i >= payload.length) return null;
@@ -283,7 +284,7 @@ const HUFF_OFF_BASE = [1, 2, 3, 4, 5, 7, 9, 13, 17, 25, 33, 49, 65, 97, 129, 193
 const HUFF_OFF_EXTRA = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8, 8, 9, 9, 10, 10, 11, 11, 12, 12, 13, 13];
 const HUFF_END_SYMBOL = 256;
 const HUFF_MAX_MATCH = 258;
-const HUFF_MAX_OFFSET = 32768; // offset alphabet ceiling (24577 + 2^13 - 1)
+const HUFF_MAX_OFFSET = 32768;
 function buildHuffman(lengthsHex) {
   const lengths = [...lengthsHex].map((c) => parseInt(c, 16));
   const maxLen = Math.max(...lengths);
@@ -313,7 +314,7 @@ function buildHuffman(lengthsHex) {
   }
   return { lengths, codes, counts, symbols, maxLen };
 }
-let huffmanTables = null; // built once, lazily
+let huffmanTables = null;
 function getHuffmanTables() {
   if (!huffmanTables) {
     const lit = buildHuffman(HUFF_LIT_LENGTHS_HEX);
@@ -336,7 +337,7 @@ function huffmanCompress(tokens) {
   const tables = getHuffmanTables();
   if (!tables) return null;
   const out = [];
-  let acc = 0; // bit accumulator, LSB-first; flushed a byte at a time
+  let acc = 0;
   let accBits = 0;
   const writeBits = (value, count) => {
     acc |= value << accBits;
@@ -374,7 +375,7 @@ function huffmanCompress(tokens) {
     }
   }
   writeCode(tables.lit, HUFF_END_SYMBOL);
-  if (accBits > 0) out.push(acc & 0xff); // zero padding in final byte
+  if (accBits > 0) out.push(acc & 0xff);
   return Uint8Array.from(out);
 }
 function huffmanDecompress(payload, expectedLength) {
@@ -778,7 +779,7 @@ function extractPayload(input) {
     const p = part.trim();
     if (p.slice(0, 2).toLowerCase() === 'g=') return cleanPayload(p.slice(2));
   }
-  return cleanPayload(s); // bare payload, e.g. 'g1....'
+  return cleanPayload(s);
 }
 function findShareMarkers(s) {
   const markers = [];
@@ -847,6 +848,9 @@ function gluedBarePrefix(s, index) {
   const before = s.slice(Math.max(0, index - 32), index);
   return /[A-Za-z]{2,}$/.test(before) ||
     /[A-Za-z]{2,}[0-9]{1,3}$/.test(before) ||
+    // Wave 59: chipka ank-akshar
+    /(?:^|[^A-Za-z0-9%])(?:[A-Za-z]{1,12}[0-9]{1,6}|[0-9]{1,6}[A-Za-z]{1,12})$/
+      .test(before) ||
     /(?:^|[^A-Za-z0-9])(?:[0-9]{1,4}|[A-Za-z]|[ivxIVX]{2,4})$/
       .test(before);
 }
@@ -971,7 +975,7 @@ function tokenSegmentsDetailed(s, start) {
       if (TOKEN_CHAR.test(c)) { seg += c; i++; continue; }
       if (c === '%' && /^[0-9a-f]{2}$/i.test(s.slice(i + 1, i + 3))) {
         const decoded = String.fromCharCode(parseInt(s.slice(i + 1, i + 3), 16));
-        if (/\s/.test(decoded)) break; // %20/%0A separator hai
+        if (/\s/.test(decoded)) break;
         if (PCT_OK.test(decoded)) { seg += s.slice(i, i + 3); i += 3; continue; }
       }
       break;
@@ -1049,7 +1053,6 @@ function tokenVariants(token) {
   return out;
 }
 function decodePayloadToken(encoded) {
-  const fail = (errors, warnings = []) => ({ ok: false, game: null, errors, warnings });
   if (encoded.length > MAX_SHARE_PAYLOAD_CHARS) {
     return fail([
       err('SHARE_TOO_LARGE', `share payload exceeds ${MAX_SHARE_PAYLOAD_CHARS} chars`),
@@ -1084,7 +1087,6 @@ function hindiDigitText(text) {
   return out;
 }
 function tryShareMarker(s, start) {
-  const fail = (errors, warnings = []) => ({ ok: false, game: null, errors, warnings });
   let segStart = start;
   let leadingDigits = '';
   let skippedJunk = false;
@@ -1277,12 +1279,19 @@ function tryShareMarker(s, start) {
       }
     }
   }
-  for (const { join, lastLen } of prefixJoins) {
-    for (let strip = 2; strip <= 18 && strip < lastLen &&
+  for (const { join, lastLen, sepAfter } of prefixJoins) {
+    // Wave 59: chipka viram
+    const viram = /^[^\s]/.test(sepAfter ?? '');
+    for (let strip = 2; strip <= 24 && strip < lastLen &&
         strip < join.length - 7; strip++) {
       const suffix = join.slice(-strip);
-      if (!/^(?:[a-z]{3,12}|[A-Z][a-z]{2,11}|[0-9]{1,6}(?:[a-z]{2,12}|[A-Z][a-z]{1,11})|[0-9]{0,6}[gG]1)$/
-          .test(suffix)) continue;
+      const base =
+        /^(?:[a-z]{3,12}|[A-Z][a-z]{2,11}|[0-9]{1,6}(?:[a-z]{2,12}|[A-Z][a-z]{1,11}|[A-Z]{2,12})|[0-9]{1,6}(?:[a-z]{2,12}|[A-Z][a-z]{1,11})[0-9]{1,6}|[0-9]{0,6}[gG]1|(?:[-_][0-9]{1,6}|[0-9]{1,6}[-_\/+][0-9]{1,6}|[0-9]{4}[-_\/][0-9]{1,2}[-_\/][0-9]{1,2}|[0-9]{1,2}[-_\/][0-9]{1,2}[-_\/][0-9]{2,4}|[A-Za-z]{2,12}[-_][0-9]{1,6}|[0-9]{1,6}[-_][A-Za-z]{2,12})(?:https?|[gG]1)?)$/
+          .test(suffix);
+      const viramWala = viram &&
+        /^(?:[A-Za-z]{2,12}|[A-Za-z]{1,12}[0-9]{1,6}|[0-9]{1,6}[A-Za-z]{1,12}[0-9]{1,6})$/
+          .test(suffix);
+      if (!base && !viramWala) continue;
       const result = attempt(join.slice(0, -strip));
       if (result) return result;
     }
@@ -1290,15 +1299,30 @@ function tryShareMarker(s, start) {
   for (const { join } of prefixJoins) {
     if (join.length > 20000 || join.length <= 8) continue;
     const lens = new Set();
-    const word = join.match(/^[a-z]{3,12}/);
+    // Wave 59: chipka shabd
+    const word = join.match(/^[A-Za-z]{2,12}/);
     if (word) {
-      for (let n = 3; n <= word[0].length; n++) lens.add(n);
+      for (let n = 2; n <= word[0].length; n++) lens.add(n);
     }
-    const ankShabd = join.match(/^[0-9]{1,6}[a-z]{2,12}/);
+    const shabdAnk = join.match(/^[A-Za-z]{1,12}[0-9]{1,6}/);
+    if (shabdAnk) {
+      for (let n = 2; n <= shabdAnk[0].length; n++) lens.add(n);
+    }
+    const ankShabd = join.match(/^[0-9]{1,6}[A-Za-z]{2,12}/);
     if (ankShabd) {
       const ank = ankShabd[0].match(/^[0-9]+/)[0].length;
       for (let n = ank + 2; n <= ankShabd[0].length; n++) lens.add(n);
     }
+    const ankShabdAnk =
+      join.match(/^[0-9]{1,6}[A-Za-z]{2,12}[0-9]{1,6}/);
+    if (ankShabdAnk) lens.add(ankShabdAnk[0].length);
+    const dashShabd = join.match(/^[-_+][A-Za-z]{2,12}/);
+    if (dashShabd) {
+      for (let n = 3; n <= dashShabd[0].length; n++) lens.add(n);
+    }
+    const datePrefix = join.match(
+      /^(?:[0-9]{4}[-_\/][0-9]{1,2}[-_\/][0-9]{1,2}|[0-9]{1,2}[-_\/][0-9]{1,2}[-_\/][0-9]{2,4})/);
+    if (datePrefix) lens.add(datePrefix[0].length);
     for (const pre of lens) {
       if (join.length - pre <= 7) continue;
       const result = attempt(join.slice(pre));
@@ -1312,7 +1336,6 @@ function tryShareMarker(s, start) {
   return fail(firstError);
 }
 export function decodeShareHash(input) {
-  const fail = (errors, warnings = []) => ({ ok: false, game: null, errors, warnings });
   if (typeof input !== 'string' || input.length === 0) {
     return fail([err('SHARE_EMPTY', 'no share payload found')]);
   }
@@ -1381,7 +1404,7 @@ function defaultRemixId() {
   const rand = Math.floor(Math.random() * 0xffffff).toString(36);
   return `remix-${Date.now().toString(36)}-${remixCounter.toString(36)}-${rand}`;
 }
-/* Deep-copy `game` as a remix: fresh objects everywhere (mutating the */
+/* Deep-copy `game` as a remix: fresh */
 export function remixCopy(game, { lang = 'hi', idGen } = {}) {
   if (typeof game !== 'object' || game === null || Array.isArray(game)) {
     throw new TypeError('remixCopy: game must be an object');

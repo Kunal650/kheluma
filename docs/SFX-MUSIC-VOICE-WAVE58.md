@@ -1,5 +1,10 @@
 # SFX Music Voice Cap Kinare Aur — Wave 58 Task 352
 
+> **Wave 59 sweep note:** neeche ka "coordinator integrate
+> karega" integration se pehle ka hai — Wave 58 integration
+> ho gaya, current board `docs/BOARD.md` par hai. Purana
+> record historical hai, asal awaaz/phone UNTESTED barkaraar.
+
 Wave 57 ne music voice 60-seema + suspended tick defer fix
 kiya tha. Is task mein usi music voice vyavhaar ke aur kinare
 jaanche aur pin kiye (`test/sfx-music-voice-wave58.test.mjs`,

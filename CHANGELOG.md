@@ -9,11 +9,14 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 352/100,000 PASS
-(Waves 1–58; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 357/100,000 PASS
+(Waves 1–59; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 59 — export CSS import/sfx music zombie/share chipka/dialog focus/docs stale sweep (tasks 356–360 PASS, 2026-12-29)
+- Export CSS @import/url() kinare escaped/scheme/protocol-relative external scan se nikal jaate the — CSS-aware scan fix, asal style hissa byte-identical; sfx music zombie FIFO queue fix (beech-mein mute/stop/switch aadhi state overwrite karta tha) awaaz UNTESTED; share chipka viram/dash/date/prefix roop fix kata/badla kabhi nahi khulta CRC pin barkarar; dialog focus QR/share/card/export kinare fix hash pin barkarar; docs stale sweep Wave 57/58 supersede notes + guard sakht. Shell headroom 51.1 KiB cap nahi badhaya total 868.9 KiB initial 598.6 KiB gzip-sum 177.7 KiB, export pin 106 KiB nahi badhaya (demo 93,651 B 91.5 KiB, largest 95,738 B 93.5 KiB pin se 12,806 B neeche), load raw 584,126 B gzip 167,296 B. Real phone UNTESTED, pilot gate 0/10. Users 0, revenue ₹0.
 
 ### Wave 58 — export CSS uppercase/sfx music voice/share chipka/dialog Escape/retrospective (tasks 351–355 PASS, 2026-12-29)
 - Export CSS uppercase kinare 1 bug fix (uppercase @IMPORT external scan se nikal jaata tha, ab fail-closed) asal style hissa byte-identical; sfx music voice tick timer throw par zombie dhun fix awaaz UNTESTED; share chipka ank/viram/5-6 ank/ank+shabd/do-bare-chipke fix kata/badla kabhi nahi khulta CRC pin barkarar; dialog Escape focus-bahar/repeat/modal-trap/opener-gaya/koi-focusable-nahi fix hash pin barkarar; Wave 56–57 retrospective gate 0/10 sach. Comment condense se shell headroom 50.2 KiB cap nahi badhaya total 869.8 KiB initial 605.3 KiB gzip-sum 181.1 KiB, export pin 106 KiB nahi badhaya (demo 93,573 B 91.4 KiB, largest 95,660 B 93.4 KiB pin se 12,884 B neeche), load raw 590,921 B gzip 170,720 B. Real phone UNTESTED. Users 0, revenue ₹0.

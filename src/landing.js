@@ -1,13 +1,8 @@
 // Wave 58: chipka ank viram
 import {
-  decodeShareHash,
-  remixCopy,
-  normalizeSharePaste,
-  sharePasteMarkerCount,
-  hasSharePasteMarker,
-  MAX_SHARE_PAYLOAD_CHARS,
-} from './share.js';
-import { triTable } from './strings.js'; // Task 171: tri rows
+  decodeShareHash, remixCopy, normalizeSharePaste, sharePasteMarkerCount, hasSharePasteMarker,
+  MAX_SHARE_PAYLOAD_CHARS, } from './share.js';
+import { triTable } from './strings.js'; // Task 171
 import { cleanGameName } from './schema.js';
 export const LANDING_MODES = Object.freeze(['play', 'edit', 'invalid']);
 export const LANDING_LANGS = Object.freeze(['hi', 'en', 'hinglish']);
@@ -21,8 +16,7 @@ export const LANDING_STRINGS = triTable({
   editViaRemixNote: ["बदलाव करना है? रीमिक्स से अपनी कॉपी बनाओ, असली गेम वैसा का वैसा रहेगा।", "Want to change it? Remix it into your own copy; the original stays untouched.", "Badlaav karna hai? Remix se apni copy banao, asli game waisa ka waisa rahega."],
   invalidTitle: ["ये लिंक खुल नहीं पाया", "This link could not be opened", "Ye link khul nahi paaya"],
   invalidBody: ["लिंक अधूरा या खराब लगता है। भेजने वाले से पूरा लिंक फिर से माँगो।", "The link looks incomplete or damaged. Ask the sender for the full link again.", "Link adhoora ya kharab lagta hai. Bhejne wale se poora link phir se maango."],
-  makeOwn: ["✏️ अपना गेम बनाओ", "✏️ Make your own game", "✏️ Apna game banao"],
-});
+  makeOwn: ["✏️ अपना गेम बनाओ", "✏️ Make your own game", "✏️ Apna game banao"], });
 export function normalizeLandingLang(lang) {
   return LANDING_LANGS.includes(lang) ? lang : 'hi';
 }
@@ -34,16 +28,8 @@ function landingError(code, message) {
 }
 function result({ mode, game = null, errors = [], warnings = [], lang, requestedMode = null }) {
   return {
-    mode,
-    ok: mode !== 'invalid',
-    game,
-    error: errors[0] ?? null,
-    errors,
-    warnings,
-    lang,
-    requestedMode,
-    editRequiresRemix: mode === 'play',
-  };
+    mode, ok: mode !== 'invalid', game, error: errors[0] ?? null, errors, warnings, lang, requestedMode,
+    editRequiresRemix: mode === 'play', };
 }
 export function parseLandingHash(hash, options = {}) {
   const opts = options && typeof options === 'object' ? options : {};
@@ -53,22 +39,15 @@ export function parseLandingHash(hash, options = {}) {
   }
   if (typeof hash !== 'string') {
     return result({
-      mode: 'invalid',
-      lang: preferredLang ?? 'hi',
-      errors: [landingError('LANDING_BAD_INPUT', 'landing hash must be a string')],
-    });
+      mode: 'invalid', lang: preferredLang ?? 'hi',
+      errors: [landingError('LANDING_BAD_INPUT', 'landing hash must be a string')], });
   }
   if (hash.length > LANDING_MAX_HASH_CHARS + 4096) {
     return result({
-      mode: 'invalid',
-      lang: preferredLang ?? 'hi',
-      errors: [
-        landingError(
-          'SHARE_TOO_LARGE',
+      mode: 'invalid', lang: preferredLang ?? 'hi', errors: [
+        landingError( 'SHARE_TOO_LARGE',
           `share link exceeds ${LANDING_MAX_HASH_CHARS} chars`
-        ),
-      ],
-    });
+        ), ], });
   }
   const input = normalizeSharePaste(hash).trim();
   if (input === '' || input === '#') {
@@ -76,22 +55,15 @@ export function parseLandingHash(hash, options = {}) {
   }
   if (input.length > LANDING_MAX_HASH_CHARS) {
     return result({
-      mode: 'invalid',
-      lang: preferredLang ?? 'hi',
-      errors: [
-        landingError(
-          'SHARE_TOO_LARGE',
+      mode: 'invalid', lang: preferredLang ?? 'hi', errors: [
+        landingError( 'SHARE_TOO_LARGE',
           `share link exceeds ${LANDING_MAX_HASH_CHARS} chars`
-        ),
-      ],
-    });
+        ), ], });
   }
   if (/^(?:javascript|data|vbscript):/i.test(input)) {
     return result({
-      mode: 'invalid',
-      lang: preferredLang ?? 'hi',
-      errors: [landingError('LANDING_BAD_INPUT', 'landing hash must not be a script URL')],
-    });
+      mode: 'invalid', lang: preferredLang ?? 'hi',
+      errors: [landingError('LANDING_BAD_INPUT', 'landing hash must not be a script URL')], });
   }
   let fragment = input;
   const hashIndex = input.indexOf('#');
@@ -119,7 +91,7 @@ export function parseLandingHash(hash, options = {}) {
     }
     const key = part.slice(0, eq).trim().toLowerCase();
     const value = part.slice(eq + 1).trim();
-    if (!/^[a-z][a-z0-9_-]*$/i.test(key)) continue; // ignore junk keys
+    if (!/^[a-z][a-z0-9_-]*$/i.test(key)) continue;
     if (key === 'g' && params.has('g')) duplicateGame = true;
     else if (!params.has(key)) params.set(key, value);
   }
@@ -127,8 +99,7 @@ export function parseLandingHash(hash, options = {}) {
     ? params.get('lang')
     : null;
   const lang = preferredLang ?? hashLang ?? 'hi';
-  const requestedMode =
-    params.get('mode') === 'play' || params.get('mode') === 'edit'
+  const requestedMode = params.get('mode') === 'play' || params.get('mode') === 'edit'
       ? params.get('mode')
       : null;
   if (sharePasteMarkerCount(input) > 1) duplicateGame = true;
@@ -136,51 +107,28 @@ export function parseLandingHash(hash, options = {}) {
     const decoded = decodeShareHash(hash);
     if (decoded.ok) {
       return result({
-        mode: 'play',
-        game: decoded.game,
-        warnings: decoded.warnings,
-        lang,
-        requestedMode,
-      });
+        mode: 'play', game: decoded.game, warnings: decoded.warnings, lang, requestedMode, });
     }
     return result({
-      mode: 'invalid',
-      lang,
-      requestedMode,
-      errors: decoded.errors,
-      warnings: decoded.warnings,
-    });
+      mode: 'invalid', lang, requestedMode, errors: decoded.errors, warnings: decoded.warnings, });
   }
   if (!params.has('g')) {
     const decoded = decodeShareHash(hash);
     if (decoded.ok) {
       return result({
-        mode: 'play',
-        game: decoded.game,
-        warnings: decoded.warnings,
-        lang,
-        requestedMode,
-      });
+        mode: 'play', game: decoded.game, warnings: decoded.warnings, lang, requestedMode, });
     }
     if (hasSharePasteMarker(input)) {
       return result({
-        mode: 'invalid',
-        lang,
-        requestedMode,
-        errors: decoded.errors,
-        warnings: decoded.warnings,
-      });
+        mode: 'invalid', lang, requestedMode, errors: decoded.errors, warnings: decoded.warnings, });
     }
     return result({ mode: 'edit', lang, requestedMode });
   }
   const payload = params.get('g');
   if (payload === '') {
     return result({
-      mode: 'invalid',
-      lang,
-      requestedMode,
-      errors: [landingError('SHARE_EMPTY', 'share link carries no game payload')],
-    });
+      mode: 'invalid', lang, requestedMode,
+      errors: [landingError('SHARE_EMPTY', 'share link carries no game payload')], });
   }
   let decoded = decodeShareHash(`#g=${payload}`);
   if (!decoded.ok) {
@@ -189,28 +137,14 @@ export function parseLandingHash(hash, options = {}) {
   }
   if (!decoded.ok) {
     return result({
-      mode: 'invalid',
-      lang,
-      requestedMode,
-      errors: decoded.errors,
-      warnings: decoded.warnings,
-    });
+      mode: 'invalid', lang, requestedMode, errors: decoded.errors, warnings: decoded.warnings, });
   }
   return result({
-    mode: 'play',
-    game: decoded.game,
-    warnings: decoded.warnings,
-    lang,
-    requestedMode,
-  });
+    mode: 'play', game: decoded.game, warnings: decoded.warnings, lang, requestedMode, });
 }
 function isParsedLanding(value) {
-  return (
-    value !== null &&
-    typeof value === 'object' &&
-    LANDING_MODES.includes(value.mode) &&
-    'game' in value &&
-    'errors' in value
+  return ( value !== null && typeof value === 'object' && LANDING_MODES.includes(value.mode) &&
+    'game' in value && 'errors' in value
   );
 }
 export function landingDecision(hashOrParsed, options = {}) {
@@ -223,58 +157,25 @@ export function landingDecision(hashOrParsed, options = {}) {
     : normalizeLandingLang(parsed.lang);
   const strings = landingStrings(lang);
   const base = {
-    mode: parsed.mode,
-    lang,
-    strings,
-    game: parsed.mode === 'play' ? parsed.game : null,
-    error: parsed.error ?? null,
-    errors: parsed.errors ?? [],
-    warnings: parsed.warnings ?? [],
-    requestedMode: parsed.requestedMode ?? null,
-  };
+    mode: parsed.mode, lang, strings, game: parsed.mode === 'play' ? parsed.game : null,
+    error: parsed.error ?? null, errors: parsed.errors ?? [], warnings: parsed.warnings ?? [],
+    requestedMode: parsed.requestedMode ?? null, };
   if (parsed.mode === 'play') {
     return {
-      ...base,
-      screen: 'play',
-      title: cleanGameName(parsed.game?.name) || strings.title,
-      autoPlay: true,
-      primaryAction: 'play',
-      actions: ['play', 'remix'],
-      showPlayButton: true,
-      showRemixButton: true,
-      showEditButton: false,
-      canEditDirectly: false,
-      editVia: 'remix',
-    };
+      ...base, screen: 'play', title: cleanGameName(parsed.game?.name) || strings.title, autoPlay: true,
+      primaryAction: 'play', actions: ['play', 'remix'], showPlayButton: true, showRemixButton: true,
+      showEditButton: false, canEditDirectly: false, editVia: 'remix', };
   }
   if (parsed.mode === 'edit') {
     return {
-      ...base,
-      screen: 'edit',
-      title: strings.title,
-      autoPlay: false,
-      primaryAction: 'edit',
-      actions: ['edit'],
-      showPlayButton: false,
-      showRemixButton: false,
-      showEditButton: true,
-      canEditDirectly: true,
-      editVia: 'direct',
-    };
+      ...base, screen: 'edit', title: strings.title, autoPlay: false, primaryAction: 'edit',
+      actions: ['edit'], showPlayButton: false, showRemixButton: false, showEditButton: true,
+      canEditDirectly: true, editVia: 'direct', };
   }
   return {
-    ...base,
-    screen: 'error',
-    title: strings.invalidTitle,
-    autoPlay: false,
-    primaryAction: 'make-own',
-    actions: ['make-own'],
-    showPlayButton: false,
-    showRemixButton: false,
-    showEditButton: false,
-    canEditDirectly: false,
-    editVia: null,
-  };
+    ...base, screen: 'error', title: strings.invalidTitle, autoPlay: false, primaryAction: 'make-own',
+    actions: ['make-own'], showPlayButton: false, showRemixButton: false, showEditButton: false,
+    canEditDirectly: false, editVia: null, };
 }
 export function landingRemix(hashOrParsed, options = {}) {
   const opts = options && typeof options === 'object' ? options : {};
@@ -283,55 +184,29 @@ export function landingRemix(hashOrParsed, options = {}) {
     : parseLandingHash(hashOrParsed, opts);
   if (parsed.mode !== 'play' || !parsed.game) {
     return {
-      ok: false,
-      mode: parsed.mode,
-      game: null,
-      error: landingError(
-        'LANDING_NO_SHARED_GAME',
+      ok: false, mode: parsed.mode, game: null, error: landingError( 'LANDING_NO_SHARED_GAME',
         'only a valid shared game can be remixed'
-      ),
-      errors: parsed.errors?.length
+      ), errors: parsed.errors?.length
         ? parsed.errors
-        : [landingError('LANDING_NO_SHARED_GAME', 'only a valid shared game can be remixed')],
-    };
+        : [landingError('LANDING_NO_SHARED_GAME', 'only a valid shared game can be remixed')], };
   }
   const lang = LANDING_LANGS.includes(opts.lang)
     ? opts.lang
     : normalizeLandingLang(parsed.lang);
   return {
-    ok: true,
-    mode: 'edit',
-    game: remixCopy(parsed.game, { lang, idGen: opts.idGen }),
-    error: null,
-    errors: [],
-  };
+    ok: true, mode: 'edit', game: remixCopy(parsed.game, { lang, idGen: opts.idGen }), error: null,
+    errors: [], };
 }
 export const FIRST_VISIT_ACTIONS = Object.freeze(['template', 'play', 'remix']);
 const FIRST_VISIT_LABELS = Object.freeze({
   hi: Object.freeze([
-    'तैयार गेम चुनो',
-    '▶ खेलो',
-    '♻️ रीमिक्स करके अपना बनाओ',
-  ]),
-  en: Object.freeze([
-    'Pick a ready-made game',
-    '▶ Play',
-    '♻️ Remix it and make it yours',
-  ]),
-  hinglish: Object.freeze([
-    'Taiyaar game chuno',
-    '▶ Khelo',
-    '♻️ Remix karke apna banao',
-  ]),
-});
+    'तैयार गेम चुनो', '▶ खेलो', '♻️ रीमिक्स करके अपना बनाओ', ]), en: Object.freeze([
+    'Pick a ready-made game', '▶ Play', '♻️ Remix it and make it yours', ]), hinglish: Object.freeze([
+    'Taiyaar game chuno', '▶ Khelo', '♻️ Remix karke apna banao', ]), });
 export function firstVisitSteps(lang) {
   const language = normalizeLandingLang(lang);
   return FIRST_VISIT_LABELS[language].map((label, i) => ({
-    step: i + 1,
-    action: FIRST_VISIT_ACTIONS[i],
-    label,
-    text: label,
-  }));
+    step: i + 1, action: FIRST_VISIT_ACTIONS[i], label, text: label, }));
 }
 function clearChildren(el) {
   try {
@@ -339,13 +214,13 @@ function clearChildren(el) {
       el.replaceChildren();
       return;
     }
-  } catch { /* fall through */ }
+  } catch {}
   try {
     while (el.firstChild && typeof el.removeChild === 'function') {
       el.removeChild(el.firstChild);
     }
     if (!el.firstChild) return;
-  } catch { /* fall through */ }
+  } catch {}
   try {
     el.textContent = '';
   } catch { /* best-effort; appending still works */ }
@@ -354,8 +229,7 @@ export function renderFirstVisit(el, lang, doc) {
   if (!el || typeof el !== 'object' || typeof el.appendChild !== 'function') {
     return false;
   }
-  const owner =
-    doc && typeof doc === 'object'
+  const owner = doc && typeof doc === 'object'
       ? doc
       : el.ownerDocument && typeof el.ownerDocument === 'object'
         ? el.ownerDocument

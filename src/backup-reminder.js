@@ -1,4 +1,4 @@
-import { triTable } from './strings.js'; // Task 171: tri rows
+import { triTable } from './strings.js'; // Task 171
 export const BACKUP_REMINDER_KEY = 'kheluma-backup-reminder-v1';
 export const BACKUP_REMINDER_LABELS = triTable({
   aria: ["बैकअप याद दिलाना", "Backup reminder", "Backup yaad dilana"],

@@ -1,4 +1,4 @@
-import { triTable } from './strings.js'; // Task 171: tri rows
+import { triTable } from './strings.js'; // Task 171
 export const PROTECTED_ENTITY_TYPES = Object.freeze(['start', 'goal']);
 export const ERASE_LABELS = triTable({
   entityRemoved: ["चीज़ हट गई — वापस लाना हो तो ↩ वापस दबाओ।", "Thing removed — tap ↩ Undo to bring it back.", "Cheez hat gayi — wapas lana ho to ↩ Wapas dabao."],

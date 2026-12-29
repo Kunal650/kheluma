@@ -1,5 +1,12 @@
 # SFX Voice Cap Kinare Aur — Wave 57 Task 347
 
+> **Wave 59 sweep note:** neeche ki headroom/suite pending
+> baatein integration se pehle ki hain. Wave 58 Task 352 mein
+> music tick-timer zombie kinara bhi band hua
+> (`docs/SFX-MUSIC-VOICE-WAVE58.md`); current naap
+> `docs/PERF-GATE.md` par hai. Purana record historical hai,
+> asal awaaz/phone UNTESTED barkaraar.
+
 Wave 56 ne 32-note SFX voice cap + never-throw fix kiya tha.
 Is task mein cap ke aur kinare jaanche aur pin kiye
 (`test/sfx-voice-wave57.test.mjs`, 10 test, fake AudioContext

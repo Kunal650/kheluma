@@ -1,5 +1,10 @@
 # Share Chipka Aur — Wave 58 (Task 353)
 
+> **Wave 59 sweep note:** neeche ka "coordinator badlega"
+> integration se pehle ka hai — Wave 58 integration ho gaya,
+> current board `docs/BOARD.md` par hai. Purana record
+> historical hai, real phone/screen-reader UNTESTED barkaraar.
+
 Wave 57 (`docs/SHARE-NUMBERING-WAVE57.md`) mein share paste
 numbering ke roop fix hue the. Is task mein share link ke
 aas-paas chipki numbering/text ke aur roop probe se

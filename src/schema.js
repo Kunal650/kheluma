@@ -42,7 +42,7 @@ function segmentGraphemes(text) {
     graphemeSegmenter ??= new Intl.Segmenter("hi", { granularity: "grapheme" });
     return [...graphemeSegmenter.segment(text)].map((s) => s.segment);
   } catch {
-    return null; // purana engine: code-point fallback neeche hai
+    return null;
   }
 }
 export function truncateGameName(name, maxChars = MAX_NAME_CHARS) {
@@ -191,7 +191,7 @@ function validateGameInner(game) {
         const t = layer[i];
         if (!Number.isInteger(t) || t < 0 || t > 99) {
           pushErr(err("BAD_TILE", `${path}[${i}]`, "tile id must be an integer 0..99"));
-          break; // one error per layer is enough signal
+          break;
         }
       }
     }
@@ -343,7 +343,7 @@ export function createEmptyGame(options = {}) {
   try {
     ({ name = "मेरा गेम", width = 20, height = 12 } = opts);
   } catch {
-    name = "मेरा गेम"; width = 20; height = 12; // hostile getter
+    name = "मेरा गेम"; width = 20; height = 12;
   }
   const w = Number.isInteger(width) ? Math.min(MAX_SIZE, Math.max(MIN_SIZE, width)) : 20;
   const h = Number.isInteger(height) ? Math.min(MAX_SIZE, Math.max(MIN_SIZE, height)) : 12;

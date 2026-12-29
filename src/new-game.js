@@ -1,5 +1,5 @@
 import { SCHEMA_VERSION, TILE_SIZE, TILE, cleanGameName } from "./schema.js";
-import { triTable } from './strings.js'; // Task 171: tri rows
+import { triTable } from './strings.js'; // Task 171
 export const MAX_GAME_NAME_CHARS = 60;
 export const DEFAULT_GAME_NAME = "मेरा नया गेम";
 export const BLANK_GAME_WIDTH = 32;
@@ -30,7 +30,7 @@ export function createBlankGame(name, options = {}) {
   try {
     id = sanitizeGameId(options?.id);
   } catch {
-    id = ""; // hostile getter wala options — id khud bana lenge
+    id = "";
   }
   return {
     id: id || freshGameId(),

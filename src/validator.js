@@ -1,11 +1,11 @@
 import { validateGame, TILE } from "./schema.js";
-import { ERROR_MESSAGES } from "./error-messages.js"; // shared rows, dohraav nahi
+import { ERROR_MESSAGES } from "./error-messages.js";
 import { PHYSICS } from "./sim.js";
 const TS = 32;
 const PLAYER_W = 24;
 const PLAYER_H = 28;
 const EPS = 1e-6;
-const MAX_TICKS = 240; // 4 s per simulated action, plenty for any jump/fall
+const MAX_TICKS = 240;
 const maxJumpHeightTiles =
   (PHYSICS.jumpVelocity * PHYSICS.jumpVelocity) / (2 * PHYSICS.gravity) / TS;
 const maxJumpDistanceTiles =
@@ -19,6 +19,7 @@ export const VALIDATOR_MODEL = Object.freeze({
     "Approximation, not a guarantee: jumps start from tile centres; edge/coyote jumps and jump-cuts are not modelled. Active moving platforms are modelled at half-tile poses; switch-started ones are not.",
 });
 const msg = (hi, en, hinglish) => Object.freeze({ hi, en, hinglish });
+const shared = (k) => Object.freeze({ ...ERROR_MESSAGES[k] });
 export const VALIDATOR_MESSAGES = Object.freeze({
   NO_GOAL: msg("लेवल में मंज़िल नहीं है — एक मंज़िल लगाओ, तभी लेवल पूरा होगा।", "The level has no goal — add a goal so the level can be finished.", "Level me manzil nahi hai — ek manzil lagao, tabhi level poora hoga."),
   SPAWN_IN_SOLID: msg("शुरुआत दीवार के अंदर है — शुरुआत को खाली जगह पर रखो।", "The start is inside a wall — move the start to an empty spot.", "Shuruaat deewaar ke andar hai — shuruaat ko khaali jagah par rakho."),
@@ -35,48 +36,48 @@ export const VALIDATOR_MESSAGES = Object.freeze({
   MOVING_PLATFORM_NOT_MODELED: msg("यह चलता प्लेटफ़ॉर्म जाँच में नहीं गिना गया — खेलकर खुद देखो कि रास्ता बनता है या नहीं, या प्लेटफ़ॉर्म को टाइलों से मिलाकर रखो।", "This moving platform was not counted in the check — play the level to check the path works, or line the platform up with the tiles.", "Ye chalta platform jaanch me nahi gina gaya — khelkar khud dekho ki raasta banta hai ya nahi, ya platform ko tiles se milakar rakho."),
   SOFT_LOCK: msg("यहाँ गिरने पर खिलाड़ी फँस जाएगा — बाहर निकलने की सीढ़ी बनाओ या गड्ढा हटाओ।", "The player would get stuck here — add steps out or remove the pit.", "Yahan girne par khiladi phans jayega — bahar nikalne ki seedhi banao ya gaddha hatao."),
   LEVEL_TOO_SHORT: msg("लेवल बहुत छोटा है — मंज़िल को शुरुआत से दूर रखो ताकि खेलने में मज़ा आए।", "The level is very short — move the goal farther from the start.", "Level bahut chhota hai — manzil ko shuruaat se door rakho taaki khelne me maza aaye."),
-  BAD_GAME: Object.freeze({ ...ERROR_MESSAGES.BAD_GAME }),
-  BAD_VERSION: Object.freeze({ ...ERROR_MESSAGES.BAD_VERSION }),
+  BAD_GAME: shared('BAD_GAME'),
+  BAD_VERSION: shared('BAD_VERSION'),
   BAD_NAME: msg("गेम का नाम खाली, बहुत लंबा या छिपे निशानों वाला है — छोटा-सा साफ़ नाम रखो।", "The game name is empty, too long, or has hidden characters — add a short, plain name.", "Game ka naam khaali, bahut lamba ya chhupe nishaanon wala hai — chhota-sa saaf naam rakho."),
-  BAD_TILE_SIZE: Object.freeze({ ...ERROR_MESSAGES.BAD_TILE_SIZE }),
-  BAD_SIZE: Object.freeze({ ...ERROR_MESSAGES.BAD_SIZE }),
-  BAD_LAYERS: Object.freeze({ ...ERROR_MESSAGES.BAD_LAYERS }),
-  LAYER_LENGTH: Object.freeze({ ...ERROR_MESSAGES.LAYER_LENGTH }),
-  BAD_TILE: Object.freeze({ ...ERROR_MESSAGES.BAD_TILE }),
-  BAD_ENTITIES: Object.freeze({ ...ERROR_MESSAGES.BAD_ENTITIES }),
-  TOO_MANY_ENTITIES: Object.freeze({ ...ERROR_MESSAGES.TOO_MANY_ENTITIES }),
-  BAD_ENTITY: Object.freeze({ ...ERROR_MESSAGES.BAD_ENTITY }),
-  BAD_ENTITY_ID: Object.freeze({ ...ERROR_MESSAGES.BAD_ENTITY_ID }),
-  DUPLICATE_ID: Object.freeze({ ...ERROR_MESSAGES.DUPLICATE_ID }),
-  BAD_ENTITY_TYPE: Object.freeze({ ...ERROR_MESSAGES.BAD_ENTITY_TYPE }),
-  BAD_ENTITY_POS: Object.freeze({ ...ERROR_MESSAGES.BAD_ENTITY_POS }),
-  ENTITY_OUT_OF_BOUNDS: Object.freeze({ ...ERROR_MESSAGES.ENTITY_OUT_OF_BOUNDS }),
-  BAD_ENTITY_PROPS: Object.freeze({ ...ERROR_MESSAGES.BAD_ENTITY_PROPS }),
-  START_COUNT: Object.freeze({ ...ERROR_MESSAGES.START_COUNT }),
-  BAD_SETTINGS: Object.freeze({ ...ERROR_MESSAGES.BAD_SETTINGS }),
+  BAD_TILE_SIZE: shared('BAD_TILE_SIZE'),
+  BAD_SIZE: shared('BAD_SIZE'),
+  BAD_LAYERS: shared('BAD_LAYERS'),
+  LAYER_LENGTH: shared('LAYER_LENGTH'),
+  BAD_TILE: shared('BAD_TILE'),
+  BAD_ENTITIES: shared('BAD_ENTITIES'),
+  TOO_MANY_ENTITIES: shared('TOO_MANY_ENTITIES'),
+  BAD_ENTITY: shared('BAD_ENTITY'),
+  BAD_ENTITY_ID: shared('BAD_ENTITY_ID'),
+  DUPLICATE_ID: shared('DUPLICATE_ID'),
+  BAD_ENTITY_TYPE: shared('BAD_ENTITY_TYPE'),
+  BAD_ENTITY_POS: shared('BAD_ENTITY_POS'),
+  ENTITY_OUT_OF_BOUNDS: shared('ENTITY_OUT_OF_BOUNDS'),
+  BAD_ENTITY_PROPS: shared('BAD_ENTITY_PROPS'),
+  START_COUNT: shared('START_COUNT'),
+  BAD_SETTINGS: shared('BAD_SETTINGS'),
   TOO_LARGE: msg("गेम बहुत बड़ा हो गया है — कुछ चीज़ें हटाकर उसे छोटा करो।", "The game is too big — remove some things to make it smaller.", "Game bahut bada ho gaya hai — kuch cheezein hataakar use chhota karo."),
   BAD_JSON: msg("फ़ाइल पढ़ी नहीं जा रही — सही गेम फ़ाइल चुनो।", "The file could not be read — choose a valid game file.", "File padhi nahi ja rahi — sahi game file chuno."),
-  NOT_ARRAY: Object.freeze({ ...ERROR_MESSAGES.NOT_ARRAY }),
-  TOO_MANY_RULES: Object.freeze({ ...ERROR_MESSAGES.TOO_MANY_RULES }),
-  BAD_RULE: Object.freeze({ ...ERROR_MESSAGES.BAD_RULE }),
-  UNKNOWN_KEY: Object.freeze({ ...ERROR_MESSAGES.UNKNOWN_KEY }),
+  NOT_ARRAY: shared('NOT_ARRAY'),
+  TOO_MANY_RULES: shared('TOO_MANY_RULES'),
+  BAD_RULE: shared('BAD_RULE'),
+  UNKNOWN_KEY: shared('UNKNOWN_KEY'),
   BAD_ID: msg("नियम की नाम-पहचान गलत है — नाम में सिर्फ़ अक्षर, अंक, - या _ रखो।", "A rule name ID is wrong — use only letters, numbers, - or _ in the name.", "Niyam ki naam-pehchan galat hai — naam me sirf akshar, ank, - ya _ rakho."),
-  MISSING_WHEN: Object.freeze({ ...ERROR_MESSAGES.MISSING_WHEN }),
-  MISSING_THEN: Object.freeze({ ...ERROR_MESSAGES.MISSING_THEN }),
-  BAD_WHEN: Object.freeze({ ...ERROR_MESSAGES.BAD_WHEN }),
-  UNKNOWN_EVENT: Object.freeze({ ...ERROR_MESSAGES.UNKNOWN_EVENT }),
-  BAD_THEN: Object.freeze({ ...ERROR_MESSAGES.BAD_THEN }),
-  UNKNOWN_ACTION: Object.freeze({ ...ERROR_MESSAGES.UNKNOWN_ACTION }),
-  UNKNOWN_PARAM: Object.freeze({ ...ERROR_MESSAGES.UNKNOWN_PARAM }),
-  MISSING_PARAM: Object.freeze({ ...ERROR_MESSAGES.MISSING_PARAM }),
-  BAD_PARAM: Object.freeze({ ...ERROR_MESSAGES.BAD_PARAM }),
-  TEXT_TOO_LONG: Object.freeze({ ...ERROR_MESSAGES.TEXT_TOO_LONG }),
-  DANGEROUS_STRING: Object.freeze({ ...ERROR_MESSAGES.DANGEROUS_STRING }),
-  TOO_DEEP: Object.freeze({ ...ERROR_MESSAGES.TOO_DEEP }),
-  CYCLE: Object.freeze({ ...ERROR_MESSAGES.CYCLE }),
-  FORBIDDEN_KEY: Object.freeze({ ...ERROR_MESSAGES.FORBIDDEN_KEY }),
-  BAD_PARAMS: Object.freeze({ ...ERROR_MESSAGES.BAD_PARAMS }),
-  UNKNOWN_TARGET: Object.freeze({ ...ERROR_MESSAGES.UNKNOWN_TARGET }),
+  MISSING_WHEN: shared('MISSING_WHEN'),
+  MISSING_THEN: shared('MISSING_THEN'),
+  BAD_WHEN: shared('BAD_WHEN'),
+  UNKNOWN_EVENT: shared('UNKNOWN_EVENT'),
+  BAD_THEN: shared('BAD_THEN'),
+  UNKNOWN_ACTION: shared('UNKNOWN_ACTION'),
+  UNKNOWN_PARAM: shared('UNKNOWN_PARAM'),
+  MISSING_PARAM: shared('MISSING_PARAM'),
+  BAD_PARAM: shared('BAD_PARAM'),
+  TEXT_TOO_LONG: shared('TEXT_TOO_LONG'),
+  DANGEROUS_STRING: shared('DANGEROUS_STRING'),
+  TOO_DEEP: shared('TOO_DEEP'),
+  CYCLE: shared('CYCLE'),
+  FORBIDDEN_KEY: shared('FORBIDDEN_KEY'),
+  BAD_PARAMS: shared('BAD_PARAMS'),
+  UNKNOWN_TARGET: shared('UNKNOWN_TARGET'),
 });
 const FALLBACK_MESSAGE = msg(
   "लेवल में एक दिक्कत है — जाँच में बताई जगह को ठीक करो।",
@@ -111,8 +112,8 @@ function buildContext(game, closedDoorIds) {
     if (tile !== TILE.EMPTY && tile !== TILE.ONE_WAY) solidGrid[i] = 1;
   }
   const hazardGrid = new Uint8Array(W * H);
-  const entityTiles = new Array(W * H).fill(null); // cellIndex -> [entity]
-  const goalTiles = new Array(W * H).fill(null); // cellIndex -> [goal entity]
+  const entityTiles = new Array(W * H).fill(null); // cell -> [entity]
+  const goalTiles = new Array(W * H).fill(null); // cell -> [goal]
   for (const e of game.entities) {
     const tx = Math.floor(e.x);
     const ty = Math.floor(e.y);
@@ -133,7 +134,7 @@ function buildContext(game, closedDoorIds) {
   };
   const platforms = [];
   const unmodelledPlatformIds = new Set();
-  let poseBudget = 240; // total sampled poses across modelled platforms
+  let poseBudget = 240;
   const platformEntities = game.entities
     .filter((e) => e.type === "movingPlatform")
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
@@ -335,7 +336,7 @@ function simulate(ctx, startNode, actionVx, jump, delay = 0) {
   const dt = PHYSICS.fixedDt;
   const gravityDt = PHYSICS.gravity * dt;
   for (let tick = 0; tick < MAX_TICKS; tick++) {
-    if (tick === delay) vx = actionVx; // air steering kicks in
+    if (tick === delay) vx = actionVx;
     vy = Math.min(vy + gravityDt, PHYSICS.maxFall);
     let hitWall = false;
     if (vx !== 0) {
@@ -361,7 +362,7 @@ function simulate(ctx, startNode, actionVx, jump, delay = 0) {
     const prevBottom = y + PLAYER_H;
     y += vy * dt;
     let grounded = false;
-    let groundedPlat = null; // { plat, pose, slotIdx, valid } deck landing
+    let groundedPlat = null; // deck landing
     if (vy !== 0) {
       const falling = vy > 0;
       const x0 = Math.max(0, Math.floor(x / TS));
@@ -484,9 +485,9 @@ function simulate(ctx, startNode, actionVx, jump, delay = 0) {
         return { landing: null, touched, died: false };
       }
       if (hitWall && vx === 0 && !airborne) {
-        return { landing: null, touched, died: false }; // walked into a wall
+        return { landing: null, touched, died: false };
       }
-      continue; // still settling / walking along the deck
+      continue;
     }
     const cx = Math.floor((x + PLAYER_W / 2) / TS);
     const cy = Math.round((y + PLAYER_H) / TS) - 1;
@@ -500,7 +501,7 @@ function simulate(ctx, startNode, actionVx, jump, delay = 0) {
       return { landing: cellNode(cx, cy), touched, died: false };
     }
     if (hitWall && vx === 0 && !airborne) {
-      return { landing: null, touched, died: false }; // walked into a wall
+      return { landing: null, touched, died: false };
     }
     if (vx === 0 && airborne && !standing) {
       return { landing: null, touched, died: false };
@@ -531,19 +532,19 @@ function explore(game, closedDoorIds, startEntity, prebuiltCtx = null) {
   const result = {
     ctx,
     spawnCell,
-    startCell: null, // start node tile position, once resolved
-    startKey: null, // start node key (cell or platform node)
+    startCell: null,
+    startKey: null,
     nodes: new Map(), // nodeKey -> node
-    dist: new Map(), // nodeKey -> BFS steps
-    parent: new Map(), // nodeKey -> parent nodeKey
-    edges: new Map(), // nodeKey -> Map(neighborKey -> goalTouchedOnEdge)
+    dist: new Map(), // node -> steps
+    parent: new Map(), // node -> parent
+    edges: new Map(), // node -> Map
     touchedFlags: new Uint8Array(ctx.W * ctx.H),
     touchedCount: 0,
-    safeTouchedEntityIds: new Set(), // touched by an action that landed
+    safeTouchedEntityIds: new Set(),
     touchedEntityIds: new Set(),
     goalFromCells: new Set(),
     deathFromCells: new Set(),
-    bestGoal: null, // { goalId, fromKey|null, tiles }
+    bestGoal: null, // best goal
     spawnFallTiles: 0,
     spawnDied: false,
   };
@@ -636,7 +637,7 @@ function explore(game, closedDoorIds, startEntity, prebuiltCtx = null) {
       }
     }
   } else {
-    result.spawnDied = true; // spawn inside solid; caller reports it
+    result.spawnDied = true;
   }
   if (!startNode) return result;
   result.startCell = startNode.pos;
@@ -672,7 +673,7 @@ function explore(game, closedDoorIds, startEntity, prebuiltCtx = null) {
     }
     if (node.platformId) {
       const plat = ctx.platforms[node.platIdx];
-      const neighbours = []; // [poseIdx, slotIdx], original visit order
+      const neighbours = []; // [pose,slot] kram mein
       for (const dPose of [-1, 1]) {
         const poseIdx = node.poseIdx + dPose;
         if (plat.poses[poseIdx]) neighbours.push([poseIdx, node.slotIdx]);
@@ -754,7 +755,7 @@ function keyOpensDoor(keyEntity, doorEntity) {
 export function validateLevel(game, opts = {}) {
   const maxSoftLockReports = Number.isFinite(opts.maxSoftLockReports)
     && opts.maxSoftLockReports >= 0
-    ? Math.floor(opts.maxSoftLockReports) : 5; // Wave46: NaN cap bypass na kare
+    ? Math.floor(opts.maxSoftLockReports) : 5; // Wave 46
   const schema = validateGame(game);
   if (!schema.ok) {
     return {

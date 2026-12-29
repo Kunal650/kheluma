@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v60'; // v60: Wave 58 (Tasks 351-355) board 352
+const CACHE_VERSION = 'v61'; // v61: Wave 59 (Tasks 356-360) board 357
 const CACHE_NAME = `kheluma-cache-${CACHE_VERSION}`;
 const PRECACHE_URLS = [
   './',
@@ -98,10 +98,10 @@ self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  if (url.origin !== self.location.origin) return; // never proxy/cache cross-origin
+  if (url.origin !== self.location.origin) return;
   event.respondWith(
     caches.match(request, { ignoreSearch: true }).then((cached) => {
-      if (cached) return cached; // cache-first: offline app shell
+      if (cached) return cached;
       return fetch(request)
         .then((response) => {
           const cacheable = response && response.ok &&

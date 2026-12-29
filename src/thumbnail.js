@@ -2,9 +2,7 @@ import { TILE_COLORS, themeFor } from "./renderer.js";
 import { encodeQR } from "./qr.js";
 import { truncateGameName } from "./schema.js";
 export const THUMBNAIL_SIZES = Object.freeze({
-  share: Object.freeze({ width: 1200, height: 630 }),
-  square: Object.freeze({ width: 600, height: 600 }),
-});
+  share: Object.freeze({ width: 1200, height: 630 }), square: Object.freeze({ width: 600, height: 600 }), });
 export const MAX_THUMBNAIL_NAME_CHARS = 48;
 export const FALLBACK_THUMBNAIL_NAME = "मेरा गेम";
 export const THUMBNAIL_CREDIT = "खेलुमा से बनाया • Kheluma: make 2D games in your browser";
@@ -13,8 +11,8 @@ export const THUMBNAIL_THEME_LABEL = "नज़ारा";
 export const MAX_SHARE_CARD_LINK_CHARS = 48;
 export const MIN_THUMBNAIL_QR_MODULE_PX = 3;
 export const MAX_THUMBNAIL_QR_PX = 448;
-const QR_QUIET_MODULES = 4; // QR spec ka safed kinara, har taraf
-const MAX_SCAN_COLS = 140; // isse zyada chauda level sample hota hai
+const QR_QUIET_MODULES = 4;
+const MAX_SCAN_COLS = 140;
 const MAX_SCAN_ROWS = 90;
 const MAX_ENTITIES_SCANNED = 2000;
 const MAX_ENTITIES_DRAWN = 500;
@@ -38,8 +36,7 @@ export function thumbnailSize(option) {
       Number.isFinite(v) ? Math.min(2048, Math.max(16, Math.round(v))) : dflt;
     return {
       width: clamp(option.width, THUMBNAIL_SIZES.share.width),
-      height: clamp(option.height, THUMBNAIL_SIZES.share.height),
-    };
+      height: clamp(option.height, THUMBNAIL_SIZES.share.height), };
   }
   return { ...THUMBNAIL_SIZES.share };
 }
@@ -48,7 +45,7 @@ export function thumbnailFilename(game, sizeOption) {
   try {
     rawName = game?.name;
   } catch {
-    rawName = null; // hostile getter wala game object
+    rawName = null;
   }
   const slug = sanitizeThumbnailName(rawName, "")
     .toLowerCase()
@@ -61,8 +58,7 @@ export function thumbnailFilename(game, sizeOption) {
 }
 const FALLBACK_THEME = Object.freeze({
   id: "gali", labelHi: "गली", labelEn: "Lane", labelHinglish: "Gali",
-  sky: "#aee7ff", far: "#9fc7e8", near: "#7fb2dd", sun: "#fff3b0", ground: "#8a5a33",
-});
+  sky: "#aee7ff", far: "#9fc7e8", near: "#7fb2dd", sun: "#fff3b0", ground: "#8a5a33", });
 function safeTheme(game) {
   let raw;
   try {
@@ -135,31 +131,24 @@ function drawEntityMark(ctx, entity, x, y, ts) {
   const cy = y + ts / 2;
   const r = Math.max(2, ts * 0.34);
   switch (entity.type) {
-    case "coin":
-      circle(ctx, "#f2c230", cx, cy, r);
+    case "coin": circle(ctx, "#f2c230", cx, cy, r);
       circle(ctx, "#ffe27a", cx, cy, r * 0.55);
       break;
-    case "key":
-      circle(ctx, "#e8a020", cx - r * 0.4, cy - r * 0.3, r * 0.55);
+    case "key": circle(ctx, "#e8a020", cx - r * 0.4, cy - r * 0.3, r * 0.55);
       rect(ctx, "#e8a020", cx, cy, r * 1.1, Math.max(2, ts * 0.14));
       break;
-    case "door":
-      rect(ctx, "#6b4423", x + ts * 0.2, y - ts * 0.4, ts * 0.6, ts * 1.4);
+    case "door": rect(ctx, "#6b4423", x + ts * 0.2, y - ts * 0.4, ts * 0.6, ts * 1.4);
       circle(ctx, "#f2c230", x + ts * 0.68, cy, Math.max(1.5, ts * 0.08));
       break;
-    case "goal":
-      rect(ctx, "#5a4632", cx - 1.5, y - ts * 0.8, 3, ts * 1.8);
+    case "goal": rect(ctx, "#5a4632", cx - 1.5, y - ts * 0.8, 3, ts * 1.8);
       triangle(ctx, "#e0483e", cx + 1.5, y - ts * 0.8, cx + ts * 0.6, y - ts * 0.55, cx + 1.5, y - ts * 0.3);
       break;
-    case "checkpoint":
-      rect(ctx, "#5a4632", cx - 1.5, y - ts * 0.4, 3, ts * 1.4);
+    case "checkpoint": rect(ctx, "#5a4632", cx - 1.5, y - ts * 0.4, 3, ts * 1.4);
       triangle(ctx, "#2e9e5b", cx + 1.5, y - ts * 0.4, cx + ts * 0.5, y - ts * 0.2, cx + 1.5, y);
       break;
-    case "hazard":
-      triangle(ctx, "#c7ccd1", x, y + ts, cx, y + ts * 0.3, x + ts, y + ts);
+    case "hazard": triangle(ctx, "#c7ccd1", x, y + ts, cx, y + ts * 0.3, x + ts, y + ts);
       break;
-    case "enemy":
-      circle(ctx, "#9b4dca", cx, cy + ts * 0.1, r);
+    case "enemy": circle(ctx, "#9b4dca", cx, cy + ts * 0.1, r);
       circle(ctx, "#ffffff", cx - r * 0.35, cy, r * 0.28);
       circle(ctx, "#ffffff", cx + r * 0.35, cy, r * 0.28);
       break;
@@ -168,20 +157,17 @@ function drawEntityMark(ctx, entity, x, y, ts) {
       rect(ctx, "#4e7fa8", x, y + ts * 0.3, wTiles * ts, Math.max(3, ts * 0.34));
       break;
     }
-    case "signboard":
-      rect(ctx, "#6b4423", cx - 2, y + ts * 0.45, 4, ts * 0.55);
+    case "signboard": rect(ctx, "#6b4423", cx - 2, y + ts * 0.45, 4, ts * 0.55);
       rect(ctx, "#c98f4e", x + ts * 0.08, y + ts * 0.08, ts * 0.84, ts * 0.42);
       break;
     case "switch":
       circle(ctx, entity.props?.active === true ? "#2e9e5b" : "#e0483e", cx, cy + ts * 0.15, r * 0.7);
       break;
-    case "start":
-      circle(ctx, "#2e9e5b", cx, cy, r);
+    case "start": circle(ctx, "#2e9e5b", cx, cy, r);
       circle(ctx, "#ffffff", cx, cy, r * 0.62);
       triangle(ctx, "#e8734a", cx - r * 0.3, cy - r * 0.45, cx + r * 0.5, cy, cx - r * 0.3, cy + r * 0.45);
       break;
-    default:
-      circle(ctx, "#e0483e", cx, cy, r * 0.6);
+    default: circle(ctx, "#e0483e", cx, cy, r * 0.6);
   }
 }
 function planThumbnailQr(shareUrl, width, height) {
@@ -197,10 +183,8 @@ function planThumbnailQr(shareUrl, width, height) {
   const encoded = encodeQR(shareUrl.trim());
   if (!encoded.ok) {
     return {
-      drawn: false,
-      reason: encoded.error.code === "QR_TOO_LARGE" ? "too-large" : "invalid-url",
-      payloadBytes: encoded.error.payloadBytes,
-    };
+      drawn: false, reason: encoded.error.code === "QR_TOO_LARGE" ? "too-large" : "invalid-url",
+      payloadBytes: encoded.error.payloadBytes, };
   }
   const totalModules = encoded.size + QR_QUIET_MODULES * 2;
   const landscape = width > height;
@@ -210,38 +194,21 @@ function planThumbnailQr(shareUrl, width, height) {
   const fitModulePx = Math.floor(maxBox / totalModules);
   if (fitModulePx < MIN_THUMBNAIL_QR_MODULE_PX) {
     return {
-      drawn: false,
-      reason: "too-dense",
-      version: encoded.version,
-      size: encoded.size,
-    };
+      drawn: false, reason: "too-dense", version: encoded.version, size: encoded.size, };
   }
-  const capModulePx = Math.max(
-    MIN_THUMBNAIL_QR_MODULE_PX,
-    Math.floor(MAX_THUMBNAIL_QR_PX / totalModules)
+  const capModulePx = Math.max( MIN_THUMBNAIL_QR_MODULE_PX, Math.floor(MAX_THUMBNAIL_QR_PX / totalModules)
   );
   const modulePx = Math.min(fitModulePx, capModulePx);
   const qrPx = modulePx * totalModules;
   const panelW = landscape ? qrPx + 32 : width;
   const labelChars = Array.from(THUMBNAIL_QR_LABEL).length;
-  const labelFontPx = Math.max(
-    12,
-    Math.min(
-      30,
-      Math.round(qrPx * 0.055) || 16,
+  const labelFontPx = Math.max( 12, Math.min( 30, Math.round(qrPx * 0.055) || 16,
       Math.floor((panelW - 16) / (labelChars * 0.62))
     )
   );
   return {
-    drawn: true,
-    encoded,
-    landscape,
-    modulePx,
-    qrPx,
-    panelW,
-    panelH: landscape ? height : qrPx + labelFontPx + 40,
-    labelFontPx,
-  };
+    drawn: true, encoded, landscape, modulePx, qrPx, panelW,
+    panelH: landscape ? height : qrPx + labelFontPx + 40, labelFontPx, };
 }
 function drawThumbnailQr(ctx, plan, width, height) {
   const { encoded, modulePx, qrPx, labelFontPx } = plan;
@@ -265,11 +232,8 @@ function drawThumbnailQr(ctx, plan, width, height) {
       const dark = col < encoded.size && encoded.modules[row][col];
       if (dark && runStart < 0) runStart = col;
       if (!dark && runStart >= 0) {
-        ctx.fillRect(
-          x + (runStart + QR_QUIET_MODULES) * modulePx,
-          y + (row + QR_QUIET_MODULES) * modulePx,
-          (col - runStart) * modulePx,
-          modulePx
+        ctx.fillRect( x + (runStart + QR_QUIET_MODULES) * modulePx, y + (row + QR_QUIET_MODULES) * modulePx,
+          (col - runStart) * modulePx, modulePx
         );
         runStart = -1;
       }
@@ -279,21 +243,11 @@ function drawThumbnailQr(ctx, plan, width, height) {
   ctx.font = `700 ${labelFontPx}px ${FONT_STACK}`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.fillText(
-    THUMBNAIL_QR_LABEL,
-    panelX + plan.panelW / 2,
-    y + qrPx + 12 + labelFontPx / 2
+  ctx.fillText( THUMBNAIL_QR_LABEL, panelX + plan.panelW / 2, y + qrPx + 12 + labelFontPx / 2
   );
   return {
-    drawn: true,
-    version: encoded.version,
-    size: encoded.size,
-    modulePx,
-    x,
-    y,
-    qrPx,
-    label: THUMBNAIL_QR_LABEL,
-  };
+    drawn: true, version: encoded.version, size: encoded.size, modulePx, x, y, qrPx,
+    label: THUMBNAIL_QR_LABEL, };
 }
 export function drawThumbnail(ctx, game, opts = {}) {
   if (!ctx || typeof ctx.fillRect !== "function" || typeof ctx.fillText !== "function") {
@@ -318,20 +272,15 @@ export function drawThumbnail(ctx, game, opts = {}) {
   }
   const rawW = Number.isFinite(game?.width) && game.width > 0 ? Math.floor(game.width) : 20;
   const rawH = Number.isFinite(game?.height) && game.height > 0 ? Math.floor(game.height) : 12;
-  const stride = Math.max(
-    1,
-    Math.ceil(rawW / MAX_SCAN_COLS),
-    Math.ceil(rawH / MAX_SCAN_ROWS)
+  const stride = Math.max( 1, Math.ceil(rawW / MAX_SCAN_COLS), Math.ceil(rawH / MAX_SCAN_ROWS)
   );
   const cols = Math.ceil(rawW / stride);
   const rows = Math.ceil(rawH / stride);
   const pad = Math.round(contentW * 0.035);
-  const ts = Math.max(
-    1,
-    Math.min((contentW - pad * 2) / cols, (previewH - pad) / rows)
+  const ts = Math.max( 1, Math.min((contentW - pad * 2) / cols, (previewH - pad) / rows)
   );
   const originX = (contentW - cols * ts) / 2;
-  const originY = previewH - rows * ts; // zameen neeche chipki rahe
+  const originY = previewH - rows * ts;
   const layers = game?.layers && typeof game.layers === "object" ? game.layers : {};
   let tilesDrawn = 0;
   const drawLayer = (layer, colorFor, inset) => {
@@ -342,14 +291,9 @@ export function drawThumbnail(ctx, game, opts = {}) {
         if (idx >= layer.length) continue;
         const id = layer[idx];
         if (!id) continue;
-        const cell = ts; // ek sampled cell = ek preview tile
-        rect(
-          ctx,
-          colorFor(id),
-          originX + (tx / stride) * ts + inset,
-          originY + (ty / stride) * ts + inset,
-          Math.max(1, cell - inset * 2),
-          Math.max(1, cell - inset * 2)
+        const cell = ts;
+        rect( ctx, colorFor(id), originX + (tx / stride) * ts + inset, originY + (ty / stride) * ts + inset,
+          Math.max(1, cell - inset * 2), Math.max(1, cell - inset * 2)
         );
         tilesDrawn++;
       }
@@ -369,11 +313,7 @@ export function drawThumbnail(ctx, game, opts = {}) {
     if (!entity || typeof entity !== "object") continue;
     if (!Number.isFinite(entity.x) || !Number.isFinite(entity.y)) continue;
     if (entity.x < 0 || entity.y < 0 || entity.x >= rawW || entity.y >= rawH) continue;
-    drawEntityMark(
-      ctx,
-      entity,
-      originX + (entity.x / stride) * ts,
-      originY + (entity.y / stride) * ts,
+    drawEntityMark( ctx, entity, originX + (entity.x / stride) * ts, originY + (entity.y / stride) * ts,
       Math.max(6, ts)
     );
     entitiesDrawn++;
@@ -382,20 +322,13 @@ export function drawThumbnail(ctx, game, opts = {}) {
   rect(ctx, "#f2c230", 0, previewH, contentW, Math.max(4, height * 0.008));
   const nameChars = Array.from(name).length;
   const baseFont = square ? 46 : 58;
-  let fontPx = Math.max(
-    24,
-    Math.round(baseFont * Math.min(1, 22 / Math.max(22, nameChars)))
+  let fontPx = Math.max( 24, Math.round(baseFont * Math.min(1, 22 / Math.max(22, nameChars)))
   );
   let creditFontPx = square ? 20 : 22;
   if (qrPlan.drawn) {
-    fontPx = Math.max(
-      18,
-      Math.min(fontPx, Math.floor((contentW - 32) / (nameChars * 0.62)))
+    fontPx = Math.max( 18, Math.min(fontPx, Math.floor((contentW - 32) / (nameChars * 0.62)))
     );
-    creditFontPx = Math.max(
-      13,
-      Math.min(
-        creditFontPx,
+    creditFontPx = Math.max( 13, Math.min( creditFontPx,
         Math.floor((contentW - 24) / (Array.from(THUMBNAIL_CREDIT).length * 0.52))
       )
     );
@@ -403,10 +336,7 @@ export function drawThumbnail(ctx, game, opts = {}) {
   const linkText = shareCardLinkText(opts?.shareUrl);
   const metaLine = `${THUMBNAIL_THEME_LABEL}: ${theme.labelHi}` +
     (linkText ? ` • ${linkText}` : "");
-  const metaFontPx = Math.max(
-    12,
-    Math.min(
-      square ? 20 : 22,
+  const metaFontPx = Math.max( 12, Math.min( square ? 20 : 22,
       Math.floor((contentW - 24) / (Array.from(metaLine).length * 0.52))
     )
   );
@@ -427,8 +357,7 @@ export function drawThumbnail(ctx, game, opts = {}) {
   return {
     width, height, name,
     theme: { id: theme.id, labelHi: theme.labelHi, labelEn: theme.labelEn, labelHinglish: theme.labelHinglish },
-    linkText, tilesDrawn, entitiesDrawn, qr,
-  };
+    linkText, tilesDrawn, entitiesDrawn, qr, };
 }
 export function thumbnailCard(game, opts = {}) {
   let meta;
@@ -437,21 +366,16 @@ export function thumbnailCard(game, opts = {}) {
     meta = {
       name: sanitizeThumbnailName(opts?.title ?? game?.name),
       theme: { id: theme.id, labelHi: theme.labelHi, labelEn: theme.labelEn, labelHinglish: theme.labelHinglish },
-      linkText: shareCardLinkText(opts?.shareUrl),
-      filename: thumbnailFilename(game, opts?.size),
-    };
+      linkText: shareCardLinkText(opts?.shareUrl), filename: thumbnailFilename(game, opts?.size), };
   } catch {
     meta = {
       name: FALLBACK_THUMBNAIL_NAME,
       theme: { id: FALLBACK_THEME.id, labelHi: FALLBACK_THEME.labelHi, labelEn: FALLBACK_THEME.labelEn, labelHinglish: FALLBACK_THEME.labelHinglish },
-      linkText: "",
-      filename: "kheluma-game-share.png",
-    };
+      linkText: "", filename: "kheluma-game-share.png", };
   }
   const noCanvas = { ...meta, dataUrl: null, qr: { drawn: false, reason: "no-canvas" } };
   try {
-    const create =
-      typeof opts?.createCanvas === "function"
+    const create = typeof opts?.createCanvas === "function"
         ? opts.createCanvas
         : () => globalThis.document?.createElement?.("canvas");
     const canvas = create();
@@ -463,16 +387,10 @@ export function thumbnailCard(game, opts = {}) {
     if (!ctx) return noCanvas;
     const drawn = drawThumbnail(ctx, game, opts);
     return {
-      ...meta,
-      name: drawn.name,
-      theme: drawn.theme,
-      linkText: drawn.linkText,
-      dataUrl:
+      ...meta, name: drawn.name, theme: drawn.theme, linkText: drawn.linkText, dataUrl:
         typeof canvas.toDataURL === "function"
           ? canvas.toDataURL("image/png")
-          : null,
-      qr: drawn.qr,
-    };
+          : null, qr: drawn.qr, };
   } catch {
     return noCanvas;
   }
