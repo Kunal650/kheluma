@@ -3,14 +3,12 @@ import { createSim, stepSim, simHash } from './sim.js';
 export function createInputState() {
   return { left: false, right: false, jump: false };
 }
-// Wave52: keyboard+touch ek state, har source ka holder (WeakMap).
 const inputHolders = new WeakMap();
 export function setInputHeld(state, action, holder, held) {
-  // Wave53: primitive state WeakMap key nahi; chup, throw nahi.
   if (!state || (typeof state !== 'object' && typeof state !== 'function')) return;
   let byAction = inputHolders.get(state);
   if (!byAction) {
-    byAction = { left: new Set(), right: new Set(), jump: new Set() };
+    byAction = { __proto__: null, left: new Set(), right: new Set(), jump: new Set() };
     inputHolders.set(state, byAction);
   }
   const holders = byAction[action];
@@ -18,13 +16,20 @@ export function setInputHeld(state, action, holder, held) {
   if (held) holders.add(holder); else holders.delete(holder);
   try { state[action] = holders.size > 0; } catch { /* frozen state: chup */ }
 }
-// Wave53: blur/hidden par fn apne holder chhode; lautaya fn listener hataye.
 export function watchBlurHidden(blurNodes, doc, fn) {
+  const run = () => { try { fn(); } catch { /* chup */ } };
   const onVis = () => {
-    try { if (doc.visibilityState === 'hidden' || doc.hidden) fn(); } catch { /* chup */ }
+    let hidden = false;
+    try { hidden = doc.visibilityState === 'hidden'; } catch { /* chup */ }
+    try { hidden = hidden || !!doc.hidden; } catch { /* chup */ }
+    if (hidden) run();
   };
-  const extra = blurNodes.filter(Boolean).map((n) => [n, 'blur', fn]);
-  if (typeof doc?.addEventListener === 'function') extra.push([doc, 'visibilitychange', onVis]);
+  const nodes = Array.isArray(blurNodes) ? blurNodes : [blurNodes];
+  const extra = nodes.filter(Boolean)
+    .flatMap((n) => [[n, 'blur', run], [n, 'pagehide', run]]);
+  try {
+    if (typeof doc?.addEventListener === 'function') extra.push([doc, 'visibilitychange', onVis]);
+  } catch { /* chup */ }
   for (const [n, t, f] of extra) try { n.addEventListener(t, f); } catch { /* best-effort */ }
   return () => {
     for (const [n, t, f] of extra) try { n.removeEventListener?.(t, f); } catch { /* chup */ }
@@ -39,13 +44,10 @@ const KEY_MAP = Object.freeze({
   KeyW: 'jump',
   Space: 'jump',
 });
-// KeyboardEvent.code -> action ya null.
 export function keyToAction(code) {
-  // Wave51: non-string code (null-proto object samet) throw na
   if (typeof code !== 'string') return null;
   return Object.prototype.hasOwnProperty.call(KEY_MAP, code) ? KEY_MAP[code] : null;
 }
-// Task 180: form control par game keys chhodo (typ
 export function isFormControlKeyEvent(event) {
   const el = event && event.target;
   if (!el || typeof el !== 'object') return false;
@@ -56,16 +58,13 @@ export function isFormControlKeyEvent(event) {
       (tag === 'BUTTON' || tag === 'SUMMARY' || tag === 'A')) return true;
   return false;
 }
-// keydown/keyup listeners target par lagao.
 export function attachKeyboard(target, state) {
   if (!target || typeof target.addEventListener !== 'function' ||
       typeof target.removeEventListener !== 'function') {
     throw new TypeError('attachKeyboard: target must be an EventTarget');
   }
-  // Wave51: frozen/kharab state handler throw na kare.
   const st = state && (typeof state === 'object' || typeof state === 'function')
     ? state : createInputState();
-  // Wave52: har key ka holder; ek chhodo, doosra daba rahe.
   const tokens = new Map();
   const tokenFor = (code) => {
     if (!tokens.has(code)) tokens.set(code, {});
@@ -73,34 +72,39 @@ export function attachKeyboard(target, state) {
   };
   const onKeyDown = (event) => {
     const action = keyToAction(event && event.code);
-    if (!action || isFormControlKeyEvent(event)) return;
+    if (!action || event.ctrlKey || event.metaKey || event.altKey ||
+        event.isComposing || isFormControlKeyEvent(event)) return;
     if (typeof event.preventDefault === 'function') event.preventDefault();
     setInputHeld(st, action, tokenFor(event.code), true);
   };
   const onKeyUp = (event) => {
     const action = keyToAction(event && event.code);
     if (!action) return;
-    // Bina dabaye keyup doosre ka holder nahi kaatta.
     setInputHeld(st, action, tokenFor(event.code), false);
     if (isFormControlKeyEvent(event)) return;
     if (typeof event.preventDefault === 'function') event.preventDefault();
   };
-  // Wave53: blur/hidden par apne holder; repeat keydown phir lagayega.
   const releaseAll = () => {
     for (const [code, token] of tokens) setInputHeld(st, keyToAction(code), token, false);
   };
   let doc = target, win = null;
-  try { doc = target.document || target; win = target.defaultView; } catch { /* target hi kaafi */ }
+  try { doc = target.ownerDocument || target.document || target; } catch { /* target hi kaafi */ }
+  try { win = target.defaultView || doc.defaultView || null; } catch { /* chup */ }
   const unwatch = watchBlurHidden([target, win !== target ? win : null], doc, releaseAll);
-  target.addEventListener('keydown', onKeyDown);
-  target.addEventListener('keyup', onKeyUp);
+  try {
+    target.addEventListener('keydown', onKeyDown);
+    target.addEventListener('keyup', onKeyUp);
+  } catch (err) { unwatch(); throw err; } // aadha attach: watcher leak nahi
+  let detached = false;
   return function detach() {
-    target.removeEventListener('keydown', onKeyDown);
-    target.removeEventListener('keyup', onKeyUp);
+    if (detached) return;
+    detached = true;
+    for (const [t, f] of [['keydown', onKeyDown], ['keyup', onKeyUp]]) {
+      try { target.removeEventListener(t, f); } catch { /* chup */ }
+    }
     unwatch();
   };
 }
-// Scripted input replay, deterministic.
 export function replayInputs(game, inputScript) {
   if (!Array.isArray(inputScript)) {
     throw new TypeError('replayInputs: inputScript must be an array');

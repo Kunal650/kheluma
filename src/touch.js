@@ -1,15 +1,12 @@
 // Touch controls (Tasks 4+6, 99). Wave52: holder registry saajha.
 import { setInputHeld, watchBlurHidden } from './input.js';
-// labelHinglish spellings strings.js + exporter loc
 export const TOUCH_BUTTONS = [
   { action: "left", labelHi: "बायाँ", labelEn: "Left", labelHinglish: "Baayaan", symbol: "◀" },
   { action: "right", labelHi: "दायाँ", labelEn: "Right", labelHinglish: "Daayaan", symbol: "▶" },
   { action: "jump", labelHi: "कूदो", labelEn: "Jump", labelHinglish: "Koodo", symbol: "▲" },
 ];
-// Minimum touch target size in CSS pixels (accessi
 export const MIN_TARGET_PX = 48;
 const ACTIONS = new Set(TOUCH_BUTTONS.map((b) => b.action));
-// On-screen controls HTML; lang hi default/fallbac
 export function touchControlsHTML(lang = "hi") {
   const g = lang === "en" ? "Game controls / खेल के बटन"
     : lang === "hinglish" ? "Khel ke button" : "खेल के बटन / Game controls";
@@ -29,7 +26,6 @@ function findTouchElements(root) {
   if (typeof root.querySelectorAll === "function") {
     return Array.from(root.querySelectorAll("[data-touch]"));
   }
-  // Fallback for plain-object trees (tests, non-DOM
   const found = [];
   const walk = (node) => {
     if (!node) return;
@@ -40,27 +36,22 @@ function findTouchElements(root) {
   walk(root);
   return found;
 }
-// [data-touch] elements inputState se bandho.
 export function bindTouchButtons(root, inputState) {
-  // Wave51: frozen/kharab state bind/press throw na kare.
   const state = inputState &&
     (typeof inputState === "object" || typeof inputState === "function")
     ? inputState : {};
-  const set = (a, value) => {
-    try { state[a] = value; } catch { /* frozen state: chup */ }
-  };
   for (const a of ACTIONS) {
     let current;
     try { current = state[a]; } catch { current = undefined; }
-    if (typeof current !== "boolean") set(a, false);
+    if (typeof current !== "boolean") setInputHeld(state, a, {}, false);
   }
   const bindings = [];
   for (const el of findTouchElements(root)) {
     const a = actionOf(el);
     if (!a || typeof el.addEventListener !== "function") continue;
-    // Wave52/53: har binding+ungli ka holder; ek uthi, doosri band nahi.
     const active = new Map();
     const press = (ev) => {
+      if (ev?.button) return;
       ev?.preventDefault?.();
       try { el.setPointerCapture?.(ev?.pointerId); } catch { /* best-effort */ }
       const id = ev?.pointerId ?? null;
@@ -71,7 +62,6 @@ export function bindTouchButtons(root, inputState) {
       ev?.preventDefault?.();
       const id = ev?.pointerId ?? null;
       let token = active.get(id);
-      // Bina-id release: ek ungli ho to wahi; anjaan be-asar.
       if (!token && id === null && active.size === 1) {
         token = [...active.values()][0];
         active.clear();
@@ -83,11 +73,11 @@ export function bindTouchButtons(root, inputState) {
       pointerup: release,
       pointercancel: release,
       pointerleave: release,
+      lostpointercapture: release,
     };
     for (const [t, fn] of Object.entries(h)) el.addEventListener(t, fn);
     bindings.push([el, a, h, active]);
   }
-  // Wave53: hidden/blur par apne touch holder chhodo.
   const releaseAll = () => {
     for (const [, a, , active] of bindings) {
       for (const token of active.values()) setInputHeld(state, a, token, false);
@@ -97,6 +87,9 @@ export function bindTouchButtons(root, inputState) {
   let doc = null, win = null;
   try {
     doc = root?.ownerDocument || root?.document || (root?.defaultView ? root : null);
+  } catch { /* button se koshish neeche */ }
+  try {
+    doc = doc || bindings[0]?.[0]?.ownerDocument || null;
     win = doc?.defaultView;
   } catch { /* doc na mile to sirf button event */ }
   const unwatch = watchBlurHidden([win], doc, releaseAll);
@@ -106,8 +99,9 @@ export function bindTouchButtons(root, inputState) {
     bound = false;
     unwatch();
     for (const [el, a, h, active] of bindings) {
-      for (const [t, fn] of Object.entries(h)) el.removeEventListener?.(t, fn);
-      // Apne holder chhodo; keyboard daba rahe to rahe.
+      for (const [t, fn] of Object.entries(h)) {
+        try { el.removeEventListener?.(t, fn); } catch { /* chup */ }
+      }
       for (const token of active.values()) setInputHeld(state, a, token, false);
       active.clear();
     }

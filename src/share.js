@@ -3,13 +3,9 @@ import { sanitizeGame, importGameJSON } from './transfer.js';
 import { tri, triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 // Tier 1 (QR): byte-mode EC M max 2,331 payload by
 export const SHARE_QR_LIMIT_BYTES = 2331;
-// Tier 2: ~8 KB per-field limit (Apache/nginx).
 export const SHARE_URL_CAP = 8000;
-// Hard cap on the base64url payload length, checke
 export const MAX_SHARE_PAYLOAD_CHARS = 720000;
-// Whole-input cap, trim/split se pehle jaancho.
 export const MAX_SHARE_INPUT_CHARS = MAX_SHARE_PAYLOAD_CHARS + 8192;
-// Base URLs longer than this are not real share ta
 const MAX_BASE_URL_CHARS = 8192;
 export const SHARE_HASH_PREFIX = '#g=g1.';
 const FRAME_MAGIC = 0x4b; // 'K'
@@ -63,7 +59,6 @@ function base64UrlEncode(bytes) {
   }
   return out;
 }
-// Strict decode; returns Uint8Array or null on any
 function base64UrlDecode(text) {
   let s = text;
   if (s.endsWith('==')) s = s.slice(0, -2);
@@ -96,7 +91,6 @@ function writeVarint(out, value) {
     out.push(byte);
   } while (v > 0);
 }
-// Returns { value, next } or null when truncated /
 function readVarint(bytes, start) {
   let value = 0;
   let shift = 1;
@@ -118,7 +112,6 @@ function lzHash(bytes, i) {
   const v = (bytes[i] << 16) ^ (bytes[i + 1] << 8) ^ bytes[i + 2];
   return (v * 2654435761 >>> 0) >> (32 - LZ_HASH_BITS);
 }
-// LZ77 tokenise: hash chains + one-step lazy match
 function lzTokenise(bytes, maxMatch = Infinity, maxOffset = LZ_WINDOW) {
   const n = bytes.length;
   const tokens = [];
@@ -185,7 +178,6 @@ function lzTokenise(bytes, maxMatch = Infinity, maxOffset = LZ_WINDOW) {
   }
   return tokens;
 }
-// Byte-format LZ77 payload (methods 1/3) from a to
 function lzCompressTokens(tokens) {
   const out = [];
   let flagPos = -1;
@@ -219,7 +211,6 @@ function lzCompressTokens(tokens) {
 function lzCompress(bytes) {
   return lzCompressTokens(lzTokenise(bytes));
 }
-// Decompress exactly expectedLength; gadbad par nu
 function lzDecompress(payload, expectedLength) {
   const out = new Uint8Array(expectedLength);
   let pos = 0; // write position
@@ -269,7 +260,6 @@ function dictSubstitute(jsonText) {
   }
   return out;
 }
-// dictSubstitute ulta, expansion cap ke saath (~22
 function dictExpand(text, maxChars) {
   let out = '';
   let start = 0;
@@ -294,7 +284,6 @@ const HUFF_OFF_EXTRA = [0, 0, 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7, 8,
 const HUFF_END_SYMBOL = 256;
 const HUFF_MAX_MATCH = 258;
 const HUFF_MAX_OFFSET = 32768; // offset alphabet ceiling (24577 + 2^13 - 1)
-// Code lengths se canonical codes: {lengths,codes,
 function buildHuffman(lengthsHex) {
   const lengths = [...lengthsHex].map((c) => parseInt(c, 16));
   const maxLen = Math.max(...lengths);
@@ -343,7 +332,6 @@ function huffOffsetSymbol(offset) {
   while (s > 0 && HUFF_OFF_BASE[s] > offset) s--;
   return s;
 }
-// Bit-pack the LZ token stream; null if the static
 function huffmanCompress(tokens) {
   const tables = getHuffmanTables();
   if (!tables) return null;
@@ -389,7 +377,6 @@ function huffmanCompress(tokens) {
   if (accBits > 0) out.push(acc & 0xff); // zero padding in final byte
   return Uint8Array.from(out);
 }
-// huffmanCompress ulta, exact length, hostile-safe
 function huffmanDecompress(payload, expectedLength) {
   const tables = getHuffmanTables();
   if (!tables) return null;
@@ -477,7 +464,6 @@ function buildFrame(version, method, original, payload) {
   frame.set(payload, header.length);
   return frame;
 }
-// JSON sabse chhote frame candidate mein encode. *
 function encodeFrame(jsonText, jsonBytes) {
   const candidates = [
     buildFrame(FRAME_VERSION_V1, METHOD_RAW, jsonBytes, jsonBytes),
@@ -501,7 +487,6 @@ function encodeFrame(jsonText, jsonBytes) {
   }
   return best;
 }
-// {bytes,dictionary} ya {error}; caps pehle.
 function decodeFrame(frame) {
   if (frame.length < 4) return { error: err('SHARE_CORRUPT', 'share payload too short') };
   const version = frame[1];
@@ -553,7 +538,6 @@ function decodeFrame(frame) {
   }
   return { bytes, dictionary: version === FRAME_VERSION_V2 };
 }
-// Share url lambai warning ya null; throw nahi.
 export function shareLinkLengthWarning(url) {
   if (typeof url !== 'string' || url.length === 0) return null;
   const chars = url.length;
@@ -635,7 +619,6 @@ export function encodeShareLink(game, baseUrl = '') {
     warnings,
   };
 }
-// Paste ki chhupi gadbad saaf karo (Task 302/307):
 const INVISIBLE_RE =
   /[\u0000-\u0008\u000e-\u001f\u007f-\u0084\u0086-\u009f\u00ad\u034f\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufe00-\ufe0f\ufeff\u{E0000}-\u{E007F}\u{E0100}-\u{E01EF}]/gu;
 const NAMED_ENTITIES = {
@@ -644,28 +627,64 @@ const NAMED_ENTITIES = {
   quest: '?', lpar: '(', rpar: ')', lsqb: '[', rsqb: ']', lcub: '{',
   rcub: '}', nbsp: ' ', ndash: '\u2013', mdash: '\u2014', hellip: '\u2026',
   laquo: '\u00ab', raquo: '\u00bb',
+  thinsp: ' ', ensp: ' ', emsp: ' ', hairsp: ' ',
 };
-function asciiEntity(code, whole) {
-  // Task 327: entity/uesc/QP roop plain jaisa khule (fullwidth/ank/NBSP).
-  if (code === 9 || code === 10 || code === 11 || code === 12 ||
-      code === 13 || code === 160 || code === 0x3000) return ' ';
-  if (code >= 32 && code <= 126) return String.fromCharCode(code);
+const DIGIT_BLOCK_ZEROS = [
+  0x660, 0x6f0, 0x966, 0x9e6, 0xa66, 0xae6, 0xb66, 0xbe6,
+  0xc66, 0xce6, 0xd66,
+];
+function digitFold(code) {
+  for (const zero of DIGIT_BLOCK_ZEROS) {
+    if (code >= zero && code <= zero + 9) return String(code - zero);
+  }
+  return null;
+}
+function foldCodepoint(code) {
+  const digit = digitFold(code);
+  if (digit !== null) return digit;
+  if ((code >= 9 && code <= 13) || code === 160 || code === 0x1680 ||
+      (code >= 0x2000 && code <= 0x200a) || code === 0x2028 ||
+      code === 0x2029 || code === 0x202f || code === 0x205f ||
+      code === 0x3000) return ' ';
   if (code >= 0xff01 && code <= 0xff5e) {
     return String.fromCharCode(code - 0xfee0);
   }
   if (code === 0x3002) return '.';
-  if (code >= 0x966 && code <= 0x96f) return String(code - 0x966);
-  if (code >= 0x660 && code <= 0x669) return String(code - 0x660);
-  if (code === 0x200b || code === 0x200c || code === 0x200d ||
-      code === 0xfeff) return '';
-  return whole;
+  if ((code >= 0x200b && code <= 0x200d) || code === 0xfeff ||
+      code === 0xad || (code >= 0xfe00 && code <= 0xfe0f) ||
+      (code >= 0xe0000 && code <= 0xe007f) ||
+      (code >= 0xe0100 && code <= 0xe01ef)) return '';
+  return null;
+}
+function utf8Fold(bytes) {
+  let cp;
+  if (bytes.length === 2) cp = ((bytes[0] & 0x1f) << 6) | (bytes[1] & 0x3f);
+  else if (bytes.length === 3) {
+    cp = ((bytes[0] & 0x0f) << 12) | ((bytes[1] & 0x3f) << 6) |
+      (bytes[2] & 0x3f);
+  } else {
+    cp = ((bytes[0] & 0x07) << 18) | ((bytes[1] & 0x3f) << 12) |
+      ((bytes[2] & 0x3f) << 6) | (bytes[3] & 0x3f);
+  }
+  const min = [0, 0, 0x80, 0x800, 0x10000][bytes.length];
+  if (cp < min || cp > 0x10ffff || (cp >= 0xd800 && cp <= 0xdfff)) {
+    return null;
+  }
+  return foldCodepoint(cp);
+}
+function asciiEntity(code, whole) {
+  if (code >= 32 && code <= 126) return String.fromCharCode(code);
+  return foldCodepoint(code) ?? whole;
 }
 export function normalizeSharePaste(input) {
   if (typeof input !== 'string') return '';
   return input
+    .replace(/([gG1\u0967١১੧૧୧௧౧೧൧۱])=[ \t]*\r?\n(?=[ \t]*[1\u0967١১੧૧୧௧౧೧൧۱.:])/g, '$1')
     .replace(/\u001b\]8;;([^\u0007\u001b]*)(?:\u0007|\u001b\\)/g, ' $1 ')
     .replace(/\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)/g, ' ')
     .replace(/\u001b\[[0-9;]*[A-Za-z]/g, '')
+    .replace(/([gG])1\ufe0f?\u20e3(?=\s*[.:])/g, '$11')
+    .replace(/#\ufe0f?\u20e3/g, '#')
     .replace(/[0-9#*]\ufe0f?\u20e3/g, '')
     .replace(INVISIBLE_RE, '')
     .replace(/[\uff01-\uff5e]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
@@ -673,9 +692,12 @@ export function normalizeSharePaste(input) {
     .replace(/\u3002/g, '.')
     .replace(/&#(\d{1,7});/g, (m, dec) => asciiEntity(Number(dec), m))
     .replace(/&#x([0-9a-f]{1,6});/gi, (m, hex) => asciiEntity(parseInt(hex, 16), m))
+    .replace(/&#(\d{1,7})(?![0-9;])/g, (m, dec) => asciiEntity(Number(dec), m))
+    .replace(/&#x([0-9a-f]{1,6})(?![0-9a-f;])/gi, (m, hex) => asciiEntity(parseInt(hex, 16), m))
     .replace(/\\u([0-9a-f]{4})/gi, (m, hex) => asciiEntity(parseInt(hex, 16), m))
     .replace(/\\x([0-9a-f]{2})/gi, (m, hex) => asciiEntity(parseInt(hex, 16), m))
     .replace(/\\\//g, '/')
+    .replace(/\\([!"#$%&'()*+,\-.\/:;<=>?@[\\\]^_`{|}~])/g, '$1')
     .replace(/&(?:amp|#38|#x26);/gi, '&')
     .replace(/&(?:quot|#34|#x22);/gi, '"')
     .replace(/&(?:apos|#39|#x27);/gi, "'")
@@ -684,7 +706,6 @@ export function normalizeSharePaste(input) {
     .replace(/&([a-z]+);/gi, (m, name) =>
       NAMED_ENTITIES[name.toLowerCase()] ?? m);
 }
-// Copy-paste mein chipki gadbad saaf karo (Task 29
 function cleanPayload(payload) {
   let s = payload.replace(INVISIBLE_RE, '');
   if (s.includes('%')) {
@@ -699,7 +720,6 @@ function cleanPayload(payload) {
   }
   return s.replace(/[^A-Za-z0-9\-_=]+$/, '');
 }
-// Extract the 'g1....' payload from a hash / full
 function extractPayload(input) {
   let s = input.trim();
   const hashIndex = s.indexOf('#');
@@ -710,59 +730,53 @@ function extractPayload(input) {
   }
   return cleanPayload(s); // bare payload, e.g. 'g1....'
 }
-// Share nishan dhoondho (Task 302): 'g=g1.' (bada-
-// Task 322: 'g 1.' bhi gino — doosra game+budget na chhupe.
 function findShareMarkers(s) {
   const markers = [];
-  const re = /g\s*=\s*g\s*[1\u0967١]\s*[.:]\s*|g\s*[1\u0967١]\s*[.:]\s*/gi;
-  let m;
-  while ((m = re.exec(s)) !== null) {
-    const before = m.index > 0 ? s[m.index - 1] : '';
-    if (/[A-Za-z0-9]/.test(before)) {
-      re.lastIndex = m.index + 1;
-      continue;
+  const regexes = [
+    /g\s*=\s*g\s*[1\u0967١]\s*[.:]\s*|g\s*[1\u0967١]\s*[.:]\s*/gi,
+    /g\s*=\s*g\s*[১੧૧୧௧౧೧൧۱]\s*[.:]\s*|g\s*[১੧૧୧௧౧೧൧۱]\s*[.:]\s*/gi,
+  ];
+  for (const re of regexes) {
+    let m;
+    while ((m = re.exec(s)) !== null) {
+      const before = m.index > 0 ? s[m.index - 1] : '';
+      if (/[A-Za-z0-9]/.test(before)) {
+        re.lastIndex = m.index + 1;
+        continue;
+      }
+      markers.push(m.index + m[0].length);
     }
-    markers.push(m.index + m[0].length);
   }
-  return markers;
+  return [...new Set(markers)].sort((a, b) => a - b);
 }
-// Poora link URL-encoded aaya ho (%23g%3Dg1....) t
-// Task 322: %67/%47/%31/%20/%09/%0a/%0d kholo+gino.
 function structuralPercentDecode(s) {
-  // Task 327: %3a/%0b/%0c/%a0 + UTF-8 percent bhi kholo/gino.
   return s
     .replace(
-      /%(?:ef%b[cd]%[0-9a-f]{2}|e0%a5%a[6-9a-f]|d9%a[0-9]|c2%a0|e3%80%8[02]|e2%80%8[bcd]|ef%bb%bf)/gi,
+      /%(?:ef%b[cd]%[0-9a-f]{2}|f[0-4](?:%[89ab][0-9a-f]){3}|e[0-9a-f](?:%[89ab][0-9a-f]){2}|[cd][0-9a-f]%[89ab][0-9a-f])/gi,
       (m) => {
-        const hex = m.replace(/%/g, '').toLowerCase();
-        if (hex.startsWith('efbc') || hex.startsWith('efbd')) {
-          const cp = 0xf000 |
-            ((parseInt(hex.slice(2, 4), 16) & 0x3f) << 6) |
-            (parseInt(hex.slice(4, 6), 16) & 0x3f);
-          return cp >= 0xff01 && cp <= 0xff5e
-            ? String.fromCharCode(cp - 0xfee0) : m;
-        }
-        if (hex.startsWith('e0a5')) {
-          return String(parseInt(hex.slice(4, 6), 16) - 0xa6);
-        }
-        if (hex.startsWith('d9a')) {
-          return String(parseInt(hex.slice(2, 4), 16) - 0xa0);
-        }
-        if (hex === 'c2a0' || hex === 'e38080') return ' ';
-        if (hex === 'e38082') return '.';
-        return ''; // adrishya: ZWSP/ZWNJ/ZWJ/BOM
+        const bytes = m.split('%').slice(1)
+          .map((hex) => parseInt(hex, 16));
+        return utf8Fold(bytes) ?? m;
       })
     .replace(/%(23|3d|26|3f|2e|3a|67|47|31|20|09|0a|0d|0b|0c|a0)/gi,
       (m, hex) => String.fromCharCode(parseInt(hex, 16)));
 }
-// Email quoted-printable roop (=3D matlab '='): si
 function qpDecode(s) {
-  return s.replace(/=([0-9A-F]{2})/gi, (m, hex) =>
-    asciiEntity(parseInt(hex, 16), m));
+  return s
+    .replace(/=[ \t]*\r?\n/g, '')
+    .replace(/=[ \t]*\r(?!\n)/g, '')
+    .replace(
+      /=(?:f[0-4](?:=[89ab][0-9a-f]){3}|e[0-9a-f](?:=[89ab][0-9a-f]){2}|[cd][0-9a-f]=[89ab][0-9a-f])/gi,
+      (m) => {
+        const bytes = m.split('=').slice(1)
+          .map((hex) => parseInt(hex, 16));
+        return utf8Fold(bytes) ?? m;
+      })
+    .replace(/=([0-9A-F]{2})/gi, (m, hex) =>
+      asciiEntity(parseInt(hex, 16), m));
 }
 function sharePasteText(input) {
   let s = normalizeSharePaste(input);
-  // Task 327: bare variant-only ho to variant; plain sahi to na badlo.
   if (findShareMarkers(s).length === 0 && !bareShareLike(s)) {
     for (const decoded of [
       structuralPercentDecode(s),
@@ -779,28 +793,31 @@ function sharePasteText(input) {
   }
   return s;
 }
-// Roman shabd se chipke bare nishan (khelog1....): akele
 function bareGluedMarkers(s, markerEnds) {
   const ends = new Set(markerEnds);
   const bare = [];
-  const re = /g[1\u0967١]\s*[.:]\s*/gi;
-  let m;
-  while ((m = re.exec(s)) !== null) {
-    const end = m.index + m[0].length;
-    if (ends.has(end)) continue;
-    if (!/[A-Za-z]{2,}$/.test(s.slice(Math.max(0, m.index - 32), m.index))) {
-      continue;
+  const regexes = [
+    /g[1\u0967١]\s*[.:]\s*/gi,
+    /g[১੧૧୧௧౧೧൧۱]\s*[.:]\s*/gi,
+  ];
+  for (const re of regexes) {
+    let m;
+    while ((m = re.exec(s)) !== null) {
+      const end = m.index + m[0].length;
+      if (ends.has(end) || bare.includes(end)) continue;
+      if (!/[A-Za-z]{2,}$/.test(s.slice(Math.max(0, m.index - 32), m.index))) {
+        continue;
+      }
+      bare.push(end);
     }
-    bare.push(end);
   }
-  return bare;
+  return bare.sort((a, b) => a - b);
 }
 function shareCandidates(s) {
   const markers = findShareMarkers(s);
   const bare = bareGluedMarkers(s, markers);
   return { markers, bare, total: markers.length + bare.length };
 }
-// Ek parat khule roop: URL-encoded / quoted-printable.
 function shareVariantTexts(s) {
   const out = [];
   for (const variant of [
@@ -812,7 +829,6 @@ function shareVariantTexts(s) {
   }
   return out;
 }
-// Paste mein kitne share nishan hain (0 = share li
 export function sharePasteMarkerCount(input) {
   if (typeof input !== 'string' || input.length > MAX_SHARE_INPUT_CHARS) return 0;
   const s = sharePasteText(input);
@@ -822,34 +838,35 @@ export function sharePasteMarkerCount(input) {
   }
   return count;
 }
-// Roman shabd se chipka bare payload (khelog1....,
 function bareShareLike(s) {
-  const re = /g[1\u0967١]\s*[.:]\s*/gi;
-  let m;
+  const regexes = [
+    /g[1\u0967١]\s*[.:]\s*/gi,
+    /g[১੧૧୧௧౧೧൧۱]\s*[.:]\s*/gi,
+  ];
   let count = 0;
-  while ((m = re.exec(s)) !== null && count < 8) {
-    count++;
-    if (!/[A-Za-z]{2,}$/.test(s.slice(Math.max(0, m.index - 32), m.index))) {
-      continue;
+  for (const re of regexes) {
+    let m;
+    while ((m = re.exec(s)) !== null && count < 8) {
+      count++;
+      if (!/[A-Za-z]{2,}$/.test(s.slice(Math.max(0, m.index - 32), m.index))) {
+        continue;
+      }
+      const segments = tokenSegments(s, m.index + m[0].length);
+      if (segments.length > 0 && segments[0].length >= 12) return true;
     }
-    const segments = tokenSegments(s, m.index + m[0].length);
-    if (segments.length > 0 && segments[0].length >= 12) return true;
   }
   return false;
 }
-// Share-jaisa khaali 'g=' bhi nishan hai — wajah b
 export function hasSharePasteMarker(input) {
   if (typeof input !== 'string' || input.length > MAX_SHARE_INPUT_CHARS) return false;
   const s = sharePasteText(input);
   if (findShareMarkers(s).length > 0 || bareShareLike(s) ||
       /(?:^|[^A-Za-z0-9])g\s*=\s*(?:$|[&;?#])/.test(s)) return true;
-  // Task 322: variant-only nishan wajah bole, chup edit nahi.
   for (const variant of shareVariantTexts(s)) {
     if (findShareMarkers(variant).length > 0 || bareShareLike(variant)) {
       return true;
     }
   }
-  // Task 327: dohra+ encoded khule nahi, wajah bole; 4 peel seema.
   let peeled = s;
   for (let layer = 0; layer < 4 && /%25/i.test(peeled); layer++) {
     peeled = structuralPercentDecode(peeled.replace(/%25/gi, '%'));
@@ -860,7 +877,6 @@ export function hasSharePasteMarker(input) {
 }
 const TOKEN_CHAR = /[A-Za-z0-9\-_+/=]/;
 const PCT_OK = /[A-Za-z0-9\-_+/=.~*]/;
-// Nishan ke baad ke token tukde aur unke beech ke
 function tokenSegmentsDetailed(s, start) {
   const segments = [];
   const separators = [];
@@ -909,7 +925,6 @@ function tokenSegmentsDetailed(s, start) {
 function tokenSegments(s, start) {
   return tokenSegmentsDetailed(s, start).segments;
 }
-// Ek token ke ummeedvaar roop, kram se: jaisa hai
 function tokenVariants(token) {
   const out = [];
   const push = (v) => {
@@ -929,7 +944,6 @@ function tokenVariants(token) {
   if (/=[0-9A-Fa-f]{2}/.test(token)) push(qpDecode(token));
   return out;
 }
-// Saaf kiya payload token decode karo: base64 + fr
 function decodePayloadToken(encoded) {
   const fail = (errors, warnings = []) => ({ ok: false, game: null, errors, warnings });
   if (encoded.length > MAX_SHARE_PAYLOAD_CHARS) {
@@ -957,17 +971,14 @@ function decodePayloadToken(encoded) {
   }
   return importGameJSON(text);
 }
-// Devanagari/Arabic-Indic ank ASCII mein (Task 312
 function hindiDigitText(text) {
   let out = '';
   for (const ch of text) {
-    const code = ch.codePointAt(0);
-    if (code >= 0x966 && code <= 0x96f) out += String(code - 0x966);
-    else if (code >= 0x660 && code <= 0x669) out += String(code - 0x660);
+    const digit = digitFold(ch.codePointAt(0));
+    if (digit !== null) out += digit;
   }
   return out;
 }
-// Ek nishan ke baad ke tukdo se game kholne ki kos
 function tryShareMarker(s, start) {
   const fail = (errors, warnings = []) => ({ ok: false, game: null, errors, warnings });
   let segStart = start;
@@ -1085,7 +1096,6 @@ function tryShareMarker(s, start) {
   }
   return fail(firstError);
 }
-// Share link decode karo: '#g=g1....', poora URL (
 export function decodeShareHash(input) {
   const fail = (errors, warnings = []) => ({ ok: false, game: null, errors, warnings });
   if (typeof input !== 'string' || input.length === 0) {
@@ -1138,7 +1148,6 @@ export function decodeShareHash(input) {
   }
   return decodePayloadToken(payload.slice(3));
 }
-// True when text looks like it carries a Kheluma s
 export function isShareHash(input) {
   if (typeof input !== 'string' || input.length > MAX_SHARE_INPUT_CHARS) {
     return false;
@@ -1168,7 +1177,6 @@ export function remixCopy(game, { lang = 'hi', idGen } = {}) {
   copy.id = typeof idGen === 'function' ? idGen() : defaultRemixId();
   return copy;
 }
-// Confirm messages per language, keyed by shareFlo
 export const SHARE_MESSAGES = triTable({
   native: ["✅ शेयर हो गया — दोस्त को भेज दिया!", "✅ Shared — sent to your friend!", "✅ Share ho gaya — dost ko bhej diya!"],
   copy: ["✅ लिंक कॉपी हो गया — दोस्त को भेजो!", "✅ Link copied — send it to a friend!", "✅ Link copy ho gaya — dost ko bhejo!"],

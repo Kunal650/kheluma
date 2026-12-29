@@ -29,7 +29,6 @@ function deepCopy(value) {
 function isPlainObject(v) {
   return v !== null && typeof v === 'object' && !Array.isArray(v);
 }
-// Editor deep copy par; caller game safe.
 export function createEditor(game) {
   if (!isPlainObject(game)) throw new TypeError('createEditor: game must be an object');
   const copy = deepCopy(game);
@@ -65,12 +64,10 @@ function recordEntry(editor, entry) {
   if (editor.undoStack.length > MAX_UNDO) editor.undoStack.shift();
   editor.redoStack.length = 0;
 }
-// Tile at (layer, x, y), or null when out of bound
 export function getTile(editor, layer, x, y) {
   if (!validLayer(layer) || !inBounds(editor.game, x, y)) return null;
   return editor.game.layers[layer][y * editor.game.width + x];
 }
-// Paint one tile. Returns true if changed, false f
 export function paintTile(editor, layer, x, y, tile) {
   const { game } = editor;
   if (!validLayer(layer) || !validTile(tile) || !inBounds(game, x, y)) return false;
@@ -81,11 +78,9 @@ export function paintTile(editor, layer, x, y, tile) {
   game.layers[layer][idx] = tile;
   return true;
 }
-// Tile erase (0); badla to true.
 export function eraseTile(editor, layer, x, y) {
   return paintTile(editor, layer, x, y, 0);
 }
-// Drag line ke tile (Bresenham, dono sire samet).
 export function tileLine(x0, y0, x1, y1) {
   if (![x0, y0, x1, y1].every(Number.isInteger)) return [];
   const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0);
@@ -101,7 +96,6 @@ export function tileLine(x0, y0, x1, y1) {
     if (e2 <= dx) { err += dx; y += sy; }
   }
 }
-// tileLine map ke aas-paas clip (Liang-Barsky, ek
 export function tileLineInBounds(x0, y0, x1, y1, width, height) {
   if (![x0, y0, x1, y1, width, height].every(Number.isInteger)
     || width <= 0 || height <= 0) return [];
@@ -119,7 +113,6 @@ export function tileLineInBounds(x0, y0, x1, y1, width, height) {
   return tileLine(Math.round(x0 + dx * t0), Math.round(y0 + dy * t0),
     Math.round(x0 + dx * t1), Math.round(y0 + dy * t1));
 }
-// (x,y) wale same-value region ko 4-connected floo
 export function fillTiles(editor, layer, x, y, tile) {
   const { game } = editor;
   if (!validLayer(layer) || !validTile(tile) || !inBounds(game, x, y)) return 0;
@@ -155,7 +148,6 @@ export function fillTiles(editor, layer, x, y, tile) {
 }
 function nextEntityId(game, type) {
   const used = new Set(game.entities.map((e) => e.id));
-  // Wave 39 Task 256: suffix sirf shudh ank (digits
   let n = 1n;
   for (const e of game.entities) {
     if (typeof e.id === 'string' && e.id.startsWith(`${type}-`)) {
@@ -172,14 +164,12 @@ function nextEntityId(game, type) {
     candidate = `${type}-${n}`;
   }
   if (candidate.length > MAX_ENTITY_ID_CHARS) {
-    // Suffix itna lamba hai (128-char id import ho
     let k = 1;
     while (used.has(`${type}-${k}`)) k += 1;
     candidate = `${type}-${k}`;
   }
   return candidate;
 }
-// Entity tile par rakho: copy ya null.
 export function placeEntity(editor, type, x, y, props) {
   const { game } = editor;
   if (!ENTITY_TYPES.includes(type) || !inBounds(game, x, y)) return null;
@@ -200,7 +190,6 @@ export function placeEntity(editor, type, x, y, props) {
   game.entities.push(entity);
   return deepCopy(entity);
 }
-// Topmost entity copy ya null.
 export function entityAt(editor, x, y) {
   const { entities } = editor.game;
   for (let i = entities.length - 1; i >= 0; i -= 1) {
@@ -208,7 +197,6 @@ export function entityAt(editor, x, y) {
   }
   return null;
 }
-// Remove an entity by id. Returns true if one was
 export function removeEntity(editor, id) {
   const { game } = editor;
   const idx = game.entities.findIndex((e) => e.id === id);
@@ -218,7 +206,6 @@ export function removeEntity(editor, id) {
   game.entities.splice(idx, 1);
   return true;
 }
-// Topmost entity hatao; hata to true.
 export function removeEntityAt(editor, x, y) {
   const { game } = editor;
   for (let i = game.entities.length - 1; i >= 0; i -= 1) {
@@ -231,7 +218,6 @@ export function removeEntityAt(editor, x, y) {
   }
   return false;
 }
-// with snapshots); resolve all, remove back-to-fron
 function removeStoredEntities(game, stored) {
   if (!Array.isArray(game.entities)) return;
   const claimed = new Set(), resolved = [];
@@ -246,7 +232,6 @@ function removeStoredEntities(game, stored) {
   }
   for (const idx of resolved.sort((a, b) => b - a)) game.entities.splice(idx, 1);
 }
-// Re-insert at recorded indices (ascending = origin
 function insertStoredEntities(game, stored) {
   if (!Array.isArray(game.entities)) game.entities = [];
   for (const item of [...stored].sort((a, b) => a.index - b.index)) {
@@ -256,7 +241,6 @@ function insertStoredEntities(game, stored) {
     game.entities.splice(Math.min(item.index, game.entities.length), 0, deepCopy(item.entity));
   }
 }
-// Swap fill region with stored state; return displa
 function swapFillState(cells, runs, state) {
   const values = []; let k = 0;
   for (const [start, length] of runs) for (let i = 0; i < length; i += 1, k += 1) {
@@ -265,9 +249,7 @@ function swapFillState(cells, runs, state) {
   }
   return values.every((v) => v === values[0]) ? values[0] : values;
 }
-// Apply one entry (swap kinds: undo = redo; entitie
 function applyEntry(editor, entry, direction) {
-  // Wholesale-replacement guard: never diff an unre
   const { game } = editor;
   if (entry.kind === 'tile') {
     const cells = game.layers?.[entry.layer];
@@ -291,13 +273,11 @@ function applyEntry(editor, entry, direction) {
     entry.state = current;
   }
 }
-// Undo/redo step: diff entries move between stacks;
 export function clearHistory(editor) {
   editor.undoStack.length = 0; editor.redoStack.length = 0;
 }
 function stepHistory(editor, from, to, direction) {
   const entry = from[from.length - 1];
-  // Game wholesale badal gaya ho (import/load) to p
   if (entry?.game && entry.game !== editor.game) { clearHistory(editor); return false; }
   if (isPlainObject(entry) && 'tile fill entities resize setting'.split(' ').includes(entry.kind)) {
     from.pop(); applyEntry(editor, entry, direction); to.push(entry); return true;
@@ -307,22 +287,18 @@ function stepHistory(editor, from, to, direction) {
   }
   return false;
 }
-// Undo last action; na ho to false.
 export function undo(editor) {
   return stepHistory(editor, editor.undoStack, editor.redoStack, 'undo');
 }
-// Redo; na ho to false.
 export function redo(editor) {
   return stepHistory(editor, editor.redoStack, editor.undoStack, 'redo');
 }
-// Canonical JSON: keys sorted, array order wahi. *
 export function canonicalStringify(value) {
   if (value === null || typeof value !== 'object') return JSON.stringify(value);
   if (Array.isArray(value)) return `[${value.map(canonicalStringify).join(',')}]`;
   const keys = Object.keys(value).sort();
   return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalStringify(value[k])}`).join(',')}}`;
 }
-// Game ka stable content hash.
 export function gameHash(game) {
   const target =
     isPlainObject(game) && isPlainObject(game.game) && Array.isArray(game.undoStack)
@@ -339,7 +315,6 @@ export function gameHash(game) {
   const hex = (n) => (n >>> 0).toString(16).padStart(8, '0');
   return `${hex(fnv)}-${hex(djb)}-${s.length}`;
 }
-// Export the editor's game as a JSON string (paint
 export function exportJSON(editor) {
   const game =
     isPlainObject(editor) && isPlainObject(editor.game) && Array.isArray(editor.undoStack)
@@ -347,7 +322,6 @@ export function exportJSON(editor) {
       : editor;
   return JSON.stringify(game, null, 2);
 }
-// Wave 9 Task 103: level size options. Resize prese
 export const LEVEL_SIZES = [ // [id, labelHi, labelEn, labelHinglish, width, height]
   ["chhota", "छोटा", "Small", "Chhota", 20, 12],
   ["beech", "बीच वाला", "Medium", "Beech wala", 32, 14],
@@ -359,7 +333,6 @@ export function resizeGame(editor, sizeId) {
   if (!size) return { ok: false, dropped: 0 };
   const { game } = editor;
   if (game.width === size.width && game.height === size.height) return { ok: true, dropped: 0 };
-  // Swap-state entry: pre-resize size/layers/entiti
   const beforeState = { width: game.width, height: game.height,
     layers: deepCopy(game.layers), entities: deepCopy(game.entities) };
   const layers = {};
@@ -370,7 +343,6 @@ export function resizeGame(editor, sizeId) {
         next[y * size.width + x] = game.layers[layer][y * game.width + x];
       }
     }
-    // New floor row when growing taller / wider bot
     for (let x = 0; x < size.width; x++) {
       const idx = (size.height - 1) * size.width + x;
       if (next[idx] === 0) next[idx] = 1;
@@ -390,14 +362,12 @@ export function resizeGame(editor, sizeId) {
   game.layers = layers; game.entities = entities;
   return { ok: true, dropped };
 }
-// Wave 9 Tasks 101/102/108/109: settings setters wi
 export function setGameSetting(editor, key, value) {
   const { game } = editor;
   if (key === 'theme' && !THEME_IDS.includes(value)) return false;
   if (key === 'music' && !MUSIC_IDS.includes(value)) return false;
   if (key === 'musicVolume' && !(typeof value === 'number' && value >= 0 && value <= 1)) return false;
   if (!['theme', 'music', 'musicVolume', 'hud', 'endText'].includes(key)) return false;
-  // Prior settings object/absence: undo restores ex
   recordEntry(editor, { kind: 'setting',
     state: { present: 'settings' in game, settings: deepCopy(game.settings) } });
   if (!isPlainObject(game.settings)) game.settings = {};

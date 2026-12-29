@@ -1,12 +1,10 @@
 // Kheluma apply-lang: static index.html text covera
 import { STRINGS, LANGS, normalizeLang } from './strings.js';
 const aria = (target, key) => ({ ...target, key, attr: 'aria-label' });
-// Task 171: text() visible, both() text+aria.
 const text = (target, key) => ({ ...target, key });
 const both = (target, key) => [text(target, key), aria(target, key)];
 const byId = (id) => ({ id });
 const bySel = (selector) => ({ selector });
-// Palette button index hi handle hai (id/data-type
 const PALETTE_KEYS = [
   'entityStart', 'entityCoin', 'entityKey', 'entityDoor',
   'entityCheckpoint', 'entityGoal', 'entityHazard', 'entityEnemy',
@@ -14,21 +12,17 @@ const PALETTE_KEYS = [
   'entityMovingPlatform', 'entitySignboard', 'entitySwitch',
 ];
 export const LANG_BINDINGS = Object.freeze([
-  // Header / landing leftovers
   text(bySel('header h1'), 'title'),
   text(bySel('.descriptor'), 'headerTagline'),
   text(bySel('.skeleton-text'), 'loading'),
   text(byId('guide-link'), 'guideLink'),
   text(bySel('.pilot a[href="docs/PILOT-SCORECARD.md"]'), 'pilotScorecard'),
   aria(byId('first-visit'), 'firstVisitAria'),
-  // Templates section
   aria(bySel('section.templates'), 'templatesAria'),
   aria(byId('template-list'), 'templateListAria'),
-  // Editor toolbar: aria for state/dynamic buttons,
   aria(byId('mode'), 'modeAria'),
   aria(byId('lang'), 'language'),
   aria(byId('mute'), 'muteAria'),
-  // Task 267: sirf aria (select par text option mit
   aria(byId('theme-select'), 'themeLabel'),
   aria(byId('music-select'), 'musicLabel'),
   aria(byId('music-volume'), 'musicVolume'),
@@ -39,11 +33,9 @@ export const LANG_BINDINGS = Object.freeze([
   ...both(byId('install'), 'install'),
   ...both(byId('undo'), 'undo'),
   ...both(byId('redo'), 'redo'),
-  // Zoom text = src/zoom.js ZOOM_LABELS exact.
   ...both(byId('zoom-in'), 'zoomIn'),
   ...both(byId('zoom-out'), 'zoomOut'),
   ...both(byId('zoom-reset'), 'zoomReset'),
-  // Tool / layer / tile button groups (data-* selec
   ...both(bySel('[data-tool="paint"]'), 'paint'),
   ...both(bySel('[data-tool="erase"]'), 'erase'),
   ...both(bySel('[data-tool="fill"]'), 'fill'),
@@ -56,16 +48,13 @@ export const LANG_BINDINGS = Object.freeze([
   ...both(bySel('[data-tile="1"]'), 'tileSolid'),
   ...both(bySel('[data-tile="2"]'), 'tileOneWay'),
   ...both(bySel('[data-tile="3"]'), 'tileDecor'),
-  // Entity palette (generated buttons, index order
   aria(byId('palette'), 'paletteAria'),
   ...PALETTE_KEYS.flatMap((key, index) => [
     { selector: '#palette button', index, key },
     { selector: '#palette button', index, key, attr: 'title' },
   ]),
-  // Canvas / touch
   aria(byId('game'), 'canvasLabel'),
   aria(byId('touch'), 'touchAria'),
-  // Check/file toolbar aria (visible text already i
   aria(byId('validate'), 'validate'),
   aria(byId('export'), 'export'),
   aria(byId('import'), 'import'),
@@ -75,30 +64,25 @@ export const LANG_BINDINGS = Object.freeze([
   aria(byId('export-html'), 'exportHtml'),
   aria(byId('share-link'), 'shareLinkAria'),
   aria(byId('share-qr'), 'shareQrAria'),
-  // Task 191: bada QR view (zoom button, overlay, h
   ...both(byId('share-qr-zoom'), 'shareQrZoom'),
   aria(byId('share-qr-overlay'), 'shareQrBigAria'),
   aria(byId('share-qr-big'), 'shareQrAria'),
   text(byId('share-qr-hint'), 'shareQrHint'),
   ...both(byId('share-qr-close'), 'shareQrClose'),
-  // Task 153: share card button + auto preview pane
   ...both(byId('thumbnail'), 'shareCardButton'),
   text(byId('share-card-heading'), 'shareCardHeading'),
   { ...byId('share-card-img'), key: 'shareCardAlt', attr: 'alt' },
   ...both(byId('share-card-download'), 'shareCardDownload'),
   ...both(byId('share-card-share'), 'shareCardShare'),
-  // Task 158: haath se copy wale dabbe ka label + a
   text(byId('share-card-copy-label'), 'shareCardCopyLabel'),
   aria(byId('share-card-copy'), 'shareCardCopyLabel'),
   aria(byId('projects'), 'myProjects'),
-  // Rules section
   aria(bySel('section.rules'), 'rules'),
   text(bySel('.rules h2'), 'rulesHeading'),
   aria(byId('rule-when'), 'jab'),
   aria(byId('rule-then'), 'toh'),
   aria(byId('rule-add'), 'ruleAdd'),
   aria(byId('rules-list'), 'rulesListAria'),
-  // Pilot feedback section
   aria(bySel('section.feedback'), 'feedbackTitle'),
   text(bySel('.feedback h2'), 'feedbackTitle'),
   text(bySel('.feedback p'), 'feedbackIntro'), // Wave 8 F16: intro p ab collapsed <details> ke andar, pehla p wahi hai
@@ -111,20 +95,16 @@ export const LANG_BINDINGS = Object.freeze([
   text(bySel('#fb-return option[value="haan"]'), 'fbYes'),
   text(bySel('#fb-return option[value="na"]'), 'fbNo'),
   ...both(byId('feedback-copy'), 'feedbackCopy'),
-  // Help text + footer anchors
   text(byId('help-text'), 'help'),
   text(bySel('footer a[href="docs/BOARD.md"]'), 'honestBoard'),
   text(bySel('footer a[href="docs/CREATOR-GUIDE.md"]'), 'guideLink'),
   text(bySel('footer a[href="docs/PERF-GATE.md"]'), 'perfGate'),
-  // needsId: coordinator id/span jode tab; group ar
   { id: 'group-zoom', key: 'zoomGroupAria', attr: 'aria-label' },
   { id: 'group-tool', key: 'toolGroupAria', attr: 'aria-label' },
   { id: 'group-layer', key: 'layer', attr: 'aria-label' },
   { id: 'group-tile', key: 'tileGroupAria', attr: 'aria-label' },
-  // The two div.toolbar elements (editor + check/fi
   { id: 'toolbar-editor', key: 'toolbarEditorAria', attr: 'aria-label' },
   { id: 'toolbar-file', key: 'toolbarFileAria', attr: 'aria-label' },
-  // Visible label text wrapping its control: wrap t
   { id: 'rule-when-label', key: 'jab' },
   { id: 'rule-then-label', key: 'toh' },
   { id: 'fb-easy-label', key: 'fbEasy' },
@@ -132,7 +112,6 @@ export const LANG_BINDINGS = Object.freeze([
   { id: 'fb-phone-label', key: 'fbPhone' },
   { id: 'fb-return-label', key: 'fbReturn' },
 ].map((b) => Object.freeze(b)));
-// needsId bindings ke liye index.html additions. *
 export const NEEDS_ID_SUGGESTIONS = Object.freeze([
   'id="group-zoom" on the zoom span.group, id="group-tool" on the tool span.group, id="group-layer" on the layer span.group, id="group-tile" on the tile span.group',
   'id="toolbar-editor" on the first div.toolbar, id="toolbar-file" on the second div.toolbar',
@@ -141,7 +120,6 @@ export const NEEDS_ID_SUGGESTIONS = Object.freeze([
 ]);
 const escText = (v) => String(v)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-// Descriptor HTML: English hissa lang="en" mein. *
 export function descriptorHTML(lang) {
   const code = normalizeLang(lang);
   const tagline = STRINGS[code]?.headerTagline ?? STRINGS.hi.headerTagline;
@@ -149,7 +127,6 @@ export function descriptorHTML(lang) {
   const tail = rest.length ? ` · ${escText(rest.join(' · '))}` : '';
   return `<span lang="en">${escText(head)}</span>${tail}`;
 }
-// User text ka lang script se pehchano.
 export function userTextLang(text, uiLang) {
   const t = String(text ?? '');
   const dev = (t.match(/[\u0900-\u097F]/g) || []).length;
@@ -159,7 +136,6 @@ export function userTextLang(text, uiLang) {
   if (lat > dev) return ui === 'en' ? 'en' : 'hi-Latn';
   return ui === 'hinglish' ? 'hi-Latn' : ui;
 }
-// Bhasha option HTML: har option apna lang leta ha
 export function langOptionsHTML(lang) {
   const code = normalizeLang(lang);
   const table = STRINGS[code] ?? STRINGS.hi;
@@ -182,7 +158,6 @@ function resolve(doc, binding) {
     return null; // a selector the host DOM rejects must not break applyLang
   }
 }
-// Bhasha har bound element par lagao.
 export function applyLangTo(doc, lang, bindings = LANG_BINDINGS) {
   const code = normalizeLang(lang);
   const table = STRINGS[code] ?? STRINGS.hi;

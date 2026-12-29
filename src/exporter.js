@@ -4,9 +4,7 @@ import { escapeHTML } from './signboard.js';
 export const EXPORT_MAX_BYTES = 2 * 1024 * 1024;
 // Runtime source (css + jsModules) ki hard cap — i
 export const EXPORT_MAX_RUNTIME_CHARS = 8 * 1024 * 1024;
-// Languages the exported player UI can speak. Hind
 export const EXPORT_LANGS = ['hi', 'en', 'hinglish'];
-// Unknown/missing lang -> 'hi' (Hindi-first, never
 export function normalizeExportLang(lang) {
   return EXPORT_LANGS.includes(lang) ? lang : 'hi';
 }
@@ -52,7 +50,6 @@ export const EXPORT_UI = {
     footer: 'Kheluma se banaya gaya — game banana hamesha muft, MIT open source. Banane ka auzaar hai — khelkar kamai wala nahi.',
   },
 };
-// Modules the standalone player needs. `sfx` is op
 export const EXPORT_REQUIRED_MODULES = [
   'signboard',
   'rules',
@@ -70,7 +67,6 @@ function err(code, message) {
 function byteLength(text) {
   return new TextEncoder().encode(text).length;
 }
-// 'src/sim.js' | './sim.js' | 'sim.js' | 'sim' ->
 function normalizeModuleName(name) {
   return String(name).split('/').pop().replace(/\.m?js$/, '');
 }
@@ -80,7 +76,6 @@ const EXPORT_DECL_RE =
   /^(\s*)export\s+(async\s+function|function|class|const|let|var)\s+([A-Za-z_$][\w$]*)/;
 const EXPORT_LIST_RE =
   /^\s*export\s*\{([^}]*)\}\s*(?:from\s+(['"])([^'"]+)\2)?\s*;?\s*$/;
-// '{a, b as c}' parse karo (import direction).
 function parseBindings(text) {
   const inner = text.trim().replace(/^\{/, '').replace(/\}$/, '');
   if (!inner.trim()) return [];
@@ -93,7 +88,6 @@ function parseBindings(text) {
       return { first, second: second || first };
     });
 }
-// Transform one ES module source into registry-IIF
 function transformModule(name, source) {
   const lines = source.split('\n');
   const out = [];
@@ -201,7 +195,6 @@ function transformModule(name, source) {
   }
   return { code: body, deps, imports, reExports, exportMap, exportEntries };
 }
-// Topological order (deps first); cycle par null.
 function orderModules(transformed) {
   const rank = (name) => {
     const idx = MODULE_ORDER.indexOf(name);
@@ -256,7 +249,6 @@ function scanExternal(text, where, findings) {
     if (re.test(text)) findings.push(`${where}: ${what}`);
   }
 }
-// Escape a JSON text for safe embedding inside an
 function escapeJsonForScript(json) {
   return json
     .replace(/</g, '\\u003c')
@@ -265,7 +257,6 @@ function escapeJsonForScript(json) {
     .replace(/\u2028/g, '\\u2028')
     .replace(/\u2029/g, '\\u2029');
 }
-// Inlined source mein script/style breakout neutra
 function escapeInlineJs(source) {
   return source.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
 }
@@ -312,7 +303,6 @@ function scanJsTemplate(src, i) {
   }
   return j;
 }
-// '${' ke baad matching '}' ke baad ka index.
 function scanJsTemplateExpr(src, i) {
   let j = i;
   let depth = 1;
@@ -369,7 +359,6 @@ function scanJsTemplateExpr(src, i) {
   }
   return j;
 }
-// Space needed between two tokens so joining canno
 function minifySpaceIfNeeded(prev, tok) {
   const pLast = prev.text[prev.text.length - 1];
   const tFirst = tok.text[0];
@@ -381,9 +370,9 @@ function minifySpaceIfNeeded(prev, tok) {
   if (prev.text === '--' && tFirst === '>') return ' ';
   if (prev.kind === 'number' && tFirst === '.' && !/[.eExXbBoO]/.test(prev.text)) return ' ';
   if (pLast === '.' && tok.kind === 'number') return ' ';
+  if (prev.kind === 'word' && tok.kind === 'number' && tFirst === '.') return ' ';
   return '';
 }
-// Separator between two tokens: '\n', ' ' or '' (s
 function minifySeparator(prev, tok) {
   if (!tok.newlineBefore) return minifySpaceIfNeeded(prev, tok);
   if (prev.kind === 'word' && RESTRICTED_KEYWORD.has(prev.text) &&
@@ -543,24 +532,75 @@ function tokenizeJs(source) {
   tokenCacheChars += src.length;
   return tokens;
 }
+function shortenNumber(text, nextText) {
+  if (!/^(0|[1-9]\d*)(\.\d+)?$/.test(text)) return text;
+  const value = Number(text);
+  const candidates = [text];
+  const [intPart, fracRaw = ''] = text.split('.');
+  const frac = fracRaw.replace(/0+$/, '');
+  if (frac) candidates.push(`${intPart === '0' ? '' : intPart}.${frac}`);
+  else candidates.push(intPart);
+  if (!frac && intPart.length > 1) {
+    const trimmed = intPart.replace(/0+$/, '');
+    const zeros = intPart.length - trimmed.length;
+    if (zeros) candidates.push(`${trimmed}e${zeros}`);
+    if (trimmed.length > 1) {
+      candidates.push(
+        `${trimmed[0]}.${trimmed.slice(1)}e${intPart.length - 1}`);
+    }
+  }
+  if (intPart === '0' && frac) {
+    const leadZeros = frac.match(/^0*/)[0].length;
+    const digits = frac.slice(leadZeros);
+    if (digits) candidates.push(`${digits}e-${leadZeros + digits.length}`);
+  }
+  let best = text;
+  for (const cand of candidates) {
+    if (nextText === '.' && !/[.e]/.test(cand)) continue;
+    if (cand.length < best.length && Number(cand) === value) best = cand;
+  }
+  return best;
+}
+function shortenBool(tokens, k) {
+  const text = tokens[k].text;
+  if (text !== 'true' && text !== 'false') return text;
+  const prev = tokens[k - 1]?.text;
+  const next = tokens[k + 1]?.text;
+  if (prev === '.' || prev === '?.' || prev === '#' ||
+      prev === 'as' || next === 'as') return text;
+  if ((next === ':' || next === '(') &&
+      ['{', ',', ';', '}', 'get', 'set', 'static', 'async'].includes(prev)) {
+    return text;
+  }
+  return text === 'true' ? '!0' : '!1';
+}
 function minifyJs(source) {
   const tokens = tokenizeJs(source);
   let out = '';
   let prev = null;
   for (let k = 0; k < tokens.length; k++) {
     if (tokens[k].text === ';' && tokens[k + 1]?.text === '}') continue;
-    if (prev) out += minifySeparator(prev, tokens[k]);
-    out += tokens[k].text;
-    prev = tokens[k];
+    if (tokens[k].text === ',' &&
+        ['}', ']', ')'].includes(tokens[k + 1]?.text) &&
+        !['{', '[', '(', ','].includes(tokens[k - 1]?.text)) continue;
+    const text = tokens[k].kind === 'number'
+      ? shortenNumber(tokens[k].text, tokens[k + 1]?.text)
+      : tokens[k].kind === 'word' ? shortenBool(tokens, k)
+        : tokens[k].text;
+    const tok = text === tokens[k].text ? tokens[k] : { ...tokens[k], text };
+    if (prev) out += minifySeparator(prev, tok);
+    out += text;
+    prev = tok;
   }
   return out;
 }
-// Conservative CSS minifier: comments/extra whites
 function minifyCss(source) {
   const src = String(source);
   let out = '';
   let i = 0;
   let pendingSpace = false;
+  let braceDepth = 0;
+  let inValue = false;
   const emit = (text) => {
     if (pendingSpace && out) {
       const pLast = out[out.length - 1];
@@ -601,6 +641,30 @@ function minifyCss(source) {
       i = j;
       continue;
     }
+    if (inValue && c === '#') {
+      const hex = src.slice(i + 1).match(/^[0-9a-fA-F]+/)?.[0] || '';
+      const after = src[i + 1 + hex.length] || '';
+      if ((hex.length === 6 || hex.length === 8) && !/[\w-]/.test(after) &&
+          [...hex].every((ch, p) => p % 2 === 0 || ch === hex[p - 1])) {
+        emit('#' + [...hex].filter((_, p) => p % 2 === 0).join(''));
+        i += 1 + hex.length;
+        continue;
+      }
+    }
+    if (inValue && c === '0' && src[i + 1] === '.' &&
+        !/[\w#.-]/.test(src[i - 1] || '')) {
+      const frac = src.slice(i + 2).match(/^\d+/)?.[0];
+      if (frac) {
+        const trimmed = frac.replace(/0+$/, '');
+        emit(trimmed ? `.${trimmed}` : '0');
+        i += 2 + frac.length;
+        continue;
+      }
+    }
+    if (c === '{') { braceDepth++; inValue = false; }
+    else if (c === '}') { braceDepth = Math.max(0, braceDepth - 1); inValue = false; }
+    else if (c === ':' && braceDepth > 0) inValue = true;
+    else if (c === ';') inValue = false;
     emit(c);
     i++;
   }
@@ -1288,10 +1352,87 @@ const FALLBACK_CSS = [
 ].join('\n');
 const EXPORT_CSS = '.export-bar{display:flex;gap:6px;align-items:center;margin:6px 0}'
   + ':focus-visible{outline:3px solid #1c6b3c;outline-offset:2px}';
-function buildRuntimeBundle(provided, css) {
-  // Task 326: badSources = fail source (cache self-heal).
+function sourceBalanced(source) {
+  const tokens = tokenizeJs(source);
+  const stack = [];
+  const close = { ')': '(', ']': '[', '}': '{' };
+  const gapBad = (gap) => gap
+    .replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '')
+    .includes('/*');
+  let prevEnd = 0;
+  for (const t of tokens) {
+    if (gapBad(source.slice(prevEnd, t.index))) return false;
+    prevEnd = t.end;
+    if (t.kind === 'string' &&
+        (t.text.length < 2 || t.text.at(-1) !== t.text[0])) return false;
+    if (t.kind === 'template' &&
+        (t.text.length < 2 || !t.text.endsWith('`'))) return false;
+    if (t.kind !== 'punct') continue;
+    if ('([{'.includes(t.text)) stack.push(t.text);
+    else if (close[t.text] && stack.pop() !== close[t.text]) return false;
+  }
+  return !stack.length && !gapBad(source.slice(prevEnd));
+}
+function specializeBootstrap(source, lang) {
+  const tokens = tokenizeJs(source);
+  const edits = [];
+  for (const name of ['FALLBACK', 'swaps']) {
+    let open = -1;
+    for (let k = 0; k + 3 < tokens.length; k++) {
+      if (tokens[k].text === 'var' && tokens[k + 1].text === name &&
+          tokens[k + 2].text === '=' && tokens[k + 3].text === '{') {
+        open = k + 3;
+        break;
+      }
+    }
+    if (open === -1) return source;
+    const entries = [];
+    let depth = 0;
+    let entryKey = null;
+    let entryStart = -1;
+    let close = -1;
+    for (let k = open; k < tokens.length; k++) {
+      const t = tokens[k];
+      const d = t.kind === 'punct' && DEPTH_DELTA[t.text];
+      if (k > open && depth === 1 && entryKey === null &&
+          (t.kind === 'word' || t.kind === 'string') &&
+          tokens[k + 1]?.text === ':') {
+        entryKey = t.kind === 'string' ? t.text.slice(1, -1) : t.text;
+        entryStart = t.index;
+      }
+      if (d) depth += d[0] + d[1] + d[2];
+      if (depth === 0) { close = k; break; }
+      if (depth === 1 && t.text === ',' && entryKey !== null) {
+        entries.push({ key: entryKey, start: entryStart,
+          end: tokens[k - 1].end });
+        entryKey = null;
+      }
+    }
+    if (close === -1) return source;
+    if (entryKey !== null) {
+      entries.push({ key: entryKey, start: entryStart,
+        end: tokens[close - 1].end });
+    }
+    const keys = entries.map((e) => e.key).sort().join(',');
+    const kept = entries.find((e) => e.key === lang);
+    if (keys !== 'en,hi,hinglish' || !kept) return source;
+    edits.push({ start: tokens[open].index, end: tokens[close].end,
+      text: `{${source.slice(kept.start, kept.end)}}` });
+  }
+  let out = source;
+  for (const e of edits.sort((a, b) => b.start - a.start)) {
+    out = out.slice(0, e.start) + e.text + out.slice(e.end);
+  }
+  return out;
+}
+function buildRuntimeBundle(provided, css, lang) {
   const transformed = new Map();
   for (const [name, source] of provided) {
+    if (MODULE_ORDER.includes(name) && !sourceBalanced(source)) {
+      return { externalRequests: 0, badSources: [name],
+        errors: [err('EXPORT_MISSING_RUNTIME',
+          `module "${name}" is truncated or unbalanced (partial file)`)] };
+    }
     const result = transformModule(name, source);
     if (result.error) {
       return { errors: [result.error], externalRequests: 0, badSources: [name] };
@@ -1324,7 +1465,6 @@ function buildRuntimeBundle(provided, css) {
       const target = transformed.get(dep);
       if (target && !target.exportMap.has(exported)) {
         unresolved.push(`${name} -> ${dep}.${exported}`);
-        // Galti dono taraf ho sakti hai, dono saaf.
         unresolvedBad.add(name); unresolvedBad.add(dep);
       }
     }
@@ -1365,42 +1505,67 @@ function buildRuntimeBundle(provided, css) {
   const moduleCode = ordered.filter((name) => shrunk.has(name))
     .map((name) => {
       const { code, exportEntries } = shrunk.get(name);
-      return `__kheluma_modules[${JSON.stringify(name)}]=(()=>{"use strict";` +
+      return `__kheluma_modules[${JSON.stringify(name)}]=(()=>{` +
         escapeInlineJs(minifyJs(code)) +
-        `\nreturn{${exportEntries.join(',')}};})();`;
+        `\nreturn{${exportEntries.join(',')}}})();`;
     }).join('\n');
   return { moduleCode, urlWarnings,
     styleCss: escapeInlineCss(minifyCss(css)),
-    bootstrapCode: escapeInlineJs(minifyJs(khelumaExportBootstrap.toString())) };
+    bootstrapCode: escapeInlineJs(minifyJs(
+      specializeBootstrap(khelumaExportBootstrap.toString(), lang))) };
 }
-// Task 321: toota sfx drop (degraded), export fail nahi.
+function sfxCreateIsFunction(source, local, seen = new Set()) {
+  if (!local || seen.has(local)) return false;
+  seen.add(local);
+  const code = tokenizeJs(source).map((t) =>
+    ['string', 'template', 'regex'].includes(t.kind) ? '""' : t.text
+  ).join(' ');
+  const n = local.replace(/\$/g, '\\$');
+  if (new RegExp(`(?:^|[;{}])\\s*(?:export\\s+)?function\\s+${n}\\s*\\(`)
+    .test(code)) return true;
+  const decl = code.match(new RegExp(
+    `(?:^|[;{}])\\s*(?:export\\s+)?(?:const|let|var)\\s+${n}\\s*=\\s*([^;]+)`));
+  if (!decl) return false;
+  const rhs = decl[1].trim();
+  if (/^(?:function\s*(?:[\w$]+\s*)?\(|\([^)]*\)\s*=>|[\w$]+\s*=>)/
+    .test(rhs)) return true;
+  const alias = rhs.match(/^([\w$]+)$/);
+  return alias ? sfxCreateIsFunction(source, alias[1], seen) : false;
+}
 function sfxUsable(provided) {
   const source = provided.get('sfx');
-  if (typeof source !== 'string') return false;
+  if (typeof source !== 'string' || !sourceBalanced(source)) return false;
   const findings = [];
   scanExternal(source, 'sfx', findings);
   const r = findings.length ? null : transformModule('sfx', source);
   if (!r || r.error || !r.exportMap.has('createSfx')) return false;
+  if (!sfxCreateIsFunction(source, r.exportMap.get('createSfx'))) return false;
   return r.deps.every((d) => provided.has(d)) && r.imports.every(
     ({ dep, exported }) => {
       const t = transformModule(dep, provided.get(dep));
       return !t.error && t.exportMap.has(exported);
     });
 }
-// Rule-hi-nahi css style nahi; external EXPORT_EXTERNAL_REF fail.
 function cssUsable(css) {
-  return typeof css === 'string' && !css.trimStart().startsWith('<') &&
-    /[^{}]+\{[^{}]*:[^{}]*\}/.test(css.replace(/\/\*[\s\S]*?\*\//g, ''));
+  if (typeof css !== 'string') return false;
+  if (css.replace(/^[\s\ufeff\u200b-\u200d]+/, '').startsWith('<')) {
+    return false;
+  }
+  const bare = css.replace(/\/\*[\s\S]*?(?:\*\/|$)/g, '')
+    .replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '""');
+  return /[^{}]+\{[^{}]*:[^{}]*\}/.test(bare);
 }
 let bundleCache = null;
-function runtimeBundle(provided, css) {
+function runtimeBundle(provided, css, lang) {
   const entries = [...provided.entries()];
   const hit = bundleCache && bundleCache.css === css &&
+    bundleCache.lang === lang &&
     bundleCache.entries.length === entries.length &&
     bundleCache.entries.every(([n, src], i) =>
       n === entries[i][0] && src === entries[i][1]);
   if (!hit) {
-    bundleCache = { css, entries, bundle: buildRuntimeBundle(provided, css) };
+    bundleCache = { css, lang, entries,
+      bundle: buildRuntimeBundle(provided, css, lang) };
   }
   return bundleCache.bundle;
 }
@@ -1413,13 +1578,11 @@ export function formatKb(bytes) {
   }
   return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 }
-// Safe download filename for the exported game: '<
 export function exportFilename(game) {
   const name =
     game && typeof game === 'object' && !Array.isArray(game) ? game.name : undefined;
   return gameFilename(name).replace(/\.json$/, '.html');
 }
-// Single-file HTML export: buildExportHtml(game,so
 export function buildExportHtml(game, runtimeSources = {}, options = {}) {
   const filename = exportFilename(game);
   const opts = typeof options === 'string' ? { lang: options }
@@ -1437,7 +1600,7 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
     overCap: false,
     lang,
     degraded,
-    badSources, // Task 326: app cache self-heal ke liye
+    badSources: [...badSources], // Task 326+332: copy, bundle cache zehreela na ho
     sizeReport: { hi: '', en: '', hinglish: '' },
     externalRequests,
     filename,
@@ -1474,7 +1637,6 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
       ['css', ...provided.keys()] // Task 326: bada zehreela cache atke nahi
     );
   }
-  // Task 321: degraded; warning sirf bani file par.
   if (!sfxUsable(provided)) {
     provided.delete('sfx');
     degraded.push('sfx');
@@ -1498,7 +1660,7 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
   if (typeof sources.css === 'string') scanExternal(sources.css, 'css', cssFindings);
   const css = cssOk || cssFindings.length
     ? sources.css : FALLBACK_CSS;
-  const bundle = runtimeBundle(provided, css);
+  const bundle = runtimeBundle(provided, css, lang);
   if (bundle.errors) {
     return fail(bundle.errors.map((e) => ({ ...e })), warnings,
       bundle.externalRequests, bundle.badSources ?? []);

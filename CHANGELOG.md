@@ -9,11 +9,14 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 327/100,000 PASS
-(Waves 1–53; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 332/100,000 PASS
+(Waves 1–54; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 54 — export shrink/degraded cache/share encoded/input blur/retrospective (tasks 331–335 PASS, 2026-12-29)
+- Export shrink 2,632 B (lang-fold/minifier/CSS rang/IIFE strict), demo 100.6 KiB largest 102.7 KiB pin 106 KiB nahi badhaya external 0; degraded cache css zehreela/createSfx non-function/kata source mari file teeno fix self-heal; share encoded markdown-escape/9 lipi ank/QP/unicode-space/keycap/entity fix kata/badla kabhi nahi khulta CRC pin barkarar; input blur pagehide/modifier/IME/lostpointercapture/unbind fix hash pin barkarar; Wave 52–53 retrospective gate 0/10 sach. Comment shrink se shell headroom 56.1 KiB cap nahi badhaya total 863.9 KiB initial 606.7 KiB, gzip cap 235→230 re-tighten, load raw 591,708 B gzip 174,815 B. Real phone UNTESTED. Users 0, revenue ₹0.
 
 ### Wave 53 — export degraded notice/share encoded/input holder/print p-band/docs stale sweep (tasks 326–330 PASS, 2026-12-29)
 - Export degraded notice kinare: external-ref css/toota required module cache mein zehreela atak jaata tha, server theek hone par bhi retry fail — badSources se culprit cache khaali, self-heal; share encoded roop (%0B/%0C/%A0 ginati, percent-colon, fullwidth/unicode encoded, shabd-chipka bare, tehra-encoded wajah) fix, kata/badla kabhi nahi khulta CRC pin barkarar; input holder blur/visibility par daba atka, do ungliyan ek button par, primitive state throw — teeno fix hash pin barkarar; print p-band caption/table/select chhed synthetic band mutation proof asal print UNTESTED; docs stale sweep Wave 51/52 supersede notes + guard sakht. Comment condense shrink se shell headroom 52.5 KiB cap nahi badhaya total 867.5 KiB initial 615.3 KiB, export pin 106 KiB nahi badhaya (demo 102.7 KiB, largest 104.8 KiB), load raw 600,476 B gzip 179,619 B. Real phone UNTESTED. Users 0, revenue ₹0.

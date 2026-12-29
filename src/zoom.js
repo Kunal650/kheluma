@@ -2,26 +2,22 @@
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 export const ZOOM_MIN = 1;
 export const ZOOM_MAX = 3;
-// Button step: 1 -> 1.5 -> 2.25 -> 3 (clamp).
 export const ZOOM_STEP = 1.5;
 export const ZOOM_LABELS = triTable({
   zoomIn: ["बड़ा करो", "Zoom in", "Bada karo"],
   zoomOut: ["छोटा करो", "Zoom out", "Chhota karo"],
   reset: ["पूरा दिखाओ", "Show all", "Poora dikhao"],
 });
-// Label for a zoom button; unknown lang/key falls
 export function zoomLabel(lang, key) {
   return (ZOOM_LABELS[lang] || ZOOM_LABELS.hi)[key] ?? ZOOM_LABELS.hi[key] ?? '';
 }
 function finite(v, fallback) {
   return Number.isFinite(v) ? v : fallback;
 }
-// Clamp a scale into [ZOOM_MIN, ZOOM_MAX]; NaN/non
 export function clampScale(scale) {
   if (typeof scale !== 'number' || Number.isNaN(scale)) return ZOOM_MIN;
   return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, scale));
 }
-// New zoom state. Default { scale:1, panX:0, panY:
 export function createZoom(init = {}) {
   const z = init && typeof init === 'object' ? init : {};
   return {
@@ -33,14 +29,12 @@ export function createZoom(init = {}) {
 function sanitize(zoom) {
   return createZoom(zoom && typeof zoom === 'object' ? zoom : {});
 }
-// bounds = { levelW, levelH, viewW, viewH } (sab pi
 function applyBounds(zoom, bounds) {
   if (!bounds || typeof bounds !== 'object') return zoom;
   const { levelW, levelH, viewW, viewH } = bounds;
   if (![levelW, levelH, viewW, viewH].every((v) => Number.isFinite(v) && v > 0)) return zoom;
   return clampPan(zoom, levelW, levelH, viewW, viewH);
 }
-// Pan ko level ke andar rakho: panX in [0, levelW
 export function clampPan(zoom, levelW, levelH, viewW, viewH) {
   const z = sanitize(zoom);
   const maxX = Math.max(0, finite(levelW, 0) - finite(viewW, 0) / z.scale);
@@ -51,24 +45,19 @@ export function clampPan(zoom, levelW, levelH, viewW, viewH) {
     panY: Math.min(Math.max(z.panY, 0), maxY),
   };
 }
-// Visible window world-size {w,h}.
 export function visibleWorldSize(zoom, viewW, viewH) {
   const { scale } = sanitize(zoom);
   return { w: finite(viewW, 0) / scale, h: finite(viewH, 0) / scale };
 }
-// Renderer camera for this zoom: { x: panX, y: pan
 export function zoomCamera(zoom) {
   const z = sanitize(zoom);
   return { x: z.panX, y: z.panY };
 }
-// Renderer viewport for this zoom (ctx ko scale se
 export function zoomViewport(zoom, viewW, viewH) {
   return visibleWorldSize(zoom, viewW, viewH);
 }
-// Scale badlo (clamp 1..3), center wahi rakho.
 export function setScale(zoom, scale, center = null, bounds = null) {
   const z = sanitize(zoom);
-  // Task 221: Infinity scale clamp hokar ZOOM_MAX (
   const next = typeof scale === 'number' && !Number.isNaN(scale)
     ? clampScale(scale) : z.scale;
   let cx = center && Number.isFinite(center.x) ? center.x : null;
@@ -80,7 +69,6 @@ export function setScale(zoom, scale, center = null, bounds = null) {
   }
   let { panX, panY } = z;
   if (cx !== null && cy !== null && next !== z.scale) {
-    // Center ke neeche wala world point dono scale
     const wx = panX + cx / z.scale;
     const wy = panY + cy / z.scale;
     panX = wx - cx / next;
@@ -88,21 +76,17 @@ export function setScale(zoom, scale, center = null, bounds = null) {
   }
   return applyBounds({ scale: next, panX, panY }, bounds);
 }
-// Ek step bada (x1.5, clamp 3).
 export function zoomIn(zoom, center = null, bounds = null) {
   const z = sanitize(zoom);
   return setScale(z, z.scale * ZOOM_STEP, center, bounds);
 }
-// Ek step chhota (/1.5, clamp 1).
 export function zoomOut(zoom, center = null, bounds = null) {
   const z = sanitize(zoom);
   return setScale(z, z.scale / ZOOM_STEP, center, bounds);
 }
-// Poora level phir se: { scale:1, panX:0, panY:0 }
 export function resetZoom() {
   return createZoom();
 }
-// Pan world px mein khiskao; bounds par clamp.
 export function panBy(zoom, dx, dy, bounds = null) {
   const z = sanitize(zoom);
   return applyBounds({
@@ -111,12 +95,10 @@ export function panBy(zoom, dx, dy, bounds = null) {
     panY: z.panY + finite(dy, 0),
   }, bounds);
 }
-// Drag se pan: content ungli ke saath.
 export function panByScreen(zoom, dxScreen, dyScreen, bounds = null) {
   const z = sanitize(zoom);
   return panBy(z, -finite(dxScreen, 0) / z.scale, -finite(dyScreen, 0) / z.scale, bounds);
 }
-// View (canvas-internal) pixel size kai shape mein
 function normalizeView(view) {
   if (!view || typeof view !== 'object') return null;
   let w = view.w ?? view.levelW;
@@ -142,7 +124,6 @@ function pointXY(p) {
   const y = Number.isFinite(p.y) ? p.y : p.clientY;
   return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
 }
-// Client point -> world pixels.
 export function screenToWorld(zoom, point, rect, view) {
   const p = pointXY(point);
   const lv = normalizeView(view);
@@ -152,7 +133,6 @@ export function screenToWorld(zoom, point, rect, view) {
   const cy = ((p.y - rect.top) / rect.height) * lv.h;
   return { x: z.panX + cx / z.scale, y: z.panY + cy / z.scale };
 }
-// World pixels -> client (screen) point {x,y}. scr
 export function worldToScreen(zoom, world, rect, view) {
   const p = pointXY(world);
   const lv = normalizeView(view);
@@ -165,28 +145,24 @@ export function worldToScreen(zoom, world, rect, view) {
     y: rect.top + (cy / lv.h) * rect.height,
   };
 }
-// Client point ke neeche wala tile {x,y}. Level ke
 export function tileAtScreen(zoom, point, rect, view, tileSize = 32) {
   const w = screenToWorld(zoom, point, rect, view);
   if (!w) return null;
   const ts = Number.isFinite(tileSize) && tileSize > 0 ? tileSize : 32;
   return { x: Math.floor(w.x / ts), y: Math.floor(w.y / ts) };
 }
-// Do touch point ki doori (px).
 export function pinchDistance(p1, p2) {
   const a = pointXY(p1);
   const b = pointXY(p2);
   if (!a || !b) return 0;
   return Math.hypot(b.x - a.x, b.y - a.y);
 }
-// Do touch point ka beech (pinch center), ya galat
 export function pinchCenter(p1, p2) {
   const a = pointXY(p1);
   const b = pointXY(p2);
   if (!a || !b) return null;
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
 }
-// Pinch ratio: phailao >1 zoom in, sikodo <1 out.
 export function pinchRatio(startDistance, currentDistance) {
   if (typeof startDistance !== 'number' || Number.isNaN(startDistance)
       || startDistance <= 0) return 1;
@@ -195,20 +171,17 @@ export function pinchRatio(startDistance, currentDistance) {
   if (startDistance === Infinity) return currentDistance === Infinity ? 1 : 0;
   return currentDistance / startDistance;
 }
-// Pinch: scale=startScale x ratio (clamp 1..3).
 export function applyPinch(zoom, startScale, ratio, center = null, bounds = null) {
   const base = Number.isFinite(startScale) ? startScale : sanitize(zoom).scale;
   const r = typeof ratio === 'number' && !Number.isNaN(ratio) && ratio >= 0
     ? ratio : 1;
   return setScale(zoom, base * r, center, bounds);
 }
-// Ek tile screen (CSS px) par kitni badi: 360px/32
 export function tileScreenSize(canvasCssWidth, tilesAcross, scale = 1) {
   if (!Number.isFinite(canvasCssWidth) || canvasCssWidth <= 0) return 0;
   if (!Number.isFinite(tilesAcross) || tilesAcross <= 0) return 0;
   return (canvasCssWidth / tilesAcross) * clampScale(scale);
 }
-// Playtest one-tap toggle (edit <-> play): ek butto
 export const PLAYTEST_LABELS = triTable({
   play: ["▶ खेलकर देखो", "▶ Try playing", "▶ Khelkar dekho"],
   edit: ["✏️ वापस बनाओ", "✏️ Back to editing", "✏️ Wapas banao"],
@@ -221,15 +194,12 @@ function modeOf(stateOrMode) {
   if (stateOrMode && typeof stateOrMode === 'object') return normalizeMode(stateOrMode.mode);
   return 'edit';
 }
-// Playtest state banao; default 'edit'. Galat mode
 export function createPlaytestState(mode = 'edit') {
   return { mode: normalizeMode(mode) };
 }
-// Agla mode ek tap mein: 'edit' -> 'play', 'play'
 export function nextPlaytestMode(mode) {
   return normalizeMode(mode) === 'edit' ? 'play' : 'edit';
 }
-// One-tap toggle: state {mode} lo, naya state {mod
 export function togglePlaytest(state) {
   return { mode: nextPlaytestMode(modeOf(state)) };
 }
@@ -239,12 +209,10 @@ export function isPlayMode(stateOrMode) {
 export function isEditMode(stateOrMode) {
   return modeOf(stateOrMode) === 'edit';
 }
-// Button label jo tap karne se HOGA uske hisaab se
 export function playtestLabel(stateOrMode, lang = 'hi') {
   const labels = PLAYTEST_LABELS[lang] || PLAYTEST_LABELS.hi;
   return modeOf(stateOrMode) === 'edit' ? labels.play : labels.edit;
 }
-// Touch controls sirf play mode mein dikhao.
 export function shouldShowTouch(stateOrMode) {
   return modeOf(stateOrMode) === 'play';
 }

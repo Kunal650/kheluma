@@ -120,7 +120,7 @@ test("unbind removes listeners, releases held buttons, is idempotent", () => {
   const root = fakeRoot();
   const input = { left: false, right: false, jump: false };
   const unbind = bindTouchButtons(root, input);
-  for (const el of root.elements) assert.equal(el.listenerCount(), 4);
+  for (const el of root.elements) assert.equal(el.listenerCount(), 5) // Wave 54: lostpointercapture listener;
 
   root.elements[2].dispatch("pointerdown");
   assert.equal(input.jump, true);

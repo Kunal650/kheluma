@@ -150,18 +150,18 @@ test('listener count sthir: QR wiring / touch bind / keyboard attach baar-baar',
   const input = createInputState();
   for (let i = 0; i < 1000; i++) {
     const unbind = bindTouchButtons(root, input);
-    assert.equal(btns.reduce((n, b) => n + b.count(), 0), 12, '3 button x 4 event');
+    assert.equal(btns.reduce((n, b) => n + b.count(), 0), 15, '3 button x 5 event (Wave 54 lostpointercapture)');
     unbind();
     assert.equal(btns.reduce((n, b) => n + b.count(), 0), 0, 'unbind ke baad saaf');
   }
 
   // Keyboard attach/detach 1000 cycle. Wave 53: keydown/keyup ke
-  // saath blur + visibilitychange watcher bhi judta hai (daba
-  // atka na rahe), isliye 4 — detach par chaaron saaf.
+  // saath blur + visibilitychange watcher, Wave 54 pagehide bhi
+  // (daba atka na rahe), isliye 5 — detach par paanchon saaf.
   const target = new CountingEl();
   for (let i = 0; i < 1000; i++) {
     const detach = attachKeyboard(target, createInputState());
-    assert.equal(target.count(), 4);
+    assert.equal(target.count(), 5);
     detach();
     assert.equal(target.count(), 0);
   }
