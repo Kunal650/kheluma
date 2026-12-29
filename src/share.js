@@ -842,6 +842,17 @@ function sharePasteText(input) {
   }
   return s;
 }
+// Wave 57: numbering bina space chipki bare marker ke
+// peeche (1g1. / ag1. / iig1. / khel1g1.) bhi gina jaaye,
+// warna doosra game chhup jaata tha. Naam (2+ akshar)
+// wala purana roop bhi yahin hai.
+function gluedBarePrefix(s, index) {
+  const before = s.slice(Math.max(0, index - 32), index);
+  return /[A-Za-z]{2,}$/.test(before) ||
+    /[A-Za-z]{2,}[0-9]{1,3}$/.test(before) ||
+    /(?:^|[^A-Za-z0-9])(?:[0-9]{1,4}|[A-Za-z]|[ivxIVX]{2,4})$/
+      .test(before);
+}
 function bareGluedMarkers(s, markerEnds) {
   const ends = new Set(markerEnds);
   const bare = [];
@@ -854,9 +865,7 @@ function bareGluedMarkers(s, markerEnds) {
     while ((m = re.exec(s)) !== null) {
       const end = m.index + m[0].length;
       if (ends.has(end) || bare.includes(end)) continue;
-      if (!/[A-Za-z]{2,}$/.test(s.slice(Math.max(0, m.index - 32), m.index))) {
-        continue;
-      }
+      if (!gluedBarePrefix(s, m.index)) continue;
       bare.push(end);
     }
   }
@@ -911,12 +920,17 @@ function bareShareLike(s) {
     let m;
     while ((m = re.exec(s)) !== null && count < 8) {
       count++;
-      if (!/[A-Za-z]{2,}$/.test(s.slice(Math.max(0, m.index - 32), m.index))) {
-        continue;
-      }
-      const segments = tokenSegments(s,
+      if (!gluedBarePrefix(s, m.index)) continue;
+      const { segments, separators } = tokenSegmentsDetailed(s,
         skipLeadingPayloadJunk(s, m.index + m[0].length));
       if (segments.length > 0 && segments[0].length >= 12) return true;
+      // Dot ke baad numbering segment (g1.1.<body>) bhi
+      // share jaisa hai, chup editor landing nahi.
+      if (segments.length > 1 && segments[0].length <= 4 &&
+          /^(?:[0-9]{1,4}|[A-Za-z]|[ivxIVX]{2,4})$/
+            .test(segments[0]) &&
+          /^[.)\]:]/.test(separators[0] ?? '') &&
+          segments[1].length >= 12) return true;
     }
   }
   return false;
@@ -1095,12 +1109,14 @@ function tryShareMarker(s, start) {
   let prefixJoins = [];
   if (segments[0].length > 20000) {
     joins.push(segments[0]);
-    prefixJoins.push({ join: segments[0], lastLen: segments[0].length });
+    prefixJoins.push({ join: segments[0], lastLen: segments[0].length,
+      sepAfter: separators[0] ?? trailing });
     if (segments.length > 1 && segments.length <= 128) {
       joins.push(segments.join(''));
       prefixJoins.push({
         join: joins[joins.length - 1],
         lastLen: segments[segments.length - 1].length,
+        sepAfter: trailing,
       });
     }
   } else {
@@ -1108,13 +1124,15 @@ function tryShareMarker(s, start) {
     for (let k = 0; k < segments.length && k < 32; k++) {
       joined += segments[k];
       joins.push(joined);
-      prefixJoins.push({ join: joined, lastLen: segments[k].length });
+      prefixJoins.push({ join: joined, lastLen: segments[k].length,
+        sepAfter: separators[k] ?? trailing });
     }
     if (segments.length > 32 && segments.length <= 128) {
       joins.push(segments.join(''));
       prefixJoins.push({
         join: joins[joins.length - 1],
         lastLen: segments[segments.length - 1].length,
+        sepAfter: trailing,
       });
     }
     const maxK = Math.min(segments.length, 32);
@@ -1174,6 +1192,25 @@ function tryShareMarker(s, start) {
         }
       }
     }
+    // Wave 57: dot ke baad numbering segment chipka
+    // (#g=g1.1.<body>, g1.a.<body>, g1.1.a.<body>,
+    // g1.1.khelo <body>) sahi link todta tha. Pehle ek-do
+    // chhote segment chhodkar bhi candidate banta hai;
+    // sahi roop CRC se hi khulta hai, kata/badla kabhi nahi.
+    for (let drop = 1; drop <= 2 && drop < segments.length; drop++) {
+      if (!segments.slice(0, drop).every((seg) => seg.length <= 24)) {
+        break;
+      }
+      let joinedDrop = '';
+      for (let k = drop; k < segments.length && k < 32; k++) {
+        joinedDrop += segments[k];
+        joins.push(joinedDrop);
+        prefixJoins.push({
+          join: joinedDrop, lastLen: segments[k].length,
+          sepAfter: separators[k] ?? trailing,
+        });
+      }
+    }
   }
   if (leadingDigits) {
     for (const { join } of prefixJoins) joins.push(leadingDigits + join);
@@ -1202,6 +1239,52 @@ function tryShareMarker(s, start) {
   for (const join of joins) {
     const result = attempt(join);
     if (result) return result;
+  }
+  // Wave 57: numbering bina space chipki payload ke
+  // shuru/aakhir mein (#g=g1.1<body>, g1.ii<body>,
+  // <link>1., <link>a., <link>1-, <link>2. khelo).
+  // Sirf extra candidate hain, CRC faisla karta hai.
+  // Bina viram chipka ASCII ank (<link>1) purani seema
+  // hi hai — suffix strip tabhi jab aage numbering
+  // viram ho ya numbering ke baad dash ho.
+  const numberingLens = (text, atStart) => {
+    const lens = new Set();
+    const digit = atStart ? text.match(/^[0-9]+/) : text.match(/[0-9]+$/);
+    if (digit && digit[0].length <= 6) {
+      for (let n = 1; n <= Math.min(4, digit[0].length); n++) lens.add(n);
+    }
+    const roman = atStart
+      ? text.match(/^[ivxIVX]{2,4}/) : text.match(/[ivxIVX]{2,4}$/);
+    if (roman) {
+      for (let n = 2; n <= roman[0].length; n++) lens.add(n);
+    }
+    if (/^[A-Za-z]/.test(atStart ? text : text.slice(-1))) lens.add(1);
+    return [...lens];
+  };
+  for (const { join, sepAfter } of prefixJoins) {
+    if (join.length > 20000 || join.length <= 8) continue;
+    const prefixLens = [0, ...numberingLens(join, true)];
+    if (/^(?:[0-9]{1,4}|[A-Za-z]|[ivxIVX]{2,4})-/.test(join)) {
+      prefixLens.push(join.indexOf('-') + 1);
+    }
+    const suffixLens = [0];
+    if (/^[.)\]:]/.test(sepAfter ?? '')) {
+      suffixLens.push(...numberingLens(join, false));
+    }
+    if (/[0-9A-Za-z]-$/.test(join)) {
+      for (const n of numberingLens(join.slice(0, -1), false)) {
+        suffixLens.push(n + 1);
+      }
+    }
+    for (const pre of prefixLens) {
+      for (const suf of suffixLens) {
+        if (pre === 0 && suf === 0) continue;
+        if (join.length - pre - suf <= 7) continue;
+        const result = attempt(
+          join.slice(pre, suf === 0 ? undefined : -suf));
+        if (result) return result;
+      }
+    }
   }
   for (const { join, lastLen } of prefixJoins) {
     for (let strip = 3; strip <= 12 && strip < lastLen &&

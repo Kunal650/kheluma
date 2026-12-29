@@ -1,5 +1,17 @@
 # Export Shrink — Wave 55 (Task 336)
 
+> **Wave 57 sweep note:** CSS prune ke aur kinare Wave 56
+> Task 341 mein band hue (`docs/EXPORT-CSS-WAVE56.md`):
+> functional-pseudo editor rule, comment compound, @layer
+> dedup, @keyframes takraav, escape scan. Neeche likha
+> shell headroom pin fail, degraded test fail aur export
+> naap integration se pehle ki haalat hai — Wave 55/56
+> integration ho gaya, headroom pin ke andar aaya aur
+> export pin se baarah KiB se zyada neeche hai (cap/pin
+> nahi badhaya); current naap `docs/PERF-GATE.md` ke
+> Wave 56 re-naap mein hai. Real phone ab bhi UNTESTED
+> hai. Ye doc us samay ka record hai.
+
 Pin **106 KiB (108,544 B) bilkul nahi badhaya**, cap bhi waisa hi.
 Sirf `src/exporter.js` chhua; board/ledger/README/CHANGELOG/index/
 strings/sw coordinator ke paas rahe. Real phone **UNTESTED** —

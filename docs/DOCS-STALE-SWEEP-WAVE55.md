@@ -1,5 +1,14 @@
 # Docs Stale Sweep — Wave 55, Task 340
 
+> **Wave 57 sweep note:** neeche coordinator flags
+> Wave 55 integration par poore hue aur board uske baad
+> Wave 56 integration par aage badha — flags pending
+> nahi hain, current board `docs/BOARD.md` par hai aur
+> current size naap `docs/PERF-GATE.md` ke Wave 56
+> re-naap mein hai. Is doc ke number historical record
+> hain, badle nahi gaye. Real phone/screen-reader ab
+> bhi UNTESTED hai.
+
 > Kheluma: make 2D games in your browser
 > खेलुमा — ब्राउज़र में 2D गेम बनाओ
 >

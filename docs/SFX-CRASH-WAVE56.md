@@ -1,5 +1,14 @@
 # SFX Crash Kinare Aur Gehre — Wave 56 Task 342
 
+> **Wave 57 sweep note:** neeche seema/test mein likha
+> shell headroom pin fail aur "poora suite nahi chalaya"
+> integration se pehle ki haalat hai — Wave 56
+> integration ho gaya, comment condense se headroom pin
+> ke andar aaya (cap/pin nahi badhaya); current naap
+> `docs/PERF-GATE.md` ke Wave 56 re-naap mein hai. Voice
+> cap / band-context seema aur real phone UNTESTED
+> barkaraar hai. Ye doc us samay ka record hai.
+
 Wave 55 ne degraded sfx (toota module/partial return) teeno
 parat par theek kiya tha. Is task mein asal `src/sfx.js` ke
 crash kinare jaanche: band/suspended AudioContext, `createSfx`

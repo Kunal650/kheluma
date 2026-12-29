@@ -1,5 +1,14 @@
 # Export CSS — Wave 56 (Task 341)
 
+> **Wave 57 sweep note:** neeche likha shrink headroom
+> lock fail aur export naap integration se pehle ki
+> haalat hai — Wave 56 integration ho gaya, comment
+> condense se export pin se baarah KiB se zyada neeche
+> aaya aur woh lock phir pass hai (pin nahi badhaya);
+> current naap `docs/PERF-GATE.md` ke Wave 56 re-naap
+> mein hai. Fail-safe bache hue kinare aur real phone
+> UNTESTED barkaraar hai. Ye doc us samay ka record hai.
+
 Wave 55 ke CSS editor-selector prune ko kinare ke cases se
 gehrai mein jaancha. Sirf `src/exporter.js` ke CSS-prune/
 minify hisse, naya test aur ye doc chhua; board/ledger/

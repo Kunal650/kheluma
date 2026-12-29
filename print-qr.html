@@ -645,15 +645,41 @@ function qrToSVG(text, opts = {}) {
   return { ...encoded, svg };
 }
 const wiredQrOverlays = new WeakSet();
+// Wave 57 Task 349: khule QR dialog ka stack, upar wala aakhir mein.
+// Do dialog ek ke upar ek hon to Tab trap/Escape sirf upar wale ka
+// chale; neeche wala uske band hone par phir trap kare.
+const openQrStack = [];
+// Ek hi keydown event saare doc handler tak jaata hai; upar wala
+// sambhaal le to neeche wala wahi Escape dobara na sambhaale.
+const handledQrKeyEvents = new WeakSet();
+function pruneQrStack() {
+  for (let i = openQrStack.length - 1; i >= 0; i--) {
+    if (openQrStack[i].hidden !== false) openQrStack.splice(i, 1);
+  }
+}
 function wireShareQrZoom({ qrEl, zoomButton, overlay, closeButton, doc } = {}) {
   if (!zoomButton || !overlay) return null;
   const isOpen = () => overlay.hidden === false;
+  // Trap ke andar focus: band button, warna (koi focusable nahi /
+  // disabled / focus laga nahi) overlay khud tabindex=-1 se. Focus
+  // modal ke bahar atka na rahe jahan Tab roka ja raha ho.
+  const focusInside = () => {
+    if (closeButton && !closeButton.disabled) {
+      try { closeButton.focus?.(); } catch { /* neeche overlay fallback */ }
+      if (!doc || doc.activeElement === closeButton) return;
+    }
+    try { overlay.tabIndex = -1; } catch { /* chup */ }
+    try { overlay.focus?.(); } catch { /* focus best-effort hai */ }
+  };
   const open = () => {
     overlay.hidden = false;
+    if (!openQrStack.includes(overlay)) openQrStack.push(overlay);
     zoomButton.setAttribute?.('aria-expanded', 'true');
-    try { closeButton?.focus?.(); } catch { /* focus na mile to bhi view khula hai */ }
+    focusInside();
   };
   const close = () => {
+    const at = openQrStack.indexOf(overlay);
+    if (at >= 0) openQrStack.splice(at, 1);
     if (!isOpen()) return;
     overlay.hidden = true;
     zoomButton.setAttribute?.('aria-expanded', 'false');
@@ -661,9 +687,9 @@ function wireShareQrZoom({ qrEl, zoomButton, overlay, closeButton, doc } = {}) {
     try {
       const active = doc?.activeElement;
       if (active && active !== doc?.body && active !== closeButton &&
-          !overlay.contains?.(active)) back = false;
+          active !== overlay && !overlay.contains?.(active)) back = false;
     } catch { /* focus jaanch fail: purana vyavhaar */ }
-    if (back) {
+    if (back && zoomButton.isConnected !== false) {
       try { zoomButton.focus?.(); } catch { /* wapas focus best-effort hai */ }
     }
   };
@@ -676,10 +702,26 @@ function wireShareQrZoom({ qrEl, zoomButton, overlay, closeButton, doc } = {}) {
       if (event?.target === overlay) close();
     });
     doc?.addEventListener?.('keydown', (event) => {
-      if (event?.key === 'Escape') close();
-      else if (event?.key === 'Tab' && isOpen()) {
+      if (event && handledQrKeyEvents.has(event)) return;
+      pruneQrStack();
+      // Bahar se hidden=false karke khola gaya ho to stack mein lo,
+      // warna trap mar jaayega (purana vyavhaar barkarar).
+      if (isOpen() && !openQrStack.includes(overlay)) {
+        openQrStack.push(overlay);
+      }
+      if (openQrStack[openQrStack.length - 1] !== overlay) return;
+      if (event?.key === 'Escape') {
+        // Neeche wale dialog (card) ne ye Escape pehle hi sambhaal
+        // liya ho to ek Escape se do dialog band na hon.
+        if (!event.defaultPrevented) {
+          handledQrKeyEvents.add(event);
+          try { event.preventDefault?.(); } catch { /* chup */ }
+          close();
+        }
+      } else if (event?.key === 'Tab' && isOpen()) {
+        handledQrKeyEvents.add(event);
         try { event.preventDefault?.(); } catch { /* chup */ }
-        try { closeButton?.focus?.(); } catch { /* chup */ }
+        focusInside();
       }
     });
   }

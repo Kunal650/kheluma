@@ -9,11 +9,14 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 342/100,000 PASS
-(Waves 1–56; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 347/100,000 PASS
+(Waves 1–57; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 57 — export CSS layer/sfx voice/share numbering/focus trap/docs stale sweep (tasks 346–350 PASS, 2026-12-29)
+- Export CSS @layer kinare 2 bug fix (editor-only named layer girne se precedence flip — khaali named layer order rakhe; uppercase at-rule prune/dedup se bahar the) asal style hissa byte-identical; sfx voice cap kinare suspended dhun par music voice baadh fix awaaz UNTESTED; share numbering roop (dot-ke-baad segment, bina-space chipki numbering) fix kata/badla kabhi nahi khulta CRC pin barkarar; focus trap kinare (do dialog stack, koi focusable nahi, card Escape, modal mein card focus) fix hash pin barkarar; docs stale sweep Wave 55/56 supersede notes + guard sakht. Export minify shrink (const→let region-safe, undefined→void 0) se pin 106 KiB nahi badhaya (demo 93,573 B 91.4 KiB, largest 95,660 B 93.4 KiB pin se 12,884 B neeche), shell headroom 51.0 KiB cap nahi badhaya total 869.0 KiB initial 603.6 KiB gzip-sum 181.0 KiB, load raw 589,205 B gzip 170,631 B. Real phone UNTESTED. Users 0, revenue ₹0.
 
 ### Wave 56 — export CSS/sfx crash/share ank/input focus/retrospective (tasks 341–345 PASS, 2026-12-29)
 - Export CSS prune kinare 6 bug fix (functional-pseudo editor rule, comment compound descendant, @layer precedence dedup, @keyframes takraav, escape scan, @starting-style) style hissa byte-identical; sfx crash 7 bug fix (never-throw API, per-note cleanup, 32-note voice cap, band AudioContext recovery, mute race) awaaz UNTESTED; share ank ~250 roop mile-jula numbering/keycap/combining viram/underscore separator fix kata/badla kabhi nahi khulta CRC pin barkarar; input focus 7 bug fix (Space/Enter holder, ARIA dabba hijack, card focus chori/yank, QR Tab trap, export card focus) hash pin barkarar; Wave 54–55 retrospective gate 0/10 sach. Comment condense se shell headroom 64.1 KiB cap nahi badhaya total 855.9 KiB initial 598.6 KiB gzip-sum 179.5 KiB (gzip cap 230→220 re-tighten), export pin 106 KiB nahi badhaya (demo 94,090 B 91.9 KiB, largest 96,177 B 93.9 KiB pin se 12,367 B neeche), load raw 584,016 B gzip 169,091 B (load gzip budget 200→195 re-tighten). Real phone UNTESTED. Users 0, revenue ₹0.

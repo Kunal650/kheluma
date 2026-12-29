@@ -126,6 +126,7 @@ function clampVolume(volume) {
   return Math.min(MAX_VOLUME, Math.max(0, v));
 }
 const MAX_VOICES = 32;
+const MAX_MUSIC_VOICES = 60; // Task 347: music tick baadh ki seema
 export function createSfx(options = {}) {
   const opts = options && typeof options === 'object' ? options : {};
   const cf = safeGet(opts, 'contextFactory');
@@ -153,6 +154,7 @@ export function createSfx(options = {}) {
   let musicTimer = null;
   let musicId = null;
   let musicGen = 0; // purana tick nayi dhun mein na ghuse
+  let musicNextAt = 0; // Task 347: scheduled loop kab khatam hoga
   let musicVolume = 0.6; // 0..1 user level, scaled into master cap
   const sfxV = new Set();
   const musicV = new Set();
@@ -349,6 +351,7 @@ export function createSfx(options = {}) {
     musicGen += 1;
     if (musicTimer) { quiet(() => clearTimeout(musicTimer)); musicTimer = null; }
     musicId = null;
+    musicNextAt = 0;
     dropAll(musicV);
     quiet(() => { if (musicGain?.gain) musicGain.gain.value = 0; });
   }
@@ -365,21 +368,42 @@ export function createSfx(options = {}) {
       ensureMusicGain(ctx);
       if (musicGain.gain) musicGain.gain.value = musicVolume * 0.5;
       const dur = loopDurationSec(loop);
-      if (!(dur > 0) || scheduleLoop(loop, now(ctx) + 0.05) === 0) {
+      const startAt = now(ctx) + 0.05;
+      if (!(dur > 0) || scheduleLoop(loop, startAt) === 0) {
         stopMusic();
         return false;
       }
+      musicNextAt = startAt + dur;
       musicId = id;
       const gen = ++musicGen;
       const tick = () => {
         if (gen !== musicGen || musicId !== id) return;
         try {
           if (!ctx || ctxState(ctx) === 'closed') { stopMusic(); return; }
-          pruneV(musicV, now(ctx));
-          if (scheduleLoop(loop, now(ctx) + 0.05) === 0) {
+          const t = now(ctx);
+          pruneV(musicV, t);
+          const state = ctxState(ctx);
+          // Task 347: suspended/interrupted mein currentTime ruka
+          // rehta hai — tick har baar naya loop jodta to resume par
+          // saikdo note ek saath bajte. Loop khatam hone tak ruko.
+          if ((state === 'suspended' || state === 'interrupted') &&
+              t + 0.1 < musicNextAt) {
+            const wait = Math.min(dur, Math.max(0.25, musicNextAt - t));
+            musicTimer = setTimeout(tick, wait * 1000);
+            return;
+          }
+          // Samay ruka ho par state running bole, tab bhi baadh seema mein.
+          if (musicV.size + loop.notes.length + loop.bass.length >
+              MAX_MUSIC_VOICES) {
+            musicTimer = setTimeout(tick, dur * 1000);
+            return;
+          }
+          const nextAt = Math.max(t + 0.05, musicNextAt);
+          if (scheduleLoop(loop, nextAt) === 0) {
             stopMusic();
             return;
           }
+          musicNextAt = nextAt + dur;
         } catch { stopMusic(); return; } // tick throw uncaught na bane
         musicTimer = setTimeout(tick, dur * 1000);
       };

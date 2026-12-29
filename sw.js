@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v58'; // v58: Wave 56 (Tasks 341-345) board 342
+const CACHE_VERSION = 'v59'; // v59: Wave 57 (Tasks 346-350) board 347
 const CACHE_NAME = `kheluma-cache-${CACHE_VERSION}`;
 const PRECACHE_URLS = [
   './',

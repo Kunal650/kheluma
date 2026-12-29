@@ -278,7 +278,9 @@ test('negative: kata/badla kisi jod mein kabhi na khule', () => {
   assert.equal(
     sharePasteMarkerCount(`${url} ${encodeURIComponent(encodeURIComponent(url2))}`),
     1, 'count dohra-encoded na gine');
-  khule(`${url} 123${p2}`, 'sahi + ank-chipka bare doosra kata-jaisa');
+  // Wave 57: ank-chipka bare ab numbering-strip se asal doosra game
+  // pehchana jaata hai, isliye kata-jaisa nahi, duplicate hai.
+  duplicate(`${url} 123${p2}`, 'sahi + ank-chipka bare doosra sahi');
   khule(`${url} #g=g①.${b2}`, 'sahi + circled marker doosra kata-jaisa');
   duplicate(`${url} #g=g१.${b2}`, 'sahi + Hindi-ank marker doosra sahi');
   duplicate(`${url} #G=G1.${b2}`, 'sahi + bada G1 doosra sahi');

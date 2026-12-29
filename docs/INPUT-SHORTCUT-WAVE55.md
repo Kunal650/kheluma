@@ -1,5 +1,16 @@
 # Input Shortcut Aur — Wave 55 Task 339
 
+> **Wave 57 sweep note:** focus ke aur kinare Wave 56
+> Task 344 mein band hue (`docs/INPUT-FOCUS-WAVE56.md`):
+> Space/Enter alag holder, ARIA role dabba form guard
+> mein (neeche wali role seema ab nahi hai), card focus
+> chori/yank, QR Tab trap, export card focus. Neeche pin
+> note wala touch listener pin integration par update ho
+> gaya hai, aur export naap bhi integration se pehle ka
+> hai — current naap `docs/PERF-GATE.md` mein hai. Detach
+> seema aur real phone/browser UNTESTED barkaraar hai.
+> Ye doc us samay ka record hai.
+
 Wave 54 mein pagehide, Ctrl/Meta/Alt+IME shortcut, right/middle
 mouse, lostpointercapture aaya tha. Is wave mein keyboard/touch
 shortcut ke aur kinare: modifier ke saath game keys, IME

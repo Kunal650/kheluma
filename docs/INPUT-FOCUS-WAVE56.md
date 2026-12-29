@@ -1,5 +1,13 @@
 # Input Focus Aur — Wave 56 Task 344
 
+> **Wave 57 sweep note:** neeche pin note wale dono fail
+> integration se pehle ke hain — Wave 56 integration par
+> help-card test ka pin naye focus vyavhaar se mel khaata
+> hai aur export shrink headroom lock bhi phir pass hai
+> (pin nahi badhaya); current naap `docs/PERF-GATE.md`
+> mein hai. Seema aur real phone/screen-reader UNTESTED
+> barkaraar hai. Ye doc us samay ka record hai.
+
 Wave 55 mein input shortcut pointerup/IME/getter/focus-hold fix hua
 tha, Wave 53–54 mein holder/blur. Is wave mein focus kinare: text
 dabbe mein typing, button focus par Space/Enter hold, focus kho

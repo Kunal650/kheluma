@@ -461,7 +461,11 @@ export function boot(doc = document) {
     const typing = active && (active.isContentEditable ||
       ['INPUT', 'TEXTAREA', 'SELECT'].includes(
         typeof active.tagName === 'string' ? active.tagName.toUpperCase() : ''));
-    if (!typing) {
+    // Wave 57 Task 349: QR modal (aria-modal, upar wala dialog) khula
+    // ho to card focus modal se bahar na kheeche; trap wahi rahe.
+    const qrOverlay = el('share-qr-overlay');
+    const modalOpen = !!(qrOverlay && qrOverlay.hidden === false);
+    if (!typing && !modalOpen) {
       try { focusTarget?.focus?.(); } catch { /* focus na mile to card dikh to raha hai */ }
     }
     return true; // Task 237: caller jaane card announce hua ya wahi tha
@@ -508,8 +512,15 @@ export function boot(doc = document) {
     openCard = null; // Task 241: band card bhasha par na jage
     const back = cardReturnFocus;
     cardReturnFocus = null;
-    if (focusDying && back && back !== doc.body && back.isConnected !== false) {
-      try { back.focus?.(); } catch { /* purana element gaya ho to chhodo */ }
+    // Wave 57 Task 349: QR modal upar khula ho to band card ka focus
+    // modal ke band button par jaaye, opener (modal ke bahar) par nahi.
+    const qrOverlay = el('share-qr-overlay');
+    const modalClose = qrOverlay && qrOverlay.hidden === false
+      ? el('share-qr-close') : null;
+    const target = modalClose && !modalClose.disabled ? modalClose : back;
+    if (focusDying && target && target !== doc.body &&
+        target.isConnected !== false) {
+      try { target.focus?.(); } catch { /* purana element gaya ho to chhodo */ }
     }
     if (redraw) draw();
   }

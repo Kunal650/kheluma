@@ -573,8 +573,160 @@ function shortenBool(tokens, k) {
   }
   return text === 'true' ? '!0' : '!1';
 }
+// Wave 57 shrink: const -> let sirf jab usi block-region mein naam
+// assign na ho (valid const reassign hota nahi; toote module mein
+// assignment dikhe to const barkarar). undefined -> void 0 guard ke saath.
+const ASSIGN_OPS = new Set(['=', '+=', '-=', '*=', '/=', '%=', '**=',
+  '&&=', '||=', '??=', '<<=', '>>=', '>>>=', '&=', '|=', '^=']);
+// Declarator naam + token index (destructuring samet).
+function declaratorNames(tokens, k) {
+  const names = [];
+  let depth = 0;
+  let expectName = true;
+  let sawEq = false;
+  for (let i = k + 1; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (depth === 0) {
+      if (expectName) {
+        if (t.kind === 'word') {
+          names.push({ name: t.text, index: i });
+          expectName = false;
+          continue;
+        }
+        if (t.text === '{' || t.text === '[') {
+          const close = t.text === '{' ? '}' : ']';
+          let d = 0;
+          let j = i;
+          for (; j < tokens.length; j++) {
+            if (tokens[j].text === t.text) d++;
+            else if (tokens[j].text === close && --d === 0) break;
+            const w = tokens[j];
+            if (w.kind === 'word' && tokens[j + 1]?.text !== ':' &&
+                tokens[j - 1]?.text !== '.') {
+              names.push({ name: w.text, index: j });
+            }
+          }
+          if (j >= tokens.length) return [];
+          i = j;
+          expectName = false;
+          continue;
+        }
+        return [];
+      }
+      if (t.text === ',') { expectName = true; sawEq = false; continue; }
+      if (t.text === ';' || t.text === ')' || t.text === '}') break;
+      if (!sawEq && (t.text === 'of' || t.text === 'in')) break;
+      if (t.text === '=') sawEq = true;
+    }
+    if (['(', '{', '['].includes(t.text)) depth++;
+    else if ([')', '}', ']'].includes(t.text)) {
+      if (--depth < 0) break;
+    }
+  }
+  return names;
+}
+function assignmentSites(tokens, declIndexes) {
+  const sites = [];
+  for (let k = 0; k < tokens.length; k++) {
+    const t = tokens[k];
+    if (t.kind !== 'word' || declIndexes.has(k)) continue;
+    const prev = tokens[k - 1]?.text;
+    const next = tokens[k + 1]?.text;
+    if (prev === '.' || prev === '?.' || prev === '#') continue;
+    if (ASSIGN_OPS.has(next) || next === '++' || next === '--' ||
+        prev === '++' || prev === '--') sites.push({ name: t.text, index: k });
+    // for (x of/in ...) assignment roop (declaration declIndexes mein hai)
+    else if (prev === '(' && (next === 'of' || next === 'in')) {
+      sites.push({ name: t.text, index: k });
+    }
+  }
+  // Destructuring assignment ke naam assigned maano (conservative).
+  for (let k = 1; k < tokens.length; k++) {
+    if (tokens[k].text !== '=' ||
+        !['}', ']'].includes(tokens[k - 1].text)) continue;
+    const close = tokens[k - 1].text;
+    const open = close === '}' ? '{' : '[';
+    let depth = 0;
+    let start = -1;
+    for (let j = k - 1; j >= 0; j--) {
+      if (tokens[j].text === close) depth++;
+      else if (tokens[j].text === open && --depth === 0) { start = j; break; }
+    }
+    if (start === -1) continue;
+    if (['const', 'let', 'var'].includes(tokens[start - 1]?.text)) continue;
+    for (let j = start; j < k - 1; j++) {
+      const t = tokens[j];
+      if (t.kind === 'word' && !declIndexes.has(j) &&
+          tokens[j + 1]?.text !== ':' && tokens[j - 1]?.text !== '.') {
+        sites.push({ name: t.text, index: j });
+      }
+    }
+  }
+  return sites;
+}
+function constToLet(tokens) {
+  const declIndexes = new Set();
+  const constDecls = [];
+  for (let k = 0; k < tokens.length; k++) {
+    if (!['const', 'let', 'var'].includes(tokens[k].text) ||
+        tokens[k].kind !== 'word') continue;
+    const prev = tokens[k - 1]?.text;
+    const next = tokens[k + 1]?.text;
+    if (prev === '.' || prev === '?.' || prev === '#') continue;
+    if ((next === ':' || next === '(') &&
+        ['{', ',', ';', '}', 'get', 'set', 'static', 'async'].includes(prev)) {
+      continue;
+    }
+    const names = declaratorNames(tokens, k);
+    for (const n of names) declIndexes.add(n.index);
+    if (tokens[k].text === 'const' && prev !== 'export' && names.length) {
+      constDecls.push({ index: k, names: names.map((n) => n.name) });
+    }
+  }
+  const sites = assignmentSites(tokens, declIndexes);
+  // Region = sabse chhota containing brace span; top-level const
+  // ka region poora module (koi bhi function bandh sakta hai).
+  const spans = [];
+  const stack = [];
+  for (let k = 0; k < tokens.length; k++) {
+    if (tokens[k].text === '{') stack.push(k);
+    else if (tokens[k].text === '}' && stack.length) {
+      spans.push([stack.pop(), k]);
+    }
+  }
+  const convertible = new Set();
+  for (const decl of constDecls) {
+    let region = [0, tokens.length];
+    for (const span of spans) {
+      if (span[0] < decl.index && decl.index < span[1] &&
+          span[1] - span[0] < region[1] - region[0]) region = span;
+    }
+    const blocked = sites.some((site) =>
+      decl.names.includes(site.name) &&
+      site.index > region[0] && site.index < region[1]);
+    if (!blocked) convertible.add(decl.index);
+  }
+  return convertible;
+}
+function shortenWord(tokens, k, letConsts) {
+  const text = tokens[k].text;
+  if (text === 'true' || text === 'false') return shortenBool(tokens, k);
+  if (text === 'const') return letConsts.has(k) ? 'let' : text;
+  if (text !== 'undefined') return text;
+  const prev = tokens[k - 1]?.text;
+  const next = tokens[k + 1]?.text;
+  if (['.', '?.', '#', 'as', 'const', 'let', 'var', 'function', 'class']
+    .includes(prev) || next === 'as') return text;
+  if ([':', '(', '[', '.', '?.', '++', '--'].includes(next) ||
+      ASSIGN_OPS.has(next)) return text;
+  if (tokens[k + 1]?.kind === 'template') return text;
+  // Shorthand {undefined} / {a, undefined}: key bhi hai, chhuo mat.
+  if (['{', ','].includes(prev) && ['}', ','].includes(next)) return text;
+  return 'void 0';
+}
 function minifyJs(source) {
   const tokens = tokenizeJs(source);
+  const letConsts = constToLet(tokens);
   let out = '';
   let prev = null;
   let dropNewline = false;
@@ -592,7 +744,7 @@ function minifyJs(source) {
         tokens[k - 2]?.text === '(' && tokens[k + 1]?.text === '=>') continue;
     const text = tokens[k].kind === 'number'
       ? shortenNumber(tokens[k].text, tokens[k + 1]?.text)
-      : tokens[k].kind === 'word' ? shortenBool(tokens, k)
+      : tokens[k].kind === 'word' ? shortenWord(tokens, k, letConsts)
         : tokens[k].text;
     const tok = text === tokens[k].text && !dropNewline
       ? tokens[k]
@@ -727,14 +879,22 @@ function pruneCssRules(src, kfRefs) {
     const inner = src.slice(j + 1, k - 1);
     i = k;
     const at = prelude.match(/^@([\w-]+)\s*([\s\S]*)$/);
-    if (at && /^(?:media|supports|layer|container|scope|starting-style)$/
+    if (at && /^(?:media|supports|layer|container|scope|starting-style)$/i
         .test(at[1])) {
       const pruned = pruneCssRules(inner, kfRefs);
       if (pruned === null) return null;
       if (pruned.trim()) out.push(`${prelude}{${pruned}}`);
+      else if (/^layer$/i.test(at[1]) && at[2].trim()) {
+        // Named layer khaali ho jaaye to bhi rakho: pehli
+        // baar aana hi order sthaapit karta hai, giraane
+        // se baad wala same-name block precedence flip
+        // kar dega. Anonymous layer dobara nahi milta,
+        // woh gir sakta hai.
+        out.push(`${prelude}{}`);
+      }
     } else if (at) {
       const kfName = at[2].trim().split(/\s+/)[0];
-      if (!/keyframes$/.test(at[1]) || !deadCssName(kfName) ||
+      if (!/keyframes$/i.test(at[1]) || !deadCssName(kfName) ||
           !kfRefs || kfRefs.has(kfName)) {
         out.push(`${prelude}{${inner}}`);
       }
@@ -749,7 +909,7 @@ function pruneCssRules(src, kfRefs) {
     }
   }
   return out.filter((rule, idx) => !rule.includes('{') ||
-    rule.includes('@layer') ||
+    /@layer/i.test(rule) ||
     out.lastIndexOf(rule) === idx).join('\n');
 }
 function pruneExportCss(css) {

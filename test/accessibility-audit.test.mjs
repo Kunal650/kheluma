@@ -212,7 +212,8 @@ test('app.js: dialog focus andar, Escape band, focus wapas', () => {
   assert.match(appJs, /\[data-action="next"\], \[data-action="finish"\]/,
     'tour dialog mein bhi focus aage wale button par');
   assert.match(appJs, /ev\.key === 'Escape' && cardOpen/);
-  assert.match(appJs, /back\.focus\?\.\(\)/, 'band hone par focus wapas');
+  // Wave 57: band card ka focus target (opener ya QR modal band button) par.
+  assert.match(appJs, /target\.focus\?\.\(\)/, 'band hone par focus wapas');
 });
 
 test('app.js: keyboard cursor canvas par dikhta hai, pointer par chhupta hai', () => {

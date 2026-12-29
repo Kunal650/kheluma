@@ -1,5 +1,18 @@
 # Export Degraded SFX Aur Gehra — Wave 55 Task 337
 
+> **Wave 57 sweep note:** asal `src/sfx.js` ke crash kinare
+> Wave 56 Task 342 mein band hue
+> (`docs/SFX-CRASH-WAVE56.md`): never-throw API, per-note
+> voice saaf, voice cap, band AudioContext recovery.
+> Neeche seema/test mein likha shell headroom pin fail,
+> export naap aur "poora suite nahi chalaya" integration
+> se pehle ki haalat hai — Wave 55/56 integration ho gaya,
+> comment condense se headroom pin ke andar aaya (cap/pin
+> nahi badhaya); current naap `docs/PERF-GATE.md` ke
+> Wave 56 re-naap mein hai. Ajnabi return shape par notice
+> na aane wali seema aur real phone/screen-reader
+> UNTESTED barkaraar hai. Ye doc us samay ka record hai.
+
 Wave 52–54 ke baad degraded SFX raaste ko aur gehrai se
 jaancha: toota/khaali/galti wala sfx module, `createSfx` ke
 galat roop, partial sfx, heal ke baad awaaz wapas, notice

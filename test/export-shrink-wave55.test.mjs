@@ -251,9 +251,9 @@ test('wave55 shrink: ROWS lang-fold, HUD + restart teeno lang exact', () => {
     hinglish: '🔁 Phir se shuru karo',
   };
   const rowsHead = {
-    hi: 'const ROWS={score:["सिक्के"]',
-    en: 'const ROWS={score:[,"Coins"]',
-    hinglish: 'const ROWS={score:[,,"Sikke"]',
+    hi: 'let ROWS={score:["सिक्के"]',
+    en: 'let ROWS={score:[,"Coins"]',
+    hinglish: 'let ROWS={score:[,,"Sikke"]',
   };
   for (const lang of ['hi', 'en', 'hinglish']) {
     const out = buildExportHtml(createDemoGame(), sources, { lang });

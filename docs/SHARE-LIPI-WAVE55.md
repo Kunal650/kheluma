@@ -1,5 +1,17 @@
 # Share Lipi Aur — Wave 55 (Task 338)
 
+> **Wave 57 sweep note:** ank ke aur kinare Wave 56
+> Task 343 mein band hue (`docs/SHARE-ANK-WAVE56.md`):
+> mile-jula numbering, Devanagari keycap/combining viram,
+> separator, purane ank roop aur superscript/circled
+> chipka roop ab khulta hai. Neeche seema mein marker
+> wala purana-ank roop aur math-bold `g` ab bhi seema
+> hai, aur "board numbers coordinator badlega" wala
+> bayaan integration se pehle ka hai — current board
+> `docs/BOARD.md` par hai. Real phone/screen-reader aur
+> asal chat-app paste ab bhi UNTESTED hai. Ye doc us
+> samay ka record hai.
+
 Wave 54 (`docs/SHARE-ENCODED-WAVE54.md`) mein 9 Bharatiya
 lipi/Urdu ank khulne lage the. Is task mein bache hue
 lipi/ank/roop probe se jaanche (lagbhag 300 roop-jaanch,

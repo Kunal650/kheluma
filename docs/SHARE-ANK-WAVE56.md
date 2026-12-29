@@ -1,5 +1,12 @@
 # Share Ank Aur — Wave 56 (Task 343)
 
+> **Wave 57 sweep note:** neeche seema mein likha
+> "board/ledger/README numbers coordinator badlega"
+> integration se pehle ka bayaan hai — Wave 56
+> integration ho gaya, current board `docs/BOARD.md`
+> par hai. Baaki seemaein aur real phone/screen-reader
+> UNTESTED barkaraar hain. Ye doc us samay ka record hai.
+
 Wave 55 (`docs/SHARE-LIPI-WAVE55.md`) mein sab 66 Unicode
 Nd ank-block aur 30 Bharatiya lipi fix hue the. Is task
 mein ank ke aur kinare probe se jaanche (lagbhag 250

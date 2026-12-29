@@ -183,7 +183,8 @@ test('wave54 shrink: minifier probe — bool keys, numbers, elision exact', () =
   sources.jsModules.probe = [
     'class ProbeBox { true() { return "method-true"; } }',
     'function half() { return 0.50; }',
-    'const holder = { true: "key-true", false: "key-false" };',
+    'const holder = { true: "key-true", false: "key-false", undefined: "key-undef" };',
+    'const undefShort = { undefined };',
     "document.getElementById('card').probe = {",
     '  t: true, f: false,',
     '  keyTrue: holder.true, keyFalse: holder.false,',
@@ -195,6 +196,11 @@ test('wave54 shrink: minifier probe — bool keys, numbers, elision exact', () =
     '  trailObj: { a: 1, }.a,',
     '  caseTrue: (() => { switch (true) { case true: return "yes"; default: return "no"; } })(),',
     '  tern: true ? "T" : "F",',
+    // Wave 57 minify: const->let (region mein assign na ho) +
+    // undefined->void 0; shorthand/key/member kinare exact.
+    '  undef: undefined, undefEq: undefined === undefined,',
+    '  undefType: typeof undefined, holderUndef: holder.undefined,',
+    '  shortKeys: Object.keys(undefShort),',
     '};',
     'export const probeDone = true;',
   ].join('\n');
@@ -219,7 +225,15 @@ test('wave54 shrink: minifier probe — bool keys, numbers, elision exact', () =
     trailObj: 1,
     caseTrue: 'yes',
     tern: 'T',
+    undef: undefined,
+    undefEq: true,
+    undefType: 'undefined',
+    holderUndef: 'key-undef',
+    shortKeys: ['undefined'],
   });
+  assert.deepEqual(els.card.probe.undef, undefined);
+  assert.ok(out.html.includes('let holder='), 'const->let shrink laga');
+  assert.ok(out.html.includes('void 0'), 'undefined->void 0 shrink laga');
 });
 
 test('wave54 shrink: CSS value shrink, selector kabhi nahi kata', () => {
