@@ -2,7 +2,7 @@
 
 Game jeetne par ek baar Hindi-first prompt: **"🎉 तुम जीत गए! ये गेम
 दोस्तों को भेजो?"** `[🔗 दोस्तों को भेजो] [बाद में]` — hi/en/hinglish.
-Module: `src/win-share-prompt.js` (4,241 B, pure state + render helper,
+Module: `src/win-share-prompt.js` (3,902 B, pure state + render helper,
 strings module ke andar `triTable` pattern se; `src/strings.js` untouched).
 Tests: `test/win-share-prompt.test.mjs` (11 tests). Koi prize/cash/
 play-and-earn claim nahi — sirf jeet ki khushi doston ko bhejne ka sawaal.

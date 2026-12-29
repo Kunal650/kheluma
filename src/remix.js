@@ -1,4 +1,3 @@
-// Kheluma template remix one-tap start:
 import { TEMPLATES, getTemplate, templateCopy } from "./templates.js";
 import { validateLevel } from "./validator.js";
 import { MAX_NAME_CHARS, cleanGameName } from "./schema.js";
@@ -8,7 +7,6 @@ export const REMIX_LABELS = triTable({
   remixThis: ["रीमिक्स करो — अपनी कॉपी बनाओ", "Remix — make your own copy", "Remix karo — apni copy banao"],
   aria: [(name) => `${name} का रीमिक्स शुरू करो — अपनी कॉपी बनाओ`, (name) => `Start a remix of ${name} — make your own copy`, (name) => `${name} ka remix shuru karo — apni copy banao`],
 });
-// Wave 42 Task 274: 1 nayi validator error par
 export function remixValidatorErrorMessage(templateId, newErrors) {
   const codes = (Array.isArray(newErrors) ? newErrors : [])
     .map((x) => x?.code).join(", ");
@@ -26,7 +24,6 @@ function unknownTemplateError(templateId) {
   e.templateId = templateId ?? null;
   return e;
 }
-// Remix starter metadata (hi/en/hinglish), fresh
 export function listRemixStarters() {
   return TEMPLATES.map((t) => ({
     id: t.id,
@@ -47,11 +44,9 @@ export function listRemixStarters() {
     },
   }));
 }
-// True when `templateId` names a remixable
 export function isRemixStarter(templateId) {
   return getTemplate(templateId) !== null;
 }
-// One-tap remix: deep copy, fresh local id.
 export function startRemix(templateId, { lang = "hi", idGen, newId, validate = true } = {}) {
   const template = getTemplate(templateId);
   if (!template) throw unknownTemplateError(templateId);
@@ -61,14 +56,11 @@ export function startRemix(templateId, { lang = "hi", idGen, newId, validate = t
       : typeof idGen === "function"
         ? idGen()
         : undefined;
-  // templateCopy: deep-copy + `<id>-remix-<n>`
   const game = templateCopy(templateId, chosenId);
   if (!game || typeof game.id !== "string" || !game.id || game.id === templateId) {
-    // idGen handed back something unusable / the
     game.id = `${templateId}-remix-${Date.now().toString(36)}`;
   }
   const suffix = REMIX_SUFFIX[lang] ?? REMIX_SUFFIX.hi;
-  // Grapheme-safe budget (Task 194): suffix
   const baseName =
     cleanGameName(template.game.name, MAX_NAME_CHARS - [...suffix].length) || "मेरा गेम";
   game.name = baseName + suffix;

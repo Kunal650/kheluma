@@ -85,8 +85,7 @@ export function loopDurationSec(loop) {
   return Number.isFinite(dur) ? dur : 0;
 }
 export function soundForEvent(eventType) {
-  return Object.hasOwn(EVENT_TO_SOUND, eventType)
-    ? EVENT_TO_SOUND[eventType] : null;
+  return own(EVENT_TO_SOUND, eventType);
 }
 function defaultContextFactory() {
   const Ctor = globalThis.AudioContext || globalThis.webkitAudioContext;
@@ -99,33 +98,45 @@ function defaultStorage() {
     return null;
   }
 }
+const own = (obj, key) => typeof key === 'string' &&
+  Object.hasOwn(obj, key) ? obj[key] : null;
+function safeGet(obj, key) {
+  try { return obj?.[key]; } catch { return undefined; }
+}
 function storageAdapter(storage) {
   if (!storage) return null;
-  if (typeof storage.getItem === 'function' && typeof storage.setItem === 'function') {
-    return {
-      read: () => storage.getItem(MUTE_STORAGE_KEY),
-      write: (v) => storage.setItem(MUTE_STORAGE_KEY, v),
-    };
-  }
-  if (typeof storage.get === 'function' && typeof storage.set === 'function') {
-    return {
-      read: () => storage.get(MUTE_STORAGE_KEY),
-      write: (v) => storage.set(MUTE_STORAGE_KEY, v),
-    };
-  }
+  try {
+    if (typeof storage.getItem === 'function' && typeof storage.setItem === 'function') {
+      return {
+        read: () => storage.getItem(MUTE_STORAGE_KEY),
+        write: (v) => storage.setItem(MUTE_STORAGE_KEY, v),
+      };
+    }
+    if (typeof storage.get === 'function' && typeof storage.set === 'function') {
+      return {
+        read: () => storage.get(MUTE_STORAGE_KEY),
+        write: (v) => storage.set(MUTE_STORAGE_KEY, v),
+      };
+    }
+  } catch { return null; } // Task 342: throwing getter wala storage
   return null;
 }
 function clampVolume(volume) {
   const v = typeof volume === 'number' && Number.isFinite(volume) ? volume : DEFAULT_VOLUME;
   return Math.min(MAX_VOLUME, Math.max(0, v));
 }
+const MAX_VOICES = 32;
 export function createSfx(options = {}) {
   const opts = options && typeof options === 'object' ? options : {};
-  const contextFactory = typeof opts.contextFactory === 'function'
-    ? opts.contextFactory
+  const cf = safeGet(opts, 'contextFactory');
+  const contextFactory = typeof cf === 'function'
+    ? cf
     : defaultContextFactory;
-  const store = storageAdapter('storage' in opts ? opts.storage : defaultStorage());
-  const volume = clampVolume(opts.volume);
+  let hs = false;
+  try { hs = 'storage' in opts; } catch { hs = false; }
+  const store = storageAdapter(
+    hs ? safeGet(opts, 'storage') : defaultStorage());
+  const volume = clampVolume(safeGet(opts, 'volume'));
   let muted = false;
   try {
     const saved = store ? store.read() : null;
@@ -136,54 +147,100 @@ export function createSfx(options = {}) {
   let ctx = null;
   let master = null;
   let contextFailed = false;
-  function ensureContext() {
-    if (ctx) return ctx;
-    if (contextFailed) return null;
-    try {
-      ctx = contextFactory() || null;
-      if (!ctx || typeof ctx.createOscillator !== 'function' ||
-          typeof ctx.createGain !== 'function' || !ctx.destination) {
-        ctx = null;
-        contextFailed = true;
-        return null;
-      }
-      master = ctx.createGain();
-      if (master.gain && typeof master.gain.setValueAtTime === 'function') {
-        master.gain.setValueAtTime(volume, ctx.currentTime || 0);
-      } else if (master.gain) {
-        master.gain.value = volume;
-      }
-      let out = ctx.destination;
-      try {
-        if (typeof ctx.createDynamicsCompressor === 'function') {
-          const comp = ctx.createDynamicsCompressor();
-          if (comp && typeof comp.connect === 'function') {
-            if (comp.threshold) comp.threshold.value = -12;
-            if (comp.knee) comp.knee.value = 0;
-            if (comp.ratio) comp.ratio.value = 20;
-            if (comp.attack) comp.attack.value = 0.003;
-            if (comp.release) comp.release.value = 0.25;
-            comp.connect(ctx.destination);
-            out = comp;
-          }
-        }
-      } catch { out = ctx.destination; /* limiter is optional, sound is not */ }
-      master.connect(out);
-    } catch {
-      ctx = null;
-      master = null;
-      contextFailed = true;
-      return null;
+  let ctxFails = 0; // lagataar nakami ki seema (churn na ho)
+  let closedN = 0; // band context dobara banane ki seema
+  let musicGain = null;
+  let musicTimer = null;
+  let musicId = null;
+  let musicGen = 0; // purana tick nayi dhun mein na ghuse
+  let musicVolume = 0.6; // 0..1 user level, scaled into master cap
+  const sfxV = new Set();
+  const musicV = new Set();
+  function now(context) {
+    const t = safeGet(context, 'currentTime');
+    return typeof t === 'number' && Number.isFinite(t) && t > 0 ? t : 0;
+  }
+  function ctxState(context) {
+    const s = safeGet(context, 'state');
+    return typeof s === 'string' ? s : null;
+  }
+  const quiet = (f) => { try { f(); } catch { /* best-effort */ } };
+  function dropV(set, voice, stopIt) {
+    set.delete(voice);
+    if (stopIt) quiet(() => voice.osc.stop());
+    quiet(() => voice.osc.disconnect?.());
+    quiet(() => voice.gain.disconnect?.());
+  }
+  const dropAll = (set) => {
+    for (const voice of [...set]) dropV(set, voice, true);
+  };
+  function pruneV(set, t) {
+    for (const voice of [...set]) {
+      if (voice.endAt <= t) dropV(set, voice, false);
     }
-    return ctx;
+  }
+  function failContext(made) {
+    quiet(() => made?.close?.()?.catch?.(() => {}));
+    ctx = master = musicGain = null;
+    if (++ctxFails >= 3) contextFailed = true;
+  }
+  function ensureContext() {
+    if (ctx && ctxState(ctx) === 'closed') {
+      stopMusic();
+      dropAll(sfxV);
+      ctx = master = musicGain = null;
+      if (++closedN > 8) { contextFailed = true; return null; }
+    }
+    if (ctx || contextFailed) return ctx;
+    while (!contextFailed) {
+      let made = null;
+      try {
+        made = contextFactory() || null;
+        if (!made || typeof made.createOscillator !== 'function' ||
+            typeof made.createGain !== 'function' || !made.destination) {
+          failContext(made);
+          continue;
+        }
+        if (ctxState(made) === 'closed') { failContext(made); continue; }
+        ctx = made;
+        master = ctx.createGain();
+        if (master.gain && typeof master.gain.setValueAtTime === 'function') {
+          master.gain.setValueAtTime(volume, now(ctx));
+        } else if (master.gain) {
+          master.gain.value = volume;
+        }
+        let out = ctx.destination;
+        try {
+          if (typeof ctx.createDynamicsCompressor === 'function') {
+            const comp = ctx.createDynamicsCompressor();
+            if (comp && typeof comp.connect === 'function') {
+              if (comp.threshold) comp.threshold.value = -12;
+              if (comp.knee) comp.knee.value = 0;
+              if (comp.ratio) comp.ratio.value = 20;
+              if (comp.attack) comp.attack.value = 0.003;
+              if (comp.release) comp.release.value = 0.25;
+              comp.connect(ctx.destination);
+              out = comp;
+            }
+          }
+        } catch { out = ctx.destination; /* limiter is optional, sound is not */ }
+        master.connect(out);
+      } catch {
+        failContext(made);
+        continue;
+      }
+      ctxFails = 0;
+      return ctx;
+      }
+    return null;
   }
   function resume() {
-    try {
-      if (ctx && ctx.state === 'suspended' && typeof ctx.resume === 'function') {
-        const p = ctx.resume();
-        if (p && typeof p.catch === 'function') p.catch(() => {});
+    quiet(() => {
+      const state = ctxState(ctx);
+      if (ctx && (state === 'suspended' || state === 'interrupted')) {
+        ctx.resume?.()?.catch?.(() => {});
       }
-    } catch { /* sound is best-effort */ }
+    });
   }
   function unlock() {
     if (muted) return false;
@@ -191,51 +248,71 @@ export function createSfx(options = {}) {
     if (ready) resume();
     return Boolean(ready);
   }
-  function play(name) {
-    const recipe = Object.hasOwn(SOUND_RECIPES, name) ? SOUND_RECIPES[name] : null;
-    if (!recipe || muted) return false; // unknown name / muted: no nodes
-    const context = ensureContext();
-    if (!context) return false;
-    resume();
+  function addVoice(set, dest, type, freq, freqEnd, t0, t1, peak, decayAt, stopAt) {
+    let osc = null;
+    let gainNode = null;
+    let voice = null;
+    let started = false;
     try {
-      const startAt = context.currentTime || 0;
-      for (const note of recipe) {
-        const t0 = startAt + note.at;
-        const t1 = t0 + note.dur;
-        const osc = context.createOscillator();
-        const gainNode = context.createGain();
-        osc.type = note.type;
-        if (osc.frequency && typeof osc.frequency.setValueAtTime === 'function') {
-          osc.frequency.setValueAtTime(note.freq, t0);
-          if (note.freqEnd && typeof osc.frequency.exponentialRampToValueAtTime === 'function') {
-            osc.frequency.exponentialRampToValueAtTime(note.freqEnd, t1);
-          }
-        } else if (osc.frequency) {
-          osc.frequency.value = note.freq;
+      osc = ctx.createOscillator();
+      gainNode = ctx.createGain();
+      osc.type = type;
+      if (osc.frequency && typeof osc.frequency.setValueAtTime === 'function') {
+        osc.frequency.setValueAtTime(freq, t0);
+        if (freqEnd && typeof osc.frequency.exponentialRampToValueAtTime === 'function') {
+          osc.frequency.exponentialRampToValueAtTime(freqEnd, t1);
         }
-        const peak = Math.max(0.0001, Math.min(1, note.gain));
-        const param = gainNode.gain;
-        if (param && typeof param.setValueAtTime === 'function') {
-          param.setValueAtTime(0.0001, t0);
-          if (typeof param.exponentialRampToValueAtTime === 'function') {
-            param.exponentialRampToValueAtTime(peak, t0 + Math.min(0.01, note.dur / 4));
-            param.exponentialRampToValueAtTime(0.0001, t1);
-          } else if (typeof param.linearRampToValueAtTime === 'function') {
-            param.linearRampToValueAtTime(peak, t0 + Math.min(0.01, note.dur / 4));
-            param.linearRampToValueAtTime(0, t1);
-          }
-        } else if (param) {
-          param.value = peak;
-        }
-        osc.connect(gainNode);
-        gainNode.connect(master);
-        osc.start(t0);
-        osc.stop(t1 + 0.02);
+      } else if (osc.frequency) {
+        osc.frequency.value = freq;
       }
-      return true;
+      const param = gainNode.gain;
+      if (param && typeof param.setValueAtTime === 'function') {
+        param.setValueAtTime(0.0001, t0);
+        const attackAt = t0 + Math.min(0.01, (t1 - t0) / 4);
+        if (typeof param.exponentialRampToValueAtTime === 'function') {
+          param.exponentialRampToValueAtTime(peak, attackAt);
+          param.exponentialRampToValueAtTime(0.0001, decayAt);
+        } else if (typeof param.linearRampToValueAtTime === 'function') {
+          param.linearRampToValueAtTime(peak, attackAt);
+          param.linearRampToValueAtTime(0, decayAt);
+        }
+      } else if (param) {
+        param.value = peak;
+      }
+      osc.connect(gainNode);
+      gainNode.connect(dest);
+      osc.start(t0);
+      started = true;
+      voice = { osc, gain: gainNode, endAt: stopAt };
+      set.add(voice);
+      quiet(() => { osc.onended = () => dropV(set, voice, false); });
+      osc.stop(stopAt);
+      return 1;
     } catch {
-      return false; // a broken audio stack must never break the game
+      if (voice) dropV(set, voice, started);
+      else if (osc || gainNode) {
+        dropV(set, { osc: osc ?? {}, gain: gainNode ?? {}, endAt: 0 }, started);
+      }
+      return started ? 1 : 0;
     }
+  }
+  function play(name) {
+    const recipe = own(SOUND_RECIPES, name);
+    if (!recipe || muted) return false; // unknown name / muted: no nodes
+    if (!ensureContext()) return false;
+    resume();
+    const startAt = now(ctx);
+    pruneV(sfxV, startAt);
+    if (sfxV.size + recipe.length > MAX_VOICES) return false;
+    let scheduled = 0;
+    for (const note of recipe) {
+      const t0 = startAt + note.at;
+      const t1 = t0 + note.dur;
+      scheduled += addVoice(sfxV, master, note.type, note.freq,
+        note.freqEnd, t0, t1, Math.max(0.0001, Math.min(1, note.gain)),
+        t1, t1 + 0.02);
+    }
+    return scheduled > 0;
   }
   function setMuted(value) {
     muted = Boolean(value);
@@ -244,84 +321,91 @@ export function createSfx(options = {}) {
     } catch { /* persistence is best-effort; in-memory flag still set */ }
     return muted;
   }
-  let musicGain = null;
-  let musicTimer = null;
-  let musicId = null;
-  let musicVolume = 0.6; // 0..1 user level, scaled into master cap
   function ensureMusicGain(context) {
     if (musicGain) return musicGain;
-    musicGain = context.createGain();
-    if (musicGain.gain) musicGain.gain.value = musicVolume * 0.5;
-    musicGain.connect(master);
+    const gain = context.createGain();
+    if (gain.gain) gain.gain.value = musicVolume * 0.5;
+    gain.connect(master);
+    musicGain = gain;
     return musicGain;
   }
   function scheduleLoop(loop, startAt) {
-    const context = ctx;
     const beat = 60 / loop.bpm;
+    let scheduled = 0;
     const playLine = (line, wave, gainPeak) => {
       let t = startAt;
       for (const [midi, beats] of line) {
         const dur = beats * beat;
-        const osc = context.createOscillator();
-        const g = context.createGain();
-        osc.type = wave;
-        if (osc.frequency) osc.frequency.value = midiToFreq(midi);
-        const param = g.gain;
-        if (param && typeof param.setValueAtTime === 'function') {
-          param.setValueAtTime(0.0001, t);
-          if (typeof param.exponentialRampToValueAtTime === 'function') {
-            param.exponentialRampToValueAtTime(gainPeak, t + 0.02);
-            param.exponentialRampToValueAtTime(0.0001, t + dur * 0.95);
-          }
-        } else if (param) param.value = gainPeak;
-        osc.connect(g); g.connect(musicGain);
-        osc.start(t); osc.stop(t + dur);
+        scheduled += addVoice(musicV, musicGain, wave, midiToFreq(midi),
+          null, t, t + dur, gainPeak, t + dur * 0.95, t + dur);
         t += dur;
       }
     };
     playLine(loop.notes, loop.wave, 0.32);
     playLine(loop.bass, 'triangle', 0.22);
+    return scheduled;
+  }
+  function stopMusic() {
+    musicGen += 1;
+    if (musicTimer) { quiet(() => clearTimeout(musicTimer)); musicTimer = null; }
+    musicId = null;
+    dropAll(musicV);
+    quiet(() => { if (musicGain?.gain) musicGain.gain.value = 0; });
   }
   function startMusic(id, vol) {
-    const loop = Object.hasOwn(MUSIC_LOOPS, id) ? MUSIC_LOOPS[id] : null;
+    const loop = own(MUSIC_LOOPS, id);
     if (!loop || muted) return false;
     if (typeof vol === 'number' && Number.isFinite(vol)) {
       musicVolume = Math.min(1, Math.max(0, vol));
     }
-    const context = ensureContext();
-    if (!context) return false;
+    if (!ensureContext()) return false;
     resume();
     stopMusic();
     try {
-      ensureMusicGain(context);
+      ensureMusicGain(ctx);
       if (musicGain.gain) musicGain.gain.value = musicVolume * 0.5;
-      musicId = id;
       const dur = loopDurationSec(loop);
-      scheduleLoop(loop, (context.currentTime || 0) + 0.05);
+      if (!(dur > 0) || scheduleLoop(loop, now(ctx) + 0.05) === 0) {
+        stopMusic();
+        return false;
+      }
+      musicId = id;
+      const gen = ++musicGen;
       const tick = () => {
-        if (musicId !== id || !ctx) return;
-        scheduleLoop(loop, (ctx.currentTime || 0) + 0.05);
+        if (gen !== musicGen || musicId !== id) return;
+        try {
+          if (!ctx || ctxState(ctx) === 'closed') { stopMusic(); return; }
+          pruneV(musicV, now(ctx));
+          if (scheduleLoop(loop, now(ctx) + 0.05) === 0) {
+            stopMusic();
+            return;
+          }
+        } catch { stopMusic(); return; } // tick throw uncaught na bane
         musicTimer = setTimeout(tick, dur * 1000);
       };
       musicTimer = setTimeout(tick, dur * 1000);
       return true;
-    } catch { musicId = null; return false; }
-  }
-  function stopMusic() {
-    if (musicTimer) { clearTimeout(musicTimer); musicTimer = null; }
-    musicId = null;
-    if (musicGain && musicGain.gain) musicGain.gain.value = 0;
+    } catch { stopMusic(); return false; }
   }
   function setMusicVolume(vol) {
     if (typeof vol === 'number' && Number.isFinite(vol)) {
       musicVolume = Math.min(1, Math.max(0, vol));
     }
-    if (musicGain && musicGain.gain && musicId) musicGain.gain.value = musicVolume * 0.5;
+    quiet(() => {
+      if (musicGain?.gain && musicId) musicGain.gain.value = musicVolume * 0.5;
+    });
     return musicVolume;
   }
   return {
     play,
-    setMuted: (v) => { const m = setMuted(v); if (m) stopMusic(); return m; },
+    setMuted: (v) => {
+      const m = setMuted(v);
+      if (m) {
+        stopMusic();
+        dropAll(sfxV);
+      }
+      return m;
+    },
     isMuted: () => muted,
     names: SOUND_NAMES,
     unlock,

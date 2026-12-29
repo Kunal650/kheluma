@@ -1,4 +1,3 @@
-// Kheluma tab conflict — Wave 16 Task 144 (do
 import { triTable } from './strings.js'; // Task 171: tri rows
 import { storageOps } from './storage.js'; // Task 171: shared adapter picker
 import { cleanGameName, truncateGameName } from './schema.js'; // Task 199 naam safai
@@ -8,7 +7,6 @@ export const TAB_HEARTBEAT_MS = 2500;
 export const TAB_STALE_MS = 10000;
 const MESSAGE_TYPES = new Set(["hello", "here", "ping", "bye", "leave"]);
 const MAX_ID_CHARS = 256; // storage.js MAX_PROJECT_ID_CHARS jaisa
-// Wave 17 caps: asli message ~600 chars se
 export const MAX_TAB_MESSAGE_CHARS = 2048;
 export const MAX_TAB_PEERS = 32;
 const MAX_TAB_NAME_CHARS = 80; // schema.js game-name cap jaisa
@@ -28,16 +26,13 @@ export const TAB_CONFLICT_LABELS = triTable({
   aria: ["चेतावनी: यही गेम दूसरे टैब में भी खुला है", "Warning: this game is also open in another tab", "Chetaavni: yahi game doosre tab me bhi khula hai"],
 });
 export function tabConflictLabels(lang = "hi") {
-  // Allowlist: '__proto__'/'constructor'
   return typeof lang === "string" && Object.hasOwn(TAB_CONFLICT_LABELS, lang)
     ? TAB_CONFLICT_LABELS[lang]
     : TAB_CONFLICT_LABELS.hi;
 }
 export function tabConflictWarning(lang = "hi", gameName = null) {
-  // textContent hai (XSS nahi), par bidi/control
   let name = null;
   if (typeof gameName === "string") {
-    // Cap bada rakho taaki "kata hai" pata chale
     const clean = cleanGameName(gameName, 4096);
     if (clean) {
       name =
@@ -186,7 +181,6 @@ export function createTabConflict(opts = {}) {
         ? globalThis
         : null
       : storageEvents;
-  // Clamps: vishaal stale / 1ms heartbeat khud
   const stale =
     typeof staleMs === "number" && Number.isFinite(staleMs) && staleMs > 0
       ? Math.min(60_000, Math.max(100, staleMs))
@@ -208,7 +202,6 @@ export function createTabConflict(opts = {}) {
       if (t - peer.lastSeenAt > stale) peers.delete(id);
     }
   }
-  // Cap par naya peer nahi; pehle stale saaf
   function rememberPeer(peer) {
     if (!peers.has(peer.tabId) && peers.size >= MAX_TAB_PEERS) {
       prunePeers();
@@ -298,7 +291,6 @@ export function createTabConflict(opts = {}) {
       lastSeenAt: nowMs(), // apni ghadi: sender ki ghadi par bharosa nahi
     });
     if (msg.type === "hello" && projectId && msg.projectId === projectId) {
-      // Throttle: 1s mein max 4 jawab; throttled
       const t = nowMs();
       if (t - hereWindowStart >= HERE_WINDOW_MS) {
         hereWindowStart = t;
@@ -445,7 +437,6 @@ export function applyTabConflictWarning(element, state, lang = "hi", gameName = 
     const clashing = state === true || state?.conflict === true;
     const labels = tabConflictLabels(lang);
     element.hidden = !clashing;
-    // textContent hi: gameName kabhi markup nahi
     const nextText = clashing ? tabConflictWarning(lang, gameName) : "";
     if (element.textContent !== nextText) element.textContent = nextText;
     if (typeof element.setAttribute === "function") {

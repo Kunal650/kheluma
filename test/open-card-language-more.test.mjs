@@ -293,7 +293,10 @@ test('help card: en mein khula, en->hinglish->hi->en, focus dismiss par bacha, E
   setLang('en'); setLang('hi'); setLang('hinglish');
   assert.equal(card.htmlWrites.length, 3);
   assert.match(card.innerHTML, /Cursor chalao/);
-  // Escape band kare, focus kholne wale (canvas) par jaaye.
+  // Escape band kare, focus kholne wale (canvas) par jaaye. Wave 56:
+  // asal browser mein Escape card tak tabhi pahunchta hai jab focus
+  // card ke andar ho; bahar ka focus band par yank nahi hota.
+  card.querySelector('[data-dismiss]').focus();
   card.fire('keydown', { key: 'Escape', preventDefault() {} });
   assert.equal(card.hidden, true);
   assert.equal(doc.activeElement, els.get('game'));

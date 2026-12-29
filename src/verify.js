@@ -27,7 +27,6 @@ export const PILOT_FIRST_SESSION_IDS = CHECKS
   .filter((c) => c.group === 'pilot-first-session')
   .map((c) => c.id);
 export const result = (id, status, detail = '') => ({ id, status, detail });
-// Overall verdict: FAIL beats UNTESTED beats
 export function summarize(results) {
   const counts = { PASS: 0, FAIL: 0, UNTESTED: 0 };
   for (const r of results) counts[r?.status in counts ? r.status : UNTESTED] += 1;
@@ -37,9 +36,7 @@ export function summarize(results) {
     : PASS;
   return { overall, counts, total: results.length };
 }
-// Min touch-target edge CSS px (touch.js jaisa).
 export const MIN_TAP_TARGET_PX = 48;
-// Tap-target sizes judge karo:
 export function checkTapTargets(sizes, minPx = MIN_TAP_TARGET_PX) {
   if (!(Number.isFinite(minPx) && minPx > 0)) minPx = MIN_TAP_TARGET_PX;
   const rows = (Array.isArray(sizes) ? sizes : []).map((s, i) => {
@@ -65,7 +62,6 @@ export const FPS_THRESHOLDS = Object.freeze({
   smoothP95Ms: 25,
   jankMs: 1000 / 30, // slower than two 60 Hz frames
 });
-// rAF timestamps se frame-time (pure); kharab
 export function measureFrameTimes(timestamps, thresholds = FPS_THRESHOLDS) {
   const t = { ...FPS_THRESHOLDS };
   for (const k in t) if (Number.isFinite(thresholds?.[k])
@@ -116,7 +112,6 @@ export function measureFrameTimes(timestamps, thresholds = FPS_THRESHOLDS) {
       + `(${m.p95Fps.toFixed(1)} FPS), jank ${m.jankFrames} — ${verdict} `
       + `(pass needs avg >= ${t.passAvgFps} FPS and p95 <= ${t.passP95Ms} ms)` };
 }
-// Checklist result for the FPS item, from real
 export function frameTimeResult(timestamps, thresholds) {
   const m = measureFrameTimes(timestamps, thresholds);
   return result('pilot-lowend-fps', m.status, m.detail);
@@ -231,7 +226,6 @@ export async function runManifestCheck({ fetchFn = globalThis.fetch } = {}) {
     return result('manifest', FAIL, String(e?.message ?? e));
   }
 }
-// Run every auto check; manual checks come back
 export async function runAutoChecks(env = {}) {
   const auto = await Promise.all([
     runIdbCheck(env), runServiceWorkerCheck(env),

@@ -29,7 +29,6 @@ export const ENTITY_CHOICES = Object.freeze(
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const wrap = (i, n) => ((i % n) + n) % n;
 const intOr = (v, fallback) => (Number.isInteger(v) ? v : fallback);
-// Fresh keyboard-editor state (cursor 0,0
 export function createEditorKeysState(opts = {}) {
   if (!opts || typeof opts !== 'object') opts = {};
   const width = clamp(intOr(opts.width, 20), 1, 256);
@@ -56,7 +55,6 @@ const brushLabel = (brush, lang) =>
   lang === 'en' ? brush.labelEn : lang === 'hinglish' ? brush.labelHinglish : brush.labelHi;
 const entityLabel = (entity, lang) =>
   lang === 'en' ? entity.labelEn : lang === 'hinglish' ? entity.labelHinglish : entity.labelHi;
-// Spoken name for the focus-visible cursor:
 export function cursorLabel(state) {
   const s = normalize(state);
   const brush = BRUSHES[s.brushIndex];
@@ -67,7 +65,6 @@ export function cursorLabel(state) {
     hinglish: `Cursor: column ${s.x + 1}, pankti ${s.y + 1}, parat ${layerLabel(s.layer, 'hinglish')}, brush ${brushLabel(brush, 'hinglish')}, cheez ${entityLabel(entity, 'hinglish')}`,
   };
 }
-// Intent/cursor ki aria-live announcement.
 export function announcementFor(state, intent = null) {
   const s = normalize(state);
   const brush = BRUSHES[s.brushIndex];
@@ -158,7 +155,6 @@ export function announcementFor(state, intent = null) {
   }
   return { ...text, ariaLive: 'polite' };
 }
-// The ? help listing: one row per key group, all
 const keyRow = (keys, hi, en, hinglish) => Object.freeze({ keys, hi, en, hinglish });
 export const EDITOR_KEY_HELP = Object.freeze([
   keyRow("← ↑ ↓ → / W A S D", "कर्सर चलाओ", "Move the cursor", "Cursor chalao"),
@@ -175,7 +171,6 @@ export const EDITOR_KEY_HELP = Object.freeze([
   keyRow("Ctrl+Shift+Z / Ctrl+Y", "फिर से करो", "Redo", "Phir se karo"),
   keyRow("?", "यह मदद देखो", "Show this help", "Ye madad dekho"),
 ]);
-// Help plain lines ek bhasha mein.
 export function helpText(lang = 'hi') {
   const l = lang === 'en' || lang === 'hinglish' ? lang : 'hi';
   return EDITOR_KEY_HELP.map((row) => `${row.keys} — ${row[l]}`);
@@ -200,6 +195,13 @@ function isFormControlKey(k) {
   if (el.isContentEditable) return true;
   const tag = typeof el.tagName === 'string' ? el.tagName.toUpperCase() : '';
   if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return true;
+  let role = null;
+  try {
+    role = typeof el.getAttribute === 'function'
+      ? el.getAttribute('role') : el.role;
+  } catch { return true; } // kharab target: typing na roko
+  if (['textbox', 'searchbox', 'spinbutton', 'combobox', 'listbox',
+    'slider'].includes(role)) return true;
   if ((k.key === ' ' || k.key === 'Enter' || k.code === 'Space') &&
       (tag === 'BUTTON' || tag === 'SUMMARY' || tag === 'A')) return true;
   return false;
@@ -211,7 +213,6 @@ const MOVE_KEYS = Object.freeze({
 const MOVE_CODES = Object.freeze({
   KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1],
 });
-// Ek key press (pure):
 export function handleEditorKey(state, input) {
   const s = normalize(state);
   const k = normalizeKey(input);
@@ -222,7 +223,9 @@ export function handleEditorKey(state, input) {
     preventDefault: false,
   });
   if (!k || (!k.key && !k.code)) return none('no-key');
-  if (isFormControlKey(k)) return none(k.composing || k.key === 'Process' ? 'composing' : 'form-control');
+  let form = false;
+  try { form = isFormControlKey(k); } catch { form = true; }
+  if (form) return none(k.composing || k.key === 'Process' ? 'composing' : 'form-control');
   if (k.alt) return none('alt-combo');
   const done = (next, intent) => ({
     state: next,

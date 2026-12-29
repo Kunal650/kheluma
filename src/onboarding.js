@@ -1,4 +1,3 @@
-// Kheluma first-run onboarding tour: pure
 import { tri, triTable } from './strings.js'; // Task 171: tri rows
 import { storageOps } from './storage.js'; // Task 171: shared adapter picker
 export const ONBOARDING_SEEN_KEY = "kheluma-onboarding-seen-v1";

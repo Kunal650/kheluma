@@ -1,7 +1,5 @@
-// Kheluma service worker (PWA offline). Versioned cache: har
-const CACHE_VERSION = 'v57'; // v57: Wave 55 (Tasks 336-340) board 337
+const CACHE_VERSION = 'v58'; // v58: Wave 56 (Tasks 341-345) board 342
 const CACHE_NAME = `kheluma-cache-${CACHE_VERSION}`;
-// App shell. MUST cover index, styles, manifest, icon and every src/*.js */
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -71,13 +69,11 @@ const PRECACHE_URLS = [
   './src/pilot-backup.js',
 ];
 self.addEventListener('install', (event) => {
-  // No skipWaiting (Task 48): update prompt ka wait kare
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then((cache) => cache.addAll(PRECACHE_URLS)),
   );
 });
-// Page ne prompt accept kiya (pwa.js buildSkipWaitingMessage).
 const SCOPE_PATH = new URL('./', self.location.href).pathname;
 self.addEventListener('message', (event) => {
   const src = event.source && event.source.url ? new URL(event.source.url) : null;
@@ -108,7 +104,6 @@ self.addEventListener('fetch', (event) => {
       if (cached) return cached; // cache-first: offline app shell
       return fetch(request)
         .then((response) => {
-          // Task 195: runtime cache sirf apne scope ki chhoti text/
           const cacheable = response && response.ok &&
             url.pathname.startsWith(SCOPE_PATH) &&
             /\.(?:html|css|js|md|json|webmanifest|svg|png|srt|txt)$/i.test(url.pathname) &&
@@ -120,7 +115,6 @@ self.addEventListener('fetch', (event) => {
           return response;
         })
         .catch(() => {
-          // Offline navigation: cached app shell do.
           if (request.mode === 'navigate') return caches.match('./index.html');
           return Response.error();
         });

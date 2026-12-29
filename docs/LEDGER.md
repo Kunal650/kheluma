@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 337 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 342 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-29. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -820,3 +820,15 @@ Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/dow
 | 340 | Docs stale sweep | PASS | test/docs-stale-sweep-wave55.test.mjs 6 tests; Wave 53/54 dus docs par supersede/integration note, PERF/LOAD hisaab guard bandhe mutation proof 7/7, historical numbers nahi chhue; docs/DOCS-STALE-SWEEP-WAVE55.md |
 
 Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download/clipboard UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **337 / 100,000 PASS**. Coordinator: board 332→337 har surface, validator/storage/error-messages dedupe + comment condense se shell headroom 53.8 KiB cap nahi badhaya total 866.2 KiB initial 607.3 KiB gzip-sum 185.2 KiB, export pin 106 KiB nahi badhaya (demo 91,570 B 89.4 KiB, largest pahadi-rasta 93,729 B 91.5 KiB pin se 14,815 B neeche, 160 KiB gate se ~69 KiB neeche), load raw 592,308 B gzip 174,589 B, tests 3026/3026 boss re-run repo mein.
+
+## Wave 56 — export CSS/sfx crash/share ank/input focus/retrospective (Tasks 341-345 PASS)
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 341 | Export CSS test aur + fix | PASS | test/export-css-wave56.test.mjs 10 tests; functional-pseudo editor rule/comment compound/@layer precedence/@keyframes takraav/escape scan/@starting-style 6 bug fix, asal styles.css par style hissa byte-identical 2,523 B; docs/EXPORT-CSS-WAVE56.md, real phone UNTESTED |
+| 342 | SFX crash test aur + fix | PASS | test/sfx-crash-wave56.test.mjs 14 tests; setMuted/stopMusic throw, beech-note throw leak, 32-note voice cap, band AudioContext recovery, createSfx getter throw, musicGain connect jhooth, mute race — 7 bug fix never-throw API; docs/SFX-CRASH-WAVE56.md, asal awaaz/phone UNTESTED |
+| 343 | Share ank test aur + fix | PASS | test/share-ank-wave56.test.mjs 11 tests; ~250 roop-jaanch mile-jula numbering chipka, Devanagari keycap/combining viram, dot-ke-baad separator, underscore separator fix, kata/badla kabhi nahi khulta CRC pin barkarar; docs/SHARE-ANK-WAVE56.md, real phone UNTESTED |
+| 344 | Input focus test aur + fix | PASS | test/input-focus-wave56.test.mjs 13 tests; Space/Enter saajha token, ARIA dabba hijack, card focus chori/yank, validate opener, bhasha par touch focus, QR Tab trap, export card focus — 7 bug fix hash 32c708e1 barkarar; docs/INPUT-FOCUS-WAVE56.md, real phone/screen-reader UNTESTED |
+| 345 | Wave 54-55 retrospective | PASS | docs/RETROSPECTIVE-WAVE54-55.md ledger 327→337 sach, gate 0/10, deferred 104/106/107 barkarar, Captain650 sign-off pending sach, UNTESTED list; 12 tests |
+
+Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download/clipboard UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **342 / 100,000 PASS**. Coordinator: board 337→342 har surface, comment condense (538 full-line comment) se shell headroom 64.1 KiB cap nahi badhaya total 855.9 KiB initial 598.6 KiB gzip-sum 179.5 KiB (gzip cap 230→220 re-tighten), export pin 106 KiB nahi badhaya (demo 94,090 B 91.9 KiB, largest pahadi-rasta 96,177 B 93.9 KiB pin se 12,367 B neeche, 160 KiB gate se ~66 KiB neeche), load raw 584,016 B gzip 169,091 B (load gzip budget 200→195 re-tighten), tests 3086/3086 boss re-run repo mein.

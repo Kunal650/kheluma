@@ -1,4 +1,3 @@
-// One-finger pan mode: pure state, wiring
 import { panByScreen } from './zoom.js';
 import { triTable } from './strings.js'; // Task 171: tri rows
 export const PAN_LABELS = triTable({
@@ -6,11 +5,9 @@ export const PAN_LABELS = triTable({
   hintOn: ["✋ घुमाना चालू — एक उँगली से खिसकाओ, रंग नहीं लगेगा", "✋ Panning on — drag with one finger to move the view, nothing will paint", "✋ Ghumana chalu — ek ungli se khiskao, rang nahi lagega"],
   hintOff: ["✏️ बनाना चालू — एक उँगली से रंग लगेगा", "✏️ Editing on — drag with one finger to paint", "✏️ Banana chalu — ek ungli se rang lagega"],
 });
-// Label for a pan UI key ('toggle' | 'hintOn' |
 export function panLabel(lang, key) {
   return (PAN_LABELS[lang] || PAN_LABELS.hi)[key] ?? PAN_LABELS.hi[key] ?? '';
 }
-// State {on:boolean}. Hostile/purane shape
 function normalizeOn(state) {
   if (state === true) return true;
   if (typeof state === 'string') return state === 'pan' || state === 'on';
@@ -21,42 +18,33 @@ function normalizeOn(state) {
   }
   return false;
 }
-// Naya pan state; default OFF (paint default).
 export function createPanMode(init = false) {
   return { on: normalizeOn(init) };
 }
-// Pan mode chalu hai kya? Galat/unknown state ->
 export function isPanMode(state) {
   return normalizeOn(state);
 }
-// Toggle ek tap mein: off -> on -> off. Naya
 export function togglePanMode(state) {
   return { on: !normalizeOn(state) };
 }
-// Pan mode seedha set karo.
 export function setPanMode(state, on) {
   void state; // purana state sirf signature ki safai ke liye; naya banta hai
   return { on: on === true };
 }
-// Hint line current state ke hisaab se; galat
 export function panHint(state, lang = 'hi') {
   return panLabel(lang, isPanMode(state) ? 'hintOn' : 'hintOff');
 }
-// Ek ungli drag pan: naya zoom state
 export function panBy(zoom, dxScreenPx, dyScreenPx, bounds = null) {
   return panByScreen(zoom, dxScreenPx, dyScreenPx, bounds);
 }
-// Pointer faisla: 2+ pinch, 1+ON pan, 1+OFF
 export function pointerAction(panState, pointerCount) {
   if (!Number.isInteger(pointerCount) || pointerCount <= 0) return 'ignore';
   if (pointerCount >= 2) return 'pinch';
   return isPanMode(panState) ? 'pan' : 'paint';
 }
-// Ek ungli se paint/tool chalega kya? (pan ON ya
 export function shouldPaint(panState, pointerCount) {
   return pointerAction(panState, pointerCount) === 'paint';
 }
-// Ek ungli se pan chalega kya? (sirf pan ON +
 export function shouldPan(panState, pointerCount) {
   return pointerAction(panState, pointerCount) === 'pan';
 }

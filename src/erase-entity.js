@@ -1,8 +1,5 @@
-// Erase-entity: मिटाओ tool touch se entity bhi
 import { triTable } from './strings.js'; // Task 171: tri rows
-// Aakhri copy hatana roka: exactly ek start
 export const PROTECTED_ENTITY_TYPES = Object.freeze(['start', 'goal']);
-// Erase status lines, teeno bhasha.
 export const ERASE_LABELS = triTable({
   entityRemoved: ["चीज़ हट गई — वापस लाना हो तो ↩ वापस दबाओ।", "Thing removed — tap ↩ Undo to bring it back.", "Cheez hat gayi — wapas lana ho to ↩ Wapas dabao."],
   tileErased: ["टाइल मिट गई।", "Tile erased.", "Tile mit gayi."],
@@ -13,7 +10,6 @@ export const ERASE_LABELS = triTable({
 function isPlainObject(v) {
   return v !== null && typeof v === 'object' && !Array.isArray(v);
 }
-// Coordinates tile coords hain: sirf
 function validTileCoord(tx, ty) {
   return Number.isInteger(tx) && Number.isInteger(ty) && tx >= 0 && ty >= 0;
 }
@@ -28,7 +24,6 @@ function deepCopy(value) {
     return isPlainObject(value) ? { ...value } : value;
   }
 }
-// Tile par entity ya null; kai hon to sabse upar
 export function entityAt(game, tx, ty) {
   const entities = entitiesOf(game);
   if (!entities || !validTileCoord(tx, ty)) return null;
@@ -38,7 +33,6 @@ export function entityAt(game, tx, ty) {
   }
   return null;
 }
-// Entity hatana roka jaayega ya nahi, aur kyun.
 export function protectedReason(game, entity) {
   const entities = entitiesOf(game);
   if (!entities || !isPlainObject(entity)) return null;
@@ -49,7 +43,6 @@ export function protectedReason(game, entity) {
   }
   return count <= 1 ? `last-${entity.type}` : null;
 }
-// Erase-tap faisla (mutate nahi): pehle entity
 export function eraseAt(game, tx, ty) {
   if (!entitiesOf(game) || !validTileCoord(tx, ty)) return { removed: null };
   const entity = entityAt(game, tx, ty);
@@ -58,7 +51,6 @@ export function eraseAt(game, tx, ty) {
   if (reason) return { removed: null, blocked: true, entity, reason };
   return { removed: 'entity', entity };
 }
-// eraseAt() ke result ke liye status line, chuni
 export function eraseLabel(result, lang) {
   const labels = ERASE_LABELS[lang] ?? ERASE_LABELS.hi;
   if (!isPlainObject(result)) return labels.nothing;

@@ -1,6 +1,6 @@
 # Kheluma — Editor Load-Time Budget (Wave 23, Task 176)
 
-Measured 2026-12-29 (Wave 55 integration re-naap; pehle Wave 54 integration re-naap, pehle Wave 53 integration re-naap, pehle Wave 52 integration re-naap, pehle Wave 51 integration re-naap, Wave 50 integration re-naap, Wave 49 integration re-naap, Wave 48 integration-fix re-naap, Wave 47 integration re-naap, Wave 46 integration re-naap, Wave 45 Task 290 sweep, Wave 44 integration re-naap, Wave 43 Task 280 sweep, Wave 42 integration re-naap, Wave 41 Task 270 sweep, Wave 40 integration re-naap, Wave 39 Task 260 sweep, pehle Wave 38 integration re-naap, Wave 37 Task 250 sweep, Wave 35 Task 240 sweep, Task 230 sweep),
+Measured 2026-12-29 (Wave 56 integration re-naap; pehle Wave 55 integration re-naap, pehle Wave 54 integration re-naap, pehle Wave 53 integration re-naap, pehle Wave 52 integration re-naap, pehle Wave 51 integration re-naap, Wave 50 integration re-naap, Wave 49 integration re-naap, Wave 48 integration-fix re-naap, Wave 47 integration re-naap, Wave 46 integration re-naap, Wave 45 Task 290 sweep, Wave 44 integration re-naap, Wave 43 Task 280 sweep, Wave 42 integration re-naap, Wave 41 Task 270 sweep, Wave 40 integration re-naap, Wave 39 Task 260 sweep, pehle Wave 38 integration re-naap, Wave 37 Task 250 sweep, Wave 35 Task 240 sweep, Task 230 sweep),
 pehle Wave 23 Task 176) from the files on disk by
 `test/load-time-budget.test.mjs` (Node `gzipSync` level 9, per-file
 sums). This is a byte/request budget, **not** a device timing claim:
@@ -29,8 +29,8 @@ ke liye fetch hota hai, editor boot ke liye nahi).
 
 | Gate | Budget | Measured (2026-12-29) | Verdict |
 | --- | ---: | ---: | --- |
-| Initial load, raw | ≤ 650 KiB | 592,308 B (578.4 KiB) | PASS |
-| Initial load, gzip-sum | ≤ 200 KiB | 174,589 B (170.5 KiB) | PASS |
+| Initial load, raw | ≤ 650 KiB | 584,016 B (570.3 KiB) | PASS |
+| Initial load, gzip-sum | ≤ 195 KiB | 169,091 B (165.1 KiB) | PASS |
 | Initial requests (files) | ≤ 40 requests | 38 requests | PASS |
 | Import-graph depth | ≤ 8 edges | 7 edges | PASS |
 | External boot resources | 0 | 0 | PASS |
@@ -43,8 +43,8 @@ chupke se mat badhao.
 
 Boot set: `index.html` + `styles.css` + `manifest.webmanifest` +
 `icon.svg` + `icon-192.png` + 33 modules (`src/app.js` aur uske static
-imports). Sabse bade: `src/app.js` 90,327 B, `src/share.js` 46,979 B,
-`src/rules.js` 41,635 B, `src/sim.js` 40,214 B. Sabse lambi import chain (7 edges):
+imports). Sabse bade: `src/app.js` 89,527 B, `src/share.js` 49,751 B,
+`src/rules.js` 40,417 B, `src/sim.js` 39,577 B. Sabse lambi import chain (7 edges):
 `app → landing → share → transfer → schema → rules → signboard →
 strings` — ye boot waterfall ki sequential discovery depth hai, isliye
 budget mein hai.
@@ -59,7 +59,7 @@ woh doosre pages ke modules hain, editor boot par load nahi hote.
 
 `test/perf-wave5.test.js` hardcoded file list ginata hai (index +
 styles + manifest + icons + sw + saare `src/*.js` minus lazy; initial
-shell cap 700 KiB raw / 230 KiB gzip, total cap 920 KiB). Woh gate
+shell cap 700 KiB raw / 220 KiB gzip, total cap 920 KiB). Woh gate
 `index.html` mein naya `<script>`/`<link>` judna nahi dekh sakta, aur
 boot par kabhi load na hone wale src files bhi ginata hai. Ye test
 asal boot set naapta hai, isliye dono saath chalte hain: shell cap

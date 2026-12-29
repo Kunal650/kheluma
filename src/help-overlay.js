@@ -1,8 +1,6 @@
-// Kheluma editor help overlay: pure data +
 import { normalizeLang , tri } from './strings.js';
 export const HELP_LANGS = Object.freeze(['hi', 'en', 'hinglish']);
 export const normalizeHelpLang = normalizeLang;
-// Overlay section headings, in display order.
 export const HELP_GROUPS = Object.freeze({
   mode: tri('खेलो / बनाओ', 'Play / Edit', 'Khelo / Banao'),
   settings: tri('गेम की सेटिंग', 'Game settings', 'Game ki setting'),
@@ -13,10 +11,8 @@ export const HELP_GROUPS = Object.freeze({
   file: tri('जाँच और फ़ाइल', 'Check and file', 'Jaanch aur file'),
   rules: tri('नियम — जब / तो', 'Rules — when / then', 'Niyam — jab / toh'),
 });
-// Compact authoring form: E(id, group, hi, en
 const E = (id, group, hi, en, hinglish) => ({ id, group, hi, en, hinglish });
 const RAW = [
-  // #toolbar-editor: mode + settings
   E('mode', 'mode',
     ['खेलो / बनाओ', 'खेलने और बनाने के बीच बदलता है।', 'बनाओ में टाइल रखो, फिर खेलो दबाकर खुद परखो।'],
     ['Play / Edit', 'Switches between playing and editing.', 'Place tiles in Edit, then press Play to try it.'],
@@ -85,7 +81,6 @@ const RAW = [
     ['घुमाओ', 'टाइल रखे बिना नज़ारा इधर-उधर खिसकाने देता है।', 'चालू करके गेम को खींचो; काम हो जाए तो बंद कर दो।'],
     ['Pan', 'Lets you slide the view around without placing tiles.', 'Turn it on and drag the game; turn it off when done.'],
     ['Ghumao', 'Tile rakhe bina nazaara idhar-udhar khiskane deta hai.', 'Chalu karke game ko kheecho; kaam ho jaye to band kar do.']),
-  // [data-tool]
   E('paint', 'tool',
     ['रंगो', 'चुनी हुई टाइल गेम में रखता है।', 'औज़ार चुनो, टाइल चुनो, फिर गेम पर टैप या खींचो।'],
     ['Paint', 'Places the chosen tile into the game.', 'Pick the tool, pick a tile, then tap or drag on the game.'],
@@ -102,7 +97,6 @@ const RAW = [
     ['चीज़ रखो', 'सिक्का, चाबी, दरवाज़ा जैसी चीज़ें गेम में रखता है।', 'औज़ार चुनो, नीचे से चीज़ चुनो, फिर गेम पर टैप करो।'],
     ['Place entity', 'Places things like coins, keys and doors in the game.', 'Pick the tool, choose a thing below, then tap on the game.'],
     ['Cheez rakho', 'Sikka, chaabi, darwaza jaisi cheezein game me rakhta hai.', 'Auzaar chuno, neeche se cheez chuno, phir game par tap karo.']),
-  // [data-layer]
   E('layer-background', 'layer',
     ['पीछे वाली परत', 'सबसे पीछे की परत — सिर्फ़ सजावट, इस पर चला नहीं जाता।', 'परत चुनकर रंगो; खिलाड़ी इसके आगे से गुज़रेगा।'],
     ['Background layer', 'The back layer — decoration only, you cannot walk on it.', 'Select the layer and paint; the player passes in front of it.'],
@@ -115,7 +109,6 @@ const RAW = [
     ['आगे वाली परत', 'सबसे आगे की परत — खिलाड़ी के सामने दिखती है।', 'परत चुनकर रंगो; छिपी जगह बनाने में काम आती है।'],
     ['Foreground layer', 'The front layer — drawn in front of the player.', 'Select the layer and paint; handy for hiding spots.'],
     ['Aage wali parat', 'Sabse aage ki parat — khiladi ke saamne dikhti hai.', 'Parat chun kar rango; chhipi jagah banane me kaam aati hai.']),
-  // [data-tile]
   E('tile-1', 'tile',
     ['ईंट', 'ठोस टाइल — ज़मीन और दीवार बनाने के काम आती है।', 'टाइल चुनो, फिर रंगो से गेम पर रखो।'],
     ['Brick', 'A solid tile for ground and walls.', 'Choose the tile, then place it with Paint.'],
@@ -128,7 +121,6 @@ const RAW = [
     ['सजावट', 'सजावट वाली टाइल — दिखने के लिए, रोकती नहीं।', 'टाइल चुनकर जहाँ सजाना है वहाँ रखो।'],
     ['Decor', 'A decoration tile — for looks, it does not block you.', 'Choose the tile and place it wherever you want decoration.'],
     ['Sajawat', 'Sajawat wali tile — dikhne ke liye, rokti nahi.', 'Tile chun kar jahan sajana hai wahan rakho.']),
-  // #toolbar-file
   E('new-game', 'file',
     ['नया गेम', 'खाली नया गेम शुरू करता है।', 'दबाओ और पूछा जाए तो पक्का करो; पुराना गेम ‘मेरे गेम’ में रहेगा।'],
     ['New game', 'Starts a fresh, empty game.', 'Press it and confirm if asked; your old game stays under My games.'],
@@ -189,7 +181,6 @@ const RAW = [
     ['मेरे गेम', 'इस फ़ोन पर सेव किए गए तुम्हारे गेम खोलता है।', 'सूची से गेम चुनो, वह खुल जाएगा।'],
     ['My games', 'Opens your games saved on this phone.', 'Pick a game from the list and it opens.'],
     ['Mere game', 'Is phone par save kiye gaye tumhare game kholta hai.', 'List se game chuno, woh khul jayega.']),
-  // rules builder
   E('rule-when', 'rules',
     ['जब', 'नियम कब चलेगा, वह घटना चुनता है।', 'सूची से घटना चुनो, जैसे सिक्का मिलना।'],
     ['When', 'Chooses the event that triggers the rule.', 'Pick an event from the list, like collecting a coin.'],
@@ -210,12 +201,9 @@ const freezeEntry = ({ id, group, hi, en, hinglish }) => Object.freeze({
   en: Object.freeze({ name: en[0], what: en[1], how: en[2] }),
   hinglish: Object.freeze({ name: hinglish[0], what: hinglish[1], how: hinglish[2] }),
 });
-// All help entries in index.html control order
 export const HELP_ENTRIES = Object.freeze(RAW.map(freezeEntry));
-// Canonical tool ids in display order.
 export const HELP_TOOLS = Object.freeze(HELP_ENTRIES.map((e) => e.id));
 const BY_ID = new Map(HELP_ENTRIES.map((e) => [e.id, e]));
-// Raw dataset values from index.html that map
 export const HELP_ALIASES = Object.freeze({
   background: 'layer-background',
   solid: 'layer-solid',
@@ -224,7 +212,6 @@ export const HELP_ALIASES = Object.freeze({
   2: 'tile-2',
   3: 'tile-3',
 });
-// Canonical id for a tool id / dataset value, or
 export function canonicalHelpId(toolId) {
   if (typeof toolId !== 'string' && typeof toolId !== 'number') return null;
   const key = String(toolId).trim();
@@ -232,7 +219,6 @@ export function canonicalHelpId(toolId) {
   return HELP_ALIASES[key] ?? null;
 }
 export const hasHelp = (toolId) => canonicalHelpId(toolId) !== null;
-// Safe fallback copy for an unknown tool, per
 export const HELP_FALLBACK = Object.freeze({
   hi: Object.freeze({
     name: 'औज़ार की मदद',
@@ -250,7 +236,6 @@ export const HELP_FALLBACK = Object.freeze({
     how: 'Upar ke buttonon me se koi auzaar chuno, uski madad yahan dikhegi.',
   }),
 });
-// Ek tool ki help ek bhasha mein: fresh
 export function helpFor(toolId, lang = 'hi') {
   const l = normalizeHelpLang(lang);
   const requestedId = typeof toolId === 'string' || typeof toolId === 'number'
@@ -262,12 +247,10 @@ export function helpFor(toolId, lang = 'hi') {
   const entry = BY_ID.get(id);
   return { id, requestedId, group: entry.group, lang: l, ...entry[l], known: true };
 }
-// Every tool's help in one language, in
 export function allHelp(lang = 'hi') {
   const l = normalizeHelpLang(lang);
   return HELP_ENTRIES.map((e) => helpFor(e.id, l));
 }
-// allHelp grouped for overlay sections: [{
 export function allHelpGrouped(lang = 'hi') {
   const l = normalizeHelpLang(lang);
   return Object.keys(HELP_GROUPS)
@@ -278,12 +261,10 @@ export function allHelpGrouped(lang = 'hi') {
     }))
     .filter((section) => section.items.length > 0);
 }
-// Diye ids mein se kin ki help entry nahi
 export function missingHelp(toolIds) {
   if (!Array.isArray(toolIds)) return [...HELP_TOOLS];
   return toolIds.filter((id) => !hasHelp(id)).map((id) => String(id));
 }
-// Help table completeness: problems
 export function validateHelp(entries = HELP_ENTRIES) {
   const list = Array.isArray(entries)
     ? entries

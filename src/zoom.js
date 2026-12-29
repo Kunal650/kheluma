@@ -1,4 +1,3 @@
-// Kheluma editor zoom + playtest toggle. Pure
 import { triTable } from './strings.js'; // Task 171: tri rows
 export const ZOOM_MIN = 1;
 export const ZOOM_MAX = 3;

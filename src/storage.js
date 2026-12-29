@@ -1,8 +1,6 @@
-// Project storage: IndexedDB autosave + list
 import { validateGame, gameNameProblem, MAX_NAME_CHARS } from './schema.js';
 import { tri } from './strings.js'; // Task 171: tri rows
 import { ERROR_MESSAGES } from './error-messages.js'; // shared rows
-// Shared storage-adapter picker:
 export function storageOps(storage) {
   if (!storage || typeof storage !== 'object') return null;
   const pick = (...names) => {
@@ -18,16 +16,12 @@ export function storageOps(storage) {
   };
 }
 export const MAX_PROJECTS = 50;
-// Task 195: planted records ki bheed list ko
 export const MAX_LISTED_PROJECTS = 500;
 export const DEFAULT_DB_NAME = 'kheluma';
 export const DEFAULT_AUTOSAVE_DELAY_MS = 800;
-// Project ids are generated short; 256 is
 export const MAX_PROJECT_ID_CHARS = 256;
-// List name shown for a corrupt record the user
 export const CORRUPT_PROJECT_NAME = '⚠️ खराब गेम — खुल नहीं पाया';
 const STORE_NAME = 'projects';
-// User-facing storage messages per error code
 export const STORAGE_ERROR_MESSAGES = Object.freeze({
   QUOTA_EXCEEDED: Object.freeze({ ...ERROR_MESSAGES.QUOTA_EXCEEDED }),
   STORAGE_UNAVAILABLE: Object.freeze({ ...ERROR_MESSAGES.STORAGE_UNAVAILABLE }),
@@ -47,7 +41,6 @@ function deepCopy(value) {
   }
   return JSON.parse(JSON.stringify(value));
 }
-// deepCopy that yields undefined instead of
 function safeCopy(value) {
   try {
     return deepCopy(value);
@@ -68,7 +61,6 @@ function namedError(code, message, extra = {}) {
   Object.assign(e, extra);
   return e;
 }
-// IndexedDB/platform failure ko named storage
 function wrapStorageError(e) {
   if (e && e.name === 'KhelumaStorageError') return e;
   const code =
@@ -86,7 +78,6 @@ function saneUpdatedAt(value) {
   return typeof value === 'number' && Number.isFinite(value)
     && value >= 0 && value <= 8.64e15 ? value : 0;
 }
-// Ek stored record classify karo: game
 function classifyRecord(record, key) {
   const fallbackId = usableProjectId(key) ?? usableProjectId(record?.id);
   try {
@@ -251,7 +242,6 @@ export function createProjectStore({
     }
     return memoryOp();
   }
-  // {exists,record} — corrupt par bhi exists.
   const getEntry = (id) =>
     withBackend(
       async () => {
@@ -270,7 +260,6 @@ export function createProjectStore({
         memory.set(record.id, deepCopy(record));
       }
     );
-  // [{key,record}] limit tak.
   const allEntries = (limit = MAX_LISTED_PROJECTS) =>
     withBackend(
       async () => {
@@ -315,11 +304,9 @@ export function createProjectStore({
       }
     );
   const store = {
-    // Backend actually in use: "indexeddb" |
     get backend() {
       return backend;
     },
-    // Game save: bina id naya, id se
     async saveProject(game, { id } = {}) {
       const { ok, errors } = validateGame(game);
       if (!ok) {
@@ -354,7 +341,6 @@ export function createProjectStore({
       await putRecord(record);
       return { id: record.id, name: record.name, updatedAt: record.updatedAt };
     },
-    // [{id,name,updatedAt}] newest first
     async listProjects() {
       const entries = await allEntries();
       const list = [];
@@ -371,7 +357,6 @@ export function createProjectStore({
         (a, b) => b.updatedAt - a.updatedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
       );
     },
-    // Stored game deep copy ya null (na
     async loadProject(id) {
       if (!usableProjectId(id)) return null;
       const { exists, record } = await getEntry(id);
@@ -379,7 +364,6 @@ export function createProjectStore({
       const c = classifyRecord(record, id);
       return c.ok ? deepCopy(c.game) : null;
     },
-    // Rename: {id,name,updatedAt} ya null.
     async renameProject(id, name) {
       if (gameNameProblem(name) !== null) {
         throw namedError(
@@ -403,7 +387,6 @@ export function createProjectStore({
       await putRecord(repaired);
       return { id: repaired.id, name: repaired.name, updatedAt: repaired.updatedAt };
     },
-    // Delete a project. Returns true if one was
     async deleteProject(id) {
       if (!usableProjectId(id)) return false;
       const { exists } = await getEntry(id);
@@ -411,7 +394,6 @@ export function createProjectStore({
       await deleteRecord(id);
       return true;
     },
-    // Delete every project.
     async clearAll() {
       await clearRecords();
     },
@@ -451,11 +433,9 @@ export function createAutosaver(
     get id() {
       return projectId;
     },
-    // Last save failure (named storage error
     get lastError() {
       return lastError;
     },
-    // Save queue delayMs baad; latest edit
     schedule(game, { id } = {}) {
       if (id !== undefined) {
         const nextId = usableProjectId(id);
@@ -468,7 +448,6 @@ export function createAutosaver(
         saver.flush().catch(onError);
       }, delayMs);
     },
-    // Pending game abhi save, ya null.
     async flush() {
       clearTimer();
       if (inFlight) {
@@ -506,12 +485,10 @@ export function createAutosaver(
       })();
       return inFlight;
     },
-    // Naya game adopt: purani id chhodo (warna
     reset(newId = null) {
       clearTimer(); pendingGame = null;
       projectId = usableProjectId(newId); lastError = null; epoch += 1;
     },
-    // Pending edit drop; chalti save fail ho to
     cancel() {
       clearTimer();
       pendingGame = null;

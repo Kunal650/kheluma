@@ -1,4 +1,3 @@
-// Kheluma keyboard input + scripted replay. No
 import { createSim, stepSim, simHash } from './sim.js';
 export function createInputState() {
   return { left: false, right: false, jump: false };
@@ -55,12 +54,15 @@ export function isFormControlKeyEvent(event) {
     if (el.isContentEditable) return true;
     const tag = typeof el.tagName === 'string' ? el.tagName.toUpperCase() : '';
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return true;
+    const role = typeof el.getAttribute === 'function'
+      ? el.getAttribute('role') : el.role;
+    if (['textbox', 'searchbox', 'spinbutton', 'combobox', 'listbox',
+      'slider'].includes(role)) return true;
     if (event.code === 'Space' &&
         (tag === 'BUTTON' || tag === 'SUMMARY' || tag === 'A')) return true;
     return false;
   } catch { return true; } // kharab target: typing/shortcut na roko
 }
-// preventDefault throw kare to daba na atke/lost
 export function pdSafe(event) {
   try { event.preventDefault(); } catch { /* chup */ }
 }
@@ -82,8 +84,6 @@ export function attachKeyboard(target, state) {
   const onKeyDown = (event) => {
     try {
       const action = keyToAction(event && event.code);
-      // Modifier/IME (Process/229 samet, Safari
-      // preventDefault bhi nahi — browser
       if (!action || event.ctrlKey || event.metaKey || event.altKey ||
           event.isComposing || event.key === 'Process' ||
           event.keyCode === 229 || isFormControlKeyEvent(event)) return;

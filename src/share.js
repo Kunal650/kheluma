@@ -1,7 +1,6 @@
 import { validateGame, MAX_JSON_BYTES, MAX_NAME_CHARS, cleanGameName } from './schema.js';
 import { sanitizeGame, importGameJSON } from './transfer.js';
 import { tri, triTable } from './strings.js'; // Task 171: tri rows
-// Tier 1 (QR): byte-mode EC M max 2,331 payload
 export const SHARE_QR_LIMIT_BYTES = 2331;
 export const SHARE_URL_CAP = 8000;
 export const MAX_SHARE_PAYLOAD_CHARS = 720000;
@@ -629,9 +628,6 @@ const NAMED_ENTITIES = {
   laquo: '\u00ab', raquo: '\u00bb',
   thinsp: ' ', ensp: ' ', emsp: ' ', hairsp: ' ',
 };
-// Wave 55: ASCII/fullwidth chhodkar sab Unicode
-// (66) — Bharatiya lipi (Sinhala, Ol Chiki
-// Sharada, Wancho aadi), padosi aur math ank sab
 const DIGIT_BLOCK_ZEROS = [
   0x660, 0x6f0, 0x7c0, 0x966, 0x9e6, 0xa66, 0xae6, 0xb66,
   0xbe6, 0xc66, 0xce6, 0xd66, 0xde6, 0xe50, 0xed0, 0xf20,
@@ -647,7 +643,16 @@ const DIGIT_BLOCK_ZEROS = [
 const DIGIT_ONES =
   DIGIT_BLOCK_ZEROS.map((z) => String.fromCodePoint(z + 1)).join('');
 const DIGIT_ONE_RE =
-  new RegExp(`([gG]\\s*)[${DIGIT_ONES}](?=\\s*[.:])`, 'gu');
+  new RegExp(`([gG]\\s*)[${DIGIT_ONES}]\\p{M}*(?=\\s*[.:])`, 'gu');
+const DIGIT_ALL = DIGIT_BLOCK_ZEROS
+  .flatMap((z) => [...Array(10)].map((_, i) => String.fromCodePoint(z + i)))
+  .join('');
+const ND_KEYCAP_RE =
+  new RegExp(`([${DIGIT_ALL}])\\ufe0f?\\u20e3`, 'gu');
+const ASCII_KEYCAP_MID_RE = new RegExp(
+  `([A-Za-z0-9\\-_${DIGIT_ALL}])([0-9])\\ufe0f?\\u20e3` +
+  `(?=[A-Za-z0-9\\-_${DIGIT_ALL}])`,
+  'gu');
 const QP_ONE_RE = new RegExp(
   `([gG1${DIGIT_ONES}])=[ \\t]*\\r?\\n(?=[ \\t]*[1${DIGIT_ONES}.:])`,
   'gu');
@@ -718,6 +723,9 @@ export function normalizeSharePaste(input) {
     .replace(/\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)/g, ' ')
     .replace(/\u001b\[[0-9;]*[A-Za-z]/g, '')
     .replace(/([gG])1\ufe0f?\u20e3(?=\s*[.:])/g, '$11')
+    .replace(/([gG]\s*)1\p{M}+(?=\s*[.:])/gu, '$11')
+    .replace(ND_KEYCAP_RE, '$1')
+    .replace(ASCII_KEYCAP_MID_RE, '$1$2')
     .replace(/#\ufe0f?\u20e3/g, '#')
     .replace(/[0-9#*]\ufe0f?\u20e3/g, '')
     .replace(INVISIBLE_RE, '')
@@ -879,6 +887,20 @@ export function sharePasteMarkerCount(input) {
   }
   return count;
 }
+function skipLeadingPayloadJunk(s, start, skipDigits = true) {
+  let i = start;
+  while (i < s.length && i - start < 64) {
+    const ch = String.fromCodePoint(s.codePointAt(i));
+    if (TOKEN_CHAR.test(ch)) break;
+    if (!skipDigits && hindiDigitText(ch) !== '') break;
+    if (ch === '%' && /^[0-9a-f]{2}$/i.test(s.slice(i + 1, i + 3)) &&
+        PCT_OK.test(String.fromCharCode(parseInt(s.slice(i + 1, i + 3), 16)))) {
+      break;
+    }
+    i += ch.length;
+  }
+  return i;
+}
 function bareShareLike(s) {
   const regexes = [
     /g[1\u0967١]\s*[.:]\s*/gi,
@@ -892,7 +914,8 @@ function bareShareLike(s) {
       if (!/[A-Za-z]{2,}$/.test(s.slice(Math.max(0, m.index - 32), m.index))) {
         continue;
       }
-      const segments = tokenSegments(s, m.index + m[0].length);
+      const segments = tokenSegments(s,
+        skipLeadingPayloadJunk(s, m.index + m[0].length));
       if (segments.length > 0 && segments[0].length >= 12) return true;
     }
   }
@@ -984,6 +1007,28 @@ function tokenVariants(token) {
   const slash = token.indexOf('/');
   if (slash > 0) push(token.slice(0, slash));
   if (/=[0-9A-Fa-f]{2}/.test(token)) push(qpDecode(token));
+  if (/^[_+\-/=]/.test(token)) {
+    push(token.replace(/^[_+\-/=]+/, ''));
+    push(token.replace(/^[_+\-/=]+[0-9]+/, ''));
+  }
+  if (token.includes('_') && token.length <= 4000) {
+    push(token.replace(/([0-9])_([0-9])/g, '$1$2'));
+    push(token.replace(/_/g, ''));
+    const spots = [...token].map((c, i) => (c === '_' ? i : -1))
+      .filter((i) => i >= 0);
+    if (spots.length <= 8) {
+      for (const i of spots) push(token.slice(0, i) + token.slice(i + 1));
+    }
+    if (spots.length >= 3 && token.length <= 2000) {
+      for (const group of [3, 4, 5, 6, 7, 8, 10, 12, 16]) {
+        push([...token].filter((c, i) =>
+          c !== '_' || i % (group + 1) !== group).join(''));
+        push([...token].filter((c, i) =>
+          c !== '_' || (token.length - 1 - i) % (group + 1) !== group)
+          .join(''));
+      }
+    }
+  }
   return out;
 }
 function decodePayloadToken(encoded) {
@@ -1024,12 +1069,22 @@ function hindiDigitText(text) {
 function tryShareMarker(s, start) {
   const fail = (errors, warnings = []) => ({ ok: false, game: null, errors, warnings });
   let segStart = start;
-  while (segStart < s.length) {
-    const ch = String.fromCodePoint(s.codePointAt(segStart));
-    if (hindiDigitText(ch) === '') break;
-    segStart += ch.length;
+  let leadingDigits = '';
+  let skippedJunk = false;
+  for (;;) {
+    const digitStart = segStart;
+    while (segStart < s.length) {
+      const ch = String.fromCodePoint(s.codePointAt(segStart));
+      if (hindiDigitText(ch) === '') break;
+      segStart += ch.length;
+    }
+    leadingDigits += hindiDigitText(s.slice(digitStart, segStart));
+    const junkEnd = skipLeadingPayloadJunk(s, segStart, false);
+    if (junkEnd === segStart) break;
+    if (/[^\s]/.test(s.slice(segStart, junkEnd))) skippedJunk = true;
+    segStart = junkEnd;
+    if (segStart - start >= 64) break;
   }
-  const leadingDigits = hindiDigitText(s.slice(start, segStart));
   const { segments, separators, trailing } =
     tokenSegmentsDetailed(s, segStart);
   if (segments.length === 0) {
@@ -1090,6 +1145,18 @@ function tryShareMarker(s, start) {
           joinedDigit += hindiDigitText(separators[idx - 1]) + segments[idx];
         }
         joins.push(joinedDigit);
+        let joinedMixed = '';
+        for (let idx = 0; idx < k; idx++) {
+          let seg = segments[idx];
+          if (idx > 0 && hindiDigitText(separators[idx - 1]) !== '') {
+            seg = seg.replace(/^[0-9]+/, '');
+          }
+          if (idx < k - 1 && hindiDigitText(separators[idx]) !== '') {
+            seg = seg.replace(/[0-9]+$/, '');
+          }
+          joinedMixed += seg;
+        }
+        joins.push(joinedMixed);
       }
     }
     const joinedLen = segments.slice(0, maxK)
@@ -1110,9 +1177,15 @@ function tryShareMarker(s, start) {
   }
   if (leadingDigits) {
     for (const { join } of prefixJoins) joins.push(leadingDigits + join);
+    for (const { join } of prefixJoins) {
+      joins.push(join.replace(/^[0-9]+/, ''));
+    }
   }
   if (trailingDigits) {
     for (const { join } of prefixJoins) joins.push(join + trailingDigits);
+    for (const { join } of prefixJoins) {
+      joins.push(join.replace(/[0-9]+$/, ''));
+    }
   }
   let firstError = null;
   const tried = new Set();
@@ -1138,6 +1211,10 @@ function tryShareMarker(s, start) {
       const result = attempt(join.slice(0, -strip));
       if (result) return result;
     }
+  }
+  if (skippedJunk) {
+    return fail([err('SHARE_BAD_ENCODING',
+      'share payload is not valid base64url')]);
   }
   return fail(firstError);
 }
@@ -1199,7 +1276,8 @@ export function isShareHash(input) {
   }
   const s = sharePasteText(input);
   const markers = findShareMarkers(s);
-  if (markers.length > 0 && tokenSegments(s, markers[0]).length > 0) {
+  if (markers.length > 0 &&
+      tokenSegments(s, skipLeadingPayloadJunk(s, markers[0])).length > 0) {
     return true;
   }
   return bareShareLike(s);

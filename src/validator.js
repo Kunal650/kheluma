@@ -1,4 +1,3 @@
-// Kheluma deterministic level validator (Tasks
 import { validateGame, TILE } from "./schema.js";
 import { ERROR_MESSAGES } from "./error-messages.js"; // shared rows, dohraav nahi
 import { PHYSICS } from "./sim.js";
@@ -45,7 +44,6 @@ export const VALIDATOR_MESSAGES = Object.freeze({
   LAYER_LENGTH: Object.freeze({ ...ERROR_MESSAGES.LAYER_LENGTH }),
   BAD_TILE: Object.freeze({ ...ERROR_MESSAGES.BAD_TILE }),
   BAD_ENTITIES: Object.freeze({ ...ERROR_MESSAGES.BAD_ENTITIES }),
-  // Wave 33 Task 226: error-messages wali hi
   TOO_MANY_ENTITIES: Object.freeze({ ...ERROR_MESSAGES.TOO_MANY_ENTITIES }),
   BAD_ENTITY: Object.freeze({ ...ERROR_MESSAGES.BAD_ENTITY }),
   BAD_ENTITY_ID: Object.freeze({ ...ERROR_MESSAGES.BAD_ENTITY_ID }),
@@ -59,7 +57,6 @@ export const VALIDATOR_MESSAGES = Object.freeze({
   TOO_LARGE: msg("गेम बहुत बड़ा हो गया है — कुछ चीज़ें हटाकर उसे छोटा करो।", "The game is too big — remove some things to make it smaller.", "Game bahut bada ho gaya hai — kuch cheezein hataakar use chhota karo."),
   BAD_JSON: msg("फ़ाइल पढ़ी नहीं जा रही — सही गेम फ़ाइल चुनो।", "The file could not be read — choose a valid game file.", "File padhi nahi ja rahi — sahi game file chuno."),
   NOT_ARRAY: Object.freeze({ ...ERROR_MESSAGES.NOT_ARRAY }),
-  // Wave 35 Task 239: error-messages wali hi
   TOO_MANY_RULES: Object.freeze({ ...ERROR_MESSAGES.TOO_MANY_RULES }),
   BAD_RULE: Object.freeze({ ...ERROR_MESSAGES.BAD_RULE }),
   UNKNOWN_KEY: Object.freeze({ ...ERROR_MESSAGES.UNKNOWN_KEY }),
@@ -151,7 +148,6 @@ function buildContext(game, closedDoorIds) {
       Number.isInteger(e.x) && Number.isInteger(e.y) &&
       Number.isInteger(wTiles) && wTiles <= 12 &&
       Number.isInteger(distance * 2) && distance <= 20;
-    // Wave49/50: sim jaisa — band-flag ke kharab
     const offFlag = props.active === false || props.active === 0
       || (typeof props.active === 'string'
         && ['false', '0', 'off', 'no'].includes(props.active.trim().toLowerCase()));
@@ -755,7 +751,6 @@ function keyOpensDoor(keyEntity, doorEntity) {
   if (keyKeyId !== undefined && keyKeyId !== null) return keyKeyId === doorKeyId;
   return keyEntity.id === doorKeyId;
 }
-// Level solvability/safety:
 export function validateLevel(game, opts = {}) {
   const maxSoftLockReports = Number.isFinite(opts.maxSoftLockReports)
     && opts.maxSoftLockReports >= 0

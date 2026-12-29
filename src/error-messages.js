@@ -1,4 +1,3 @@
-// Kheluma error messages: status line par raw
 const msg = (hi, en, hinglish) => Object.freeze({ hi, en, hinglish });
 export const ERROR_MESSAGE_LANGS = Object.freeze(['hi', 'en', 'hinglish']);
 const EXPORT_FAIL = msg('HTML फ़ाइल बन नहीं पाई — पेज को फिर खोलकर कोशिश करो, या गेम फ़ाइल निकाल लो।', 'The HTML file could not be built — reload the page and try again, or export the game file instead.', 'HTML file ban nahi paayi — page ko phir kholkar koshish karo, ya game file nikaal lo.'); // unsupported/cycle ek hi sach
@@ -79,7 +78,6 @@ const SAFE_CODE = /^[A-Z][A-Z0-9_]{1,63}$/;
 function normalizeLang(lang) {
   return lang === 'en' || lang === 'hinglish' ? lang : 'hi';
 }
-// Error code ka message, chuni bhasha
 export function errorMessage(code, lang = 'hi') {
   const l = normalizeLang(lang);
   const key = typeof code === 'string' ? code.trim().toUpperCase() : '';
@@ -88,11 +86,9 @@ export function errorMessage(code, lang = 'hi') {
   }
   return SAFE_CODE.test(key) ? `${FALLBACK[l]} (${key})` : FALLBACK[l];
 }
-// Status line ke liye ready: "⚠️ <samjhaya
 export function formatError(code, lang = 'hi') {
   return `⚠️ ${errorMessage(code, lang)}`;
 }
-// Errors ek status line mein; duplicate code ek
 export function formatErrors(errors, lang = 'hi') {
   const seen = new Set();
   const lines = [];
@@ -126,7 +122,6 @@ function rulesNoticeCounted(count, lang) {
     ? `⚠️ 1 नियम नहीं आया — खराब, दोहरा या 100 की सीमा से बाहर का नियम छूट जाता है। ${RULES_NOTICE_ACTION.hi}`
     : `⚠️ ${count} नियम नहीं आए — खराब, दोहरे या 100 की सीमा से बाहर के नियम छूट जाते हैं। ${RULES_NOTICE_ACTION.hi}`;
 }
-// Rule-loss notice ya null.
 export function formatRulesImportNotice(warnings, lang = 'hi') {
   const l = normalizeLang(lang);
   if (!Array.isArray(warnings)) return null;
@@ -134,7 +129,6 @@ export function formatRulesImportNotice(warnings, lang = 'hi') {
     (w.code === 'INVALID_RULE_DROPPED' ||
       (w.code === 'TRUNCATED' && w.path === 'rules')));
   if (!loss.length) return null;
-  // Wave 36 Task 244: sankhya tabhi bolo jab woh
   const counted = loss.filter((w) =>
     Number.isSafeInteger(w.count) && w.count > 0 &&
     (w.code === 'TRUNCATED' ||
@@ -159,10 +153,8 @@ export function formatRulesImportNotice(warnings, lang = 'hi') {
     'Kuch niyam nahi aaye — kharab, dohre ya 100 ki seema se bahar ke niyam chhoot jaate hain.'
   )[l]} ${RULES_NOTICE_ACTION[l]}`;
 }
-// Task 299: signboard kata/saaf/drop warning
 const SIGNBOARD_WARNING_PATH = /^entities\[(\d+)\]\.props\.(?:text|textHi|textEn)$/;
 function signboardNoticePart(kind, count, lang) {
-  // count null = gin-ti pakki nahi (warnings
   const one = count === 1;
   const n = count === null ? null : String(count);
   if (kind === 'truncated') {
@@ -199,7 +191,6 @@ function signboardNoticePart(kind, count, lang) {
         ? '1 बोर्ड का संदेश साफ़ करके रखा गया है — कुछ निशान या फ़ालतू जगह हट गई है।'
         : `${n} बोर्डों के संदेश साफ़ करके रखे गए हैं — कुछ निशान या फ़ालतू जगह हट गई है।`;
   }
-  // dropped: sandesh shabdon mein nahi tha
   if (lang === 'en') return count === null
     ? "Some boards' messages were not text — those parts were removed."
     : one
@@ -216,7 +207,6 @@ function signboardNoticePart(kind, count, lang) {
       ? '1 बोर्ड का संदेश शब्दों में नहीं था — वह हिस्सा हटा दिया गया है।'
       : `${n} बोर्डों के संदेश शब्दों में नहीं थे — वे हिस्से हटा दिए गए हैं।`;
 }
-// Gin-ti board (entity) ki hai, warning ki nahi
 function signboardWarningBoards(warnings) {
   if (!Array.isArray(warnings)) return null;
   const boards = { truncated: new Set(), cleaned: new Set(), dropped: new Set() };
@@ -244,11 +234,9 @@ function signboardNotice(warnings, lang, partFn) {
   }
   return parts.length ? `⚠️ ${parts.join(' ')}` : null;
 }
-// Warnings se signboard notice ya null.
 export function formatSignboardImportNotice(warnings, lang = 'hi') {
   return signboardNotice(warnings, normalizeLang(lang), signboardNoticePart);
 }
-// Task 301: export par kata/saaf/drop board.
 function signboardExportNoticePart(kind, count, lang) {
   const one = count === 1;
   const n = count === null ? null : String(count);
@@ -286,7 +274,6 @@ function signboardExportNoticePart(kind, count, lang) {
         ? '1 बोर्ड का संदेश साफ़ करके फ़ाइल में गया है — कुछ निशान या फ़ालतू जगह हट गई है।'
         : `${n} बोर्डों के संदेश साफ़ करके फ़ाइल में गए हैं — कुछ निशान या फ़ालतू जगह हट गई है।`;
   }
-  // dropped: sandesh shabdon mein nahi tha, file
   if (lang === 'en') return count === null
     ? "Some boards' messages were not text — those parts are not in the exported file."
     : one
@@ -309,7 +296,6 @@ export function formatSignboardExportNotice(warnings, lang = 'hi') {
   return signboardNotice(warnings, normalizeLang(lang),
     signboardExportNoticePart);
 }
-// Task 321: degraded notice (3 bhasha)
 export function formatExportDegradedNotice(input, lang = 'hi') {
   if (!Array.isArray(input)) return null;
   const has = (n, c) => input.some((w) => w === n || w?.code === c);

@@ -39,7 +39,7 @@ const read = (p) => readFileSync(join(root, p));
 
 export const LOAD_TIME_BUDGETS = Object.freeze({
   rawBytes: 650 * 1024,
-  gzipBytes: 200 * 1024, // Wave 54: measured gzip 174,813 B, 208 drift >20% ho gaya — re-tighten
+  gzipBytes: 195 * 1024, // Wave 54: measured gzip 174,813 B, 208 drift >20% ho gaya — re-tighten
   requests: 40,
   importDepthEdges: 8,
 });
@@ -261,7 +261,7 @@ test('no lazy module is reachable from the index.html boot graph', () => {
 test('LOAD-TIME-BUDGET doc carries budgets + honest UNTESTED label', () => {
   const doc = read('docs/LOAD-TIME-BUDGET.md').toString('utf8');
   assert.match(doc, /650 KiB/);
-  assert.match(doc, /200 KiB/);
+  assert.match(doc, /195 KiB/);
   assert.match(doc, /40 requests/);
   assert.match(doc, /UNTESTED/);
   assert.match(doc, /Task 176/);

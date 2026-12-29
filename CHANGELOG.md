@@ -9,11 +9,14 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 337/100,000 PASS
-(Waves 1–55; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 342/100,000 PASS
+(Waves 1–56; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 56 — export CSS/sfx crash/share ank/input focus/retrospective (tasks 341–345 PASS, 2026-12-29)
+- Export CSS prune kinare 6 bug fix (functional-pseudo editor rule, comment compound descendant, @layer precedence dedup, @keyframes takraav, escape scan, @starting-style) style hissa byte-identical; sfx crash 7 bug fix (never-throw API, per-note cleanup, 32-note voice cap, band AudioContext recovery, mute race) awaaz UNTESTED; share ank ~250 roop mile-jula numbering/keycap/combining viram/underscore separator fix kata/badla kabhi nahi khulta CRC pin barkarar; input focus 7 bug fix (Space/Enter holder, ARIA dabba hijack, card focus chori/yank, QR Tab trap, export card focus) hash pin barkarar; Wave 54–55 retrospective gate 0/10 sach. Comment condense se shell headroom 64.1 KiB cap nahi badhaya total 855.9 KiB initial 598.6 KiB gzip-sum 179.5 KiB (gzip cap 230→220 re-tighten), export pin 106 KiB nahi badhaya (demo 94,090 B 91.9 KiB, largest 96,177 B 93.9 KiB pin se 12,367 B neeche), load raw 584,016 B gzip 169,091 B (load gzip budget 200→195 re-tighten). Real phone UNTESTED. Users 0, revenue ₹0.
 
 ### Wave 55 — export shrink/degraded sfx/share lipi/input shortcut/docs stale sweep (tasks 336–340 PASS, 2026-12-29)
 - Export shrink 12,689 B (CSS editor-selector prune/arrow paren/strings ROWS lang-fold), demo 89.4 KiB largest 91.5 KiB pin 106 KiB nahi badhaya external 0 hash identical; degraded sfx partial object mari file/play-time crash/module-level toota sfx teeno parat fix degraded+notice+heal; share lipi ~300 roop sab 66 Nd ank-block + 30 Bharatiya lipi fix kata/badla kabhi nahi khulta CRC pin barkarar; input shortcut right/middle pointerup/IME/preventDefault throw/kharab getter/focus hold fix hash pin barkarar; docs stale sweep Wave 53/54 supersede notes + guard sakht mutation proof 7/7. Validator/storage dedupe + comment condense se shell headroom 53.8 KiB cap nahi badhaya total 866.2 KiB initial 607.3 KiB, load raw 592,308 B gzip 174,589 B. Real phone UNTESTED. Users 0, revenue ₹0.

@@ -1,4 +1,3 @@
-// JSON export/import; sanitised round-trip hash
 import { validateGame, MAX_JSON_BYTES, MAX_NAME_CHARS, cleanGameName } from './schema.js';
 import { validateRules, truncateGraphemes } from './rules.js';
 import {
@@ -7,7 +6,6 @@ import {
   MAX_SIGNBOARD_CHARS,
 } from './signboard.js';
 export const MAX_RULES = 100;
-// Sanitiser warnings cap (+TRUNCATED marker
 export const MAX_SANITIZE_WARNINGS = 100;
 const MAX_STRING_CHARS = 1000;
 const MAX_ARRAY_ITEMS = 100;
@@ -59,7 +57,6 @@ function warn(warnings, code, path, message) {
 function byteLength(text) {
   return new TextEncoder().encode(text).length;
 }
-// Sanitise one data value: {keep,value}
 function sanitizeValue(value, depth, path, warnings) {
   if (value === null || typeof value === 'boolean') return { keep: true, value };
   if (typeof value === 'number') {
@@ -70,7 +67,6 @@ function sanitizeValue(value, depth, path, warnings) {
     return { keep: true, value };
   }
   if (typeof value === 'string') {
-    // Task 291: akela surrogate stored na rahe
     const wellFormed = stripLoneSurrogates(value);
     if (wellFormed !== value) {
       warn(warnings, 'STRING_CLEANED', path, 'lone surrogate characters removed');
@@ -109,7 +105,6 @@ function sanitizeValue(value, depth, path, warnings) {
   warn(warnings, 'DROPPED_VALUE', path, `${typeof value} value dropped`);
   return { keep: false };
 }
-// Rebuild a plain object copying only safe keys
 function sanitizeObject(obj, depth, path, warnings) {
   const out = {};
   let keys = Object.keys(obj);
@@ -145,7 +140,6 @@ function sanitizeEntity(entity, index, warnings) {
       out.props = isPlainObject(entity.props)
         ? sanitizeObject(entity.props, PROPS_DEPTH, `${path}.props`, warnings)
         : entity.props;
-      // Task 291: stored signboard 280 cap se
       if (entity.type === 'signboard' && isPlainObject(out.props)) {
         for (const k of ['text', 'textHi', 'textEn']) {
           if (!(k in out.props)) continue;
@@ -156,7 +150,6 @@ function sanitizeEntity(entity, index, warnings) {
               'signboard message must be text; dropped');
             continue;
           }
-          // Task 299: TRUNCATED sirf asal kata
           const info = cleanSignboardTextInfo(v);
           if (info.text !== v) {
             warn(warnings,
@@ -216,7 +209,6 @@ function sanitizeRules(rules, warnings) {
   if (firstLoss && dropped > 0) firstLoss.count = dropped;
   return out;
 }
-// Game whitelisted keys se dobara banao
 export function sanitizeGame(game) {
   const warnings = [];
   if (!isPlainObject(game)) return { game, warnings };
@@ -294,7 +286,6 @@ export function gameFilename(name) {
     .replace(/-+$/g, '');
   return slug ? `${slug}.json` : 'kheluma-game.json';
 }
-// Export game as pretty JSON:
 export function exportGameJSON(game) {
   const filename = gameFilename(isPlainObject(game) ? game.name : undefined);
   const { ok, errors } = validateGame(game);
@@ -314,7 +305,6 @@ export function exportGameJSON(game) {
   }
   return { ok: true, text, filename, errors: [], warnings };
 }
-// Game JSON import (untrusted; cap parse se
 export function importGameJSON(text) {
   if (typeof text !== 'string') {
     return {

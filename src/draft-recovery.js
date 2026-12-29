@@ -1,4 +1,3 @@
-// Kheluma draft recovery (crash ke baad adhura
 import { validateGame, MAX_JSON_BYTES } from "./schema.js";
 import { triTable } from './strings.js'; // Task 171: tri rows
 import { storageOps, MAX_PROJECT_ID_CHARS } from './storage.js'; // Task 171: shared adapter picker
