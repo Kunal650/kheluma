@@ -18,12 +18,7 @@ export const SHARE_NOTICES = triTable({
   player: ["🔗 ये गेम लिंक के अंदर ही आया है और इस लिंक की कोई expiry (समय-सीमा) नहीं है। जिसके पास ये लिंक होगा, वो गेम खेल सकेगा — तुम इसे आगे भेजोगे तो वो भी खेल सकेगा, और भेजने वाला इसे वापस या बंद नहीं कर सकता।", "🔗 This game arrived inside the link itself, and the link does not expire. Anyone who has the link can play — if you pass it on, they can play too, and the sender cannot take it back or switch it off.", "🔗 Ye game link ke andar hi aaya hai aur is link ki koi expiry (samay-seema) nahi hai. Jiske paas ye link hoga, wo game khel sakega — tum ise aage bhejoge to wo bhi khel sakega, aur bhejne wala ise wapas ya band nahi kar sakta."],
   short: ["🔗 इस लिंक की expiry नहीं है — जिसके पास लिंक होगा वो खेल सकेगा, और भेजा लिंक वापस नहीं लिया जा सकता।", "🔗 This link does not expire — anyone with it can play, and a sent link cannot be taken back.", "🔗 Is link ki expiry nahi hai — jiske paas link hoga wo khel sakega, aur bheja link wapas nahi liya ja sakta."],
 });
-/**
- * Notice for `lang` + `context` ('creator' default, or 'player').
- * Returns a fresh { lang, context, text, short } — lang/context are
- * the normalised values actually used, so callers can set attributes
- * from them. Unknown lang -> Hindi, unknown context -> creator.
- */
+/** Notice for `lang` + `context` ('creator' default, or 'player'). (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function shareNotice(lang, context = 'creator') {
   const language = normalizeShareNoticeLang(lang);
   const ctx = normalizeShareNoticeContext(context);
@@ -58,18 +53,7 @@ function clearChildren(el) {
     el.textContent = '';
   } catch { /* best-effort; appending still works */ }
 }
-/**
- * Render the notice into host element `el` as
- * <p class="share-notice" data-context="creator|player" lang="…">,
- * replacing whatever was there (re-call on language change; it never
- * appends a second notice). `doc` is optional: el.ownerDocument, then
- * the global document, are used when it is omitted (pass a fake
- * document in tests). As a convenience, a document passed in the
- * `context` position is treated as `doc` with the creator context.
- * The host's own hidden state is the caller's: unhide it when the
- * notice should show. Returns the created <p>, or false when there
- * is no usable element/document — never throws.
- */
+/** Render the notice into host element `el` as <p class="share-notice" data-context="creator|player" lang="…">, (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function renderShareNotice(el, lang, context = 'creator', doc) {
   let owner;
   try {

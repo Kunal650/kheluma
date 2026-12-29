@@ -55,16 +55,7 @@ function result({ mode, game = null, errors = [], warnings = [], lang, requested
   };
 }
 
-/**
- * Location hash (poora URL, 'g=g1....' ya bare payload bhi) ko
- * landing mode mein parse karo. {mode,ok,game,error,errors,
- * warnings,lang,requestedMode,editRequiresRemix}, throw kabhi
- * nahi: 'play' valid share (game sanitised), 'edit' payload nahi
- * (normal editor), 'invalid' share-jaisa/hostile (named code).
- * Options {lang}: stored lang jeet-ti hai, warna lang= param,
- * warna Hindi. mode= param requestedMode mein report hota hai,
- * shared game ke play-first niyam ko kabhi nahi badalta.
- */
+/** Location hash (poora URL, 'g=g1....' ya bare payload bhi) ko landing mode mein parse karo. (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function parseLandingHash(hash, options = {}) {
   const opts = options && typeof options === 'object' ? options : {};
   const preferredLang = LANDING_LANGS.includes(opts.lang) ? opts.lang : null;
@@ -137,13 +128,16 @@ export function parseLandingHash(hash, options = {}) {
     if (eq < 0) {
       if (part === 'play' || part === 'edit') {
         if (!params.has('mode')) params.set('mode', part);
-      } else if (/^g\d+\./.test(part) || part === 'g1') {
+      } else if (/^g\d+\./i.test(part) || /^g1$/i.test(part) || /^g$/i.test(part)) {
+        // Task 296: bare '#g' bhi share-jaisa hai — chupchaap edit
+        // kholne ke bajaye khaali payload bolkar invalid ho.
         if (params.has('g')) duplicateGame = true;
-        else params.set('g', part);
+        else params.set('g', /^g$/i.test(part) ? '' : part);
       }
       continue;
     }
-    const key = part.slice(0, eq);
+    // Task 296: 'G='/'LANG=' haath se type kiye key bhi chalein.
+    const key = part.slice(0, eq).toLowerCase();
     const value = part.slice(eq + 1);
     if (!/^[a-z][a-z0-9_-]*$/i.test(key)) continue; // ignore junk keys
     if (key === 'g' && params.has('g')) duplicateGame = true;
@@ -214,14 +208,7 @@ function isParsedLanding(value) {
   );
 }
 
-/**
- * Hash/parse result ko UI faisle mein badlo (pure data, caller
- * render kare): play = screen 'play', autoPlay, actions
- * ['play','remix'], direct edit NAHI (editVia 'remix'); edit =
- * screen 'edit', canEditDirectly; invalid = screen 'error',
- * actions ['make-own'], code + localised strings wajah batayein.
- * title play mein shared game ka sanitised naam, warna localised.
- */
+/** Hash/parse result ko UI faisle mein badlo (pure data, caller render kare): play = screen 'play', autoPlay, (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function landingDecision(hashOrParsed, options = {}) {
   const opts = options && typeof options === 'object' ? options : {};
   const parsed = isParsedLanding(hashOrParsed)
@@ -287,10 +274,7 @@ export function landingDecision(hashOrParsed, options = {}) {
   };
 }
 
-/** Shared game ka ekmatra edit rasta: visitor ki apni remix copy
- * (fresh id + suffix, asal original kabhi nahi chhuta). Edit/
- * invalid landing par ok:false LANDING_NO_SHARED_GAME — game
- * invent nahi hota. Options {lang,idGen} remixCopy ko jaate hain. */
+/** Shared game ka ekmatra edit rasta: visitor ki apni remix copy (fresh id + suffix, (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function landingRemix(hashOrParsed, options = {}) {
   const opts = options && typeof options === 'object' ? options : {};
   const parsed = isParsedLanding(hashOrParsed)
@@ -373,9 +357,7 @@ function clearChildren(el) {
   } catch { /* best-effort; appending still works */ }
 }
 
-/** 3-tap first-visit path el mein render karo (doc optional,
- * test mein fake do). Buttons data-action template|play|remix,
- * labels textContent se. Created <ol> ya false, throw kabhi nahi. */
+/** 3-tap first-visit path el mein render karo (doc optional, test mein fake do). (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function renderFirstVisit(el, lang, doc) {
   if (!el || typeof el !== 'object' || typeof el.appendChild !== 'function') {
     return false;

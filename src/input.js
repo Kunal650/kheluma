@@ -21,12 +21,7 @@ export function keyToAction(code) {
   return Object.prototype.hasOwnProperty.call(KEY_MAP, code) ? KEY_MAP[code] : null;
 }
 
-/**
- * Wave 23 Task 180 (a11y): form control par game keys chhodo — pehle
- * text dabbe mein a/d/w/space type nahi hota tha, select/range par
- * arrow aur button par Space bhi rukta tha. Button/summary/link par
- * sirf Space chhodo; arrows game ke rahen.
- */
+/** Wave 23 Task 180 (a11y): form control par game keys chhodo — pehle text dabbe mein a/d/w/space type nahi hota… (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function isFormControlKeyEvent(event) {
   const el = event && event.target;
   if (!el || typeof el !== 'object') return false;
@@ -38,13 +33,7 @@ export function isFormControlKeyEvent(event) {
   return false;
 }
 
-/**
- * Attach keydown/keyup listeners to `target` (window, document, or any
- * EventTarget), keeping `state` ({left,right,jump}) up to date.
- * Game keys preventDefault hoti hain (scroll rokein), form controls
- * par nahi. Keyup par state hamesha saaf — key atke nahi.
- * Returns a detach function that removes both listeners.
- */
+/** Attach keydown/keyup listeners to `target` (window, document, or any EventTarget), (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function attachKeyboard(target, state) {
   if (!target || typeof target.addEventListener !== 'function' ||
       typeof target.removeEventListener !== 'function') {

@@ -84,9 +84,7 @@ export function parseDraft(raw) {
   };
 }
 
-/** Banner faisla (shudh flag logic): flag "open"/missing + sahi
- * draft -> banner; flag "clean" -> kabhi nahi; draft nahi/kharab
- * -> kabhi nahi. draft parseDraft() ka result (ya null) hai. */
+/** Banner faisla (shudh flag logic): flag "open"/missing + sahi draft -> banner; flag "clean" -> kabhi nahi; (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function decideRecovery({ flag = null, draft = null } = {}) {
   if (flag?.state === "clean") return { showBanner: false, reason: "clean-exit" };
   if (!draft) return { showBanner: false, reason: "no-draft" };
@@ -133,10 +131,7 @@ function defaultSessionId(nowMs) {
     .slice(2, 10)}`;
 }
 
-/** Ek page-session ki recovery: begin() pichla session jaanchkar
- * is session ko "open" mark karta hai; noteDraft(game,{projectId})
- * har edit par; markCleanExit({hasUnsaved}) pagehide par;
- * discardDraft() "chhod do" par. Timers injectable (test). */
+/** Ek page-session ki recovery: begin() pichla session jaanchkar is session ko "open" mark karta hai; (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function createDraftRecovery({
   storage,
   now = () => Date.now(),
@@ -192,10 +187,7 @@ export function createDraftRecovery({
       return candidate;
     },
 
-    /** Pichla session jaancho, is session "open" mark + heartbeat.
-     * Banner na ho to purana/kharab draft hata do; banner ho to
-     * draft maker ke faisle tak rehta hai (phir crash ho to banner
-     * phir aayega). */
+    /** Pichla session jaancho, is session "open" mark + heartbeat. Banner na ho to purana/kharab draft hata do; (Wave 47 comment shrink; poori jaankari docs/ mein) */
     begin() {
       // bfcache se wapas par begin() dobara: wahi session, pichla
       // faisla waisa hi rakho, sirf heartbeat/flag taaza karo —
@@ -232,11 +224,7 @@ export function createDraftRecovery({
       return candidate;
     },
 
-    /**
-     * Heartbeat: flag ka timestamp taaza karo — par sirf tab jab flag
-     * abhi bhi is session ka ho (doosre tab ne le liya ho to uske flag
-     * par apna naam nahi likhte).
-     */
+    /** Heartbeat: flag ka timestamp taaza karo — par sirf tab jab flag abhi bhi is session ka ho (doosre tab ne le… (Wave 47 comment shrink; poori jaankari docs/ mein) */
     heartbeat() {
       const current = parseSessionFlag(store.get(SESSION_FLAG_KEY));
       if (current && current.sessionId !== ownSessionId) return false;
@@ -244,11 +232,7 @@ export function createDraftRecovery({
       return writeFlag("open");
     },
 
-    /**
-     * Har edit par draft ki synchronous local copy. Game schema-valid
-     * aur size-cap ke andar ho tabhi likha jaata hai; likha gaya ya
-     * nahi, woh boolean mein milta hai (quota par false).
-     */
+    /** Har edit par draft ki synchronous local copy. Game schema-valid aur size-cap ke andar ho tabhi likha jaata… (Wave 47 comment shrink; poori jaankari docs/ mein) */
     noteDraft(game, { projectId = null } = {}) {
       // Banner faisla baaki ho to naya edit crash draft overwrite
       // na kare (pehle "wapas lao/chhod do" chune) — warna ek paint
@@ -278,9 +262,7 @@ export function createDraftRecovery({
       return parseDraft(store.get(DRAFT_STORAGE_KEY));
     },
 
-    /** "वापस लाओ" chuna gaya: banner-faisla khatam, draft ab is
-     * session ka hai — noteDraft phir likh sakta hai. Draft copy
-     * waisi hi rehti hai (restore ke baad autosave use taaza karega). */
+    /** "वापस लाओ" chuna gaya: banner-faisla khatam, draft ab is session ka hai — noteDraft phir likh sakta hai. (Wave 47 comment shrink; poori jaankari docs/ mein) */
     acceptDraft() {
       candidate = { showBanner: false, reason: "restored", draft: null };
     },
@@ -291,11 +273,7 @@ export function createDraftRecovery({
       candidate = { showBanner: false, reason: "discarded", draft: null };
     },
 
-    /**
-     * Saaf band hone ka nishan (pagehide). Kuch unsaved ho to nishan
-     * NAHI lagta aur false milta hai — agle open par banner aayega.
-     * Doosre tab ka flag ho to us par "clean" nahi likhte.
-     */
+    /** Saaf band hone ka nishan (pagehide). Kuch unsaved ho to nishan NAHI lagta aur false milta hai — agle open par… (Wave 47 comment shrink; poori jaankari docs/ mein) */
     markCleanExit({ hasUnsaved = false } = {}) {
       stopHeartbeat();
       // Unsaved ho to session "active" rehta hai (bfcache wapas

@@ -23,10 +23,7 @@ function finite(v, fallback) {
   return Number.isFinite(v) ? v : fallback;
 }
 
-/** Clamp a scale into [ZOOM_MIN, ZOOM_MAX]; NaN/non-number -> ZOOM_MIN.
- * Task 221: Infinity -> ZOOM_MAX, -Infinity -> ZOOM_MIN (pehle dono
- * ZOOM_MIN the, isliye bahut bada pinch ratio overflow hokar zoom
- * max ki jagah min par gira deta tha). */
+/** Clamp a scale into [ZOOM_MIN, ZOOM_MAX]; NaN/non-number -> ZOOM_MIN. (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function clampScale(scale) {
   if (typeof scale !== 'number' || Number.isNaN(scale)) return ZOOM_MIN;
   return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, scale));
@@ -58,11 +55,7 @@ function applyBounds(zoom, bounds) {
   return clampPan(zoom, levelW, levelH, viewW, viewH);
 }
 
-/**
- * Pan ko level ke andar rakho: panX in [0, levelW - viewW/scale].
- * Jab visible window level se bada/barabar ho (scale 1, view = level),
- * pan 0 par pin ho jaata hai — level screen se bahar nahi bhaagta.
- */
+/** Pan ko level ke andar rakho: panX in [0, levelW - viewW/scale]. (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function clampPan(zoom, levelW, levelH, viewW, viewH) {
   const z = sanitize(zoom);
   const maxX = Math.max(0, finite(levelW, 0) - finite(viewW, 0) / z.scale);
@@ -91,10 +84,7 @@ export function zoomViewport(zoom, viewW, viewH) {
   return visibleWorldSize(zoom, viewW, viewH);
 }
 
-/** Scale badlo (clamp 1..3), center screen par wahi rakho.
- * center canvas-internal px mein; na do to view ka beech, woh bhi
- * na ho to pan waisa hi. bounds do to pan clamp. NaN scale par
- * current scale rehta hai. */
+/** Scale badlo (clamp 1..3), center screen par wahi rakho. center canvas-internal px mein; (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function setScale(zoom, scale, center = null, bounds = null) {
   const z = sanitize(zoom);
   // Task 221: Infinity scale clamp hokar ZOOM_MAX (upar dekho);
@@ -149,12 +139,7 @@ export function panBy(zoom, dx, dy, bounds = null) {
   }, bounds);
 }
 
-/**
- * Ungli/mouse drag (canvas-internal px) se pan: content ungli ke saath
- * chalta hai, isliye pan ulta khiskta hai aur scale se bhaag hota hai.
- * Coordinator pointermove par (ev.movementX jaisa delta, rect se scale
- * karke canvas px mein) ye bulaye.
- */
+/** Ungli/mouse drag (canvas-internal px) se pan: content ungli ke saath chalta hai, (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function panByScreen(zoom, dxScreen, dyScreen, bounds = null) {
   const z = sanitize(zoom);
   return panBy(z, -finite(dxScreen, 0) / z.scale, -finite(dyScreen, 0) / z.scale, bounds);
@@ -190,12 +175,7 @@ function pointXY(p) {
   return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
 }
 
-/** Client point -> world pixels. point {x,y}|{clientX,clientY},
- * rect canvas bounding rect, view CANVAS-internal size
- * (canvas.width/height — level size nahi: renderer canvas par
- * draw karta hai, level stretch nahi karta; galat size par drag
- * dikhai dene wale tile se alag tile rangta tha). Galat input par
- * null, crash nahi. */
+/** Client point -> world pixels. point {x,y}|{clientX,clientY}, rect canvas bounding rect, (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function screenToWorld(zoom, point, rect, view) {
   const p = pointXY(point);
   const lv = normalizeView(view);
@@ -246,17 +226,7 @@ export function pinchCenter(p1, p2) {
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
 }
 
-/**
- * Pinch ratio = currentDistance / startDistance.
- * Ungliyan phailao to >1 (zoom in), sikodo to <1 (zoom out).
- * startDistance 0/galat ho to 1 (koi badlav nahi — divide-by-zero nahi).
- * Task 221 kinare: ungliyan exactly mili hon to currentDistance 0,
- * ratio 0 (applyPinch use ZOOM_MIN par clamp karega — pehle ratio 0
- * hostile maana jaata tha aur zoom gesture-shuru par snap-back ho
- * jaata tha); currentDistance Infinity ho to ratio Infinity (max
- * clamp), startDistance Infinity aur current finite ho to ratio 0
- * (min clamp); dono Infinity hon to 1 (kuch pata nahi).
- */
+/** Pinch ratio = currentDistance / startDistance. Ungliyan phailao to >1 (zoom in), sikodo to <1 (zoom out). (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function pinchRatio(startDistance, currentDistance) {
   if (typeof startDistance !== 'number' || Number.isNaN(startDistance)
       || startDistance <= 0) return 1;
@@ -266,11 +236,7 @@ export function pinchRatio(startDistance, currentDistance) {
   return currentDistance / startDistance;
 }
 
-/** Pinch lagao: scale = startScale x ratio (clamp 1..3), center
- * (canvas px) sthir. Coordinator startScale+startDistance yaad
- * rakhe, har move par applyPinch bulaye. Task 221: ratio 0 = ungliyan
- * mili, ZOOM_MIN; ratio Infinity / overflow product = ZOOM_MAX;
- * NaN/negative/non-number ratio par hi koi badlav nahi. */
+/** Pinch lagao: scale = startScale x ratio (clamp 1..3), center (canvas px) sthir. (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function applyPinch(zoom, startScale, ratio, center = null, bounds = null) {
   const base = Number.isFinite(startScale) ? startScale : sanitize(zoom).scale;
   const r = typeof ratio === 'number' && !Number.isNaN(ratio) && ratio >= 0

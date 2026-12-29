@@ -349,11 +349,7 @@ export function createProjectStore({
       return backend;
     },
 
-    /** Game save karo: bina id naya project, id ke saath update
-     * (corrupt id par save = repair). {id,name,updatedAt} milta hai.
-     * Throws KhelumaStorageError (.hi/.en/.hinglish): INVALID_GAME
-     * (.errors samet), BAD_ID, PROJECT_LIMIT, QUOTA_EXCEEDED,
-     * STORAGE_UNAVAILABLE. */
+    /** Game save karo: bina id naya project, id ke saath update (corrupt id par save = repair). (Wave 47 comment shrink; poori jaankari docs/ mein) */
     async saveProject(game, { id } = {}) {
       const { ok, errors } = validateGame(game);
       if (!ok) {
@@ -389,10 +385,7 @@ export function createProjectStore({
       return { id: record.id, name: record.name, updatedAt: record.updatedAt };
     },
 
-    /** [{id,name,updatedAt}] newest first. Corrupt records
-     * {id,name:CORRUPT_PROJECT_NAME,updatedAt,corrupt:true} bankar
-     * dikhte hain (delete ho sakein), valid ko kabhi nahi rokte.
-     * Bina usable id wale skip. */
+    /** [{id,name,updatedAt}] newest first. Corrupt records {id,name:CORRUPT_PROJECT_NAME,updatedAt,corrupt:true}… (Wave 47 comment shrink; poori jaankari docs/ mein) */
     async listProjects() {
       const entries = await allEntries();
       const list = [];
@@ -410,9 +403,7 @@ export function createProjectStore({
       );
     },
 
-    /** Stored game ki deep copy, ya null (project nahi ya record
-     * corrupt — app current game par rehta hai, crash nahi).
-     * Metadata-corrupt + valid game normal load hota hai. */
+    /** Stored game ki deep copy, ya null (project nahi ya record corrupt — app current game par rehta hai, (Wave 47 comment shrink; poori jaankari docs/ mein) */
     async loadProject(id) {
       if (!usableProjectId(id)) return null;
       const { exists, record } = await getEntry(id);
@@ -421,10 +412,7 @@ export function createProjectStore({
       return c.ok ? deepCopy(c.game) : null;
     },
 
-    /** Rename (game ka naam + updatedAt bhi, list mein upar).
-     * {id,name,updatedAt} ya null (project nahi). Throws BAD_NAME
-     * (khaali/lamba/chhupe-nishan wala naam — aisa naam save hokar
-     * poora project corrupt dikhta tha), CORRUPT_PROJECT. */
+    /** Rename (game ka naam + updatedAt bhi, list mein upar). {id,name,updatedAt} ya null (project nahi). (Wave 47 comment shrink; poori jaankari docs/ mein) */
     async renameProject(id, name) {
       if (gameNameProblem(name) !== null) {
         throw namedError(
@@ -527,9 +515,7 @@ export function createAutosaver(
       }, delayMs);
     },
 
-    /** Pending game abhi save karo: saveProject result, ya null
-     * (kuch pending nahi). Concurrent flush ek save share karte
-     * hain; fail par game pending rehta hai, error rethrow. */
+    /** Pending game abhi save karo: saveProject result, ya null (kuch pending nahi). (Wave 47 comment shrink; poori jaankari docs/ mein) */
     async flush() {
       clearTimer();
       if (inFlight) {

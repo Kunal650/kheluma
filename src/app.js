@@ -4,7 +4,7 @@ import { createSession, enterPlay, exitToEdit, stepSession } from './session.js'
 import { drawGame, capDpr, THEMES } from './renderer.js';
 import { createInputState, attachKeyboard } from './input.js';
 import { touchControlsHTML, bindTouchButtons } from './touch.js';
-import { createTextCard, signboardCardHTML, escapeHTML, setSignboardText, SIGNBOARD_LABELS, findSignboardAt, editSignboardText, getSignboardText, SIGNBOARD_EDIT_LABELS } from './signboard.js';
+import { createTextCard, signboardCardHTML, escapeHTML, setSignboardText, SIGNBOARD_LABELS, findSignboardAt, editSignboardText, getSignboardText, SIGNBOARD_EDIT_LABELS, signboardWriteWarning } from './signboard.js';
 import { RULE_EVENTS, RULE_ACTIONS, MAX_RULES, createRuleDraft, setWhen, setThen, draftToRule, nextRuleId, ruleSentence, createRuleEngine, ruleParamFormHTML, collectRuleParams, updateRuleDraftParams, defaultRuleParams } from './rules.js';
 import { createProjectStore, createAutosaver } from './storage.js';
 import { exportGameJSON, importGameJSON } from './transfer.js';
@@ -23,7 +23,7 @@ import { paletteVisibility } from './palette-visibility.js';
 import { applyLangTo, descriptorHTML, langOptionsHTML, userTextLang } from './apply-lang.js';
 import { eraseAt, eraseLabel } from './erase-entity.js';
 import { removeRule, ruleSummary, ruleDeleteLabels, ruleDeleteConfirmText } from './rule-delete.js';
-import { formatError, formatErrors, formatRulesImportNotice } from './error-messages.js';
+import { formatError, formatErrors, formatRulesImportNotice, formatSignboardImportNotice } from './error-messages.js';
 import { createTutorialProgress, tutorialProgressLabels } from './tutorial-progress.js';
 import { createPanMode, togglePanMode, setPanMode, isPanMode, panBy as panZoomBy, pointerAction, shouldPan, panLabel, panHint } from './pan-mode.js';
 import { createDraftRecovery, draftRecoveryLabels } from './draft-recovery.js';
@@ -99,6 +99,10 @@ export function boot(doc = document) {
   let panMode = createPanMode(); // Wave 7 Task 88 one-finger pan
   let panning = false;
   let pendingStatus = null; // draw() ke baad dikhane wala message
+  // Task 299: share-link se aaye board kata/saaf warning ke
+  // warnings; play mein status har frame HUD se badal jaata hai,
+  // isliye warning landing notice ke neeche sthir rehti hai.
+  let shareSignboardWarnings = null;
   let tutorialStorage = null;
   try { tutorialStorage = doc.defaultView?.localStorage ?? null; } catch { /* privacy mode */ }
   const tutorialProgress = createTutorialProgress({ storage: tutorialStorage });
@@ -120,6 +124,22 @@ export function boot(doc = document) {
     if (node && node.textContent !== value) node.textContent = value;
   };
   const setStatus = (text) => setLiveText(status, text);
+  // Task 299: share warning landing notice ke neeche role=status paragraph mein — dikhta bhi rahe, aria-live ghoshna bhi ho. (Wave 47 comment shrink; poori jaankari docs/ mein)
+  function renderShareSignboardWarning() {
+    const pn = el('landing-share-notice');
+    if (!pn || pn.hidden || !shareSignboardWarnings) return;
+    const text = formatSignboardImportNotice(shareSignboardWarnings, lang);
+    if (!text || typeof pn.appendChild !== 'function' ||
+        typeof doc.createElement !== 'function') return;
+    try {
+      const p = doc.createElement('p');
+      p.className = 'share-notice signboard-warning';
+      p.setAttribute?.('role', 'status');
+      p.setAttribute?.('lang', lang === 'hinglish' ? 'hi-Latn' : lang);
+      p.textContent = text;
+      pn.appendChild(p);
+    } catch { /* warning na bane to game na ruke */ }
+  }
   const modeBtn = el('mode');
   const cardEl = el('card');
   const remixBtn = el('remix'); // Task 292: adoptGame chhupata hai
@@ -253,6 +273,7 @@ export function boot(doc = document) {
     if (remixBtn) remixBtn.hidden = true;
     const shareNotice = el('landing-share-notice');
     if (shareNotice) shareNotice.hidden = true;
+    shareSignboardWarnings = null; // Task 299: purani warning naye game par nahi
     input.left = false; input.right = false; input.jump = false;
     ruleEngine = null; stomps = 0;
     syncKeysToGame();
@@ -647,9 +668,14 @@ export function boot(doc = document) {
     adoptGame(result.game);
     renderRules();
     queueAutosave();
-    if (!pendingStatus) {
-      pendingStatus = formatRulesImportNotice(result.warnings, lang);
-    }
+    // Task 299: rules + signboard dono notice ek saath — pehle
+    // sirf rules dikhta tha, board kata chup-chaap reh jaata tha.
+    const notices = [
+      pendingStatus,
+      formatRulesImportNotice(result.warnings, lang),
+      formatSignboardImportNotice(result.warnings, lang),
+    ].filter(Boolean);
+    pendingStatus = notices.length ? notices.join(' ') : null;
     draw();
   });
 
@@ -867,7 +893,13 @@ export function boot(doc = document) {
       const answer = view?.prompt(labels.prompt(old), old);
       if (answer !== null && answer !== undefined) {
         const r = editSignboardText(editor.game, x, y, answer);
-        if (r.ok) pendingStatus = r.text ? labels.done : labels.cleared;
+        if (r.ok) {
+          // Task 299: kata/saaf ho to done ke saath warning bhi.
+          const warning = signboardWriteWarning(r, lang);
+          pendingStatus = r.text
+            ? labels.done + (warning ? ` ${warning}` : '')
+            : (warning ?? labels.cleared);
+        }
       }
     }
     else if (tool === 'entity') {
@@ -879,7 +911,13 @@ export function boot(doc = document) {
         const answer = view?.prompt(SIGNBOARD_LABELS[lang] ?? SIGNBOARD_LABELS.hi, '');
         if (answer !== null && answer !== undefined) {
           const live = editor.game.entities.find((e) => e.id === placed.id);
-          if (live) setSignboardText(live, answer);
+          // Task 299: naya board kata/saaf ho to warning; pehle
+          // result hi fenk diya jaata tha, kuch dikhta nahi tha.
+          if (live) {
+            const warning = signboardWriteWarning(
+              setSignboardText(live, answer), lang);
+            if (warning) pendingStatus = warning;
+          }
         }
       }
     }
@@ -1014,7 +1052,10 @@ export function boot(doc = document) {
     if (langChanged && backupBanner && !backupBanner.hidden) maybeBackupReminder(backupTrigger, true);
     renderShareNotice(el('share-notice'), lang, 'creator', doc);
     const pn = el('landing-share-notice');
-    if (pn && !pn.hidden) renderShareNotice(pn, lang, 'player', doc);
+    if (pn && !pn.hidden) {
+      renderShareNotice(pn, lang, 'player', doc);
+      renderShareSignboardWarning(); // Task 299: bhasha ke saath warning bhi
+    }
     applyTabConflictWarning(tabBanner, tabConflict.state(), lang, editor.game.name);
     if (langChanged && winShareEl && !winShareEl.hidden) showWinSharePrompt();
     if (tutorialView && el('tutorial') && !el('tutorial').hidden) renderTutorial();
@@ -1393,8 +1434,12 @@ export function boot(doc = document) {
     const inputEl = el('share-link');
     if (inputEl) { inputEl.hidden = false; inputEl.value = link.url; inputEl.select?.(); }
     const res = await shareFlow({ navigator: view?.navigator, url: link.url, title: editor.game.name, text: shareText, lang });
+    // Task 299: link bante waqt board kata/saaf ho to bhejne
+    // wale ko bhi pata chale (purana stored lamba sandesh).
+    const boardNotice = formatSignboardImportNotice(link.warnings, lang);
     setStatus(res.message +
-      (link.warning ? ' ⚠️ ' + (link.warning[lang] || link.warning.hi) : ''));
+      (link.warning ? ' ⚠️ ' + (link.warning[lang] || link.warning.hi) : '') +
+      (boardNotice ? ` ${boardNotice}` : ''));
     const qrEl = el('share-qr');
     if (qrEl) {
       const zoomBtn = el('share-qr-zoom');
@@ -1542,12 +1587,39 @@ export function boot(doc = document) {
   function openShareLanding(landing) {
     const decision = landingDecision(landing);
     if (decision.mode === 'play' && landing.game) {
+      // Task 296: save chal raha ho to faisla uske baad — beech
+      // mein adopt karne se fail hua save pending/error dono
+      // kho deta tha aur unsaved kaam chupchaap gum ho jaata tha.
+      if (autosaveInFlight > 0) {
+        const hashAtDefer = view?.location?.hash || '';
+        autosaver.flush().catch(() => { /* lastError sach bolega */ }).then(() => {
+          const nowHash = view?.location?.hash || '';
+          openShareLanding(nowHash === hashAtDefer
+            ? landing : parseLandingHash(nowHash, { lang }));
+        });
+        return true;
+      }
+      // Task 296: maujooda kaam save nahi ho paya (limit/quota) to link abhi mat kholo — adopt + remix draft overwrite karke woh kaam… (Wave 47 comment shrink; poori jaankari docs/ mein)
+      if (autosaver.lastError) {
+        const body = {
+          hi: 'तुम्हारा मौजूदा काम सेव नहीं हो पाया है, इसलिए ये लिंक अभी नहीं खोला — काम गुम न हो इसलिए। पहले कोई पुराना गेम हटाकर सेव होने दो या बैकअप डाउनलोड करो, फिर पेज दोबारा खोलो, लिंक चल जाएगा।',
+          en: 'Your current work could not be saved, so this link was not opened yet — to keep your work safe. Delete an old game so saving works, or download a backup, then reload the page and the link will open.',
+          hinglish: 'Tumhara maujooda kaam save nahi ho paaya hai, isliye ye link abhi nahi khola — kaam gum na ho isliye. Pehle koi purana game hatakar save hone do ya backup download karo, phir page dobara kholo, link chal jayega.',
+        };
+        const render = (l) => `<div class="text-card" role="dialog" aria-label="${escapeHTML(landingStrings(l).invalidTitle)}"><p>⚠️ ${escapeHTML(body[l] || body.hi)}</p><button type="button" data-dismiss>${escapeHTML(STRINGS[l].ok)}</button></div>`;
+        showCard(render(lang), { render });
+        return true;
+      }
       adoptGame(JSON.parse(JSON.stringify(landing.game)));
       sharedGame = landing.game; // adopt purana shared saaf karta hai
       renderRules();
       if (remixBtn) { remixBtn.hidden = false; remixBtn.textContent = landingStrings(lang).remix || S.remix; }
       const pn2 = el('landing-share-notice');
       if (pn2) { renderShareNotice(pn2, lang, 'player', doc); pn2.hidden = false; }
+      // Task 299: link khulte hi board kata/saaf warning sthir
+      // notice mein (status play HUD se har frame badalta hai).
+      shareSignboardWarnings = landing.warnings ?? null;
+      renderShareSignboardWarning();
       enterPlayMode();
       return true;
     }
@@ -1557,7 +1629,12 @@ export function boot(doc = document) {
         const render = (l) => `<div class="text-card" role="dialog" aria-label="${escapeHTML(landingStrings(l).invalidTitle)}"><p>⚠️ ${escapeHTML(landingStrings(l).invalidBody)}</p><button type="button" data-dismiss>${escapeHTML(STRINGS[l].ok)}</button></div>`;
         showCard(render(lang), { render });
       } else {
-        setStatus('⚠️ ' + (landingStrings(lang).invalidBody || 'Link kharab hai'));
+        // Task 296: sirf setStatus boot par aakhri draw() se mit
+        // jaata tha — kharab link par chupchaap demo khul jaata
+        // tha. pendingStatus draw ke baad bhi message rakhta hai.
+        const msg = '⚠️ ' + (landingStrings(lang).invalidBody || 'Link kharab hai');
+        pendingStatus = pendingStatus ? `${pendingStatus} ${msg}` : msg;
+        setStatus(msg);
       }
       return true;
     }
@@ -1655,7 +1732,11 @@ export function boot(doc = document) {
 
   let last = performance.now(); let acc = 0;
   function frame(now) {
-    acc += Math.min(0.1, (now - last) / 1000); last = now;
+    // Wave47: tab-switch bada delta 0.1s cap (spiral nahi); negative/
+    // NaN delta acc ko kharab karke khel freeze na kare.
+    const delta = (now - last) / 1000;
+    if (Number.isFinite(delta) && delta > 0) acc += Math.min(0.1, delta);
+    last = now;
     if (session.mode === 'play' && !cardOpen) {
       while (acc >= 1 / 60) {
         const pl = session.sim.player;

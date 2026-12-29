@@ -8,11 +8,7 @@ export const RULE_SOUNDS = ['jump', 'coin', 'door', 'win', 'lose', 'tap'];
 
 let graphemeSegmenter = null;
 
-/** Task 281: maxLength UTF-16 units mein grapheme-safe kaat —
- * poora grapheme fit ho tabhi bache (ZWJ family/flag/skin-tone/
- * conjunct/combining aadha nahi). schema se import circular
- * hota, uska budget code-point hai. Segmenter na ho to
- * code-point fallback (surrogate pair nahi tootta). */
+/** Task 281: maxLength UTF-16 units mein grapheme-safe kaat — poora grapheme fit ho tabhi bache (ZWJ… (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function truncateGraphemes(text, maxLength) {
   if (typeof text !== 'string') return '';
   const max = Number.isInteger(maxLength) && maxLength > 0 ? maxLength : 0;
@@ -232,9 +228,7 @@ function validateParams(holder, entry, kindKey, path, errors) {
   }
 }
 
-/** game.rules validate karo: {ok, errors:[{code,path,message}]},
- * throw kabhi nahi. "No rules" ke liye [] do — missing/non-array
- * reject, taaki kharab save "no rules" bankar na fisle. */
+/** game.rules validate karo: {ok, errors:[{code,path,message}]}, throw kabhi nahi. (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function validateRules(rules) {
   const errors = [];
   if (!Array.isArray(rules)) {
@@ -305,11 +299,7 @@ export function setThen(draft, action, params = {}) {
   return { ...base, then: { action, ...(isPlainObject(params) ? params : {}) } };
 }
 
-/**
- * Turn a draft into a storable rule. Returns { ok, rule, errors } —
- * rule is null when the draft is incomplete or invalid. An id may be
- * supplied; otherwise one is generated (rule-1, rule-2, ...).
- */
+/** Turn a draft into a storable rule. Returns { ok, rule, errors } — rule is null when the draft is incomplete… (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function draftToRule(draft, id) {
   const errors = [];
   if (!isPlainObject(draft) || !isPlainObject(draft.when)) {
@@ -329,14 +319,7 @@ export function draftToRule(draft, id) {
   return { ok: true, rule, errors: [] };
 }
 
-/** Maujooda rules se na takraane wala naya id (`rule-N`).
- * Wave 33 Task 229: app pehle `rule-(length+1)` deta tha — beech
- * wala rule hatao (ya import se aaya id waisa ho) to naya id
- * purane se takraata, DUPLICATE_ID se poora game invalid ho
- * jaata aur autosave/draft/export/share/play sab band. Yahan
- * length+1 se shuru karke khaali number tak badhte hain; kadam
- * maujooda ids se zyada nahi ho sakte. Hostile list par bhi
- * throw nahi. */
+/** Maujooda rules se na takraane wala naya id (`rule-N`). Wave 33 Task 229: app pehle `rule-(length+1)` deta tha… (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function nextRuleId(rules) {
   const taken = new Set();
   if (Array.isArray(rules)) {
@@ -362,10 +345,7 @@ function entryFor(kind, id) {
   return null;
 }
 
-/** Ek event/action ki param definitions (copies). kind
- * 'when'|'event' ya 'then'|'action'; def {name,type,required,
- * labels,default,min?,max?,step?,targetType?,allowAny?,options?,
- * maxLength?}. Unknown kind/id par []. */
+/** Ek event/action ki param definitions (copies). kind 'when'|'event' ya 'then'|'action'; (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function ruleParamDefs(kind, id) {
   const found = entryFor(kind, id);
   if (!found) return [];
@@ -526,11 +506,7 @@ export function coerceRuleParams(kind, id, raw = {}, context) {
   return { ok: errors.length === 0, params, errors, clamped };
 }
 
-/**
- * Strict validation of already-typed params (no clamping): out-of-range
- * values error instead of adjusting. Same target-context rule as
- * coerceRuleParams. Returns { ok, errors }.
- */
+/** Strict validation of already-typed params (no clamping): out-of-range values error instead of adjusting. (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function validateRuleParams(kind, id, params, context) {
   const found = entryFor(kind, id);
   if (!found) {
@@ -626,9 +602,7 @@ const FORM_TEXT = {
   emptyEveryTime: tri('खाली = हर बार', 'empty = every time', 'khaali = har baar'),
 };
 
-/** Ek side ke param form ka escaped HTML (inline handler nahi).
- * options {lang,values,entities|game|targets,idPrefix}; controls
- * par data-rule-side/data-rule-param. Unknown/params-na-ho to ''. */
+/** Ek side ke param form ka escaped HTML (inline handler nahi). options… (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function ruleParamFormHTML(kind, id, options = {}) {
   const found = entryFor(kind, id);
   if (!found || found.entry.params.length === 0) return '';
@@ -759,11 +733,7 @@ function sentenceParts(rule, lang) {
   return { jab: `जब ${whenPhrase}`, agar, toh: `तो ${thenPhrase}` };
 }
 
-/**
- * Plain-text Jab/Agar/Toh sentence, e.g. hi:
- * 'जब सिक्का मिले तो दरवाज़ा खुले (door-1)'.
- * Returns '' for a rule with an unknown event/action.
- */
+/** Plain-text Jab/Agar/Toh sentence, e.g. hi: 'जब सिक्का मिले तो दरवाज़ा खुले (door-1)'. (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function ruleSentence(rule, lang = 'hi') {
   const parts = sentenceParts(rule, lang);
   if (!parts) return '';

@@ -1,5 +1,7 @@
 # Print Meta Aur — Wave 44 Task 283
 
+> **Wave 47 sweep note:** neeche wala meta tokenizer model aage badha — style/link/inline asal element tokenizer par Wave 45 Task 288 mein (`docs/PRINT-TOKENIZER-WAVE45.md`) aur script-escape/noscript/CDATA kinare Wave 46 Task 293 mein (`docs/PRINT-SCRIPT-ESCAPE-WAVE46.md`) band hue. Ye doc us samay ka record hai. Asal print ab bhi UNTESTED hai.
+
 Wave 42/43 ka print guard HTML spec ke purane
 prescan algorithm par tha (`docs/PRINT-ENCODING-WAVE42.md`,
 `docs/PRINT-CHARSET-WAVE43.md`). Asal browser

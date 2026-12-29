@@ -100,7 +100,7 @@ test('286 likhne wala 120-clamp: exact-fit poora bache, one-over poora gire, sto
     // Stored board par bhi wahi kata roop, padhne par waisa hi.
     const entity = board({});
     const res = setSignboardText(entity, `${padOver}${g}bbbb`);
-    assert.deepEqual(res, { ok: true, text: padOver, errors: [] }, name);
+    assert.deepEqual(res, { ok: true, text: padOver, truncated: true, cleaned: false, errors: [] }, name); // Task 299 shape
     assert.equal(entity.props.text, padOver, `${name} stored`);
     assert.equal(getSignboardText(entity), padOver, `${name} read-back`);
     assert.equal(createTextCard(entity).text, padOver, `${name} card`);

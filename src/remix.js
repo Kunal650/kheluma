@@ -62,14 +62,7 @@ export function isRemixStarter(templateId) {
   return getTemplate(templateId) !== null;
 }
 
-/**
- * One-tap remix: deep-copied game, fresh local id (idGen/newId
- * injectable), title suffix lang ke hisaab se (80-char cap ke
- * andar), author '', template ke muqable koi naya validator error
- * nahi (validate:false sirf jab caller khud validate kare).
- * Catalogue kabhi mutate nahi hota.
- * Throws KhelumaRemixError: UNKNOWN_TEMPLATE / REMIX_VALIDATION_FAILED.
- */
+/** One-tap remix: deep-copied game, fresh local id (idGen/newId injectable), (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function startRemix(templateId, { lang = "hi", idGen, newId, validate = true } = {}) {
   const template = getTemplate(templateId);
   if (!template) throw unknownTemplateError(templateId);

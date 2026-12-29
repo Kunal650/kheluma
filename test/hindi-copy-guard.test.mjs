@@ -82,8 +82,9 @@ const HI_ONLY_LOCKS = new Map([
 // labelHi ko labelHinglish ke andar bhi ginta hai), lock 24 -> 40;
 // asal theme copy renderer:THEMES se jaanchi jaati hai.
 // Wave 46 Task 291: transfer mein textHi sirf field-naam hai (copy
-// nahi, signboard stored safai), marker ginati 2 lock.
-const STATIC_COPY_LOCKS = new Map([['thumbnail', 40], ['transfer', 2]]);
+// nahi, signboard stored safai), marker ginati 2 lock thi; Wave 47
+// comment shrink mein ek comment-wala textHi zikr gaya, ginati 1.
+const STATIC_COPY_LOCKS = new Map([['thumbnail', 40], ['transfer', 1]]);
 
 const entries = []; // { where, hi, en, hinglish } string ya function
 const tables = []; // { where, keys: { hi, en, hinglish } }

@@ -1,5 +1,7 @@
 # Range Seema Aur — Wave 45 Task 289
 
+> **Wave 47 sweep note:** neeche wali seema (HUD timer jaancha, "chhua nahi") ab current nahi hai — Wave 46 Task 294 mein sim dt hang, HUD NaN/Infinity, renderer/verify/storage ke aur NaN kinare fix hue (`docs/NAN-SEEMA-WAVE46.md`). Ye doc us samay ka record hai. Real phone ab bhi UNTESTED hai.
+
 Wave 43–44 mein range bug fix hue the (khaali rules `0..-1`, pilot
 ulti minute range, exporter `1024 KB`, tools `formatBytes` seema).
 Is task mein **range/seema ke bache kinare**: 0, 1, cap, cap+1,

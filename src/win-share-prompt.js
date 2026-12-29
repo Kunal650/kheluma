@@ -1,9 +1,4 @@
-// Kheluma win share prompt — Wave 25 Task 189. Jeet par EK baar
-// Hindi-first prompt, [दोस्तों को भेजो] [बाद में]. Pure state +
-// render helper (share-notice.js pattern); asli share existing
-// shareFlow() (share.js) karta hai. Koi prize/cash claim nahi.
-// Ek page-session mein zyada se zyada ek baar (state memory mein;
-// coordinator boot par EK state rakhe). Wiring: docs/WIN-SHARE-PROMPT.md.
+// Kheluma win share prompt — Wave 25 Task 189. Jeet par EK baar Hindi-first prompt, [दोस्तों को भेजो] [बाद में]. (Wave 47 comment shrink; poori jaankari docs/ mein)
 import { triTable } from './strings.js'; // [hi, en, hinglish] rows
 import { cleanGameName } from './schema.js';
 
@@ -19,9 +14,7 @@ export const normalizeWinShareLang = (lang) =>
   lang === 'en' || lang === 'hinglish' ? lang : 'hi';
 export const winShareLabels = (lang) => WIN_SHARE_LABELS[normalizeWinShareLang(lang)];
 
-/** shareFlow() ka `text` — jeet ki khabar, inaam ka vaada nahi.
- *  gameName ho to naam ke saath (Task 194: control/bidi/tag saaf,
- *  grapheme-safe 80 code-point cap — aadha emoji nahi katega). */
+/** shareFlow() ka `text` — jeet ki khabar, inaam ka vaada nahi. gameName ho to naam ke saath (Task 194:… (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function winShareText(lang, gameName) {
   const name = cleanGameName(gameName);
   return (name ? {
@@ -39,10 +32,7 @@ export function winShareText(lang, gameName) {
 export const createWinSharePrompt = () => ({ shown: false, dismissed: false, shared: false });
 const isState = (s) => !!s && typeof s === 'object' && !Array.isArray(s);
 
-/** Frame loop se har frame bulao: dikhana ho to { lang, title, share,
- *  later, aria } + state.shown usi pal true (dobara nahi milega);
- *  warna null. Sirf sim.won === true aur dead nahi. Jeet nahi /
- *  sim null / dikh chuka / dismiss-share ho chuka — null, no throw. */
+/** Frame loop se har frame bulao: dikhana ho to { lang, title, share, later, (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function offerWinSharePrompt(state, sim, lang) {
   try {
     if (!isState(state) || state.shown || state.dismissed || state.shared) return null;
@@ -63,10 +53,7 @@ export function noteWinShareShared(state) {
   catch { return false; }
 }
 
-/** Host `el` mein render (purana content badal kar). Button pehle
- *  host chhupata hai, phir onShare/onLater usi click mein sync —
- *  shareFlow() ka user-gesture bana rahe. hidden=false caller ka.
- *  Root <div class="win-share-prompt"> ya false; kabhi throw nahi. */
+/** Host `el` mein render (purana content badal kar). Button pehle host chhupata hai, (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function renderWinSharePrompt(el, { lang, onShare, onLater } = {}, doc) {
   try {
     if (!el || typeof el !== 'object' || typeof el.appendChild !== 'function') return false;

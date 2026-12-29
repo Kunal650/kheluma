@@ -1,9 +1,4 @@
-// Kheluma — touch controls (Wave 1, Tasks 4+6; Wave 8 Task 99 hinglish).
-// Vanilla JS ES module, no dependencies, offline, Hindi-first labels.
-// Buttons write into the shared input state shape { left, right, jump }.
-// Visual styling (including the >= MIN_TARGET_PX hit area) lives in
-// styles.css under .touch-controls / .touch-btn — this module emits
-// class names and data-touch attributes only, no inline styles.
+// Kheluma — touch controls (Wave 1, Tasks 4+6; Wave 8 Task 99 hinglish). Vanilla JS ES module, no dependencies, offline, (Wave 47 comment shrink; poori jaankari docs/ mein)
 
 // labelHinglish spellings match strings.js STRINGS.hinglish left/right/jump
 // and exporter.js localizeChrome, so app and exported player agree.
@@ -18,14 +13,7 @@ export const MIN_TARGET_PX = 48;
 
 const ACTIONS = new Set(TOUCH_BUTTONS.map((b) => b.action));
 
-/**
- * HTML for the on-screen controls. lang 'hi' (default, and fallback for
- * unknown values) shows Devanagari Hindi labels, 'en' shows English,
- * 'hinglish' shows Roman Hinglish. hi/en aria-labels carry Hindi +
- * English so screen readers work in either language (unchanged);
- * hinglish aria-labels are Roman-only, matching what exporter.js
- * localizeChrome produces for the exported player.
- */
+/** HTML for the on-screen controls. lang 'hi' (default, and fallback for unknown values) shows Devanagari Hindi… (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function touchControlsHTML(lang = "hi") {
   const g = lang === "en" ? "Game controls / खेल के बटन"
     : lang === "hinglish" ? "Khel ke button" : "खेल के बटन / Game controls";
@@ -59,15 +47,7 @@ function findTouchElements(root) {
   return found;
 }
 
-/**
- * Bind every [data-touch] element under root to inputState.
- * pointerdown presses, pointerup / pointercancel / pointerleave release.
- * preventDefault on every event stops scroll-jacking and double-tap zoom
- * while playing. Multiple fingers/buttons on one action are tracked as a
- * set, so lifting one finger does not clear another still holding.
- * Returns an unbind() that removes all listeners and releases any
- * buttons still held. Safe to call unbind more than once.
- */
+/** Bind every [data-touch] element under root to inputState. pointerdown presses, (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function bindTouchButtons(root, inputState) {
   const state = inputState || {};
   for (const a of ACTIONS) if (typeof state[a] !== "boolean") state[a] = false;

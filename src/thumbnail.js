@@ -31,11 +31,7 @@ const MAX_ENTITIES_SCANNED = 2000;
 const MAX_ENTITIES_DRAWN = 500;
 const FONT_STACK = '"Noto Sans Devanagari", system-ui, sans-serif';
 const HOSTILE_CHARS = /[\u0000-\u001f\u007f-\u009f\u200b\u202a-\u202e\u2066-\u2069\ufeff]/g;
-/**
- * Card ke liye surakshit naam: non-string/khaali -> fallback, hostile
- * chars saaf, whitespace ek space, aur MAX_THUMBNAIL_NAME_CHARS par cap
- * (kata to aakhir mein "…" — cap ke andar hi).
- */
+/** Card ke liye surakshit naam: non-string/khaali -> fallback, hostile chars saaf, whitespace ek space, (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function sanitizeThumbnailName(name, fallback = FALLBACK_THUMBNAIL_NAME) {
   // Pre-slice: vishaal naam par regex poori string na ghume.
   const clean = (value) =>
@@ -114,9 +110,7 @@ function safeTheme(game) {
   }
   return theme;
 }
-/** Card ka chhota link text: sirf host + path. Hash/query/
- * userinfo/protocol kabhi nahi; http/https ke alawa khaali string
- * (private path leak nahi). Bada URL bounded parse hota hai. */
+/** Card ka chhota link text: sirf host + path. Hash/query/ userinfo/protocol kabhi nahi; (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function shareCardLinkText(shareUrl) {
   if (typeof shareUrl !== "string") return "";
   const hashAt = shareUrl.indexOf("#");
@@ -213,10 +207,7 @@ function drawEntityMark(ctx, entity, x, y, ts) {
       circle(ctx, "#e0483e", cx, cy, r * 0.6);
   }
 }
-/** Share URL se QR plan: module >= MIN_THUMBNAIL_QR_MODULE_PX
- * (integer px, pixel-perfect) tabhi drawn. Landscape par dayein
- * panel, square/portrait par neeche. {drawn:false,reason} ya
- * {drawn:true,encoded,...}. */
+/** Share URL se QR plan: module >= MIN_THUMBNAIL_QR_MODULE_PX (integer px, pixel-perfect) tabhi drawn. (Wave 47 comment shrink; poori jaankari docs/ mein) */
 function planThumbnailQr(shareUrl, width, height) {
   if (shareUrl === undefined || shareUrl === null || shareUrl === "") {
     return { drawn: false, reason: "no-url" };
@@ -330,12 +321,7 @@ function drawThumbnailQr(ctx, plan, width, height) {
     label: THUMBNAIL_QR_LABEL,
   };
 }
-/** Thumbnail ctx par draw karo. opts: size, title?, shareUrl?
- * (fit ho to QR + Hindi label). Neeche patti: naam, theme naam,
- * chhota link, credit. Returns {width,height,name,theme,linkText,
- * tilesDrawn,entitiesDrawn,qr:{drawn,version,size,modulePx,x,y,
- * qrPx,label} | {drawn:false,reason}}. ctx galat = TypeError;
- * kharab game/QR par bhi card banta hai (fallback naam/preview). */
+/** Thumbnail ctx par draw karo. opts: size, title?, shareUrl? (fit ho to QR + Hindi label). (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function drawThumbnail(ctx, game, opts = {}) {
   if (!ctx || typeof ctx.fillRect !== "function" || typeof ctx.fillText !== "function") {
     throw new TypeError("drawThumbnail: ctx with fillRect/fillText chahiye");
@@ -472,10 +458,7 @@ export function drawThumbnail(ctx, game, opts = {}) {
     linkText, tilesDrawn, entitiesDrawn, qr,
   };
 }
-/** Browser helper: PNG dataURL + QR status + {name,theme,
- * linkText,filename}. Canvas na mile/fail ho to dataUrl null,
- * qr {drawn:false,reason:"no-canvas"} — throw kabhi nahi.
- * opts: drawThumbnail wale + createCanvas injectable. */
+/** Browser helper: PNG dataURL + QR status + {name,theme, linkText,filename}. (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function thumbnailCard(game, opts = {}) {
   let meta;
   try {

@@ -799,12 +799,7 @@ function keyOpensDoor(keyEntity, doorEntity) {
   return keyEntity.id === doorKeyId;
 }
 
-/**
- * Validate a level for solvability and safety.
- * Returns { ok, errors, warnings, unreachable, solutionLength,
- *           reachableTiles, path, model } — deterministic, never throws
- * on schema-invalid input (schema codes are passed through).
- */
+/** Validate a level for solvability and safety. Returns { ok, errors, warnings, unreachable, solutionLength, (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function validateLevel(game, opts = {}) {
   const maxSoftLockReports = Number.isFinite(opts.maxSoftLockReports)
     && opts.maxSoftLockReports >= 0

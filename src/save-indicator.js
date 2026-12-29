@@ -400,11 +400,7 @@ function applyButton(button, state) {
   return true;
 }
 
-/**
- * Write undo/redo disabled+label onto the toolbar buttons.
- *   applyHistoryButtons({ undo: undoBtn, redo: redoBtn }, editor, lang)
- * Missing buttons are skipped. Returns the states that were applied.
- */
+/** Write undo/redo disabled+label onto the toolbar buttons. applyHistoryButtons({ undo: undoBtn, (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function applyHistoryButtons(buttons, history, lang = 'hi') {
   const states = historyButtonStates(history, lang);
   if (buttons && typeof buttons === 'object') {

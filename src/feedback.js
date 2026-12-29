@@ -77,13 +77,7 @@ function normalizeReturnAgain(value) {
   return undefined;
 }
 
-/**
- * Raw feedback validate karo: rating zaroori whole number 1-5
- * (string reject), easy/hard/phoneModel optional text (trim ke
- * baad cap), returnAgain zaroori boolean ya haan/na/yes/no.
- * Returns {ok, errors:[{field,code,message}], value} — value saaf
- * feedback jab ok, warna null. Unknown fields ignore hote hain.
- */
+/** Raw feedback validate karo: rating zaroori whole number 1-5 (string reject), (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function validateFeedback(input, lang = DEFAULT_FEEDBACK_LANG) {
   const labels = feedbackLabels(lang);
   const errors = [];
@@ -156,9 +150,7 @@ function invalidError(errors) {
   return err;
 }
 
-/** Copy-to-clipboard plain-text summary (Hindi labels default).
- * Invalid input par KhelumaFeedbackError throw — galat form ka
- * summary sahi jaisa kabhi nahi banta. Phone line na ho to gayab. */
+/** Copy-to-clipboard plain-text summary (Hindi labels default). Invalid input par KhelumaFeedbackError throw —… (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function buildFeedbackSummary(input, lang = DEFAULT_FEEDBACK_LANG) {
   const labels = feedbackLabels(lang);
   const { ok, errors, value } = validateFeedback(input, lang);

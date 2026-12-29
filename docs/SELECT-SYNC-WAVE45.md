@@ -1,5 +1,7 @@
 # Select Sync Aur Kinare — Wave 45 (Task 287)
 
+> **Wave 47 sweep note:** neeche wala adoptGame play-mode fix aage badha — share-link hashchange, load ke baad atke stale hisse (win-share prompt, tutorial panel, share card/QR, backup banner, shared remix, input/rule engine/card) aur undo/redo play-mode kinare Wave 46 Task 292 mein fix hue (`docs/PLAY-MODE-LOAD-WAVE46.md`). Ye doc us samay ka record hai. Real phone/screen-reader ab bhi UNTESTED hai.
+
 Wave 43 (`docs/ARIA-SELECT-WAVE43.md`, Task 277) ne
 adoptGame/undo/redo par theme/music/size sync, projects
 refresh, current-size option aur rule-param choice bandhi

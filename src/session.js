@@ -1,12 +1,4 @@
-// Kheluma edit/play session, no deps. Session edit-mode game ka
-// malik hai (source of truth): play mein deep copy se FRESH sim
-// banta hai, play ki koi cheez (coin, dushman, maut) edit game ko
-// mutate nahi kar sakti. Edit par wapas sim discard; phir play
-// saaf shuru (coin wapas, score 0).
-// Sim contract: createSim(game), stepSim(state,input,dt),
-// simHash(state); state mein player, collected, score, dead, won.
-// sim.js guarded dynamic import se aata hai; caller/test factory
-// inject kar sakta hai: createSession(game, simFactory, stepFn?).
+// Kheluma edit/play session, no deps. Session edit-mode game ka malik hai (source of truth): play mein deep copy se FRESH sim banta… (Wave 47 comment shrink; poori jaankari docs/ mein)
 
 let defaultCreateSim = null;
 let defaultStepSim = null;
@@ -30,10 +22,7 @@ function deepCopy(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
-/** Edit mode session game ki deep copy par. simFactory function
- * (createSim) ya {createSim,stepSim} object; default ./sim.js ka
- * createSim. stepFn optional injected stepSim. {mode:'edit',
- * game, sim:null} milta hai. */
+/** Edit mode session game ki deep copy par. simFactory function (createSim) ya {createSim,stepSim} object; (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function createSession(game, simFactory, stepFn) {
   if (game === null || typeof game !== 'object' || Array.isArray(game)) {
     throw new TypeError('createSession: game must be an object');
@@ -89,12 +78,7 @@ export function toggleMode(session) {
   return session.mode === 'play' ? exitToEdit(session) : enterPlay(session);
 }
 
-/**
- * Advance the sim one step. No-op in edit mode (returns null).
- * In play, returns the current sim state. Supports both mutating
- * stepSim implementations and ones returning a fresh state object
- * (recognised by a `player` property).
- */
+/** Advance the sim one step. No-op in edit mode (returns null). In play, returns the current sim state. (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function stepSession(session, input = {}, dt = 1 / 60) {
   if (session.mode !== 'play' || session.sim === null) return null;
   let result;

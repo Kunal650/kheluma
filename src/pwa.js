@@ -36,10 +36,7 @@ export async function registerServiceWorker(options = {}) {
   }
 }
 
-/** Install prompt pakdo: canInstall(), promptInstall() ->
- * {ok:true,outcome} | {ok:false,reason}, dispose().
- * beforeinstallprompt stash, appinstalled par saaf. Node/
- * unsupported par canInstall() false, surakshit. */
+/** Install prompt pakdo: canInstall(), promptInstall() -> {ok:true,outcome} | {ok:false,reason}, dispose(). (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function createInstallPrompt(target = globalThis, { onChange } = {}) {
   let deferred = null;
   const notify = () => { try { onChange?.(deferred !== null); } catch { /* UI callback must not break capture */ } };
@@ -146,9 +143,7 @@ export function transitionUpdateState(state, event) {
   return next ? { status: next } : (state?.status === from ? state : { status: from });
 }
 
-/** controllerchange par reload-at-most-once guard (reload loop
- * kamzor phone par brick jaisa lagta hai). Flag call se PEHLE
- * set hota hai — throwing reloadFn bhi loop nahi bana sakta. */
+/** controllerchange par reload-at-most-once guard (reload loop kamzor phone par brick jaisa lagta hai). (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function createReloadOnceGuard(reloadFn) {
   let reloaded = false;
   return {
@@ -174,10 +169,7 @@ export function requestSkipWaiting(worker) {
   }
 }
 
-/** Update prompt registration se jodo: check()/watch()/accept()/
- * dismiss()/state()/strings()/dispose(). Reload sirf accept +
- * controllerchange ke baad, ek baar. Missing/fake registration
- * par bhi surakshit. */
+/** Update prompt registration se jodo: check()/watch()/accept()/ dismiss()/state()/strings()/dispose(). (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function createUpdatePrompt(options = {}) {
   const registration = options.registration ?? null;
   const container = options.serviceWorker
@@ -228,9 +220,7 @@ export function createUpdatePrompt(options = {}) {
   return {
     state: () => ({ ...state }),
     strings,
-    /** Task 241: khula update banner bhasha badalne par nayi
-     * bhasha mein. Sirf asal badlaav + dikhta prompt ho to ek
-     * notify; band/wahi bhasha par chup. State wahi rehta hai. */
+    /** Task 241: khula update banner bhasha badalne par nayi bhasha mein. (Wave 47 comment shrink; poori jaankari docs/ mein) */
     setLang(next) {
       if (next === currentLang) return strings();
       currentLang = next;

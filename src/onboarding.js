@@ -55,11 +55,7 @@ export function escapeHtml(value) {
     .replace(/'/g, "&#39;");
 }
 
-/**
- * Detect prefers-reduced-motion through an injected matchMedia-shaped
- * function (window.matchMedia in the browser). No function / errors /
- * non-matching query all mean false — never throws.
- */
+/** Detect prefers-reduced-motion through an injected matchMedia-shaped function (window.matchMedia in the… (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function prefersReducedMotion(matchMediaFn) {
   try {
     if (typeof matchMediaFn !== "function") return false;
@@ -77,11 +73,7 @@ function adaptStorage(storage) {
   return !ops || (!ops.get && !ops.set) ? null : ops;
 }
 
-/** First-run tour banao. Options {storage, lang='hi',
- * reducedMotion=false, steps, seenKey}. State: idle -> start()
- * active -> finish() done | skip() skipped; last step par next()
- * finish, first par back() wahi. finish/skip seen flag persist
- * karte hain; start({force:true}) dobara chalata hai. */
+/** First-run tour banao. Options {storage, lang='hi', reducedMotion=false, steps, seenKey}. (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function createOnboarding({
   storage,
   lang = "hi",
@@ -137,9 +129,7 @@ export function createOnboarding({
       return Boolean(reducedMotion);
     },
 
-    /** Task 241: khula tour bhasha badalne par nayi bhasha mein.
-     * Step/status/seen wahi rehte hain, sirf labels badalte hain.
-     * Galat bhasha Hindi. Nayi bhasha return hoti hai. */
+    /** Task 241: khula tour bhasha badalne par nayi bhasha mein. Step/status/seen wahi rehte hain, (Wave 47 comment shrink; poori jaankari docs/ mein) */
     setLang(next) {
       language = normalizeOnboardingLang(next);
       labels = ONBOARDING_LABELS[language];
@@ -355,9 +345,7 @@ export function clearTourHighlight(doc) {
   return cleared;
 }
 
-/** Step se target selector: step/view model {target:"#id"}, bare
- * selector/id string, ya {selector|targetId|elementId}. step.id
- * step ka naam hai, element id NAHI — target kabhi nahi banta. */
+/** Step se target selector: step/view model {target:"#id"}, bare selector/id string, (Wave 47 comment shrink; poori jaankari docs/ mein) */
 function tourTargetSelector(step) {
   if (typeof step === "string") return step.trim() || null;
   if (!step || typeof step !== "object") return null;
@@ -403,11 +391,7 @@ function findTourTarget(doc, step) {
   return bySelector(selector);
 }
 
-/** Current step target highlight karo: purana highlight saaf,
- * target par class + centre scroll (reduced-motion par 'auto',
- * warna 'smooth'; options.reducedMotion/matchMedia/doc se pata).
- * options.scroll===false par bina scroll. Target mile to true,
- * warna false — throw kabhi nahi, purana ring hamesha saaf. */
+/** Current step target highlight karo: purana highlight saaf, target par class + centre scroll (reduced-motion… (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function highlightTourTarget(doc, step, options = {}) {
   if (!doc || typeof doc !== "object") return false;
   const opts = options && typeof options === "object" ? options : {};

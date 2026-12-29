@@ -1,5 +1,7 @@
 # Count Range Aur — Wave 44 Task 284
 
+> **Wave 47 sweep note:** neeche wali range jaanch ke baad seema ke aur kinare mile — NaN/Infinity seema bypass Wave 45 Task 289 mein (`docs/RANGE-SEEMA-WAVE45.md`) aur sim/HUD/verify ke NaN kinare Wave 46 Task 294 mein (`docs/NAN-SEEMA-WAVE46.md`) fix hue. Ye doc us samay ka record hai; neeche wala board uddharan usi samay ka hai. Real phone ab bhi UNTESTED hai.
+
 Wave 39–43 mein count form (ekvachan/bahuvachan) jaancha gaya tha
 (`docs/COUNT-FORM-WAVE39.md` se `docs/COUNT-FORM-WAVE43.md`). Is
 task mein **range copy** ki baari: khaali/ek/bahut count aur range

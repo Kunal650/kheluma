@@ -48,11 +48,7 @@ export function summarize(results) {
 /** Minimum touch-target edge in CSS px (matches src/touch.js MIN_TARGET_PX). */
 export const MIN_TAP_TARGET_PX = 48;
 
-/**
- * Judge measured tap-target sizes: [{ id?, width, height }, ...] (a bare
- * number means a square of that edge). Empty/unmeasurable input is
- * UNTESTED — never PASS; any edge under 48px is FAIL with the culprits.
- */
+/** Judge measured tap-target sizes: [{ id?, width, height }, ...] (a bare number means a square of that edge). (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function checkTapTargets(sizes, minPx = MIN_TAP_TARGET_PX) {
   if (!(Number.isFinite(minPx) && minPx > 0)) minPx = MIN_TAP_TARGET_PX;
   const rows = (Array.isArray(sizes) ? sizes : []).map((s, i) => {
@@ -80,11 +76,7 @@ export const FPS_THRESHOLDS = Object.freeze({
   jankMs: 1000 / 30, // slower than two 60 Hz frames
 });
 
-/** rAF timestamps se frame-time naap (pure): non-finite stamps
- * aur non-positive deltas drop + gine jaate hain, average mein
- * nahi. avg/p95 + FPS aur sachha verdict: minFrames se neeche
- * UNTESTED, warna FPS_THRESHOLDS se PASS/FAIL. Ghadi yahan nahi
- * padhi jaati — Node test device PASS fake nahi kar sakta. */
+/** rAF timestamps se frame-time naap (pure): non-finite stamps aur non-positive deltas drop + gine jaate hain, (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function measureFrameTimes(timestamps, thresholds = FPS_THRESHOLDS) {
   const t = { ...FPS_THRESHOLDS };
   for (const k in t) if (Number.isFinite(thresholds?.[k])

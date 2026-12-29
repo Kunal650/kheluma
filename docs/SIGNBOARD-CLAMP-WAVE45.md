@@ -1,5 +1,7 @@
 # Signboard Clamp Grapheme — Wave 45 Task 286
 
+> **Wave 47 sweep note:** neeche wala clamp fix display/likhne tak tha — stored signboard ke kinare (import/share overlong 280 cap, lone surrogate, non-string sandesh, generic 1000-kat grapheme-safe) Wave 46 Task 291 mein fix hue (`docs/SIGNBOARD-STORED-WAVE46.md`). Ye doc us samay ka record hai. Real phone ab bhi UNTESTED hai.
+
 Wave 44 Task 281 mein `showText` (280) aur `ruleSummary` (319)
 clamp grapheme-safe hue the (`src/rules.js` ka
 `truncateGraphemes`), signboard scope bahar raha tha. Is task

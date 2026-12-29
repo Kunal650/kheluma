@@ -130,10 +130,7 @@ export function createTutorialProgress({
         completed: done,
       };
     },
-    /** Ek level poora mark karke local save karo:
-     * {ok,newlyCompleted,completed,persisted}. Unknown id par
-     * ok:false (kuch likha nahi) — template/project jeet ✓ fake
-     * nahi kar sakti. Dobara mark harmless no-op hai. */
+    /** Ek level poora mark karke local save karo: {ok,newlyCompleted,completed,persisted}. (Wave 47 comment shrink; poori jaankari docs/ mein) */
     markComplete(id) {
       if (!known.has(id)) {
         return {
@@ -162,9 +159,7 @@ export function createTutorialProgress({
         persisted,
       };
     },
-    /** Saare ✓ bhool jao (sirf is module ki key; games/projects
-     * achhoote). persisted:false matlab storage ne mana kiya —
-     * marks is session saaf, reload par wapas aa sakte hain. */
+    /** Saare ✓ bhool jao (sirf is module ki key; games/projects achhoote). (Wave 47 comment shrink; poori jaankari docs/ mein) */
     reset() {
       completed = new Set();
       let cleared = false;

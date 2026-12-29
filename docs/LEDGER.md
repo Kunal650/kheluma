@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 292 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 297 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-29. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -712,3 +712,15 @@ Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/dow
 | 295 | Wave 44-45 retrospective | PASS | docs/RETROSPECTIVE-WAVE44-45.md ledger 277→287 sach, gate 0/10, deferred 104/106/107 barkarar, Captain650 sign-off pending sach, UNTESTED list; 12 tests |
 
 Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **292 / 100,000 PASS**. Coordinator: board 287→292 har surface, shell comment condense headroom 56.4 KiB cap nahi badhaya, export pin consciously 103→104 KiB (largest 103.6 KiB, 160 KiB gate se ~56 KiB neeche), tests 2597/2597 boss re-run repo mein.
+
+## Wave 47 — share landing/sim dt seema/print CDATA/signboard warning/docs sweep (Tasks 296-300 PASS)
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 296 | Share landing aur + fix | PASS | test/share-landing-wave47.test.mjs 11 tests; 3 asal bug fix — boot par kharab link ka message draw mita deta tha (pendingStatus), copy-paste mein bigda sahi link (chipka punctuation/space/%20/G= case) khulta nahi tha (cleanPayload, CRC jaanch barkarar, kata link kabhi nahi khulta), save-fail unsaved kaam share link se gum ho jaata tha; docs/SHARE-LANDING-WAVE47.md, real phone/screen-reader UNTESTED |
+| 297 | Sim dt seema aur + fix | PASS | test/sim-dt-seema-wave47.test.mjs 8 tests; kharab coord/tileSize (1e308/Infinity/NaN) tile-loop hang/freeze band (tileCoord/mapDim seema), timer expiry float residual se 1 tick der fix (EPS), accumulator negative/NaN delta freeze band; normal hash pin barkarar; docs/SIM-DT-SEEMA-WAVE47.md, real phone UNTESTED |
+| 298 | Print CDATA aur + guard fix | PASS | test/print-cdata-wave47.test.mjs 10 tests; namespace ab poore element stack se (template ke andar foreign CDATA asal, integration point par bogus comment, style breakout/nakli ant) — chhed synthetic saabit karke band, mutation proof, asal page leak koi nahi; docs/PRINT-CDATA-WAVE47.md, asal print UNTESTED |
+| 299 | Signboard warning Hindi + fix | PASS | test/signboard-warning-wave47.test.mjs 8 tests; kata/saaf/drop warning user tak pahunchti hi nahi thi (import/share khulna/share bhejna/editor) — teeno bhasha imaandaar notice, gin-ti board ki, sankhya invent nahi, classification jhooth fix (sirf jagah/control hate to STRING_CLEANED); docs/SIGNBOARD-WARNING-WAVE47.md, real phone/screen-reader UNTESTED |
+| 300 | Docs stale sweep + guard | PASS | guard header ke stale 287/2488 fix + header number constants se bandhe, Wave 44/45 ke 6 doc supersede note, SHARE table total label sach (demo samet), LOAD/PERF cap + share lambai + gross math guard sakht, mutation proof; docs/DOCS-STALE-SWEEP-WAVE47.md |
+
+Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **297 / 100,000 PASS**. Coordinator: board 292→297 har surface, shell comment condense (code lines identical) total 864.2 KiB headroom 55.8 KiB cap nahi badhaya initial 614.2 KiB, export pin consciously 104→106 KiB (demo 103.6 KiB, largest pahadi-rasta 108,140 B 105.6 KiB, 160 KiB gate se ~54 KiB neeche; comment condense export nahi ghataata kyunki minify comments pehle hi hataata hai), load gzip budget drift par 216→214 KiB re-tighten (measured 183,278 B), tests 2642/2642 boss re-run repo mein.

@@ -2,27 +2,13 @@ import { validateGame, MAX_JSON_BYTES, MAX_NAME_CHARS, cleanGameName } from './s
 import { sanitizeGame, importGameJSON } from './transfer.js';
 import { tri, triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
-/** Long-link warning tier 1 (QR): byte-mode QR EC M par max
- * 2,331 payload bytes (qr.js QR_MAX_PAYLOAD_BYTES; yahan duplicate
- * kyunki qr.js lazy hai — test dono barabar pin karta hai). Isse
- * zyada par ek QR link nahi le ja sakta. Warning share rokta nahi. */
+/** Long-link warning tier 1 (QR): byte-mode QR EC M par max 2,331 payload bytes (qr.js QR_MAX_PAYLOAD_BYTES; (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export const SHARE_QR_LIMIT_BYTES = 2331;
-/** Tier 2 (very long): ~8 KB aam per-field limit hai jisse link
- * guzarta hai (Apache/nginx defaults); chat/preview apps isse
- * lambe URL kaat/mana kar dete hain. #fragment origin ko jaata
- * nahi — khatra apps ka link bigaadna hai. Warn karo, link do. */
+/** Tier 2 (very long): ~8 KB aam per-field limit hai jisse link guzarta hai (Apache/nginx defaults); (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export const SHARE_URL_CAP = 8000;
-/**
- * Hard cap on the base64url payload length, checked before decoding.
- * Sized to admit the largest legal game stored raw:
- * ceil((512 KiB frame) * 4/3) ~= 699,064 chars, plus headroom.
- */
+/** Hard cap on the base64url payload length, checked before decoding. (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export const MAX_SHARE_PAYLOAD_CHARS = 720000;
-/**
- * Whole-input cap for decodeShareHash/isShareHash, checked BEFORE any
- * trim/split copies the string. Payload cap plus generous room for a
- * full URL base + extra hash params around it.
- */
+/** Whole-input cap for decodeShareHash/isShareHash, checked BEFORE any trim/split copies the string. (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export const MAX_SHARE_INPUT_CHARS = MAX_SHARE_PAYLOAD_CHARS + 8192;
 /** Base URLs longer than this are not real share targets. */
 const MAX_BASE_URL_CHARS = 8192;
@@ -145,10 +131,7 @@ function lzHash(bytes, i) {
   return (v * 2654435761 >>> 0) >> (32 - LZ_HASH_BITS);
 }
 
-/** LZ77 tokenise hash chains + one-step lazy matching: ek byte
- * baad wala match lamba ho to pehle literal — greedy ~3% chhod
- * deta tha. Deterministic. Tokens {lit} ya {len,offset};
- * maxMatch match lambai cap karta hai. */
+/** LZ77 tokenise hash chains + one-step lazy matching: ek byte baad wala match lamba ho to pehle literal —… (Wave 47 comment shrink; poori jaankari docs/ mein) */
 function lzTokenise(bytes, maxMatch = Infinity, maxOffset = LZ_WINDOW) {
   const n = bytes.length;
   const tokens = [];
@@ -252,11 +235,7 @@ function lzCompress(bytes) {
   return lzCompressTokens(lzTokenise(bytes));
 }
 
-/**
- * Decompress into exactly `expectedLength` bytes. Returns null on any
- * inconsistency (truncation, bad offset, overrun, trailing garbage) —
- * output is preallocated at the capped expected length, never grown.
- */
+/** Decompress into exactly `expectedLength` bytes. Returns null on any inconsistency (truncation, bad offset, (Wave 47 comment shrink; poori jaankari docs/ mein) */
 function lzDecompress(payload, expectedLength) {
   const out = new Uint8Array(expectedLength);
   let pos = 0; // write position
@@ -309,9 +288,7 @@ function dictSubstitute(jsonText) {
   return out;
 }
 
-/** dictSubstitute ka ulta, expansion cap ke saath: token bytes
- * wala crafted frame JSON cap se ~22x phool sakta tha. maxChars
- * se zyada par null. Ek left-to-right pass, rescan kabhi nahi. */
+/** dictSubstitute ka ulta, expansion cap ke saath: token bytes wala crafted frame JSON cap se ~22x phool sakta… (Wave 47 comment shrink; poori jaankari docs/ mein) */
 function dictExpand(text, maxChars) {
   let out = '';
   let start = 0;
@@ -338,10 +315,7 @@ const HUFF_END_SYMBOL = 256;
 const HUFF_MAX_MATCH = 258;
 const HUFF_MAX_OFFSET = 32768; // offset alphabet ceiling (24577 + 2^13 - 1)
 
-/** Code lengths se canonical codes: {lengths,codes,counts,
- * symbols}, ya null jab complete prefix code na ho (Kraft != 1)
- * — tooti table Huffman candidate band kar deti hai, galat link
- * nahi banta. */
+/** Code lengths se canonical codes: {lengths,codes,counts, symbols}, (Wave 47 comment shrink; poori jaankari docs/ mein) */
 function buildHuffman(lengthsHex) {
   const lengths = [...lengthsHex].map((c) => parseInt(c, 16));
   const maxLen = Math.max(...lengths);
@@ -440,10 +414,7 @@ function huffmanCompress(tokens) {
   return Uint8Array.from(out);
 }
 
-/** huffmanCompress ka ulta, exact expectedLength bytes mein.
- * Hostile-safe: output capped length par preallocated, har read
- * bounds-checked, offset/length copy se pehle validated, end
- * symbol zaroori, trailing bytes nahi. Gadbad par null. */
+/** huffmanCompress ka ulta, exact expectedLength bytes mein. Hostile-safe: output capped length par… (Wave 47 comment shrink; poori jaankari docs/ mein) */
 function huffmanDecompress(payload, expectedLength) {
   const tables = getHuffmanTables();
   if (!tables) return null;
@@ -533,9 +504,7 @@ function buildFrame(version, method, original, payload) {
   return frame;
 }
 
-/** JSON text sabse chhote frame candidate mein encode karo: v1
- * raw/LZ77 plain bytes, v2 raw/LZ77/Huffman dictionary bytes par.
- * Tie par purana version — link sirf chhote hote hain. */
+/** JSON text sabse chhote frame candidate mein encode karo: v1 raw/LZ77 plain bytes, (Wave 47 comment shrink; poori jaankari docs/ mein) */
 function encodeFrame(jsonText, jsonBytes) {
   const candidates = [
     buildFrame(FRAME_VERSION_V1, METHOD_RAW, jsonBytes, jsonBytes),
@@ -560,10 +529,7 @@ function encodeFrame(jsonText, jsonBytes) {
   return best;
 }
 
-/** {bytes,dictionary} ya {error}; caps decompression se pehle.
- * v1 par plain JSON bytes, v2 par dictionary bytes (caller cap
- * ke saath expand kare). Dono generation hamesha decode hote hain
- * — purane shared link chalte rehte hain. */
+/** {bytes,dictionary} ya {error}; caps decompression se pehle. v1 par plain JSON bytes, (Wave 47 comment shrink; poori jaankari docs/ mein) */
 function decodeFrame(frame) {
   if (frame.length < 4) return { error: err('SHARE_CORRUPT', 'share payload too short') };
   const version = frame[1];
@@ -616,10 +582,7 @@ function decodeFrame(frame) {
   return { bytes, dictionary: version === FRAME_VERSION_V2 };
 }
 
-/** Taiyaar share url ki lambai warning, ya null. Pure, throw
- * kabhi nahi. {level:'qr'|'long',chars,bytes,hi,en,hinglish} —
- * 'qr' QR limit ke paar, 'long' SHARE_URL_CAP ke paar. Caller
- * phir bhi share karta hai. */
+/** Taiyaar share url ki lambai warning, ya null. Pure, throw kabhi nahi. (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function shareLinkLengthWarning(url) {
   if (typeof url !== 'string' || url.length === 0) return null;
   const chars = url.length;
@@ -707,21 +670,36 @@ export function encodeShareLink(game, baseUrl = '') {
   };
 }
 
+/** Copy-paste mein chipki gadbad saaf karo (Task 296): chat app link ke aakhir mein '.'/')' chipka dete hain, (Wave 47 comment shrink; poori jaankari docs/ mein) */
+function cleanPayload(payload) {
+  let s = payload;
+  // Sirf wahi percent-code kholo jo copy/wrap se aate hain
+  // (whitespace, '-', '_', '.') — baaki '%' waisa hi reject ho.
+  if (s.includes('%')) {
+    s = s.replace(/%(20|0a|0d|09|2d|5f|2e)/gi,
+      (m, hex) => String.fromCharCode(parseInt(hex, 16)));
+  }
+  s = s.replace(/\s+/g, '');
+  // 'g1.' ka separator dot na kate — khaali payload ka error
+  // code (SHARE_BAD_ENCODING) waisa hi rahe.
+  if (/^g1\./i.test(s)) {
+    return s.slice(0, 3) + s.slice(3).replace(/[.,;:!?)\]}>'"”’»…]+$/, '');
+  }
+  return s.replace(/[.,;:!?)\]}>'"”’»…]+$/, '');
+}
+
 /** Extract the 'g1....' payload from a hash / full URL / bare payload. */
 function extractPayload(input) {
   let s = input.trim();
   const hashIndex = s.indexOf('#');
   if (hashIndex >= 0) s = s.slice(hashIndex + 1);
   for (const part of s.split('&')) {
-    if (part.startsWith('g=')) return part.slice(2);
+    if (part.slice(0, 2).toLowerCase() === 'g=') return cleanPayload(part.slice(2));
   }
-  return s; // bare payload, e.g. 'g1....'
+  return cleanPayload(s); // bare payload, e.g. 'g1....'
 }
 
-/** Share hash decode karo ('#g=g1....', poora URL, 'g=g1....'
- * ya bare payload). {ok,game,errors,warnings} importGameJSON
- * jaisa; game sanitised schema-valid ya null. Hostile/oversize/
- * corrupt named codes se reject; caps decode se pehle. */
+/** Share hash decode karo ('#g=g1....', poora URL, 'g=g1....' ya bare payload). (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function decodeShareHash(input) {
   const fail = (errors, warnings = []) => ({ ok: false, game: null, errors, warnings });
   if (typeof input !== 'string' || input.length === 0) {
@@ -736,7 +714,9 @@ export function decodeShareHash(input) {
     return fail([err('SHARE_EMPTY', 'no share payload found')]);
   }
   const payload = extractPayload(input);
-  if (!payload.startsWith('g1.')) {
+  // Task 296: 'G1.' haath se type kiya prefix bhi chale — payload
+  // ke akshar case-sensitive rehte hain, sirf prefix nahi.
+  if (payload.slice(0, 3).toLowerCase() !== 'g1.') {
     return fail([err('SHARE_BAD_FORMAT', 'share payload must start with "g1."')]);
   }
   const encoded = payload.slice(3);
@@ -773,7 +753,7 @@ export function isShareHash(input) {
     return false;
   }
   const payload = extractPayload(input);
-  return payload.startsWith('g1.') && payload.length > 3;
+  return payload.slice(0, 3).toLowerCase() === 'g1.' && payload.length > 3;
 }
 
 let remixCounter = 0;

@@ -54,11 +54,7 @@ function checkGameAndIndex(game, index) {
   return { rules };
 }
 
-/** game.rules[index] hatao: baaki order bana rehta hai, nayi
- * array lagti hai (purani achhooti). {ok,removed?,errors}, throw
- * kabhi nahi — galat/frozen/hostile sab ok:false, game waisa hi.
- * validateRules jaanboojh kar nahi chalta: toota rule hi hatana
- * hai, validation use rokna dikkat wapas la dega. */
+/** game.rules[index] hatao: baaki order bana rehta hai, nayi array lagti hai (purani achhooti). (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function removeRule(game, index) {
   try {
     const check = checkGameAndIndex(game, index);
@@ -75,12 +71,7 @@ export function removeRule(game, index) {
   }
 }
 
-/** game.rules[index] newRule se badlo, validation ke saath. Id
- * na ho to purana bana rehta hai; diya id sahi aur bina takraav
- * ho to chalta hai. Sirf naya rule validate hota hai + duplicate
- * jaanch — baaki rules ki purani galti ek rule theek karna nahi
- * rokti. Galti par game bilkul nahi badalta. {ok,replaced?,rule?,
- * errors}, throw kabhi nahi. */
+/** game.rules[index] newRule se badlo, validation ke saath. Id na ho to purana bana rehta hai; (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function replaceRule(game, index, newRule) {
   try {
     const check = checkGameAndIndex(game, index);
@@ -131,10 +122,7 @@ export function replaceRule(game, index, newRule) {
 const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const MAX_SUMMARY_CHARS = 320;
 
-/** List ke liye ek-line summary (sentence rules.js ruleSentence
- * se, reuse). Samajh na aaye to 'नियम (समझ नहीं आया)' fallback —
- * galat rule list mein dikhe aur हटाओ dab sake. Hamesha ek line,
- * throw kabhi nahi. */
+/** List ke liye ek-line summary (sentence rules.js ruleSentence se, reuse). (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function ruleSummary(rule, lang = 'hi') {
   const labels = ruleDeleteLabels(lang);
   try {

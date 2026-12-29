@@ -216,7 +216,7 @@ test('291 edit/set stored clamp: ZWJ kinara 120 par poora gire/bache', () => {
     props: { textHi: 'पुराना', textEn: 'Old' } };
   const padOver = 'a'.repeat(121 - FAMILY.length);
   const res = setSignboardText(entity, `${padOver}${FAMILY}bbbb`);
-  assert.deepEqual(res, { ok: true, text: padOver, errors: [] });
+  assert.deepEqual(res, { ok: true, text: padOver, truncated: true, cleaned: false, errors: [] }); // Task 299 shape
   assert.equal(entity.props.text, padOver);
   const padExact = 'a'.repeat(120 - FAMILY.length);
   setSignboardText(entity, `${padExact}${FAMILY}bbbb`);

@@ -25,10 +25,7 @@ const MAX_GAME_ID_CHARS = 128;
 // jagah nahi). Naam safai schema cleanGameName karta hai — wahan
 const INVISIBLE_CHARS = /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
 
-/** Naam saaf karo: string hi chalegi, control/chhupe nishan
- * hatein, zyada jagah ek space, trim, MAX_GAME_NAME_CHARS (60)
- * code points par grapheme-safe cap (क्ष/emoji beech se na kate).
- * Kuch usable na bache to "". Throw kabhi nahi. */
+/** Naam saaf karo: string hi chalegi, control/chhupe nishan hatein, zyada jagah ek space, trim, (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function sanitizeGameName(name) {
   return cleanGameName(name, MAX_GAME_NAME_CHARS);
 }
@@ -48,12 +45,7 @@ function sanitizeGameId(id) {
   return id.replace(INVISIBLE_CHARS, "").trim().slice(0, MAX_GAME_ID_CHARS);
 }
 
-/** Naya khaali, turant khelne layak game: neeche solid floor,
- * baayein start, daayein goal — validateGame PASS, seedha chal
- * kar manzil milti hai. Naam sanitise, khaali/galat par Hindi
- * default; options.id sanitise karke lagta hai warna unique-ish
- * id. Har call fresh deep object (shared layers/entities nahi).
- * Hostile input par bhi valid blank game, throw kabhi nahi. */
+/** Naya khaali, turant khelne layak game: neeche solid floor, baayein start, daayein goal — validateGame PASS, (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function createBlankGame(name, options = {}) {
   const width = BLANK_GAME_WIDTH;
   const height = BLANK_GAME_HEIGHT;
@@ -104,12 +96,7 @@ function renameError(code, message, labelKey) {
   };
 }
 
-/** Game ka naam badlo (usi object par). {ok,name,errors}: ok par
- * name sanitise kiya naya naam; ok false par naam nahi badla,
- * errors [{code,message,messageHi/En/Hinglish}] code BAD_GAME /
- * EMPTY_NAME / RENAME_FAILED. Khaali naam par default NAHI lagta
- * (galti se prompt khaali chhodne par purana naam na ude).
- * Frozen/hostile game par bhi throw kabhi nahi. */
+/** Game ka naam badlo (usi object par). {ok,name,errors}: ok par name sanitise kiya naya naam; (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function renameGame(game, name) {
   let oldName = "";
   try {
@@ -150,10 +137,7 @@ export function renameGame(game, name) {
   return { ok: true, name: clean, errors: [] };
 }
 
-/** UI labels hi/en/hinglish. confirmNewGame mein "purana game
- * safe rahega" jaanboojh kar NAHI — woh coordinator ki
- * save-pehle wiring par hai; yahan sach sirf itna hai ki naya
- * game alag banta hai. */
+/** UI labels hi/en/hinglish. confirmNewGame mein "purana game safe rahega" jaanboojh kar NAHI — woh coordinator… (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export const NEW_GAME_LABELS = triTable({
   newGameButton: ["➕ नया गेम", "➕ New game", "➕ Naya game"],
   namePrompt: ["नए गेम का नाम लिखो", "Write a name for your new game", "Naye game ka naam likho"],

@@ -3,7 +3,7 @@
 import { validateGame, MAX_JSON_BYTES, MAX_NAME_CHARS, cleanGameName } from './schema.js';
 import { validateRules, truncateGraphemes } from './rules.js';
 import {
-  cleanSignboardText,
+  cleanSignboardTextInfo,
   stripLoneSurrogates,
   MAX_SIGNBOARD_CHARS,
 } from './signboard.js';
@@ -66,12 +66,7 @@ function byteLength(text) {
   return new TextEncoder().encode(text).length;
 }
 
-/**
- * Sanitise one data value. Returns { keep, value } — keep:false means the
- * value is not inert plain data and must be dropped by the caller.
- * `depth` is how many more levels of plain-object/array nesting are allowed
- * below this value.
- */
+/** Sanitise one data value. Returns { keep, value } — keep:false means the value is not inert plain data and… (Wave 47 comment shrink; poori jaankari docs/ mein) */
 function sanitizeValue(value, depth, path, warnings) {
   if (value === null || typeof value === 'boolean') return { keep: true, value };
   if (typeof value === 'number') {
@@ -161,11 +156,7 @@ function sanitizeEntity(entity, index, warnings) {
       out.props = isPlainObject(entity.props)
         ? sanitizeObject(entity.props, PROPS_DEPTH, `${path}.props`, warnings)
         : entity.props;
-      // Task 291: stored signboard display cap (280) se lamba
-      // na rahe — import/share/export/remix sab yahin se guzarte
-      // hain. Likhne wala 120 cap setSignboardText ka hai;
-      // purana textHi/textEn 280 tak waisa hi (display irada).
-      // Non-string sandesh stored junk hai, hatao + warn.
+      // Task 291: stored signboard display cap (280) se lamba na rahe — import/share/export/remix sab yahin se guzarte hain. (Wave 47 comment shrink; poori jaankari docs/ mein)
       if (entity.type === 'signboard' && isPlainObject(out.props)) {
         for (const k of ['text', 'textHi', 'textEn']) {
           if (!(k in out.props)) continue;
@@ -176,15 +167,19 @@ function sanitizeEntity(entity, index, warnings) {
               'signboard message must be text; dropped');
             continue;
           }
-          const cleaned = cleanSignboardText(v);
-          if (cleaned !== v) {
+          // Task 299: TRUNCATED sirf jab saaf roop cap se lamba
+          // asal mein kata ho — pehle raw lambai >280 par bhi
+          // TRUNCATED bolta tha, chahe sirf kinare ki jagah ya
+          // control nishaan hate hon (warning jhoothi padti thi).
+          const info = cleanSignboardTextInfo(v);
+          if (info.text !== v) {
             warn(warnings,
-              v.length > MAX_SIGNBOARD_CHARS ? 'TRUNCATED' : 'STRING_CLEANED',
+              info.truncated ? 'TRUNCATED' : 'STRING_CLEANED',
               `${path}.props.${k}`,
-              v.length > MAX_SIGNBOARD_CHARS
+              info.truncated
                 ? `signboard message truncated to at most ${MAX_SIGNBOARD_CHARS} chars`
                 : 'signboard message cleaned');
-            out.props[k] = cleaned;
+            out.props[k] = info.text;
           }
         }
       }
@@ -237,10 +232,7 @@ function sanitizeRules(rules, warnings) {
   return out;
 }
 
-/** Game whitelisted keys se dobara banao (props/rules/settings
- * sanitised). Absent optional keys absent rehte hain, clean game
- * identical banta hai (same hash). {game,warnings}; non-object
- * input waisa hi wapas taaki validateGame asal error bole. */
+/** Game whitelisted keys se dobara banao (props/rules/settings sanitised). (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function sanitizeGame(game) {
   const warnings = [];
   if (!isPlainObject(game)) return { game, warnings };
@@ -323,12 +315,7 @@ export function gameFilename(name) {
   return slug ? `${slug}.json` : 'kheluma-game.json';
 }
 
-/**
- * Export a game as pretty JSON.
- * Returns { ok, text, filename, errors, warnings } — text is null when
- * ok is false. Invalid games and oversize output are rejected with named
- * error codes (schema codes / TOO_LARGE).
- */
+/** Export a game as pretty JSON. Returns { ok, text, filename, errors, (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function exportGameJSON(game) {
   const filename = gameFilename(isPlainObject(game) ? game.name : undefined);
   const { ok, errors } = validateGame(game);
@@ -350,10 +337,7 @@ export function exportGameJSON(game) {
   return { ok: true, text, filename, errors: [], warnings };
 }
 
-/** Game JSON text import karo (untrusted; size cap parse se
- * pehle). {ok,game,errors,warnings}, ok false par game null.
- * Codes: TOO_LARGE, BAD_JSON, schema codes. Warnings mein
- * HOSTILE_KEY samet sab strip/drop/truncate report hota hai. */
+/** Game JSON text import karo (untrusted; size cap parse se pehle). (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function importGameJSON(text) {
   if (typeof text !== 'string') {
     return {

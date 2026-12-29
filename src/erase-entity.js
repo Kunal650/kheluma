@@ -3,13 +3,7 @@
 
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
-/** Jin types ki aakhri copy hatana roka jaata hai: schema ko
- * exactly ek 'start' chahiye, validator bina 'goal' NO_GOAL deta
- * hai — galti se spawn/manzil mite to game toot jaata hai bina
- * wajah pata chale. Start ghumana placeEntity se hota hai (naya
- * start purana khud hatata hai); goal pehle nayi rakho, phir
- * purani hatao. Extra copy hat sakti hai (START_COUNT theek karne
- * ka rasta wahi hai). */
+/** Jin types ki aakhri copy hatana roka jaata hai: schema ko exactly ek 'start' chahiye, (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export const PROTECTED_ENTITY_TYPES = Object.freeze(['start', 'goal']);
 
 /** Erase-tap ke baad status mein dikhane wali lines, teeno bhashaon mein. */
@@ -43,9 +37,7 @@ function deepCopy(value) {
   }
 }
 
-/** Tile (tx,ty) par entity ya null: kai hon to sabse upar wali
- * (array mein sabse baad wali — jo dikhta hai wahi pehle hatega).
- * Return copy hai, game mutate nahi. Hostile input par null. */
+/** Tile (tx,ty) par entity ya null: kai hon to sabse upar wali (array mein sabse baad wali — jo dikhta hai wahi… (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function entityAt(game, tx, ty) {
   const entities = entitiesOf(game);
   if (!entities || !validTileCoord(tx, ty)) return null;
@@ -72,15 +64,7 @@ export function protectedReason(game, entity) {
   return count <= 1 ? `last-${entity.type}` : null;
 }
 
-/**
- * Ek erase-tap ka faisla (game mutate NAHI hota). Niyam: pehle
- * entity, na ho to tile.
- * {removed:'entity',entity} upar wali hatao; {removed:'tile'}
- * tile wala rasta lo (khaali tile par eraseTile khud no-op);
- * {removed:null,blocked:true,entity,reason} aakhri start/goal —
- * kuch mat hatao, wajah dikhao, neeche dabi entity/tile par bhi
- * nahi girte; {removed:null} hostile/bad input.
- */
+/** Ek erase-tap ka faisla (game mutate NAHI hota). Niyam: pehle entity, na ho to tile. (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function eraseAt(game, tx, ty) {
   if (!entitiesOf(game) || !validTileCoord(tx, ty)) return { removed: null };
   const entity = entityAt(game, tx, ty);

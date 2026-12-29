@@ -37,12 +37,7 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const wrap = (i, n) => ((i % n) + n) % n;
 const intOr = (v, fallback) => (Number.isInteger(v) ? v : fallback);
 
-/**
- * Fresh keyboard-editor state. Defaults: cursor at (0,0) on the solid
- * layer, first brush (brick), first entity (start). Out-of-range
- * inputs are clamped/wrapped, never thrown — a keyboard path must not
- * crash mid-edit.
- */
+/** Fresh keyboard-editor state. Defaults: cursor at (0,0) on the solid layer, first brush (brick), (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function createEditorKeysState(opts = {}) {
   if (!opts || typeof opts !== 'object') opts = {};
   const width = clamp(intOr(opts.width, 20), 1, 256);
@@ -89,11 +84,7 @@ export function cursorLabel(state) {
   };
 }
 
-/**
- * aria-live announcement for an intent (or, with no intent, for the
- * cursor itself). Returns { hi, en, hinglish, ariaLive: 'polite' } —
- * the caller writes the active language into its live region.
- */
+/** aria-live announcement for an intent (or, with no intent, for the cursor itself). (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function announcementFor(state, intent = null) {
   const s = normalize(state);
   const brush = BRUSHES[s.brushIndex];
@@ -243,19 +234,7 @@ const MOVE_CODES = Object.freeze({
   KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1],
 });
 
-/**
- * Handle one key press. Pure: the input state is never mutated.
- * Returns { state, intent, announcement, preventDefault } where
- * intent is one of:
- *   { type:'move', x, y, dx, dy, moved }
- *   { type:'paint'|'erase'|'fill', layer, x, y, tile? }
- *   { type:'placeEntity', entityType, entityProps?, x, y } / { type:'removeEntity', x, y }
- *   { type:'layer', layer, layerIndex }
- *   { type:'brush', brushIndex, tile } / { type:'entity', entityIndex, entityType }
- *   { type:'undo' } / { type:'redo' } / { type:'help', help }
- *   { type:'none', reason } — unknown key, preventDefault false so
- *   browser shortcuts (Alt+…, F-keys, typing) are never hijacked.
- */
+/** Handle one key press. Pure: the input state is never mutated. Returns { state, intent, announcement, (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function handleEditorKey(state, input) {
   const s = normalize(state);
   const k = normalizeKey(input);

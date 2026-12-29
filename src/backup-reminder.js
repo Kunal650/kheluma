@@ -46,11 +46,7 @@ function writeState(storage, patch) {
 }
 export function dismissBackupReminder(storage) { return writeState(storage, { dismissed: true }); }
 export function noteBackupDone(storage, game) { return writeState(storage, { lastBackup: gameFingerprint(game) }); }
-/**
- * Dikhana hai ya nahi. Session-end par `edited` zaroori (sirf khelne
- * wale ko pareshan na karo); share par hamesha mauka hai. `dismissed`
- * = app ki session-yaad jab storage likh na paaye.
- */
+/** Dikhana hai ya nahi. Session-end par `edited` zaroori (sirf khelne wale ko pareshan na karo); (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function shouldShowBackupReminder({ storage, game, trigger, edited = false, dismissed = false } = {}) {
   if (trigger !== 'share' && trigger !== 'session-end') return { show: false, reason: 'unknown-trigger' };
   const state = readBackupState(storage);

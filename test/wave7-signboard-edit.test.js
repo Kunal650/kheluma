@@ -19,7 +19,9 @@ const gameWith = (entities) => ({ version: 1, width: 16, height: 10, entities })
 // ------------------------------------------------------------ labels
 
 test('SIGNBOARD_EDIT_LABELS: hi/en/hinglish, ek jaise key, button/hint/done', () => {
-  const keys = ['prompt', 'button', 'hint', 'done', 'cleared', 'notFound'];
+  // Task 299: truncated/cleaned/cleanedEmpty warning label jude.
+  const keys = ['prompt', 'button', 'hint', 'done', 'cleared', 'notFound',
+    'truncated', 'cleaned', 'cleanedEmpty'];
   for (const lang of ['hi', 'en', 'hinglish']) {
     assert.deepEqual(Object.keys(SIGNBOARD_EDIT_LABELS[lang]).sort(), [...keys].sort(), lang);
     for (const key of keys.slice(1)) {
@@ -106,7 +108,7 @@ test('editSignboardText: sandesh badalta hai, live game mein dikhta hai', () => 
   const game = gameWith([board('signboard-1', 3, 8, { text: 'पुराना संदेश' })]);
   const copyBefore = structuredClone(game);
   const res = editSignboardText(game, 3, 8, '  नया संदेश!  ');
-  assert.deepEqual(res, { ok: true, text: 'नया संदेश!', errors: [] });
+  assert.deepEqual(res, { ok: true, text: 'नया संदेश!', truncated: false, cleaned: false, errors: [] }); // Task 299
   assert.equal(game.entities[0].props.text, 'नया संदेश!');
   assert.equal(getSignboardText(game.entities[0]), 'नया संदेश!');
   assert.equal(createTextCard(game.entities[0], 'hi').text, 'नया संदेश!');
@@ -140,7 +142,7 @@ test('editSignboardText: khaali text = sandesh mitao', () => {
   for (const empty of ['', '   ', '<>']) {
     const game = gameWith([board('signboard-1', 3, 8, { textHi: 'पुराना', textEn: 'Old' })]);
     const res = editSignboardText(game, 3, 8, empty);
-    assert.deepEqual(res, { ok: true, text: '', errors: [] }, JSON.stringify(empty));
+    assert.equal(res.ok, true, JSON.stringify(empty)); assert.equal(res.text, ''); assert.equal(res.truncated, false); assert.equal(res.cleaned, empty === '<>', JSON.stringify(empty)); // Task 299: <> saaf hua
     assert.equal(getSignboardText(game.entities[0]), '');
     assert.equal(createTextCard(game.entities[0]), null, 'khaali board ka card nahi banta');
     // Board khud rehta hai, sirf sandesh gaya — dobara likh sakte ho.
@@ -194,7 +196,7 @@ test('editSignboardText: props na ho ya kharab ho tab bhi likh deta hai', () => 
   for (const props of [undefined, null, 'kachra', [1, 2]]) {
     const game = gameWith([board('signboard-1', 3, 8, props)]);
     const res = editSignboardText(game, 3, 8, 'naya');
-    assert.deepEqual(res, { ok: true, text: 'naya', errors: [] }, JSON.stringify(props));
+    assert.deepEqual(res, { ok: true, text: 'naya', truncated: false, cleaned: false, errors: [] }, JSON.stringify(props));
     assert.equal(game.entities[0].props.text, 'naya');
   }
 });

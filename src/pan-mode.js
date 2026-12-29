@@ -53,11 +53,7 @@ export function togglePanMode(state) {
   return { on: !normalizeOn(state) };
 }
 
-/**
- * Pan mode seedha set karo (jaise tool/tile chunne par coordinator OFF
- * kar de, taaki "rang kyun nahi lag raha" wali uljhan na ho).
- * `on` sirf saaf true par ON; baaki sab OFF. Naya state, input safe.
- */
+/** Pan mode seedha set karo (jaise tool/tile chunne par coordinator OFF kar de, (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function setPanMode(state, on) {
   void state; // purana state sirf signature ki safai ke liye; naya banta hai
   return { on: on === true };
@@ -68,21 +64,12 @@ export function panHint(state, lang = 'hi') {
   return panLabel(lang, isPanMode(state) ? 'hintOn' : 'hintOff');
 }
 
-/** Ek ungli drag se pan: naya zoom state. Delta CANVAS-INTERNAL
- * px mein (coordinator client delta pehle badle:
- * dxCanvas=((clientX-last.x)/rect.width)*canvas.width).
- * Content ungli ke saath chalta hai (pan ulta, scale se bhaag) —
- * ye zoom.js panByScreen karta hai, bounds par clampPan kinare
- * rokta hai, scale 1 par pan 0 pin. Hostile input safe: galat
- * zoom default, NaN/Infinity delta 0, scale 1..3 clamp. */
+/** Ek ungli drag se pan: naya zoom state. Delta CANVAS-INTERNAL px mein (coordinator client delta pehle badle:… (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function panBy(zoom, dxScreenPx, dyScreenPx, bounds = null) {
   return panByScreen(zoom, dxScreenPx, dyScreenPx, bounds);
 }
 
-/** Pointer faisla: count>=2 'pinch' (pan mode kuch bhi ho),
- * 1 ungli + ON 'pan', 1 ungli + OFF 'paint', 0/galat 'ignore'.
- * Count saaf integer ho — 1.5/'1'/NaN/negative par 'ignore'
- * (galat ginati par galti se paint/pan nahi). */
+/** Pointer faisla: count>=2 'pinch' (pan mode kuch bhi ho), 1 ungli + ON 'pan', 1 ungli + OFF 'paint', (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function pointerAction(panState, pointerCount) {
   if (!Number.isInteger(pointerCount) || pointerCount <= 0) return 'ignore';
   if (pointerCount >= 2) return 'pinch';

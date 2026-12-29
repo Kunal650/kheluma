@@ -36,9 +36,7 @@ function isPlainObject(v) {
   return v !== null && typeof v === 'object' && !Array.isArray(v);
 }
 
-/** Editor game ki deep copy par banta hai; caller ka game kabhi
- * mutate nahi. Missing layers/entities bhar diye jaate hain taaki
- * editing crash na kare; valid v1 game exact bachta hai. */
+/** Editor game ki deep copy par banta hai; caller ka game kabhi mutate nahi. (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function createEditor(game) {
   if (!isPlainObject(game)) throw new TypeError('createEditor: game must be an object');
   const copy = deepCopy(game);
@@ -106,10 +104,7 @@ export function eraseTile(editor, layer, x, y) {
   return paintTile(editor, layer, x, y, 0);
 }
 
-/** Drag line ke saare tile (Bresenham, dono sire samet): tez
- * drag mein pointermove har tile par nahi aata, sirf event tile
- * rangne se gap reh jaata tha. Galat coords par []; lambi line
- * par cap (kharab input loop na phansaaye). */
+/** Drag line ke saare tile (Bresenham, dono sire samet): tez drag mein pointermove har tile par nahi aata, (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function tileLine(x0, y0, x1, y1) {
   if (![x0, y0, x1, y1].every(Number.isInteger)) return [];
   const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0);
@@ -126,10 +121,7 @@ export function tileLine(x0, y0, x1, y1) {
   }
 }
 
-/** tileLine map ke aas-paas clip karke (Liang-Barsky, ek tile
- * margin): drag kinare se bahut bahar jaaye to bhi kinare tak
- * poori line, bahar ka hissa kata. Poora segment bahar/galat
- * input par [] (crash nahi). */
+/** tileLine map ke aas-paas clip karke (Liang-Barsky, ek tile margin): drag kinare se bahut bahar jaaye to bhi… (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function tileLineInBounds(x0, y0, x1, y1, width, height) {
   if (![x0, y0, x1, y1, width, height].every(Number.isInteger)
     || width <= 0 || height <= 0) return [];
@@ -214,9 +206,7 @@ function nextEntityId(game, type) {
   return candidate;
 }
 
-/** Entity tile (x,y) par rakho: placed copy, ya null (unknown
- * type/bahar/bad props). start unique hai — naya start purane
- * saare hatata hai. Baaki types ek tile par stack ho sakte hain. */
+/** Entity tile (x,y) par rakho: placed copy, ya null (unknown type/bahar/bad props). (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function placeEntity(editor, type, x, y, props) {
   const { game } = editor;
   if (!ENTITY_TYPES.includes(type) || !inBounds(game, x, y)) return null;
@@ -379,11 +369,7 @@ export function canonicalStringify(value) {
   return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalStringify(value[k])}`).join(',')}}`;
 }
 
-/**
- * Stable content hash of a game (an editor may also be passed; its game is
- * hashed). FNV-1a + djb2 over the canonical string, plus its length.
- * Same content -> same hash, across runs and key orderings.
- */
+/** Stable content hash of a game (an editor may also be passed; its game is hashed). (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function gameHash(game) {
   const target =
     isPlainObject(game) && isPlainObject(game.game) && Array.isArray(game.undoStack)

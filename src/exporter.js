@@ -1165,7 +1165,8 @@ function khelumaExportBootstrap(exportLang) {
   var last = performance.now();
   var acc = 0;
   function frame(now) {
-    acc += Math.min(0.1, (now - last) / 1000);
+    var delta = (now - last) / 1000; // Wave47: negative/NaN delta freeze na kare
+    if (isFinite(delta) && delta > 0) acc += Math.min(0.1, delta);
     last = now;
     if (!cardOpen && !sim.won && !sim.dead) {
       while (acc >= 1 / 60) {
@@ -1218,19 +1219,7 @@ export function exportFilename(game) {
   return gameFilename(name).replace(/\.json$/, '.html');
 }
 
-/**
- * Single-file playable HTML export banao.
- * buildExportHtml(game, {css, jsModules:{name:source}}, {lang})
- * lang hi|en|hinglish (default/fallback hi; runtimeSources.lang ya
- * bare string bhi chalega, options jeet-ta hai). Returns {ok, html,
- * bytes, overCap, lang, sizeReport:{hi,en,hinglish},
- * externalRequests, filename, errors, warnings}. Over-cap par bhi
- * ok:true + overCap:true + warning. Invalid game / missing ya
- * unsupported runtime / external ref par ok:false, html:null, named
- * codes (schema codes, EXPORT_MISSING_RUNTIME,
- * EXPORT_UNSUPPORTED_SOURCE, EXPORT_EXTERNAL_REF, EXPORT_CYCLE).
- * Embedded game sanitised form hai (transfer.js).
- */
+/** Single-file playable HTML export banao. buildExportHtml(game, {css, jsModules:{name:source}}, (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function buildExportHtml(game, runtimeSources = {}, options = {}) {
   const filename = exportFilename(game);
   const opts = typeof options === 'string' ? { lang: options }

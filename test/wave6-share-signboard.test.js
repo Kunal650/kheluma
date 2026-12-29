@@ -143,7 +143,7 @@ test('SIGNBOARD_LABELS: prompt sawaal teeno bhashaon mein', () => {
 test('setSignboardText + getSignboardText round-trip, har bhasha mein wahi', () => {
   const entity = board(undefined);
   const res = setSignboardText(entity, '  आगे ख़तरा है!  ');
-  assert.deepEqual(res, { ok: true, text: 'आगे ख़तरा है!', errors: [] });
+  assert.deepEqual(res, { ok: true, text: 'आगे ख़तरा है!', truncated: false, cleaned: false, errors: [] }); // Task 299: kata/saaf sach bhi
   assert.equal(entity.props.text, 'आगे ख़तरा है!');
   for (const lang of ['hi', 'en', 'hinglish']) {
     assert.equal(getSignboardText(entity, lang), 'आगे ख़तरा है!');
@@ -181,7 +181,7 @@ test('setSignboardText: purana textHi/textEn hat-ta hai, khaali string mitati ha
   assert.deepEqual(entity.props, { value: 5, text: 'नया संदेश' });
   assert.equal(getSignboardText(entity, 'en'), 'नया संदेश');
 
-  assert.deepEqual(setSignboardText(entity, '   '), { ok: true, text: '', errors: [] });
+  assert.deepEqual(setSignboardText(entity, '   '), { ok: true, text: '', truncated: false, cleaned: false, errors: [] });
   assert.equal(getSignboardText(entity), '');
   assert.equal(createTextCard(entity), null);
 });
@@ -205,7 +205,7 @@ test('getSignboardText: template board ka purana textHi/textEn bhi milta hai', (
 
 test('validateSignboardText: ok / khaali / non-string / truncated', () => {
   assert.deepEqual(validateSignboardText('  चलो! '), {
-    ok: true, text: 'चलो!', truncated: false, errors: [],
+    ok: true, text: 'चलो!', truncated: false, cleaned: false, errors: [],
   });
   const empty = validateSignboardText('  <>  ');
   assert.equal(empty.ok, false);

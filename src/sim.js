@@ -29,6 +29,15 @@ function num(value, fallback) {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }
 
+// Wave47: kharab tile coord (1e308/NaN) px mein Infinity/NaN ban kar tile-loop ko hang kar deta tha (Infinity par tx++ kabhi aage… (Wave 47 comment shrink; poori jaankari docs/ mein)
+const MAX_TILE_COORD = 512;
+function tileCoord(value) {
+  return Math.min(MAX_TILE_COORD, Math.max(-MAX_TILE_COORD, num(value, 0)));
+}
+function mapDim(value) {
+  return Math.min(256, Math.max(0, Math.floor(num(value, 0))));
+}
+
 class OpenedDoorSet extends Set {
   constructor() {
     super();
@@ -65,12 +74,7 @@ function tileSpawn(tileSize, tx, ty) {
   };
 }
 
-/**
- * Create a fresh simulation state from a Game JSON v1 object.
- * The game data is deep-copied, so later edits to the original object
- * (or to state.game) never leak across the boundary.
- * Throws an error named "MissingStartError" if there is no start entity.
- */
+/** Create a fresh simulation state from a Game JSON v1 object. The game data is deep-copied, (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function createSim(game) {
   const entities = game && Array.isArray(game.entities) ? game.entities : [];
   const start = entities.find((e) => e && e.type === 'start');
@@ -81,14 +85,19 @@ export function createSim(game) {
   }
 
   const copy = deepCopy(game);
-  const tileSize = copy.tileSize || 32;
-  const width = copy.width || 0;
-  const height = copy.height || 0;
+  // Wave47: tileSize Infinity/1e308/'x' spawn ko Infinity/NaN karta
+  // tha, width/height Infinity fall-death band kar deta tha. Schema
+  // tileSize 32, size 4..256 hai; kharab maan seema/default par.
+  const rawTileSize = num(copy.tileSize, 32);
+  const tileSize = rawTileSize > 0
+    ? Math.min(256, Math.max(8, rawTileSize)) : 32;
+  const width = mapDim(copy.width);
+  const height = mapDim(copy.height);
   const settings = copy.settings && typeof copy.settings === 'object' ? copy.settings : {};
   const livesSetting = Math.min(99, Math.floor(num(settings.lives, 3)));
   const timeLimitSec = Math.min(3600, Math.max(0, num(settings.timeLimitSec, 0)));
 
-  const spawn = tileSpawn(tileSize, start.x, start.y);
+  const spawn = tileSpawn(tileSize, tileCoord(start.x), tileCoord(start.y));
   const copyEntities = Array.isArray(copy.entities) ? copy.entities : [];
 
   const platforms = copyEntities
@@ -98,12 +107,12 @@ export function createSim(game) {
       const wTiles = Math.min(256, Math.max(1, num(props.wTiles, 3)));
       return {
         id: e.id,
-        x: e.x * tileSize,
-        y: e.y * tileSize,
+        x: tileCoord(e.x) * tileSize,
+        y: tileCoord(e.y) * tileSize,
         w: wTiles * tileSize,
         h: tileSize,
-        originX: e.x * tileSize,
-        originY: e.y * tileSize,
+        originX: tileCoord(e.x) * tileSize,
+        originY: tileCoord(e.y) * tileSize,
         axis: props.axis === 'y' ? 'y' : 'x',
         distancePx: Math.min(256, Math.max(0, num(props.distance, 2))) * tileSize,
         speed: Math.min(400, Math.max(0, num(props.speed, 60))),
@@ -123,8 +132,8 @@ export function createSim(game) {
         ? props.variant : 'normal';
       const w = variant === 'guardian' ? 44 : ENEMY_W;
       const h = variant === 'guardian' ? 44 : ENEMY_H;
-      const x = e.x * tileSize + (tileSize - w) / 2;
-      const y = e.y * tileSize + tileSize - h;
+      const x = tileCoord(e.x) * tileSize + (tileSize - w) / 2;
+      const y = tileCoord(e.y) * tileSize + tileSize - h;
       return {
         id: e.id,
         x,
@@ -209,6 +218,10 @@ function isSolid(tile) {
 function overlappedTiles(state) {
   const p = state.player;
   const ts = state.tileSize;
+  // Wave47: kharab state (x/y Infinity) par loop hang na kare.
+  if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) {
+    return { x0: 0, x1: -1, y0: 0, y1: -1 };
+  }
   return {
     x0: Math.floor(p.x / ts),
     x1: Math.floor((p.x + p.w - EPS) / ts),
@@ -238,8 +251,8 @@ function doorRects(state) {
     const doors = entities.filter((e) => e && e.type === 'door');
     state._doorRects = doors.map((e) => ({
       id: e.id,
-      x: e.x * ts,
-      y: e.y * ts,
+      x: tileCoord(e.x) * ts, // Wave47: 1e308 coord index-loop hang karta tha
+      y: tileCoord(e.y) * ts,
       w: ts,
       h: ts,
     }));
@@ -330,6 +343,7 @@ function doorIndex(state) {
       reps.push(rep);
       const cx1 = Math.floor((rect.x + rect.w) / ts);
       const cy1 = Math.floor((rect.y + rect.h) / ts);
+      if (!Number.isFinite(cx1) || !Number.isFinite(cy1)) continue; // Wave47
       for (let cy = Math.floor(rect.y / ts); cy <= cy1; cy++) {
         for (let cx = Math.floor(rect.x / ts); cx <= cx1; cx++) {
           const key = cx * 8192 + cy;
@@ -376,6 +390,7 @@ function refreshDoorClosedCounts(state) {
 }
 
 function closedDoorsNear(state, x, y, w, h) {
+  if (!Number.isFinite(x) || !Number.isFinite(y)) return []; // Wave47 hang-guard
   const byCell = doorIndex(state);
   if (byCell.size === 0) return [];
   refreshDoorClosedCounts(state);
@@ -400,6 +415,9 @@ function closedDoorsNear(state, x, y, w, h) {
 
 function rectTiles(state, x, y, w, h) {
   const ts = state.tileSize;
+  if (!Number.isFinite(x) || !Number.isFinite(y)) {
+    return { x0: 0, x1: -1, y0: 0, y1: -1 }; // Wave47 hang-guard
+  }
   return {
     x0: Math.floor(x / ts),
     x1: Math.floor((x + w - EPS) / ts),
@@ -785,7 +803,7 @@ function checkEntities(state) {
     } else if (e.type === 'checkpoint' && overlapsEntity(state, e)) {
       if (state.checkpointId !== e.id) {
         state.checkpointId = e.id;
-        state.respawnPoint = tileSpawn(ts, e.x, e.y);
+        state.respawnPoint = tileSpawn(ts, tileCoord(e.x), tileCoord(e.y));
         emit(state, 'checkpoint', e.id);
       }
     } else if (e.type === 'signboard') {
@@ -917,7 +935,8 @@ function stepOnce(state, input, dt) {
 
   if (state.timeLeft !== null && !state.won && !state.dead) {
     state.timeLeft -= dt;
-    if (state.timeLeft <= 0) {
+    // Wave47: float residual (0.05s par 6.9e-18) maut 1 tick der karta tha.
+    if (state.timeLeft <= EPS) {
       state.timeLeft = 0;
       state.dead = true;
       state.lostReason = 'time';
@@ -933,14 +952,7 @@ function stepOnce(state, input, dt) {
   p.jumpHeld = jump;
 }
 
-/**
- * Advance the simulation. `input` is { left, right, jump } booleans,
- * where jump means "held" (press/release edges are detected internally).
- * A dt larger than the fixed step is substepped at PHYSICS.fixedDt, so
- * stepSim(s, input, 1/30) matches two stepSim(s, input, 1/60) calls.
- * state.events is cleared at the start of each call and then holds every
- * event emitted during this call (across all substeps).
- */
+/** Advance the simulation. `input` is { left, right, jump } booleans, (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function stepSim(state, input, dt = PHYSICS.fixedDt) {
   state.events = [];
   if (!Number.isFinite(dt) || dt <= 0) return state;
@@ -956,12 +968,7 @@ export function stepSim(state, input, dt = PHYSICS.fixedDt) {
   return state;
 }
 
-/**
- * Deterministic string hash of the observable state: tick, rounded player
- * position/velocity, score, sorted collected coin ids, dead/won, lives,
- * keys, opened doors, active switches, checkpoint, timeLeft, respawn
- * count, lost reason, and enemy/platform runtime positions.
- */
+/** Deterministic string hash of the observable state: tick, rounded player position/velocity, score, (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function simHash(state) {
   const p = state.player;
   const round = (v) => {

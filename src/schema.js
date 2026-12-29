@@ -133,10 +133,7 @@ export function gameNameProblem(name) {
 }
 /** Entity ids are `<type>-N` in the editor; 128 is generous headroom. */
 export const MAX_ENTITY_ID_CHARS = 128;
-/** Reported validation errors ki cap. Truncation-marker code
- * abhi nahi: naya code pehle validator.js VALIDATOR_MESSAGES
- * mein hi/en/hinglish maangta hai, warna Hindi mein bina message
- * wala code dikhega. */
+/** Reported validation errors ki cap. Truncation-marker code abhi nahi: naya code pehle validator.js… (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export const MAX_VALIDATION_ERRORS = 100;
 const MAX_ERROR_TEXT_CHARS = 256;
 
@@ -152,9 +149,7 @@ function isPlainObject(v) {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
-/** Game schema v1 ke khilaf validate karo: {ok, errors:[{code,
- * path,message}]}, throw kabhi nahi (throwing getters, proxies,
- * circular refs samet). Zyada se zyada MAX_VALIDATION_ERRORS. */
+/** Game schema v1 ke khilaf validate karo: {ok, errors:[{code, path,message}]}, (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function validateGame(game) {
   try {
     return validateGameInner(game);

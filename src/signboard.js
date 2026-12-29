@@ -51,12 +51,19 @@ function clampGraphemes(text, maxLength) {
   return out.replace(/[\uD800-\uDBFF]$/, '');
 }
 
-export function cleanSignboardText(value) {
-  if (typeof value !== 'string') return '';
+/** Display safai ka poora sach (Task 299): {text,truncated, cleaned} — truncated sirf jab saaf roop cap se lamba… (Wave 47 comment shrink; poori jaankari docs/ mein) */
+export function cleanSignboardTextInfo(value) {
+  if (typeof value !== 'string') return { text: '', truncated: false, cleaned: false };
   const c = stripLoneSurrogates(value).replace(/\r\n?/g, '\n').replace(/\t/g, ' ')
     .replace(/[\u0000-\u0008\u000B-\u001F\u007F-\u009F]/g, '').trim();
-  return c.length > MAX_SIGNBOARD_CHARS
+  const truncated = c.length > MAX_SIGNBOARD_CHARS;
+  const text = truncated
     ? clampGraphemes(c, MAX_SIGNBOARD_CHARS).trimEnd() : c;
+  return { text, truncated, cleaned: text !== value };
+}
+
+export function cleanSignboardText(value) {
+  return cleanSignboardTextInfo(value).text;
 }
 
 function pickText(e, raw) {
@@ -77,11 +84,7 @@ export function signboardText(entity, lang = 'hi') {
   return pickText(entity, lang).text;
 }
 
-/**
- * Build a display card { id, text, lang } for an entity, or null when the
- * board has no usable text. card.lang is the language the text is actually
- * in (after fallback), so callers can set the lang attribute correctly.
- */
+/** Build a display card { id, text, lang } for an entity, or null when the board has no usable text. (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function createTextCard(entity, lang = 'hi') {
   const picked = pickText(entity, lang);
   if (!picked.text) return null;
@@ -168,21 +171,29 @@ function clampWriteText(cleaned) {
   return clampGraphemes(cleaned, MAX_SIGNBOARD_TEXT_CHARS).trimEnd();
 }
 
+/** Likhne ki safai ka sach (Task 299): {text,truncated,cleaned}. cleaned sirf jab nishaan asal mein hatein (<>, (Wave 47 comment shrink; poori jaankari docs/ mein) */
+function writeInfo(value) {
+  const cleanedText = writeCleaned(value);
+  return {
+    text: clampWriteText(cleanedText),
+    truncated: cleanedText.length > MAX_SIGNBOARD_TEXT_CHARS,
+    cleaned: cleanedText !== value.replace(/\s+/g, ' ').trim(),
+  };
+}
+
 export function sanitizeSignboardText(value) {
   if (typeof value !== 'string') return '';
   return clampWriteText(writeCleaned(value));
 }
 
-/** Board text bina badle jaancho: {ok,text,truncated,errors} —
- * text saaf roop, truncated jab 120 se zyada kata, errors
- * [{code,messageHi/En/Hinglish}]. Khaali text ok nahi; lamba
- * error nahi (surakshit kat jaata hai). */
+/** Board text bina badle jaancho: {ok,text,truncated,errors} — text saaf roop, truncated jab 120 se zyada kata, (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function validateSignboardText(value) {
   if (typeof value !== 'string') {
     return {
       ok: false,
       text: '',
       truncated: false,
+      cleaned: false,
       errors: [
         {
           code: 'SIGNBOARD_NOT_TEXT',
@@ -193,14 +204,13 @@ export function validateSignboardText(value) {
       ],
     };
   }
-  const cleaned = writeCleaned(value);
-  const text = clampWriteText(cleaned);
-  const truncated = cleaned.length > MAX_SIGNBOARD_TEXT_CHARS;
+  const { text, truncated, cleaned } = writeInfo(value);
   if (!text) {
     return {
       ok: false,
       text: '',
       truncated: false,
+      cleaned,
       errors: [
         {
           code: 'SIGNBOARD_EMPTY',
@@ -211,15 +221,18 @@ export function validateSignboardText(value) {
       ],
     };
   }
-  return { ok: true, text, truncated, errors: [] };
+  return { ok: true, text, truncated, cleaned, errors: [] };
 }
 
-/* Entity ke board par `text` likho (saaf karke, 120 akshar tak). (Wave 25 comment shrink; poori jaankari docs/ mein) */
+/** Entity ke board par `text` likho (saaf karke, 120 akshar tak). (Wave 47 comment shrink; poori jaankari docs/ mein) */
+
 export function setSignboardText(entity, text) {
   if (!entity || typeof entity !== 'object' || Array.isArray(entity)) {
     return {
       ok: false,
       text: '',
+      truncated: false,
+      cleaned: false,
       errors: [
         {
           code: 'SIGNBOARD_BAD_ENTITY',
@@ -231,17 +244,24 @@ export function setSignboardText(entity, text) {
     };
   }
   if (typeof text !== 'string') {
-    return { ok: false, text: getSignboardText(entity), errors: validateSignboardText(text).errors };
+    return {
+      ok: false, text: getSignboardText(entity),
+      truncated: false, cleaned: false,
+      errors: validateSignboardText(text).errors,
+    };
   }
-  const clean = sanitizeSignboardText(text);
+  const info = writeInfo(text);
   if (!entity.props || typeof entity.props !== 'object' || Array.isArray(entity.props)) {
     entity.props = {};
   }
   delete entity.props.textHi;
   delete entity.props.textEn;
-  if (clean) entity.props.text = clean;
+  if (info.text) entity.props.text = info.text;
   else delete entity.props.text;
-  return { ok: true, text: clean, errors: [] };
+  return {
+    ok: true, text: info.text,
+    truncated: info.truncated, cleaned: info.cleaned, errors: [],
+  };
 }
 
 /** Board ka maujooda sandesh: setSignboardText wala har bhasha
@@ -277,11 +297,30 @@ export const SIGNBOARD_EDIT_LABELS = triTable({
   done: ["✅ हो गया — बोर्ड का संदेश बदल गया!", "✅ Done — the board message has changed!", "✅ Ho gaya — board ka sandesh badal gaya!"],
   cleared: ["✅ हो गया — बोर्ड का संदेश मिट गया।", "✅ Done — the board message is erased.", "✅ Ho gaya — board ka sandesh mit gaya."],
   notFound: ["यहाँ कोई बोर्ड नहीं है — पहले बोर्ड रखो, फिर संदेश बदलो।", "There is no board here — place a signboard first, then change its message.", "Yahan koi board nahi hai — pehle board rakho, phir sandesh badlo."],
+  // Task 299: kata/saaf sandesh ki warning. 120 seema sach hai;
+  // kitna kata ye sankhya nahi boli jaati (grapheme kinare par
+  // rakha hissa 120 se chhota bhi reh sakta hai).
+  truncated: ["⚠️ संदेश बहुत लंबा था — 120 अक्षर की सीमा पर काटकर रखा गया है, आख़िरी हिस्सा बोर्ड पर नहीं है।", "⚠️ The message was too long — it was cut at the 120-character limit, so the end is not on the board.", "⚠️ Sandesh bahut lamba tha — 120 akshar ki seema par kaatkar rakha gaya hai, aakhiri hissa board par nahi hai."],
+  cleaned: ["⚠️ संदेश साफ़ करके रखा गया है — कुछ निशान हट गए हैं।", "⚠️ The message was cleaned before saving — some symbols were removed.", "⚠️ Sandesh saaf karke rakha gaya hai — kuch nishaan hat gaye hain."],
+  cleanedEmpty: ["⚠️ बोर्ड खाली रहा — लिखे में सिर्फ़ ऐसे निशान थे जो हट गए।", "⚠️ The board stayed blank — what you wrote was only symbols that got removed.", "⚠️ Board khaali raha — likhe me sirf aise nishaan the jo hat gaye."],
 });
 
-/** Tile (tx,ty) par rakha board: sirf type 'signboard', kai hon
- * to sabse upar wala. Returns live entity — COPY NAHI. Board na
- * mile/galat coords/kharab game par null, throw kabhi nahi. */
+/** Likhne ke result ({text,truncated,cleaned}) se warning line
+ * teeno bhasha mein, ya null jab kuch kata/saaf nahi hua.
+ * Hostile/galat result par null, throw kabhi nahi. */
+export function signboardWriteWarning(result, lang = 'hi') {
+  if (!result || typeof result !== 'object') return null;
+  const labels = SIGNBOARD_EDIT_LABELS[lang] ?? SIGNBOARD_EDIT_LABELS.hi;
+  const parts = [];
+  if (result.truncated === true) parts.push(labels.truncated);
+  if (result.cleaned === true) {
+    parts.push(result.text ? labels.cleaned : labels.cleanedEmpty);
+  }
+  if (!parts.length) return null;
+  return parts.map((p, i) => (i ? p.replace(/^⚠️ /, '') : p)).join(' ');
+}
+
+/** Tile (tx,ty) par rakha board: sirf type 'signboard', kai hon to sabse upar wala. (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function findSignboardAt(game, tx, ty) {
   if (!game || typeof game !== 'object' || !Array.isArray(game.entities)) return null;
   if (!Number.isInteger(tx) || !Number.isInteger(ty) || tx < 0 || ty < 0) return null;

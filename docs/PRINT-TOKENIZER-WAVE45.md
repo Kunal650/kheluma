@@ -1,5 +1,7 @@
 # Print Tokenizer Aur — Wave 45 Task 288
 
+> **Wave 47 sweep note:** neeche wali seema ("noscript ke andar ka style/link guard inert maanta hai") ab current nahi hai — Wave 46 Task 293 mein noscript leak-only jaancha jaata hai, CDATA/foreign/template ke aur kinare bhi band hue (`docs/PRINT-SCRIPT-ESCAPE-WAVE46.md`). Ye doc us samay ka record hai. Asal print ab bhi UNTESTED hai.
+
 Wave 44 mein print guard ka meta scan asal browser
 tokenizer model par gaya tha
 (`docs/PRINT-META-WAVE44.md`). Is task mein tokenizer

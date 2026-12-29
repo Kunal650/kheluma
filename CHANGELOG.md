@@ -9,11 +9,14 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 292/100,000 PASS
-(Waves 1–46; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 297/100,000 PASS
+(Waves 1–47; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 47 — share landing/sim dt seema/print CDATA/signboard warning/docs sweep (tasks 296–300 PASS, 2026-12-29)
+- Share landing 3 asal bug fix (boot par kharab-link message gayab, copy-paste mein bigda sahi link na khulna, save-fail unsaved kaam share link se gum); sim dt seema kharab coord/tileSize hang/freeze + timer 1-tick der + accumulator negative/NaN delta band, hash pin barkarar; print CDATA guard namespace element-stack se, chhed synthetic band mutation proof asal print UNTESTED; signboard kata/saaf/drop warning teeno bhasha user tak (import/share/editor), classification imaandaar; docs stale sweep guard header + supersede notes + guard sakht. Shell comment condense headroom 55.8 KiB cap nahi badhaya, export pin 104→106 KiB consciously (largest 105.6 KiB, 160 KiB gate se ~54 KiB neeche). Real phone UNTESTED. Users 0, revenue ₹0.
 
 ### Wave 46 — signboard stored/play-mode load/print script escape/NaN seema/retrospective (tasks 291–295 PASS, 2026-12-29)
 - Signboard stored safai (280 grapheme-safe cap, lone surrogate/non-string band); play-mode load 5 tarah ke stale bug fix (share-link hashchange, adoptGame safai, undo/redo play se bahar); print guard 7 chhed synthetic band mutation proof asal print UNTESTED; NaN seema sim/renderer hang + verify jhootha PASS samet kai bug fix; Wave 44–45 retrospective gate 0/10 sach. Shell comment condense headroom 56.4 KiB cap nahi badhaya, export pin 103→104 KiB consciously. Real phone UNTESTED. Users 0, revenue ₹0.

@@ -21,7 +21,7 @@ estimated; `test/share-compression.test.mjs` pins the after-lengths.
 | mela-ki-raat | 1,941 | 1,030 | 46.9% | yes |
 | pahadi-rasta | 2,740 | 1,482 | 45.9% | yes (was no) |
 | demo game | 1,594 | 784 | 50.8% | yes |
-| **Total** | **13,747** | **7,280** | **47.0%** | all six templates |
+| **Total** | **13,747** | **7,280** | **47.0%** | all six templates + demo |
 
 Every starter template now fits a single QR code; pahadi-rasta
 previously triggered the QR-tier length warning. (Wave 28 signboard

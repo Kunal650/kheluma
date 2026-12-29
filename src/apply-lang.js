@@ -160,13 +160,7 @@ export const NEEDS_ID_SUGGESTIONS = Object.freeze([
 const escText = (v) => String(v)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-/** Header descriptor ka HTML: English hissa hamesha
- * lang="en" span mein, baaki hissa html lang se (hi/en/
- * hi-Latn — wahi uski asal bhasha hai). Wave 40 Task 262:
- * pehle applyLangTo textContent se poora tagline likh deta
- * tha, isliye bhasha badalte hi static page wala lang="en"
- * span mit jaata tha aur English hissa Hindi/Hinglish awaaz
- * mein padha jaata tha. Unknown lang Hindi. */
+/** Header descriptor ka HTML: English hissa hamesha lang="en" span mein, (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function descriptorHTML(lang) {
   const code = normalizeLang(lang);
   const tagline = STRINGS[code]?.headerTagline ?? STRINGS.hi.headerTagline;
@@ -175,11 +169,7 @@ export function descriptorHTML(lang) {
   return `<span lang="en">${escText(head)}</span>${tail}`;
 }
 
-/** User ke likhe text (game naam aadi) ka lang script se:
- * Devanagari zyada to hi, Roman zyada to English UI mein en
- * warna hi-Latn, barabar/ank-matra to UI bhasha. Wave 42
- * Task 272: projects select ke option par yahi lagta hai,
- * taaki Devanagari naam English UI mein en awaaz na le. */
+/** User ke likhe text (game naam aadi) ka lang script se: Devanagari zyada to hi, (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function userTextLang(text, uiLang) {
   const t = String(text ?? '');
   const dev = (t.match(/[\u0900-\u097F]/g) || []).length;
@@ -190,11 +180,7 @@ export function userTextLang(text, uiLang) {
   return ui === 'hinglish' ? 'hi-Latn' : ui;
 }
 
-/** Bhasha-select ke option HTML: har option apna lang khud
- * leta hai (हिन्दी = hi, English = en, Hinglish = hi-Latn),
- * aur label UI bhasha ka hota hai. Wave 42 Task 272: pehle
- * option sirf boot par bante the, bhasha badalne par purani
- * bhasha ke label naye html lang ke neeche reh jaate the. */
+/** Bhasha-select ke option HTML: har option apna lang khud leta hai (हिन्दी = hi, English = en, (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function langOptionsHTML(lang) {
   const code = normalizeLang(lang);
   const table = STRINGS[code] ?? STRINGS.hi;
@@ -219,10 +205,7 @@ function resolve(doc, binding) {
   }
 }
 
-/** Ek bhasha har bound static element par lagao. Asal ya fake
- * DOM dono; missing elements (needsId samet) skip, throw kabhi
- * nahi; unknown lang Hindi. {lang,applied,missing} — missing se
- * coordinator coverage sach mein log kar sakta hai. */
+/** Ek bhasha har bound static element par lagao. Asal ya fake DOM dono; (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function applyLangTo(doc, lang, bindings = LANG_BINDINGS) {
   const code = normalizeLang(lang);
   const table = STRINGS[code] ?? STRINGS.hi;

@@ -35,10 +35,7 @@ export function normalizePaletteLang(lang) {
   return lang === 'en' || lang === 'hinglish' ? lang : 'hi';
 }
 
-/** Tool value ko known id mein normalise karo, ya null. Sirf
- * asal strings — friendly toString wale objects/arrays/numbers/
- * Symbols unknown hain (hostile state 'entity' bankar na ghuse).
- * Space/case maaf hai (' Entity ' -> 'entity'). */
+/** Tool value ko known id mein normalise karo, ya null. Sirf asal strings — friendly toString wale… (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function normalizeTool(tool) {
   if (typeof tool !== 'string') return null;
   const id = tool.trim().toLowerCase();
@@ -50,19 +47,12 @@ export function isKnownTool(tool) {
   return normalizeTool(tool) !== null;
 }
 
-/** Palette dikhe? Sirf 'entity' par true. Unknown/hostile par
- * false jaanboojh kar: tooti state mein 11 button aur dikhana
- * clutter wapas laayega; hint "चीज़ रखो दबाओ" recovery rasta
- * hamesha screen par rakhta hai, novice atak-ta nahi. */
+/** Palette dikhe? Sirf 'entity' par true. Unknown/hostile par false jaanboojh kar: tooti state mein 11 button… (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function shouldShowPalette(tool) {
   return normalizeTool(tool) === ENTITY_TOOL;
 }
 
-/** Coordinator ke liye poora faisla: paletteVisibility(tool,
- * lang) -> {tool,known,visible,hidden,ariaHidden,hint,hints,
- * lang}. hint lang mein ek line, hints teeno bhasha. Hint element
- * #palette ke BAHAR rahe, warna palette chhupne se rasta bhi
- * chhup jayega. */
+/** Coordinator ke liye poora faisla: paletteVisibility(tool, lang) ->… (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function paletteVisibility(tool, lang = 'hi') {
   const l = normalizePaletteLang(lang);
   const id = normalizeTool(tool);
@@ -80,13 +70,7 @@ export function paletteVisibility(tool, lang = 'hi') {
   };
 }
 
-/**
- * Toolbar tools in display order with labels, for any coordinator UI
- * that needs the order/labels without re-reading index.html:
- *   toolOrder('hi') -> [{ id, label, labels:{hi,en,hinglish},
- *                         showsPalette }, ...]
- * Exactly one entry (entity) has showsPalette true.
- */
+/** Toolbar tools in display order with labels, for any coordinator UI that needs the order/labels without… (Wave 47 comment shrink; poori jaankari docs/ mein) */
 export function toolOrder(lang = 'hi') {
   const l = normalizePaletteLang(lang);
   return TOOL_IDS.map((id) => ({
