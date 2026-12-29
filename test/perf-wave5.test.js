@@ -231,10 +231,10 @@ test('frame budget: 60 fps = 16.7 ms, split slices fit inside it', () => {
 test('PERF-GATE doc carries current caps + honest UNTESTED labels', () => {
   const doc = read('docs/PERF-GATE.md').toString('utf8');
   assert.match(doc, /700 KiB/);
-  assert.match(doc, /240 KiB/);
+  assert.match(doc, /235 KiB/);
   assert.match(doc, /920 KiB/, 'total incl. lazy cap bhi doc mein');
   assert.match(doc, /16\.7 ms/);
   assert.match(doc, /UNTESTED/);
-  assert.match(doc, /317\/100,000/);
+  assert.match(doc, /322\/100,000/);
   assert.doesNotMatch(doc, /288\.9 KiB \(18\.8%\)/, 'stale Task 29 shell number gone');
 });

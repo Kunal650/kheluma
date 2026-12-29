@@ -291,10 +291,10 @@ export const LAZY_SHELL_MODULES = Object.freeze([
   'templates', 'tutorial-levels', 'remix',
 ]);
 export const SHELL_REGRESSION_BUDGETS = Object.freeze({
-  // Task 171 caps; Wave 49 comment condense se gzip ~194 KiB ho
-  // gaya, 245 drift >25% — gzip cap 245 -> 240 re-tighten.
+  // Task 171 caps; Wave 52 palette icons se gzip ~190 KiB, 240 drift
+  // >25% — gzip cap 240 -> 235 re-tighten.
   raw: 700 * 1024,
-  gzip: 240 * 1024,
+  gzip: 235 * 1024,
 });
 // Initial + lazy milakar total shell cap (purana 880 KiB cap): lazy
 // split size chhupa nahi sakta, total growth bhi gate mein hai.

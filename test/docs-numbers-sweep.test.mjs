@@ -64,12 +64,12 @@
 // note, SHARE table total label sach (demo samet).
 //
 // Current sach (coordinator board update par yahan bhi badlo — ledger,
-// tests aur CURRENT_WAVE teeno; saath mein docs ke 317/Waves 1–51 daave
+// tests aur CURRENT_WAVE teeno; saath mein docs ke 322/Waves 1–52 daave
 // aur neeche size pins):
-//   ledger 317/100,000 PASS (Waves 1–51), tests 2838/2838,
+//   ledger 322/100,000 PASS (Waves 1–52), tests 2887/2887,
 //   users 0, revenue ₹0, cost ₹0.
 // BOARD.md/README.md mein ledger+users+revenue chhapa hai; tests count
-// wahan chhapa NAHI hai (sweep mein verify hua), isliye 2838 ka pin
+// wahan chhapa NAHI hai (sweep mein verify hua), isliye 2887 ka pin
 // yahan CURRENT_TESTS constant mein hai aur neeche guard hai ki koi
 // current doc usse alag test-count daava na kare.
 //
@@ -90,9 +90,9 @@ import { fileURLToPath } from "node:url";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (rel) => readFileSync(join(root, rel), "utf8");
 
-const CURRENT_LEDGER = 317;
-const CURRENT_TESTS = 2838;
-const CURRENT_WAVE = 51;
+const CURRENT_LEDGER = 322;
+const CURRENT_TESTS = 2887;
+const CURRENT_WAVE = 52;
 
 // Task 185 mein fix ki gayi files: purana stale number -> 192 (coordinator
 // baad mein 212 tak le aaya; neeche check current pin se hota hai).
@@ -108,7 +108,7 @@ const FIXED_FILES = [
   "docs/RESERVE-OUTREACH-PACK.md", // 132 -> 192
   "docs/RELEASE-CHECKLIST.md", // 100 -> 192; Wave 27 Task 200: Waves 1–25 -> 1–26
 ];
-const STALE_LEDGER = [90, 100, 117, 132, 182, 192, 197, 202, 207, 212, 217, 222, 227, 232, 237, 242, 247, 252, 257, 262, 267, 272, 277, 282, 287, 292, 297, 302, 307, 312];
+const STALE_LEDGER = [90, 100, 117, 132, 182, 192, 197, 202, 207, 212, 217, 222, 227, 232, 237, 242, 247, 252, 257, 262, 267, 272, 277, 282, 287, 292, 297, 302, 307, 312, 317];
 
 // Historical allowlist: file -> us samay ke sahi ledger numbers.
 const HISTORICAL_LEDGER = {
@@ -146,6 +146,7 @@ const HISTORICAL_LEDGER = {
   "docs/RETROSPECTIVE-WAVE44-45.md": new Set([277, 282, 287]), // shuruaat 277, Wave 44 ant 282, ant 287 (Wave 45 ant)
   "docs/RETROSPECTIVE-WAVE46-47.md": new Set([287, 292, 297]), // shuruaat 287, Wave 46 ant 292, ant 297 (Wave 47 ant)
   "docs/RETROSPECTIVE-WAVE48-49.md": new Set([297, 302, 307]), // shuruaat 297, Wave 48 ant 302, ant 307 (Wave 49 ant)
+  "docs/RETROSPECTIVE-WAVE50-51.md": new Set([307, 312, 317]), // shuruaat 307, Wave 50 ant 312, ant 317 (Wave 51 ant)
 };
 // Historical test-count daave wali files (wave entries / shuruaat).
 const HISTORICAL_TEST_COUNTS = new Set([
@@ -205,6 +206,8 @@ const HISTORICAL_TEST_COUNTS = new Set([
   "docs/EXPORT-RUNTIME-FAIL-WAVE51.md", // sambandhit-batch subset counts, full-suite daava nahi (Wave 51)
   "docs/SHARE-DO-LINK-WAVE51.md", // sambandhit-batch subset count 135/135 pass, full-suite daava nahi (Wave 51)
   "docs/PRINT-ANNOTATION-WAVE51.md", // sambandhit-batch subset count 246/246 pass, full-suite daava nahi (Wave 51)
+  "docs/RETROSPECTIVE-WAVE50-51.md", // 2735/2791/2838 merge-time counts (Wave 51 ant)
+  "docs/SIM-SNAPSHOT-WAVE52.md", // sambandhit-batch subset count 155/155 pass, full-suite daava nahi (Wave 52)
 ]);
 
 // Historical "Waves 1–N" range daave: file -> us samay ke sahi N.
@@ -239,6 +242,7 @@ const HISTORICAL_WAVE_RANGES = {
   "docs/RETROSPECTIVE-WAVE44-45.md": new Set([43, 45]), // pichla retrospective 1–43, ye 1–45 (Wave 45 ant)
   "docs/RETROSPECTIVE-WAVE46-47.md": new Set([45, 47]), // pichla retrospective 1–45, ye 1–47 (Wave 47 ant)
   "docs/RETROSPECTIVE-WAVE48-49.md": new Set([47, 49]), // pichla retrospective 1–47, ye 1–49 (Wave 49 ant)
+  "docs/RETROSPECTIVE-WAVE50-51.md": new Set([49, 51]), // pichla retrospective 1–49, ye 1–51 (Wave 51 ant)
 };
 // 4-digit "N tests/pass" = full-suite scale daava; 3-digit subset counts
 // (107/227 tests pass) isse bahar hain. Historical snapshot allowlist:
@@ -263,7 +267,7 @@ const docFiles = [
     .map((f) => `.github/ISSUE_TEMPLATE/${f}`),
 ];
 
-test("BOARD/README current numbers pin: 317/100,000, users 0, ₹0", () => {
+test("BOARD/README current numbers pin: 322/100,000, users 0, ₹0", () => {
   for (const rel of ["docs/BOARD.md", "README.md"]) {
     const text = read(rel);
     assert.ok(
@@ -276,8 +280,8 @@ test("BOARD/README current numbers pin: 317/100,000, users 0, ₹0", () => {
   }
 });
 
-test("current tests pin 2838 hai (docs mein chhapa nahi, daava bhi alag nahi)", () => {
-  assert.equal(CURRENT_TESTS, 2838);
+test("current tests pin 2887 hai (docs mein chhapa nahi, daava bhi alag nahi)", () => {
+  assert.equal(CURRENT_TESTS, 2887);
   // "N/N tests|pass" ya "tests N/N" form ka current daava sirf CURRENT_TESTS ho sakta hai.
   const claim = /\b(\d{3,4})\/(\d{3,4})\s+(?:tests?\s+)?pass\b|\btests?\s+(\d{3,4})\/(\d{3,4})\b/gi;
   for (const rel of docFiles) {
@@ -436,23 +440,23 @@ test("koi doc/html nonzero users/revenue daava nahi karta (Task 230)", () => {
 // purana number current bolkar chhapa na rahe.
 const SIZE_PINS = {
   "docs/PERF-GATE.md": {
-    must: ["617.8 KiB", "868.4 KiB", "100.9 KiB", "103.0 KiB", "849–1,482"], // Wave 51 integration re-naap
-    stale: ["616.0 KiB", "867.8 KiB", "100.4 KiB", "102.4 KiB", "193.5 KiB", "617.1 KiB", "869.9 KiB", "103.9 KiB", "105.9 KiB", "196.2 KiB", "866.0 KiB", "614.2 KiB", "864.2 KiB", "103.6 KiB", "105.6 KiB", "198.2 KiB", "638.1 KiB", "899.9 KiB", "~854 KiB", "849–1,480", "627.1 KiB", "882.8 KiB", "611.0 KiB", "611.4 KiB", "863.6 KiB", "101.6 KiB", "201.0 KiB", "613.7 KiB", "867.2 KiB", "615.2 KiB", "868.7 KiB", "616.8 KiB", "870.6 KiB", "612.1 KiB", "865.9 KiB", "99.9 KiB", "102.0 KiB", "615.1 KiB", "869.6 KiB", "618.0 KiB", "872.6 KiB", "206.1 KiB", "613.9 KiB", "204.0 KiB", "100.1 KiB", "614.9 KiB", "868.2 KiB", "100.0 KiB", "102.1 KiB", "194.1 KiB"], // Wave 45 sweep: Wave 44 naap stale
+    must: ["615.4 KiB", "867.5 KiB", "101.3 KiB", "103.4 KiB", "849–1,482"], // Wave 52 integration re-naap
+    stale: ["617.8 KiB", "868.4 KiB", "100.9 KiB", "103.0 KiB", "193.9 KiB", "616.0 KiB", "867.8 KiB", "100.4 KiB", "102.4 KiB", "193.5 KiB", "617.1 KiB", "869.9 KiB", "103.9 KiB", "105.9 KiB", "196.2 KiB", "866.0 KiB", "614.2 KiB", "864.2 KiB", "103.6 KiB", "105.6 KiB", "198.2 KiB", "638.1 KiB", "899.9 KiB", "~854 KiB", "849–1,480", "627.1 KiB", "882.8 KiB", "611.0 KiB", "611.4 KiB", "863.6 KiB", "101.6 KiB", "201.0 KiB", "613.7 KiB", "867.2 KiB", "615.2 KiB", "868.7 KiB", "616.8 KiB", "870.6 KiB", "612.1 KiB", "865.9 KiB", "99.9 KiB", "102.0 KiB", "615.1 KiB", "869.6 KiB", "618.0 KiB", "872.6 KiB", "206.1 KiB", "613.9 KiB", "204.0 KiB", "100.1 KiB", "614.9 KiB", "868.2 KiB", "100.0 KiB", "102.1 KiB", "194.1 KiB"], // Wave 45 sweep: Wave 44 naap stale
   },
   "README.md": {
-    must: ["617.8 KiB", "868.4 KiB", "100.9 KiB", "6 validator-passed templates"], // Wave 51 integration re-naap
-    stale: ["616.0 KiB", "867.8 KiB", "100.4 KiB", "617.1 KiB", "869.9 KiB", "103.9 KiB", "196.2 KiB", "866.0 KiB", "614.2 KiB", "864.2 KiB", "103.6 KiB", "198.2 KiB", "288.9 KiB", "~103 KiB", "3 validator-passed templates", "615.1 KiB", "869.6 KiB", "613.9 KiB", "100.1 KiB", "611.4 KiB", "614.9 KiB", "868.2 KiB", "100.0 KiB", "863.6 KiB", "101.6 KiB"],
+    must: ["615.4 KiB", "867.5 KiB", "101.3 KiB", "6 validator-passed templates"], // Wave 52 integration re-naap
+    stale: ["617.8 KiB", "868.4 KiB", "100.9 KiB", "616.0 KiB", "867.8 KiB", "100.4 KiB", "617.1 KiB", "869.9 KiB", "103.9 KiB", "196.2 KiB", "866.0 KiB", "614.2 KiB", "864.2 KiB", "103.6 KiB", "198.2 KiB", "288.9 KiB", "~103 KiB", "3 validator-passed templates", "615.1 KiB", "869.6 KiB", "613.9 KiB", "100.1 KiB", "611.4 KiB", "614.9 KiB", "868.2 KiB", "100.0 KiB", "863.6 KiB", "101.6 KiB"],
   },
   "docs/LOAD-TIME-BUDGET.md": {
-    must: ["597,846 B (583.8 KiB)", "179,314 B (175.1 KiB)", "38 requests"], // Wave 51 integration boot re-naap
-    stale: ["595,979 B", "178,905 B", "596,947 B", "181,655 B", "593,095 B", "183,278 B", "589,989 B", "185,982 B", "603,950 B", "196,878 B", "608,567 B", "594.3 KiB", "37 requests", "585,275 B", "589,161 B", "592,387 B", "588,115 B", "192,468 B", "590,667 B", "193,270 B", "585,618 B", "187,577 B", "588,438 B", "188,518 B", "588,825 B", "188,679 B", "591,159 B", "189,707 B", "592,184 B", "190,182 B", "594,112 B", "190,887 B", "589,305 B", "188,658 B", "592,303 B", "189,619 B", "595,340 B", "190,668 B", "591,113 B", "188,454 B", "594,792 B", "179,552 B"],
+    must: ["600,520 B (586.4 KiB)", "179,551 B (175.3 KiB)", "38 requests"], // Wave 52 integration boot re-naap
+    stale: ["597,846 B", "179,314 B", "595,979 B", "178,905 B", "596,947 B", "181,655 B", "593,095 B", "183,278 B", "589,989 B", "185,982 B", "603,950 B", "196,878 B", "608,567 B", "594.3 KiB", "37 requests", "585,275 B", "589,161 B", "592,387 B", "588,115 B", "192,468 B", "590,667 B", "193,270 B", "585,618 B", "187,577 B", "588,438 B", "188,518 B", "588,825 B", "188,679 B", "591,159 B", "189,707 B", "592,184 B", "190,182 B", "594,112 B", "190,887 B", "589,305 B", "188,658 B", "592,303 B", "189,619 B", "595,340 B", "190,668 B", "591,113 B", "188,454 B", "594,792 B", "179,552 B"],
   },
   "docs/OFFLINE-INSTALL-HINDI.md": {
-    must: ["लगभग 101 KiB"], // Wave 51: demo export 100.9 KiB
+    must: ["लगभग 101 KiB"], // Wave 52: demo export 101.3 KiB
     stale: ["लगभग 100 KiB", "लगभग 104 KiB", "लगभग 102 KiB", "लगभग 89 KiB", "लगभग 91 KiB", "लगभग 92 KiB", "लगभग 98 KiB", "लगभग 99 KiB"],
   },
   "docs/RELEASE-CHECKLIST.md": {
-    must: ["headroom ~57 KiB"], // Wave 51: 160-103.0=57.0
+    must: ["headroom ~57 KiB"], // Wave 52: 160-103.4=56.6
     stale: ["headroom ~58 KiB hai", "headroom ~54 KiB hai", "headroom ~56 KiB hai", "headroom patla", "headroom ~69 KiB hai", "headroom ~67 KiB hai", "headroom ~66 KiB hai", "headroom ~65 KiB hai"],
   },
   // Task 230: Wave 28 ka +2 share table mein fisla tha.

@@ -6,6 +6,24 @@ export function createInputState() {
   return { left: false, right: false, jump: false };
 }
 
+// Wave52: ek hi state par keyboard+touch dono bandhe hain (app/
+// exporter). Har source apna holder rakhta hai; ek chhode to
+// doosra daba rahe — pehle ek ka release doosre ko bhi band kar
+// deta tha. Holder state object par nahi, WeakMap mein hai, taaki
+// state ka roop {left,right,jump} hi rahe.
+const inputHolders = new WeakMap();
+export function setInputHeld(state, action, holder, held) {
+  let byAction = inputHolders.get(state);
+  if (!byAction) {
+    byAction = { left: new Set(), right: new Set(), jump: new Set() };
+    inputHolders.set(state, byAction);
+  }
+  const holders = byAction[action];
+  if (!holders) return;
+  if (held) holders.add(holder); else holders.delete(holder);
+  try { state[action] = holders.size > 0; } catch { /* frozen state: chup */ }
+}
+
 const KEY_MAP = Object.freeze({
   ArrowLeft: 'left',
   KeyA: 'left',
@@ -44,19 +62,25 @@ export function attachKeyboard(target, state) {
   // Wave51: frozen/kharab state handler throw na kare.
   const st = state && (typeof state === 'object' || typeof state === 'function')
     ? state : createInputState();
-  const set = (action, value) => {
-    try { st[action] = value; } catch { /* frozen state: chup */ }
+  // Wave52: har key apna holder (ArrowRight+KeyD dono right hain;
+  // ek chhodo to doosra daba rahe, touch holder bhi).
+  const tokens = new Map();
+  const tokenFor = (code) => {
+    if (!tokens.has(code)) tokens.set(code, {});
+    return tokens.get(code);
   };
   const onKeyDown = (event) => {
     const action = keyToAction(event && event.code);
     if (!action || isFormControlKeyEvent(event)) return;
     if (typeof event.preventDefault === 'function') event.preventDefault();
-    set(action, true);
+    setInputHeld(st, action, tokenFor(event.code), true);
   };
   const onKeyUp = (event) => {
     const action = keyToAction(event && event.code);
     if (!action) return;
-    set(action, false); // focus badla ho tab bhi key atke nahi
+    // Focus badla ho tab bhi key atke nahi; bina dabaye keyup
+    // touch/doosri key ka holder nahi kaatta.
+    setInputHeld(st, action, tokenFor(event.code), false);
     if (isFormControlKeyEvent(event)) return;
     if (typeof event.preventDefault === 'function') event.preventDefault();
   };

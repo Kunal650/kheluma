@@ -25,7 +25,10 @@ const GREEN_DARK = [0x20, 0x7a, 0x44];
 const GOLD = [0xff, 0xd9, 0x7a];
 const GOLD_DARK = [0xc9, 0x8f, 0x2e];
 
-// ---- PNG encoder (RGBA, 8-bit, filter 0) --------------------------------
+// ---- PNG encoder (8-bit, filter 0; palette when exact) -------------------
+// Wave 52: icon art opaque hai aur rang <=256, isliye PLTE palette PNG
+// (colour type 3) pixel-exact rehta hai aur RGBA se ~6.4 KiB chhota hai
+// (shell headroom wapas, cap wahi). Rang zyada ya alpha ho to RGBA.
 const CRC_TABLE = (() => {
   const table = new Int32Array(256);
   for (let n = 0; n < 256; n++) {
@@ -58,23 +61,52 @@ export function encodePng(width, height, rgba) {
   if (rgba.length !== width * height * 4) {
     throw new Error(`encodePng: expected ${width * height * 4} bytes, got ${rgba.length}`);
   }
+  // Palette exact hai tabhi: har pixel opaque aur kul rang <= 256.
+  const palette = new Map();
+  let paletteOk = true;
+  for (let i = 0; i < rgba.length; i += 4) {
+    if (rgba[i + 3] !== 255) { paletteOk = false; break; }
+    const key = (rgba[i] << 16) | (rgba[i + 1] << 8) | rgba[i + 2];
+    if (!palette.has(key)) {
+      if (palette.size === 256) { paletteOk = false; break; }
+      palette.set(key, palette.size);
+    }
+  }
   const ihdr = Buffer.alloc(13);
   ihdr.writeUInt32BE(width, 0);
   ihdr.writeUInt32BE(height, 4);
   ihdr[8] = 8; // bit depth
-  ihdr[9] = 6; // colour type RGBA
-  // compression/filter/interlace stay 0
-  const raw = Buffer.alloc(height * (1 + width * 4));
-  for (let y = 0; y < height; y++) {
-    raw[y * (1 + width * 4)] = 0; // filter: none
-    rgba.copy(raw, y * (1 + width * 4) + 1, y * width * 4, (y + 1) * width * 4);
+  const parts = [Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])];
+  if (paletteOk) {
+    ihdr[9] = 3; // colour type palette
+    const plte = Buffer.alloc(palette.size * 3);
+    for (const [key, idx] of palette) {
+      plte[idx * 3] = (key >> 16) & 255; plte[idx * 3 + 1] = (key >> 8) & 255; plte[idx * 3 + 2] = key & 255;
+    }
+    const raw = Buffer.alloc(height * (1 + width));
+    for (let y = 0; y < height; y++) {
+      raw[y * (1 + width)] = 0; // filter: none
+      for (let x = 0; x < width; x++) {
+        const i = (y * width + x) * 4;
+        raw[y * (1 + width) + 1 + x] =
+          palette.get((rgba[i] << 16) | (rgba[i + 1] << 8) | rgba[i + 2]);
+      }
+    }
+    parts.push(chunk('IHDR', ihdr), chunk('PLTE', plte),
+      chunk('IDAT', deflateSync(raw, { level: 9 })));
+  } else {
+    ihdr[9] = 6; // colour type RGBA
+    const raw = Buffer.alloc(height * (1 + width * 4));
+    for (let y = 0; y < height; y++) {
+      raw[y * (1 + width * 4)] = 0; // filter: none
+      rgba.copy(raw, y * (1 + width * 4) + 1, y * width * 4, (y + 1) * width * 4);
+    }
+    parts.push(chunk('IHDR', ihdr),
+      chunk('IDAT', deflateSync(raw, { level: 9 })));
   }
-  return Buffer.concat([
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    chunk('IHDR', ihdr),
-    chunk('IDAT', deflateSync(raw, { level: 9 })),
-    chunk('IEND', Buffer.alloc(0)),
-  ]);
+  // compression/filter/interlace stay 0
+  parts.push(chunk('IEND', Buffer.alloc(0)));
+  return Buffer.concat(parts);
 }
 
 // ---- Original art, as signed-distance shapes in 512 design space --------

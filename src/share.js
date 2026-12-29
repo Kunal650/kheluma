@@ -738,9 +738,12 @@ function extractPayload(input) {
 }
 
 /** Share nishan dhoondho (Task 302): 'g=g1.' (bada- */
+// Task 322: 'g 1.' (g aur ank ke beech space/tab/newline)
+// akele cleanPayload se khulta tha par gina nahi jaata tha,
+// isliye doosra game aur budget dono chhup jaate the.
 function findShareMarkers(s) {
   const markers = [];
-  const re = /g\s*=\s*g[1\u0967١]\s*[.:]\s*|g[1\u0967١]\s*[.:]\s*/gi;
+  const re = /g\s*=\s*g\s*[1\u0967١]\s*[.:]\s*|g\s*[1\u0967١]\s*[.:]\s*/gi;
   let m;
   while ((m = re.exec(s)) !== null) {
     const before = m.index > 0 ? s[m.index - 1] : '';
@@ -754,8 +757,11 @@ function findShareMarkers(s) {
 }
 
 /** Poora link URL-encoded aaya ho (%23g%3Dg1....) t */
+// Task 322: %67/%47 (g/G), %31 (1) aur %20/%09/%0a/%0d
+// (space/tab/newline) bhi kholo — '#g=%67%31....' aur
+// '#g=g%201....' akele khulte the par ginati mein nahi the.
 function structuralPercentDecode(s) {
-  return s.replace(/%(23|3d|26|3f|2e)/gi,
+  return s.replace(/%(23|3d|26|3f|2e|67|47|31|20|09|0a|0d)/gi,
     (m, hex) => String.fromCharCode(parseInt(hex, 16)));
 }
 
@@ -851,6 +857,13 @@ export function hasSharePasteMarker(input) {
   const s = sharePasteText(input);
   if (findShareMarkers(s).length > 0 || bareShareLike(s) ||
       /(?:^|[^A-Za-z0-9])g\s*=\s*(?:$|[&;?#])/.test(s)) return true;
+  // Task 322: variant roop mein hi dikhne wala nishan
+  // (khelo%67%31....) bhi wajah bole, chup edit nahi.
+  for (const variant of shareVariantTexts(s)) {
+    if (findShareMarkers(variant).length > 0 || bareShareLike(variant)) {
+      return true;
+    }
+  }
   const twice = structuralPercentDecode(s.replace(/%25/gi, '%'));
   return twice !== s && findShareMarkers(twice).length > 0;
 }
@@ -1106,7 +1119,8 @@ export function decodeShareHash(input) {
   const s = sharePasteText(input);
   const candidates = shareCandidates(s);
   const duplicate = () => fail([
-    err('LANDING_DUPLICATE_GAME', 'share text carries more than one game'),
+    err('LANDING_DUPLICATE_GAME',
+      'share text carries more than one game or too many candidates'),
   ]);
   if (candidates.total > 8) return duplicate();
   if (candidates.total >= 1) {

@@ -1419,6 +1419,27 @@ function buildRuntimeBundle(provided, css) {
     bootstrapCode: escapeInlineJs(minifyJs(khelumaExportBootstrap.toString())) };
 }
 
+// Task 321: toota/stub sfx drop (degraded), export fail nahi.
+function sfxUsable(provided) {
+  const source = provided.get('sfx');
+  if (typeof source !== 'string') return false;
+  const findings = [];
+  scanExternal(source, 'sfx', findings);
+  const r = findings.length ? null : transformModule('sfx', source);
+  if (!r || r.error || !r.exportMap.has('createSfx')) return false;
+  return r.deps.every((d) => provided.has(d)) && r.imports.every(
+    ({ dep, exported }) => {
+      const t = transformModule(dep, provided.get(dep));
+      return !t.error && t.exportMap.has(exported);
+    });
+}
+// Rule-hi-nahi css (comment/JSON) style nahi; external css
+// bundle mein pehle ki tarah EXPORT_EXTERNAL_REF fail hogi.
+function cssUsable(css) {
+  return typeof css === 'string' && !css.trimStart().startsWith('<') &&
+    /[^{}]+\{[^{}]*:[^{}]*\}/.test(css.replace(/\/\*[\s\S]*?\*\//g, ''));
+}
+
 let bundleCache = null;
 function runtimeBundle(provided, css) {
   const entries = [...provided.entries()];
@@ -1459,12 +1480,14 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
       ? runtimeSources.lang : undefined)
   );
   const ui = EXPORT_UI[lang];
+  let degraded = []; // Task 321: ['sfx'|'css'] jo file mein nahi gaya
   const fail = (errors, warnings = [], externalRequests = 0) => ({
     ok: false,
     html: null,
     bytes: 0,
     overCap: false,
     lang,
+    degraded,
     sizeReport: { hi: '', en: '', hinglish: '' },
     externalRequests,
     filename,
@@ -1501,6 +1524,13 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
       warnings
     );
   }
+  // Task 321: degraded haalat; warning sirf bani file par.
+  if (!sfxUsable(provided)) {
+    provided.delete('sfx');
+    degraded.push('sfx');
+  }
+  const cssOk = cssUsable(sources.css);
+  if (!cssOk) degraded.push('css');
   const missing = EXPORT_REQUIRED_MODULES.filter((name) => !provided.has(name));
   if (missing.length) {
     return fail(
@@ -1515,15 +1545,20 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
     );
   }
 
-  const css =
-    typeof sources.css === 'string' && sources.css.trim() &&
-    !sources.css.trimStart().startsWith('<') ? sources.css : FALLBACK_CSS;
+  const cssFindings = [];
+  if (typeof sources.css === 'string') scanExternal(sources.css, 'css', cssFindings);
+  const css = cssOk || cssFindings.length
+    ? sources.css : FALLBACK_CSS;
   const bundle = runtimeBundle(provided, css);
   if (bundle.errors) {
     return fail(bundle.errors.map((e) => ({ ...e })), warnings,
       bundle.externalRequests);
   }
   warnings.push(...bundle.urlWarnings.map((w) => ({ ...w })));
+  for (const name of degraded) warnings.push({ // Task 321
+    code: `EXPORT_DEGRADED_${name.toUpperCase()}`, path: name,
+    message: `exported file degraded: ${name} missing or broken`,
+  });
   const moduleCode = bundle.moduleCode;
 
   const gameJson = escapeJsonForScript(JSON.stringify(clean));
@@ -1589,6 +1624,7 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
     bytes,
     overCap,
     lang,
+    degraded,
     sizeReport: {
       hi: `फ़ाइल का आकार: ${formatKb(bytes)} (सीमा ${formatKb(EXPORT_MAX_BYTES)}) · बाहर से लोड: 0 · इंटरनेट के बिना चलेगी${overCap ? ' · ⚠️ सीमा से बड़ी है' : ''}`,
       en: `File size: ${formatKb(bytes)} (cap ${formatKb(EXPORT_MAX_BYTES)}) · External requests: 0 · Plays offline${overCap ? ' · ⚠️ over cap' : ''}`,

@@ -152,6 +152,24 @@
 // safed chhapta tha. Foreign jagah mein yehi naam
 // aam svg/math tatva hain, wahan kuch nahi badla.
 // Detail: docs/PRINT-ANNOTATION-WAVE51.md.
+// Wave 52 Task 324 mein basefont ke aur roop aur
+// doosre purane tatva band hue: xmp raw-text hai
+// par p band karta hai (raw skip stack nahi badalta
+// tha, isliye desc>p>xmp ke baad wala nakli shield
+// asal maan kar PASS deta tha), li/dd/dt/search bhi
+// p band karte hain, rb/rtc/rp/rt ruby scope mein
+// implied end tag chalate hain (ruby>p/li>rb ke
+// peeche p/li girta hai), caption/colgroup/tbody/
+// td/tfoot/th/thead/tr integration ke andar ignore
+// hain chahe table foreign seema ke bahar ho (purana
+// guard table ancestor dekh kar unhe special tatva
+// rakh kar </desc> rok deta tha), frame void/ignore
+// hai aur frameset ke andar frame src nested
+// document hai (fail-closed), aur dialog/search/
+// keygen special tatva hain. Foreign jagah mein
+// yehi naam aam svg/math tatva hain, wahan kuch
+// nahi badla.
+// Detail: docs/PRINT-BASEFONT-WAVE52.md.
 import {
   readFileSync, readdirSync, mkdtempSync, mkdirSync,
   writeFileSync, rmSync,
@@ -2535,15 +2553,16 @@ const SPECIAL_TAGS = new Set([
   'address', 'applet', 'area', 'article', 'aside',
   'base', 'basefont', 'bgsound', 'blockquote', 'body',
   'br', 'button', 'caption', 'center', 'col',
-  'colgroup', 'dd', 'details', 'dir', 'div', 'dl',
-  'dt', 'embed', 'fieldset', 'figcaption', 'figure',
-  'footer', 'form', 'frame', 'frameset', 'h1', 'h2',
-  'h3', 'h4', 'h5', 'h6', 'head', 'header', 'hgroup',
-  'hr', 'html', 'iframe', 'img', 'input', 'isindex',
-  'li', 'link', 'listing', 'main', 'marquee', 'menu',
-  'meta', 'nav', 'noembed', 'noframes', 'noscript',
-  'object', 'ol', 'p', 'param', 'plaintext', 'pre',
-  'script', 'section', 'select', 'source', 'style',
+  'colgroup', 'dd', 'details', 'dialog', 'dir', 'div',
+  'dl', 'dt', 'embed', 'fieldset', 'figcaption',
+  'figure', 'footer', 'form', 'frame', 'frameset',
+  'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'head', 'header',
+  'hgroup', 'hr', 'html', 'iframe', 'img', 'input',
+  'isindex', 'keygen', 'li', 'link', 'listing', 'main',
+  'marquee', 'menu', 'meta', 'nav', 'noembed',
+  'noframes', 'noscript', 'object', 'ol', 'p', 'param',
+  'plaintext', 'pre', 'script', 'search', 'section',
+  'select', 'source', 'style',
   'summary', 'table', 'tbody', 'td', 'template',
   'textarea', 'tfoot', 'th', 'thead', 'title', 'tr',
   'track', 'ul', 'wbr', 'xmp',
@@ -2570,8 +2589,8 @@ const SPECIFIC_END_TAGS = new Set([
   'figcaption', 'figure', 'footer', 'form', 'h1', 'h2',
   'h3', 'h4', 'h5', 'h6', 'header', 'hgroup', 'li',
   'listing', 'main', 'menu', 'nav', 'ol', 'p', 'pre',
-  'section', 'select', 'summary', 'table', 'tbody',
-  'td', 'tfoot', 'th', 'thead', 'tr', 'ul',
+  'search', 'section', 'select', 'summary', 'table',
+  'tbody', 'td', 'tfoot', 'th', 'thead', 'tr', 'ul',
 ]);
 const P_CLOSER_TAGS = new Set([
   'address', 'article', 'aside', 'blockquote', 'center',
@@ -2579,7 +2598,7 @@ const P_CLOSER_TAGS = new Set([
   'figcaption', 'figure', 'footer', 'form', 'h1', 'h2',
   'h3', 'h4', 'h5', 'h6', 'header', 'hgroup', 'hr',
   'listing', 'main', 'menu', 'nav', 'ol', 'p', 'pre',
-  'section', 'summary', 'table', 'ul', 'xmp',
+  'search', 'section', 'summary', 'table', 'ul', 'xmp',
 ]);
 const MATH_TEXT_TAGS = new Set(['mi', 'mo', 'mn', 'ms', 'mtext']);
 function isIntegrationPoint(ns, name, attrs) {
@@ -2744,13 +2763,69 @@ function applyImpliedCloses(stack, name, floor = 0) {
            scopeStops.includes(e.name))) return;
     }
   };
+  // P button scope mein hai: applet/caption/table/
+  // td/th/marquee/object seema ke paar wala p band
+  // nahi hota (Wave 52; purana guard marquee/applet
+  // ke andar ke div/xmp se bahar wala p gira deta
+  // tha). Integration/foreign seema closeIfOpen
+  // mein pehle se hai.
+  const pScopeStops = [
+    'applet', 'button', 'caption', 'marquee', 'object',
+    'select', 'table', 'td', 'th',
+  ];
   if (P_CLOSER_TAGS.has(name)) {
-    closeIfOpen(['p'],
-      ['button', 'table', 'td', 'th', 'caption', 'select', 'object']);
+    closeIfOpen(['p'], pScopeStops);
   }
-  if (name === 'li') closeIfOpen(['li'], ['ul', 'ol', 'menu']);
+  // Li/dd/dt bhi p band karte hain (Wave 52; purana
+  // guard desc>p>li ke baad p khula rakh kar
+  // </desc> rok deta tha aur nakli shield asal
+  // maan kar PASS deta tha). Search P_CLOSER mein
+  // hai, xmp ka p-band raw-text skip se pehle
+  // bulane wala chalata hai (neeche teeno scanner).
+  if (name === 'li') {
+    closeIfOpen(['li'], ['ul', 'ol', 'menu']);
+    closeIfOpen(['p'], pScopeStops);
+  }
   if (name === 'dt' || name === 'dd') {
     closeIfOpen(['dt', 'dd'], ['dl']);
+    closeIfOpen(['p'], pScopeStops);
+  }
+  // Rb/rtc/rp/rt (Wave 52): ruby scope mein ho to
+  // implied end tag chalta hai — current node
+  // dd/dt/li/optgroup/option/p/rb/rp/rt/rtc ho to
+  // woh girta hai (rp/rt mein rtc nahi girta).
+  // Purana guard ruby>p/li>rb ke peeche p/li khula
+  // rakh kar </desc> rok deta tha aur nakli shield
+  // asal maan kar PASS deta tha. Ruby na ho ya
+  // foreign/integration seema ke paar ho to kuch
+  // nahi girta.
+  if (['rb', 'rtc', 'rp', 'rt'].includes(name)) {
+    let rubyInScope = false;
+    for (let idx = stack.length - 1; idx >= floor; idx--) {
+      const e = stack[idx];
+      if (e.elNs === 'html' && e.name === 'ruby') {
+        rubyInScope = true;
+        break;
+      }
+      if (e.integration || e.foreign ||
+          (e.elNs === 'html' &&
+           ['applet', 'caption', 'marquee', 'object',
+            'table', 'td', 'th'].includes(e.name))) break;
+    }
+    if (rubyInScope) {
+      const implied = [
+        'dd', 'dt', 'li', 'optgroup', 'option', 'p',
+        'rb', 'rp', 'rt', 'rtc',
+      ];
+      while (stack.length > floor) {
+        const top = stackTop(stack);
+        if (top.elNs !== 'html' ||
+            !implied.includes(top.name) ||
+            ((name === 'rp' || name === 'rt') &&
+             top.name === 'rtc')) break;
+        stack.pop();
+      }
+    }
   }
   if (name === 'option') closeIfOpen(['option']);
   if (name === 'optgroup') {
@@ -2898,18 +2973,35 @@ function pushStackEntry(stack, tag, opts = {}) {
     // hai (Wave 51, upar wala niyam).
     return;
   }
+  // Caption/colgroup/tbody/td/tfoot/th/thead/tr
+  // (Wave 52): ye sirf usi HTML sandarbh ke table
+  // mein bante hain. Table foreign/integration
+  // seema ke bahar ho (table>svg>desc>td) to token
+  // in-body mein ignore hai — purana guard table
+  // ancestor dekh kar td/caption ko special tatva
+  // rakh kar </desc> rok deta tha aur nakli shield
+  // asal maan kar PASS deta tha. Template ke andar
+  // ye tatva bante hain, wahan rok nahi hai.
   if (!opts.inTemplate &&
       ['caption', 'colgroup', 'tbody', 'td', 'tfoot',
-       'th', 'thead', 'tr'].includes(tag.name) &&
-      !stack.slice(floor).some((e) =>
-        e.elNs === 'html' && e.name === 'table')) {
-    return;
+       'th', 'thead', 'tr'].includes(tag.name)) {
+    let tableInContext = false;
+    for (let idx = stack.length - 1; idx >= floor; idx--) {
+      const e = stack[idx];
+      if (e.integration || e.foreign) break;
+      if (e.elNs === 'html' && e.name === 'table') {
+        tableInContext = true;
+        break;
+      }
+    }
+    if (!tableInContext) return;
   }
-  if (tag.name === 'frame' &&
-      !stack.slice(floor).some((e) =>
-        e.elNs === 'html' && e.name === 'frameset')) {
-    return;
-  }
+  // Frame (Wave 52): frameset ke andar void hai,
+  // baaki jagah ignore hai — stack mein kabhi nahi
+  // rehta. Purana guard frameset ancestor dekh kar
+  // use special tatva rakh kar </desc>/</frameset>
+  // rok deta tha.
+  if (tag.name === 'frame') return;
   if (tag.name === 'form' && !opts.inTemplate &&
       stack.slice(floor).some((e) =>
         e.elNs === 'html' && e.name === 'form')) {
@@ -3085,6 +3177,14 @@ function metaScanEncoding(bytes) {
       continue;
     }
     if (RAW_TEXT_TAGS.has(tag.name) && !top?.foreign) {
+      // Xmp raw-text hai par p band karta hai (Wave
+      // 52; warna desc>p>xmp ke baad CDATA bogus maan
+      // kar andar ka meta ghoshna maan liya jaata tha,
+      // jabki desc band hokar CDATA asal hai aur meta
+      // text hai).
+      if (tag.name === 'xmp') {
+        applyImpliedCloses(stack, 'xmp', floorOf());
+      }
       // Raw-text/RCDATA ke andar ka meta ghoshna nahi
       // hai (Wave 44/45).
       const close = new RegExp(
@@ -3501,6 +3601,14 @@ function foreignStyleParse(html, start) {
           (tag.name === 'style' || tag.name === 'script')));
     if (rawText) {
       if (top.foreign && tag.selfClosing) continue;
+      // Xmp p band karta hai (Wave 52; warna
+      // style>desc>p>xmp ke baad CDATA bogus maan kar
+      // safed rule adrishya tha aur kaala rule nakli
+      // shield tha, jabki desc band hokar CDATA asal
+      // hai).
+      if (tag.name === 'xmp' && !top.foreign) {
+        applyImpliedCloses(stack, 'xmp', floorOf());
+      }
       if (tag.name === 'style' && top.foreign) {
         const inner = foreignStyleParse(html, i);
         addText(inner.content, false);
@@ -3727,6 +3835,15 @@ function scanHtmlElements(html) {
         (ns === 'svg' &&
           (tag.name === 'style' || tag.name === 'script')));
     if (rawText) {
+      // Xmp raw-text hai par p band karta hai (Wave
+      // 52; purana guard raw skip mein stack nahi
+      // badalta tha, isliye desc>p>xmp ke baad p
+      // </desc> rok deta tha aur foreign link/CDATA
+      // shield asal maan kar PASS deta tha, jabki
+      // kagaz par safed chhapta tha).
+      if (tag.name === 'xmp' && !inForeign()) {
+        applyImpliedCloses(stack, 'xmp', floorOf());
+      }
       if (inForeign() && tag.selfClosing) {
         // SVG script/style self-closing khaali hai;
         // HTML wala self-closing raw-text hi rehta hai.
@@ -3831,8 +3948,26 @@ function scanHtmlElements(html) {
         ((tag.name === 'svg' || tag.name === 'math')
           ? tag.name
           : mglyph && !inForeign() ? 'math' : currentNs());
+      // Frame sirf frameset ke andar nested document
+      // hai (Wave 52); desc/plain jagah mein frame
+      // token ignore hai, foreign frame aam tatva
+      // hai. Seema ke paar wala frameset frame nahi
+      // banata.
+      let frameInFrameset = false;
+      if (tag.name === 'frame' && !effectiveForeign) {
+        for (let idx = stack.length - 1;
+             idx >= floorOf(); idx--) {
+          const e = stack[idx];
+          if (e.integration || e.foreign) break;
+          if (e.elNs === 'html' && e.name === 'frameset') {
+            frameInFrameset = true;
+            break;
+          }
+        }
+      }
       elements.push({
         ...tag, foreign: effectiveForeign, ns: effectiveNs,
+        frameInFrameset,
       });
     }
     if (tag.name === 'select' && !inForeign() && !inert) {
@@ -4022,6 +4157,11 @@ function pageCss(page, base = root) {
           state.unresolvedImports.push(
             'noscript ke andar shadowrootmode template guard jaanch nahi sakta: shadow DOM ka rang kagaz par chhap sakta hai'
           );
+        } else if (el.name === 'frame' && !el.foreign &&
+            el.attrs.has('src') && el.frameInFrameset) {
+          state.unresolvedImports.push(
+            'noscript ke andar frameset frame nested document guard jaanch nahi sakta: scripting band ho to andar ka rang kagaz par chhap sakta hai'
+          );
         }
       }
     };
@@ -4073,7 +4213,9 @@ function pageCss(page, base = root) {
     if ((el.name === 'iframe' &&
           (el.attrs.has('srcdoc') || el.attrs.has('src'))) ||
         (el.name === 'object' && el.attrs.has('data')) ||
-        (el.name === 'embed' && el.attrs.has('src'))) {
+        (el.name === 'embed' && el.attrs.has('src')) ||
+        (el.name === 'frame' && el.attrs.has('src') &&
+         el.frameInFrameset)) {
       // Nested document kagaz par chhapta hai, uske
       // rang guard dekh nahi sakta — fail-closed.
       if (!el.foreign) {

@@ -9,11 +9,14 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 317/100,000 PASS
-(Waves 1–51; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 322/100,000 PASS
+(Waves 1–52; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 52 — export degraded/share budget/sim snapshot/print basefont/retrospective (tasks 321–325 PASS, 2026-12-29)
+- Export degraded 3 asal bug fix (degraded export chup tha, toota sfx stub/poora fail, comment-only css zehreela cache self-heal kabhi nahi — ab notice teeno bhasha + heal); share budget percent-encoded g1 aur g-space roop ginati se bahar the (doosra sahi game chhup jaata tha) + budget wajah sach, kata/badla kabhi nahi khulta CRC pin barkarar; sim snapshot keyboard+touch saajha holder (ek ka release doosre ka daba band karta tha) fix, hash pin barkarar; print basefont 5 chhed-parivaar synthetic band mutation proof asal print UNTESTED; Wave 50–51 retrospective gate 0/10 sach. Palette icons pixel-exact ~6.4 KiB chhote, shell headroom 52.5 KiB cap nahi badhaya total 867.5 KiB initial 615.4 KiB, gzip cap 240→235 re-tighten, export pin 106 KiB nahi badhaya (demo 101.3 KiB, largest 103.4 KiB), load raw 600,520 B gzip 179,551 B. Real phone UNTESTED. Users 0, revenue ₹0.
 
 ### Wave 51 — export runtime fail/share do-link/sim input boolean/print annotation/docs stale sweep (tasks 316–320 PASS, 2026-12-29)
 - Export runtime fail 3 asal bug fix (200 HTML/partial module par tooti file safal download, optional sfx/css fail par poora export fail, retry par sab dobara fetch/do click do load — ab jaanch/degraded self-heal/per-module cache/timeout); share do-link encoded/QP aur Roman-chipka bare doosra link chhupa tha + king=g1. nishan bug + budget sab roop milakar, faisla CRC se kata/badla kabhi nahi khulta; sim input throwing/mutating getter hang aur keyboard/touch frozen state throw fix, hash pin barkarar; print annotation integration-point basefont/bgsound/isindex/frameset chhed synthetic band mutation proof asal print UNTESTED; docs stale sweep Wave 49/50 supersede notes + guard sakht. Shell comment condense headroom 51.6 KiB cap nahi badhaya total 868.4 KiB initial 617.8 KiB, export pin 106 KiB nahi badhaya (demo 100.9 KiB, largest 103.0 KiB), load raw 597,846 B gzip 179,314 B. Real phone UNTESTED. Users 0, revenue ₹0.

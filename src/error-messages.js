@@ -58,7 +58,7 @@ export const ERROR_MESSAGES = Object.freeze({
   SHARE_CORRUPT: msg('लिंक खराब हो गया है — भेजने वाले से नया लिंक माँगो।', 'This link is damaged — ask the sender for a fresh link.', 'Link kharab ho gaya hai — bhejne wale se naya link maango.'),
 
   LANDING_BAD_INPUT: msg('यह लिंक ठीक नहीं है — खेलुमा का सही शेयर लिंक खोलो।', 'This link is not right — open a proper Kheluma share link.', 'Ye link theek nahi hai — Kheluma ka sahi share link kholo.'),
-  LANDING_DUPLICATE_GAME: msg('लिंक में दो गेम घुस गए हैं — एक गेम वाला साफ़ लिंक माँगो।', 'This link carries two games — ask for a clean link with one game.', 'Link me do game ghus gaye hain — ek game wala saaf link maango.'),
+  LANDING_DUPLICATE_GAME: msg('लिंक में दो गेम या बहुत सारी चिपकी चीज़ें घुस गई हैं — एक गेम वाला साफ़ लिंक माँगो।', 'This link carries two games or too much pasted clutter — ask for a clean link with one game.', 'Link me do game ya bahut saari chipki cheezein ghus gayi hain — ek game wala saaf link maango.'),
   LANDING_NO_SHARED_GAME: msg('रीमिक्स के लिए पहले शेयर लिंक से आया गेम खोलो।', 'To remix, first open a game that came from a share link.', 'Remix ke liye pehle share link se aaya game kholo.'),
 
   QR_EMPTY: msg('QR बनाने के लिए लिंक खाली है — पहले शेयर लिंक बनाओ।', 'There is no link to make a QR from — make the share link first.', 'QR banane ke liye link khaali hai — pehle share link banao.'),
@@ -332,4 +332,28 @@ function signboardExportNoticePart(kind, count, lang) {
 export function formatSignboardExportNotice(warnings, lang = 'hi') {
   return signboardNotice(warnings, normalizeLang(lang),
     signboardExportNoticePart);
+}
+
+// Task 321: degraded export ka sach notice (teeno bhasha).
+// Input: warnings (EXPORT_DEGRADED_*) ya ['sfx','css'].
+export function formatExportDegradedNotice(input, lang = 'hi') {
+  if (!Array.isArray(input)) return null;
+  const has = (n, c) => input.some((w) => w === n || w?.code === c);
+  const sfx = has('sfx', 'EXPORT_DEGRADED_SFX');
+  const css = has('css', 'EXPORT_DEGRADED_CSS');
+  if (!sfx && !css) return null;
+  const l = normalizeLang(lang);
+  const T = {
+    hi: ['निकली फ़ाइल में आवाज़ नहीं है',
+      'असली स्टाइल नहीं मिली, इसलिए सादा स्टाइल लगी है',
+      'गेम चलेगा। नेट ठीक हो तो दोबारा एक्सपोर्ट करो — वापस आ सकता है।'],
+    en: ['the exported file has no sound',
+      'the real style was not found, so a plain style was used',
+      'The game will play. When the net is fine, export again — it may come back.'],
+    hinglish: ['nikli file me awaaz nahi hai',
+      'asli style nahi mili, isliye saada style lagi hai',
+      'Game chalega. Net theek ho to dobara export karo — wapas aa sakta hai.'],
+  }[l];
+  const parts = [sfx && T[0], css && T[1]].filter(Boolean);
+  return `⚠️ ${parts.join(l === 'hi' ? ' और ' : ' and ')} — ${T[2]}`;
 }

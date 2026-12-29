@@ -36,23 +36,31 @@ function pixels(buf) {
   const height = ihdr.readUInt32BE(4);
   const raw = inflateSync(Buffer.concat(
     chunks.filter((c) => c.type === 'IDAT').map((c) => c.data)));
-  assert.equal(raw.length, height * (1 + width * 4), 'inflated scanline bytes');
+  // Wave 52: opaque <=256-rang art palette (type 3, PLTE) mein pixel-exact
+  // aata hai; RGBA (type 6) bhi parser samjhta hai (encodePng fallback).
+  const bpp = ihdr[9] === 3 ? 1 : 4;
+  const plte = chunks.find((c) => c.type === 'PLTE')?.data;
+  assert.equal(raw.length, height * (1 + width * bpp), 'inflated scanline bytes');
   const px = (x, y) => {
+    assert.equal(raw[y * (1 + width * bpp)], 0, 'filter byte');
+    if (bpp === 1) {
+      const i = raw[y * (1 + width) + 1 + x] * 3;
+      return [plte[i], plte[i + 1], plte[i + 2], 255];
+    }
     const i = y * (1 + width * 4) + 1 + x * 4;
-    assert.equal(raw[y * (1 + width * 4)], 0, 'filter byte');
     return [raw[i], raw[i + 1], raw[i + 2], raw[i + 3]];
   };
   return { width, height, bitDepth: ihdr[8], colourType: ihdr[9], px, chunks };
 }
 
 for (const size of ICON_SIZES) {
-  test(`icon-${size}.png: valid PNG, ${size}x${size} RGBA, opaque, real art`, () => {
+  test(`icon-${size}.png: valid PNG, ${size}x${size} palette, opaque, real art`, () => {
     assert.ok(existsSync(new URL(`icon-${size}.png`, root)), 'exists on disk');
     const img = pixels(readBuf(`icon-${size}.png`));
     assert.equal(img.width, size);
     assert.equal(img.height, size);
     assert.equal(img.bitDepth, 8);
-    assert.equal(img.colourType, 6, 'RGBA');
+    assert.equal(img.colourType, 3, 'palette (Wave 52, pixel-exact)');
     assert.equal(img.chunks.at(-1).type, 'IEND');
     // Corners: opaque warm paper (maskable icons must not be transparent).
     for (const [x, y] of [[0, 0], [size - 1, 0], [0, size - 1], [size - 1, size - 1]]) {

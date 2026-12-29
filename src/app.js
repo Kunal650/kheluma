@@ -23,7 +23,7 @@ import { paletteVisibility } from './palette-visibility.js';
 import { applyLangTo, descriptorHTML, langOptionsHTML, userTextLang } from './apply-lang.js';
 import { eraseAt, eraseLabel } from './erase-entity.js';
 import { removeRule, ruleSummary, ruleDeleteLabels, ruleDeleteConfirmText } from './rule-delete.js';
-import { formatError, formatErrors, formatRulesImportNotice, formatSignboardImportNotice, formatSignboardExportNotice } from './error-messages.js';
+import { formatError, formatErrors, formatRulesImportNotice, formatSignboardImportNotice, formatSignboardExportNotice, formatExportDegradedNotice } from './error-messages.js';
 import { createTutorialProgress, tutorialProgressLabels } from './tutorial-progress.js';
 import { createPanMode, togglePanMode, setPanMode, isPanMode, panBy as panZoomBy, pointerAction, shouldPan, panLabel, panHint } from './pan-mode.js';
 import { createDraftRecovery, draftRecoveryLabels } from './draft-recovery.js';
@@ -146,8 +146,11 @@ export function boot(doc = document) {
   function renderExportSignboardNotice() {
     const node = el('export-notice');
     if (!node) return;
+    // Task 321: board + degraded dono sach ek notice mein.
     const text = exportSignboardWarnings
-      ? formatSignboardExportNotice(exportSignboardWarnings, lang) : null;
+      ? [formatSignboardExportNotice(exportSignboardWarnings, lang),
+        formatExportDegradedNotice(exportSignboardWarnings, lang)]
+        .filter(Boolean).join(' ') || null : null;
     if (!text) { node.hidden = true; setLiveText(node, ''); return; }
     node.setAttribute?.('lang', lang === 'hinglish' ? 'hi-Latn' : lang);
     node.hidden = false; // pehle dikhao, phir likho — ghoshna ho
@@ -1609,7 +1612,17 @@ export function boot(doc = document) {
     const langAtClick = lang;
     try {
       const { buildExportHtml, EXPORT_REQUIRED_MODULES } = await import('./exporter.js'); // Task 131: lazy
-      const out = buildExportHtml(gameAtClick, await loadRuntimeSources(EXPORT_REQUIRED_MODULES), { lang: langAtClick });
+      const sources = await loadRuntimeSources(EXPORT_REQUIRED_MODULES);
+      const out = buildExportHtml(gameAtClick, sources, { lang: langAtClick });
+      // Task 321: zehreela optional cache khaali — self-heal.
+      for (const w of out.warnings) {
+        if (w.code === 'EXPORT_DEGRADED_SFX' &&
+            runtimeCache.jsModules.sfx === sources.jsModules.sfx) {
+          delete runtimeCache.jsModules.sfx;
+        }
+        if (w.code === 'EXPORT_DEGRADED_CSS' &&
+            runtimeCache.css === sources.css) runtimeCache.css = null;
+      }
       if (!out.ok) {
         if (stale()) return; // Task 306: naye click/adopt ko na kuchlo
         noteExportSignboardWarnings(null); // Task 301: file bani nahi
