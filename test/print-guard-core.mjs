@@ -49,6 +49,14 @@
 // fail-closed hai (browser alag-alag maante hain).
 // docs/PRINT-CHARSET-WAVE43.md,
 // docs/PRINT-META-WAVE44.md.
+// Wave 45 Task 288 mein tokenizer kinare aur band
+// hue: script double-escape ke andar nakli meta/style,
+// <!-- --!-> band comment, bogus doctype ke baad meta,
+// template ke baad head mein late meta, entity-space
+// text, kai ambiguous meta, aur attribute/unclosed/
+// iframe ke andar nakli style/link shield (style/link/
+// inline ab regex nahi, asal element tokenizer se
+// aate hain). Detail: docs/PRINT-TOKENIZER-WAVE45.md.
 import {
   readFileSync, readdirSync, mkdtempSync, mkdirSync,
   writeFileSync, rmSync,
@@ -2159,6 +2167,203 @@ function parseTagAt(s, start) {
   }
   return { name, isEnd, attrs, selfClosing, end: i };
 }
+
+// Comment ka ant tokenizer ke niyam se (Wave 45):
+// <!--> aur <!---> abrupt band hain, --> aur --!>
+// band hain, aur --! ke baad '-' aaye to comment-end
+// state mein jaakar -...-> bhi band hai
+// (<!-- x --!-> ke baad wala meta asal hai; purana
+// regex --!?> dhundhta reh jaata tha aur meta
+// ghoshna dikhti hi nahi thi). Band na ho to -1.
+function commentEnd(s, i) {
+  let j = i + 4;
+  if (s[j] === '>') return j + 1;
+  if (s[j] === '-' && s[j + 1] === '>') return j + 2;
+  while (j < s.length) {
+    const dash = s.indexOf('--', j);
+    if (dash === -1) return -1;
+    let k = dash + 2;
+    if (s[k] === '>') return k + 1;
+    if (s[k] === '!') {
+      k++;
+      if (s[k] === '>') return k + 1;
+      if (s[k] === '-') {
+        while (s[k] === '-') k++;
+        if (s[k] === '>') return k + 1;
+        j = k;
+        continue;
+      }
+    }
+    j = dash + 1;
+  }
+  return -1;
+}
+// Doctype ka ant tokenizer ke niyam se (Wave 45):
+// PUBLIC/SYSTEM ke quoted identifier ke andar ka >
+// doctype khatm nahi karta, par uske alawa [ ] subset
+// ya quote bogus doctype hai — pehla > hi ant hai,
+// uske baad wala meta/style asal hai. Purana guard
+// bracket-depth aur har quote ko subset maan kar
+// andar wala asal meta nigal jaata tha. Band na ho
+// to -1.
+function doctypeEnd(s, i) {
+  const ws = /[\t\n\f\r ]/;
+  let j = i + 9;
+  while (j < s.length && ws.test(s[j])) j++;
+  while (j < s.length && !ws.test(s[j]) && s[j] !== '>') j++;
+  while (j < s.length && ws.test(s[j])) j++;
+  const keyword = s.slice(j, j + 6).toLowerCase();
+  const quoted = () => {
+    while (j < s.length && ws.test(s[j])) j++;
+    const quote = s[j];
+    if (quote !== '"' && quote !== "'") return false;
+    const end = s.indexOf(quote, j + 1);
+    if (end === -1) { j = s.length; return false; }
+    j = end + 1;
+    return true;
+  };
+  if (keyword === 'public') {
+    j += 6;
+    if (quoted()) quoted();
+  } else if (keyword === 'system') {
+    j += 6;
+    quoted();
+  }
+  const end = s.indexOf('>', j);
+  return end === -1 ? -1 : end + 1;
+}
+// Script content ka ant (Wave 45): script-data
+// escaped/double-escaped state machine. <!-- ke baad
+// <script> aaye to double-escape hai — uske andar ka
+// pehla </script> sirf double-escape khatm karta hai,
+// script nahi; uske baad wala meta/style abhi bhi
+// script text hai aur doosra </script> asal ant hai.
+// Purana guard pehle </script> par ruk kar andar wale
+// nakli meta/style ko asal maan leta tha. --> escaped
+// aur double-escaped dono ko script-data mein laata
+// hai. Ant na mile to -1; mile to </script ka index.
+function scriptCloseIndex(s, start) {
+  let state = 'data';
+  let buf = '';
+  const isAlpha = (c) => c !== undefined && /[a-zA-Z]/.test(c);
+  const isDelim = (c) =>
+    c !== undefined && /[\t\n\f\r />]/.test(c);
+  for (let i = start; i < s.length; i++) {
+    const c = s[i];
+    const lower = isAlpha(c) ? c.toLowerCase() : c;
+    switch (state) {
+      case 'data':
+        if (c === '<') state = 'dataLess';
+        break;
+      case 'dataLess':
+        if (c === '/') state = 'dataEndOpen';
+        else if (c === '!') state = 'escapeStart';
+        else if (c !== '<') state = 'data';
+        break;
+      case 'dataEndOpen':
+        if (isAlpha(c)) { buf = lower; state = 'dataEndName'; }
+        else state = c === '<' ? 'dataLess' : 'data';
+        break;
+      case 'dataEndName':
+        if (isAlpha(c)) buf += lower;
+        else if (isDelim(c)) {
+          if (buf === 'script') return i - buf.length - 2;
+          state = 'data';
+        } else state = c === '<' ? 'dataLess' : 'data';
+        break;
+      case 'escapeStart':
+        if (c === '-') state = 'escapeStartDash';
+        else state = c === '<' ? 'dataLess' : 'data';
+        break;
+      case 'escapeStartDash':
+        if (c === '-') state = 'escapedDashDash';
+        else state = c === '<' ? 'dataLess' : 'data';
+        break;
+      case 'escaped':
+        if (c === '-') state = 'escapedDash';
+        else if (c === '<') state = 'escapedLess';
+        break;
+      case 'escapedDash':
+        if (c === '-') state = 'escapedDashDash';
+        else if (c === '<') state = 'escapedLess';
+        else state = 'escaped';
+        break;
+      case 'escapedDashDash':
+        if (c === '-') { /* wahi state */ }
+        else if (c === '>') state = 'data';
+        else if (c === '<') state = 'escapedLess';
+        else state = 'escaped';
+        break;
+      case 'escapedLess':
+        if (c === '/') { buf = ''; state = 'escapedEndOpen'; }
+        else if (isAlpha(c)) {
+          buf = lower; state = 'escapedStartName';
+        } else if (c === '-') state = 'escapedDash';
+        else if (c !== '<') state = 'escaped';
+        break;
+      case 'escapedStartName':
+        if (isAlpha(c)) buf += lower;
+        else if (isDelim(c)) {
+          state = buf === 'script' ? 'double' : 'escaped';
+        } else if (c === '<') state = 'escapedLess';
+        else if (c === '-') state = 'escapedDash';
+        else state = 'escaped';
+        break;
+      case 'escapedEndOpen':
+        if (isAlpha(c)) { buf = lower; state = 'escapedEndName'; }
+        else if (c === '<') state = 'escapedLess';
+        else if (c === '-') state = 'escapedDash';
+        else state = 'escaped';
+        break;
+      case 'escapedEndName':
+        if (isAlpha(c)) buf += lower;
+        else if (isDelim(c)) {
+          if (buf === 'script') return i - buf.length - 2;
+          state = 'escaped';
+        } else if (c === '<') state = 'escapedLess';
+        else if (c === '-') state = 'escapedDash';
+        else state = 'escaped';
+        break;
+      case 'double':
+        if (c === '-') state = 'doubleDash';
+        else if (c === '<') state = 'doubleLess';
+        break;
+      case 'doubleDash':
+        if (c === '-') state = 'doubleDashDash';
+        else if (c === '<') state = 'doubleLess';
+        else state = 'double';
+        break;
+      case 'doubleDashDash':
+        if (c === '-') { /* wahi state */ }
+        else if (c === '>') state = 'data';
+        else if (c === '<') state = 'doubleLess';
+        else state = 'double';
+        break;
+      case 'doubleLess':
+        if (c === '/') { buf = ''; state = 'doubleEndOpen'; }
+        else if (c === '-') state = 'doubleDash';
+        else if (c !== '<') state = 'double';
+        break;
+      case 'doubleEndOpen':
+        if (isAlpha(c)) { buf = lower; state = 'doubleEndName'; }
+        else if (c === '<') state = 'doubleLess';
+        else if (c === '-') state = 'doubleDash';
+        else state = 'double';
+        break;
+      case 'doubleEndName':
+        if (isAlpha(c)) buf += lower;
+        else if (isDelim(c)) {
+          state = buf === 'script' ? 'escaped' : 'double';
+        } else if (c === '<') state = 'doubleLess';
+        else if (c === '-') state = 'doubleDash';
+        else state = 'double';
+        break;
+      default:
+        state = 'data';
+    }
+  }
+  return -1;
+}
 // XML ghoshna jaisi syntax page ke bilkul shuru mein:
 // <?xml ... encoding="label" ...?>. Asal meta ho to
 // meta jeet-ta hai, ye sirf meta na hone par lagti hai.
@@ -2188,27 +2393,39 @@ function metaScanEncoding(bytes) {
   const xmlEnc = xmlDeclarationEncoding(s);
   let i = 0;
   let inHeadPhase = true;
-  let seenTemplate = false;
   let templateDepth = 0;
   let noscriptDepth = 0;
   let foreignDepth = 0;
-  let ambiguous = null;
+  // Saari ambiguous ghoshnaayein (Wave 45): pehli se
+  // milti asal ghoshna ke peeche doosri alag ambiguous
+  // ghoshna chhup nahi sakti — jo browser pehli ko
+  // nahi, doosri ko maanta hai, uske liye wahi pehli
+  // hai. Purana guard sirf pehli yaad rakhta tha.
+  const ambiguous = [];
   const finish = (encoding) => ({
     encoding,
-    ambiguous: ambiguous && ambiguous !== encoding ? ambiguous : null,
+    ambiguous: ambiguous.find((a) => a !== encoding) || null,
   });
   while (i < s.length) {
     const lt = s.indexOf('<', i);
     if (lt === -1) break;
+    // Head mein sirf whitespace/null character token
+    // rehne dete hain; entity wala space (&#32;, &Tab;)
+    // bhi whitespace hai, &nbsp; nahi (Wave 45: purana
+    // guard &#32; ko text maan kar head band kar deta
+    // tha aur late meta ghoshna dikhti hi nahi thi).
     if (inHeadPhase && !templateDepth && !noscriptDepth &&
-        !foreignDepth && /[^\t\n\f\r ]/.test(s.slice(i, lt))) {
+        !foreignDepth &&
+        /[^\t\n\f\r ]/.test(
+          decodeEntities(s.slice(i, lt)).replace(/\u0000/g, '')
+        )) {
       inHeadPhase = false;
     }
     i = lt;
     if (s.startsWith('<!--', i)) {
-      const end = /--!?>/.exec(s.slice(i + 2));
-      if (!end) break;
-      i = i + 2 + end.index + end[0].length;
+      const end = commentEnd(s, i);
+      if (end === -1) break;
+      i = end;
       continue;
     }
     if (foreignDepth && s.startsWith('<![CDATA[', i)) {
@@ -2218,24 +2435,9 @@ function metaScanEncoding(bytes) {
       continue;
     }
     if (/^<!doctype/i.test(s.slice(i, i + 9))) {
-      // Doctype: quote aur [ ] subset ke andar ka > tag
-      // khatm nahi karta, andar ka meta ghoshna nahi hai.
-      let j = i + 9;
-      let depth = 0;
-      while (j < s.length) {
-        const c = s[j];
-        if (c === '"' || c === "'") {
-          const end = s.indexOf(c, j + 1);
-          if (end === -1) { j = s.length; break; }
-          j = end + 1;
-          continue;
-        }
-        if (c === '[') depth++;
-        else if (c === ']') depth = Math.max(0, depth - 1);
-        else if (c === '>' && depth === 0) { j++; break; }
-        j++;
-      }
-      i = j;
+      const end = doctypeEnd(s, i);
+      if (end === -1) break;
+      i = end;
       continue;
     }
     if (!/^<\/?[a-zA-Z]/.test(s.slice(i, i + 3))) {
@@ -2252,8 +2454,15 @@ function metaScanEncoding(bytes) {
     const tagStart = i;
     i = tag.end;
     if (tag.isEnd) {
-      if (tag.name === 'head' || tag.name === 'body' ||
-          tag.name === 'html') inHeadPhase = false;
+      // </br> bhi head band karta hai (browser use <br>
+      // ki tarah leta hai); baaki anjaan end tag head
+      // mein ignore hote hain. Template/noscript/foreign
+      // ke andar ka end tag bahar ka head band nahi
+      // karta (Wave 45).
+      if (!templateDepth && !noscriptDepth && !foreignDepth &&
+          ['head', 'body', 'html', 'br'].includes(tag.name)) {
+        inHeadPhase = false;
+      }
       if (tag.name === 'template') {
         templateDepth = Math.max(0, templateDepth - 1);
       } else if (tag.name === 'noscript') {
@@ -2268,11 +2477,18 @@ function metaScanEncoding(bytes) {
       const decl = metaDeclaration(tag.attrs);
       if (decl) {
         const early = tagStart < 1024;
-        const lateInHead = inHeadPhase && !seenTemplate;
+        // Template band hone ke baad bhi head wahi hai —
+        // uske baad wala late meta asal hai (Wave 45:
+        // purana seenTemplate use hamesha ke liye rok
+        // deta tha). Template ke andar wala meta sirf
+        // 1024 ke andar ambiguous hai.
+        const lateInHead = inHeadPhase;
         const ambiguousCtx = templateDepth > 0 ||
           noscriptDepth > 0 || foreignDepth > 0;
         if (ambiguousCtx) {
-          if ((early || lateInHead) && !ambiguous) ambiguous = decl;
+          if (early || (lateInHead && !templateDepth)) {
+            ambiguous.push(decl);
+          }
         } else if (early || lateInHead) {
           return finish(decl);
         }
@@ -2282,31 +2498,47 @@ function metaScanEncoding(bytes) {
       continue;
     }
     if (tag.name === 'template') {
-      seenTemplate = true;
       templateDepth++;
       continue;
     }
     if (tag.name === 'noscript') { noscriptDepth++; continue; }
     if (tag.name === 'svg' || tag.name === 'math') {
       if (!tag.selfClosing) foreignDepth++;
-      inHeadPhase = false;
+      // Template/noscript ke andar ka svg bahar ka head
+      // band nahi karta (Wave 45).
+      if (!templateDepth && !noscriptDepth) inHeadPhase = false;
       continue;
     }
     if (RAW_TEXT_TAGS.has(tag.name) && !foreignDepth) {
-      // Raw-text/RCDATA ke andar ka meta ghoshna nahi hai.
-      const close = new RegExp(`</${tag.name}(?=[\\t\\n\\f\\r />])`, 'i')
-        .exec(s.slice(i));
-      if (!close) break;
-      const closeTag = parseTagAt(s, i + close.index);
+      // Raw-text/RCDATA ke andar ka meta ghoshna nahi
+      // hai; script mein double-escape wala pehla
+      // </script> ant nahi hai (Wave 45).
+      let closeIndex;
+      if (tag.name === 'script') {
+        closeIndex = scriptCloseIndex(s, i);
+      } else {
+        const close = new RegExp(
+          `</${tag.name}(?=[\\t\\n\\f\\r />])`, 'i'
+        ).exec(s.slice(i));
+        closeIndex = close ? i + close.index : -1;
+      }
+      if (closeIndex === -1) break;
+      const closeTag = parseTagAt(s, closeIndex);
       if (!closeTag) break;
       i = closeTag.end;
       continue;
     }
-    if (inHeadPhase && !HEAD_TAGS.has(tag.name)) {
+    // Template/noscript/foreign ke andar ka tag bahar
+    // ka head band nahi karta (Wave 45: template ke
+    // andar <div> ke baad late meta asal hai).
+    if (inHeadPhase && !templateDepth && !noscriptDepth &&
+        !foreignDepth && !HEAD_TAGS.has(tag.name)) {
       inHeadPhase = false;
     }
   }
-  if (ambiguous) return { encoding: ambiguous, ambiguous };
+  if (ambiguous.length) {
+    return { encoding: ambiguous[0], ambiguous: ambiguous[0] };
+  }
   if (xmlEnc) return { encoding: xmlEnc, ambiguous: null };
   return { encoding: null, ambiguous: null };
 }
@@ -2350,48 +2582,160 @@ function decodeCssBytes(bytes, fallbackLabel) {
   }
   return decodeWithEncoding(bytes, fallbackLabel || 'utf-8');
 }
-// Jo HTML hissa browser stylesheet ke roop mein nahi
-// lagata, use scan se hatao (Wave 38 + 41): comment
-// (--!> aur <!--> band roop samet), bogus comment
-// (<?...>, <!- ...>, </ ...>), script (double-escape
-// samet), template, noscript, aur raw-text/RCDATA
-// tatva textarea/title/xmp/noembed/noframes/plaintext
-// ke andar ka nakli <style> shield. keepTags ho to
-// khulne wala tag rehta hai (uske style attribute ke
-// liye, inline jaanch mein).
-function stripNonStyleHtml(html, keepTags = false) {
-  let out = html.replace(/<plaintext\b[\s\S]*$/i, ' ');
-  out = out.replace(/<!--(?:>|->|[\s\S]*?(?:-->|--!>))/g, ' ');
-  out = out.replace(
-    /<script\b[^>]*>[\s\S]*?<!--[\s\S]*?<script\b[\s\S]*?<\/script>[\s\S]*?<\/script>/gi,
-    ' '
-  );
-  out = out.replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, ' ');
-  out = out.replace(/<template\b[^>]*>[\s\S]*?<\/template\s*>/gi, ' ');
-  out = out.replace(/<noscript\b[^>]*>[\s\S]*?<\/noscript\s*>/gi, ' ');
-  const rawText = 'textarea|title|xmp|noembed|noframes';
-  // keepTags mein khulne wala tag rakho (style attribute
-  // ke liye) par naam badal kar: asal naam rakha to
-  // neeche wala bina-band regex use hi bina-band tatva
-  // maan kar baaki poora page kha jaata tha (Wave 42
-  // mutation mein mila: <title> ke baad ka har inline
-  // style guard ko dikhta hi nahi tha).
-  const keptTag = (whole) => {
-    const open = whole.slice(0, whole.indexOf('>') + 1);
-    return open.replace(/^<([a-z]+)/i, '<guard-kept-$1');
-  };
-  out = out.replace(
-    new RegExp(`<(${rawText})\\b[^>]*>[\\s\\S]*?<\\/\\1\\s*>`, 'gi'),
-    (whole) => keepTags ? keptTag(whole) : ' '
-  );
-  out = out.replace(
-    new RegExp(`<(${rawText})\\b[^>]*>[\\s\\S]*$`, 'i'),
-    (whole) => keepTags ? keptTag(whole) : ' '
-  );
-  out = out.replace(/<\?[^>]*>/g, ' ');
-  out = out.replace(/<![^>]*>/g, ' ');
-  out = out.replace(/<\/[^a-zA-Z][^>]*>/g, ' ');
-  return out;
+// Asal element tokenizer (Wave 45): style/link/inline
+// jaanch ke liye wohi tatva jo browser banata hai.
+// Purana regex scan attribute value ke andar ke nakli
+// <style>/<link> ko asal shield maan leta tha, bina-
+// band script/template/noscript aur iframe ke andar
+// ka shield bhi asal maan leta tha, aur quote ke
+// andar '>' aate hi asal style/link/inline rang
+// dikhna band ho jaata tha — sab par guard PASS deta
+// tha jabki kagaz par safed chhapta tha. Ab tag
+// parseTagAt se banta hai (attribute quote/entity/
+// duplicate-first/uppercase asal niyam se), comment/
+// doctype/bogus-comment/CDATA(foreign) chhod diye
+// jaate hain, script double-escape samet aur baaki
+// raw-text/RCDATA (style content samet, iframe bhi)
+// content ke saath skip hote hain, template/noscript
+// ke andar ka tatva inert hai (bina-band ho to EOF
+// tak), plaintext ke baad sab text hai. Foreign
+// (svg/math) frame aur integration point
+// (foreignObject/desc/title/annotation-xml) aur
+// breakout tag (svg ke andar <p> aadi) bhi ginne
+// jaate hain taaki foreign <link> shield na bane aur
+// breakout ke baad wala asal link dikhe.
+const BREAKOUT_TAGS = new Set([
+  'b', 'big', 'blockquote', 'body', 'br', 'center',
+  'code', 'dd', 'div', 'dl', 'dt', 'em', 'embed',
+  'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'head', 'hr',
+  'i', 'img', 'li', 'listing', 'menu', 'meta', 'nobr',
+  'ol', 'p', 'pre', 'ruby', 's', 'small', 'span',
+  'strong', 'strike', 'sub', 'sup', 'table', 'tt',
+  'u', 'ul', 'var',
+]);
+function scanHtmlElements(html) {
+  const elements = [];
+  let i = 0;
+  let templateDepth = 0;
+  let noscriptDepth = 0;
+  // Foreign frame stack: {name, foreign} — foreign
+  // frame svg/math ka, integration frame uske andar
+  // HTML jagah ka (foreign=false).
+  const frames = [];
+  const inForeign = () =>
+    frames.length > 0 && frames[frames.length - 1].foreign;
+  while (i < html.length) {
+    const lt = html.indexOf('<', i);
+    if (lt === -1) break;
+    i = lt;
+    if (html.startsWith('<!--', i)) {
+      const end = commentEnd(html, i);
+      if (end === -1) break;
+      i = end;
+      continue;
+    }
+    if (inForeign() && html.startsWith('<![CDATA[', i)) {
+      const end = html.indexOf(']]>', i + 9);
+      if (end === -1) break;
+      i = end + 3;
+      continue;
+    }
+    if (/^<!doctype/i.test(html.slice(i, i + 9))) {
+      const end = doctypeEnd(html, i);
+      if (end === -1) break;
+      i = end;
+      continue;
+    }
+    if (!/^<\/?[a-zA-Z]/.test(html.slice(i, i + 3))) {
+      if (['!', '?', '/'].includes(html[i + 1])) {
+        const end = html.indexOf('>', i);
+        if (end === -1) break;
+        i = end + 1;
+      } else i++;
+      continue;
+    }
+    const tag = parseTagAt(html, i);
+    if (!tag) break;
+    i = tag.end;
+    const inert = templateDepth > 0 || noscriptDepth > 0;
+    if (tag.isEnd) {
+      if (tag.name === 'template') {
+        templateDepth = Math.max(0, templateDepth - 1);
+      } else if (tag.name === 'noscript') {
+        noscriptDepth = Math.max(0, noscriptDepth - 1);
+      } else if (!inert) {
+        const at = frames.map((f) => f.name).lastIndexOf(tag.name);
+        if (at !== -1) frames.length = at;
+      }
+      continue;
+    }
+    if (tag.name === 'plaintext' && !inForeign()) {
+      if (!inert) elements.push({ ...tag, foreign: false });
+      break;
+    }
+    if (tag.name === 'template') { templateDepth++; continue; }
+    if (tag.name === 'noscript') { noscriptDepth++; continue; }
+    if (RAW_TEXT_TAGS.has(tag.name) &&
+        (!inForeign() || tag.name === 'style' ||
+         tag.name === 'script')) {
+      let closeIndex;
+      if (tag.name === 'script') {
+        closeIndex = scriptCloseIndex(html, i);
+      } else {
+        const close = new RegExp(
+          `</${tag.name}(?=[\\t\\n\\f\\r />])`, 'i'
+        ).exec(html.slice(i));
+        closeIndex = close ? i + close.index : -1;
+      }
+      let content = html.slice(
+        i, closeIndex === -1 ? html.length : closeIndex
+      );
+      if (tag.name === 'style') {
+        // SVG style ka CDATA lapeta content asal CSS hai.
+        const trimmed = content.trim();
+        if (trimmed.startsWith('<![CDATA[') &&
+            trimmed.endsWith(']]>')) {
+          content = trimmed.slice(9, -3);
+        }
+      }
+      if (!inert) {
+        elements.push({
+          ...tag, foreign: inForeign(),
+          content: tag.name === 'style' ? content : undefined,
+        });
+      }
+      if (closeIndex === -1) break;
+      const closeTag = parseTagAt(html, closeIndex);
+      if (!closeTag) break;
+      i = closeTag.end;
+      continue;
+    }
+    if (inert) continue;
+    // Breakout tag foreign se bahar nikaalta hai;
+    // <font color/face/size> bhi breakout hai.
+    if (inForeign() && (BREAKOUT_TAGS.has(tag.name) ||
+        (tag.name === 'font' && (tag.attrs.has('color') ||
+         tag.attrs.has('face') || tag.attrs.has('size'))))) {
+      while (frames.length && frames[frames.length - 1].foreign) {
+        frames.pop();
+      }
+    }
+    elements.push({ ...tag, foreign: inForeign() });
+    if (!tag.selfClosing) {
+      if (tag.name === 'svg' || tag.name === 'math') {
+        frames.push({ name: tag.name, foreign: true });
+      } else if (inForeign() &&
+          (tag.name === 'foreignobject' ||
+           tag.name === 'desc' || tag.name === 'title' ||
+           (tag.name === 'annotation-xml' &&
+            ['text/html', 'application/xhtml+xml'].includes(
+              (tag.attrs.get('encoding') || '').toLowerCase()
+            )))) {
+        frames.push({ name: tag.name, foreign: false });
+      }
+    }
+  }
+  return elements;
 }
 function pageCss(page, base = root) {
   const { text: html, encoding: htmlEncoding, ambiguousMeta } =
@@ -2461,34 +2805,34 @@ function pageCss(page, base = root) {
     state.onImport = prevOnImport;
   };
 
-  const attr = (tag, name) => {
-    const m = new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, 'i').exec(tag);
-    return decodeEntities(m?.[1] ?? m?.[2] ?? m?.[3] ?? '');
-  };
-  // <link> aur <style> document order mein. Wave 38: jo
-  // stylesheet browser lagata hi nahi — comment/script
-  // string/template/noscript ke andar wali, alternate ya
-  // disabled link, text/css ke alawa type — woh achha
-  // override bankar buri declaration ko nahi dhak sakti.
-  const scanHtml = stripNonStyleHtml(html);
-  const hasAttr = (tag, name) =>
-    new RegExp(`\\b${name}(\\s*=|\\s|>|/)`, 'i').test(tag);
-  for (const m of scanHtml.matchAll(/<link\b[^>]*>|<style\b([^>]*)>([\s\S]*?)<\/style>/gi)) {
-    if (m[2] !== undefined) {
-      const type = cssTrim(attr(m[1], 'type')).toLowerCase();
+  // <link> aur <style> document order mein, asal
+  // element tokenizer se (Wave 45). Jo stylesheet
+  // browser lagata hi nahi — comment/script string/
+  // template/noscript/attribute ke andar wali,
+  // alternate ya disabled link, text/css ke alawa
+  // type, foreign <link> — woh achha override bankar
+  // buri declaration ko nahi dhak sakti.
+  for (const el of scanHtmlElements(html)) {
+    if (el.name === 'style') {
+      const type = cssTrim(el.attrs.get('type') || '').toLowerCase();
       if (type && type !== 'text/css') continue;
-      // media attribute HTML hai, CSS nahi: escape decode
-      // nahi hota (Wave 41).
-      loadCss(m[2], mediaCtx(attr(m[1], 'media'), false),
+      // media attribute HTML hai, CSS nahi: escape
+      // decode nahi hota (Wave 41); entity parseTagAt
+      // mein decode ho chuki hai.
+      loadCss(el.content || '',
+        mediaCtx(el.attrs.get('media') || '', false),
         pageUrl, [pageUrl.href]);
       continue;
     }
-    const rel = attr(m[0], 'rel').toLowerCase();
-    if (!/\bstylesheet\b/.test(rel) || /\balternate\b/.test(rel)) continue;
-    if (hasAttr(m[0], 'disabled')) continue;
-    const linkType = cssTrim(attr(m[0], 'type')).toLowerCase();
+    if (el.name !== 'link' || el.foreign) continue;
+    const relTokens = (el.attrs.get('rel') || '')
+      .toLowerCase().split(/[\t\n\f\r ]+/).filter(Boolean);
+    if (!relTokens.includes('stylesheet') ||
+        relTokens.includes('alternate')) continue;
+    if (el.attrs.has('disabled')) continue;
+    const linkType = cssTrim(el.attrs.get('type') || '').toLowerCase();
     if (linkType && linkType !== 'text/css') continue;
-    const href = cssTrim(attr(m[0], 'href'));
+    const href = cssTrim(el.attrs.get('href') || '');
     if (!href) continue;
     if (/^(https?:)?\/\//i.test(href) || /^data:/i.test(href)) {
       externalStylesheets.push(href);
@@ -2505,7 +2849,7 @@ function pageCss(page, base = root) {
       missingStylesheets.push(href);
       continue;
     }
-    loadCss(css.text, mediaCtx(attr(m[0], 'media'), false),
+    loadCss(css.text, mediaCtx(el.attrs.get('media') || '', false),
       cssUrl, [cssUrl.href], null, css.encoding);
   }
 
@@ -2612,8 +2956,17 @@ function inlineStyleViolations(htmlRaw, rules = []) {
   // (JS ka `text = await ...` presentation attribute nahi).
   // Null byte HTML mein U+FFFD banta hai (Wave 42:
   // display:none<null> chhupana nahi hai).
-  const html = stripNonStyleHtml(htmlRaw.replace(/\u0000/g, '\uFFFD'), true)
-    .replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, ' ');
+  // Asal element tokenizer se (Wave 45): attribute ke
+  // andar ka style=, end-tag ka style, text ka style=
+  // tatva nahi hai; quote ke andar '>' ke baad wala
+  // asal style/fill bhi dikhta hai. Script/style/
+  // template/noscript tatva ka apna style attribute
+  // rang nahi chhaapta.
+  const elements = scanHtmlElements(
+    htmlRaw.replace(/\u0000/g, '\uFFFD')
+  ).filter((el) =>
+    !['script', 'style', 'template', 'noscript'].includes(el.name)
+  );
   const violations = [];
   const varDefs = [];
   for (const rule of rules) {
@@ -2643,10 +2996,9 @@ function inlineStyleViolations(htmlRaw, rules = []) {
       maybeUndefined: !guaranteed,
     };
   };
-  const styleAttrs = [];
-  for (const m of html.matchAll(/\bstyle\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)) {
-    styleAttrs.push(decodeEntities(m[1] ?? m[2] ?? m[3] ?? ''));
-  }
+  const styleAttrs = elements
+    .filter((el) => el.attrs.has('style'))
+    .map((el) => el.attrs.get('style'));
   for (const styleText of styleAttrs) {
     const state = { order: 0 };
     const decls = splitTopLevel(stripComments(styleText), ';')
@@ -2709,35 +3061,40 @@ function inlineStyleViolations(htmlRaw, rules = []) {
     }
   }
   // (dedupe neeche return par hai)
-  // Presentation attribute: fill/stroke (SVG), bgcolor, text
-  // — sirf asal tag ke andar. SVG <text> ka fill text rang hai.
-  for (const tag of html.matchAll(/<([a-z][a-z0-9-]*)((?:\s+[^<>]*?)?)>/gi)) {
-    const tagName = tag[1].toLowerCase();
-    for (const m of (tag[2] || '').matchAll(/\b(fill|stroke|bgcolor|text)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi)) {
-    const attrName = m[1].toLowerCase();
-    // Presentation attribute CSS value ki tarah padha
-    // jaata hai — escaped rang (fill="wh\69te") bhi
-    // safed hai (Wave 40).
-    const rawValue = cssTrim(decodeEntities(m[2] ?? m[3] ?? m[4] ?? ''));
-    const value = decodeValueEscapes(rawValue);
-    if (!value || value.includes('${')) continue;
-    if (/^(none|currentcolor|inherit|transparent)$/i.test(value)) continue;
-    const family = attrName === 'bgcolor' ? 'bg-color'
-      : attrName === 'text' || (attrName === 'fill' && (tagName === 'text' || tagName === 'tspan'))
-        ? 'text' : attrName;
-    violations.push(...checkColorWinner(
-      `${attrName}=`, family,
-      { decl: {
-          prop: attrName, value, important: false, order: 0,
-          invalidEscape: hasInvalidEscape(rawValue),
-        }, ctx: 'leak', sure: true, layer: null, sel: `${attrName}=` },
-      rules, resolveVar
-    ));
+  // Presentation attribute: fill/stroke (SVG), bgcolor,
+  // text — sirf asal tatva par, pehla duplicate jeet-ta
+  // hai. SVG <text> ka fill text rang hai.
+  for (const el of elements) {
+    for (const attrName of ['fill', 'stroke', 'bgcolor', 'text']) {
+      if (!el.attrs.has(attrName)) continue;
+      // Presentation attribute CSS value ki tarah padha
+      // jaata hai — escaped rang (fill="wh\69te") bhi
+      // safed hai (Wave 40). Entity parseTagAt mein
+      // decode ho chuki hai.
+      const rawValue = cssTrim(el.attrs.get(attrName));
+      const value = decodeValueEscapes(rawValue);
+      if (!value || value.includes('${')) continue;
+      if (/^(none|currentcolor|inherit|transparent)$/i.test(value)) {
+        continue;
+      }
+      const family = attrName === 'bgcolor' ? 'bg-color'
+        : attrName === 'text' ||
+            (attrName === 'fill' &&
+             (el.name === 'text' || el.name === 'tspan'))
+          ? 'text' : attrName;
+      violations.push(...checkColorWinner(
+        `${attrName}=`, family,
+        { decl: {
+            prop: attrName, value, important: false, order: 0,
+            invalidEscape: hasInvalidEscape(rawValue),
+          }, ctx: 'leak', sure: true, layer: null,
+          sel: `${attrName}=` },
+        rules, resolveVar
+      ));
     }
   }
   return [...new Set(violations)];
 }
-
 
 export {
   BASE_CTX, PRINT_CTX, PAGES, OVERRIDE_BY_FILE, read,

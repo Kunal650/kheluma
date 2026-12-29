@@ -24,7 +24,7 @@ test('pack has the not-sent header and honest board', () => {
   assert.ok(pack.includes('Kheluma: make 2D games in your browser'));
   assert.ok(pack.includes('Users 0'));
   assert.ok(pack.includes('Revenue ₹0'));
-  assert.ok(pack.includes('Ledger 282/100,000'));
+  assert.ok(pack.includes('Ledger 287/100,000'));
 });
 
 test('every reserve target from PILOT-OUTREACH.md is present', () => {

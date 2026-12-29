@@ -1,5 +1,7 @@
 # Aria Bhasha Jaanch Aur Gehri — Wave 42 (Task 272)
 
+> **Wave 45 sweep note:** neeche wali bhasha-select jaanch ke baad har select ek saath bandha gaya (`docs/ARIA-SELECT-WAVE43.md`) aur Wave 44 Task 282 mein aur stale-select kinare fix hue (`test/select-sync-task282.test.mjs`). Ye doc us samay ka record hai. Real screen-reader ab bhi UNTESTED hai.
+
 Wave 41 (`docs/LANG-ARIA-WAVE41.md`) ne static aria-label,
 `aria-describedby` target aur index ke bandhe hue aria
 jaancha tha. Is task mein woh kinare jaanche jo wahan bache

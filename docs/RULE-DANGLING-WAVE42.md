@@ -1,5 +1,7 @@
 # Kheluma — Rule Dangling Kinare Aur (Wave 42, Task 271)
 
+> **Wave 45 sweep note:** neeche wale preview dangling fix ke baad preview/add mel aur kinare jaanche gaye (`docs/RULE-PREVIEW-WAVE43.md`) aur Wave 44 Task 281 mein text clamp grapheme-safe hua (`test/rule-text-grapheme.test.mjs`). Ye doc us samay ka record hai. Real phone ab bhi UNTESTED hai.
+
 Wave 41 Task 266 mein picker ka dangling when-ref
 `UNKNOWN_TARGET` error nigal jaata tha — rule "koi bhi
 switch" bankar jud jaata tha, woh fix hua

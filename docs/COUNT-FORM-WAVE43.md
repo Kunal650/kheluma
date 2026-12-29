@@ -1,5 +1,7 @@
 # Count Form Aur — Wave 43 Task 279
 
+> **Wave 45 sweep note:** neeche wali jaanch ke baad range copy mein teen asal bug mile — ulti minute range, exporter `1024 KB` seema, tools `formatBytes` seema — Wave 44 Task 284 mein fix hue (`docs/COUNT-RANGE-WAVE44.md`). Ye doc us samay ka record hai, current seema nahi. Real phone ab bhi UNTESTED hai.
+
 Wave 39 mein tutorial/verify/import
 (`docs/COUNT-FORM-WAVE39.md`), Wave 40 mein baaki repo aur kuch
 tools (`docs/COUNT-FORM-WAVE40.md`), Wave 41 mein `tools/` ke CLI

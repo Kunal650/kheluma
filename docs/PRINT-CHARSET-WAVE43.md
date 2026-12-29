@@ -1,5 +1,7 @@
 # Print Charset Kinare Aur — Wave 43 Task 278
 
+> **Wave 45 sweep note:** neeche wala prescan model ab current nahi hai — Wave 44 Task 283 mein guard asal browser tokenizer meta scan par gaya (`docs/PRINT-META-WAVE44.md`), aur is doc ke teen pin asal model par ulte hue. Ye doc us samay ka record hai. Asal print ab bhi UNTESTED hai.
+
 Wave 42 ka print guard (`docs/PRINT-ENCODING-WAVE42.md`)
 meta prescan aur `@charset` padhta tha, par prescan
 aam HTML attribute parse tha, HTML spec ka asal

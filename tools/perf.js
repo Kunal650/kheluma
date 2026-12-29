@@ -95,14 +95,16 @@ export function measureBundle(files, budgets = BUDGETS) {
     .sort((a, b) => b.bytes - a.bytes || a.name.localeCompare(b.name));
 
   const byGroup = {};
+  const cleanBudgets = {};
   let ok = true;
   for (const group of BUNDLE_GROUPS) {
     const bytes = entries
       .filter((e) => e.group === group)
       .reduce((sum, e) => sum + e.bytes, 0);
-    const budget = budgets && typeof budgets[group] === 'number'
-      ? budgets[group]
-      : BUDGETS[group];
+    // Wave 45: kharab budget par default (0 asal seema hai).
+    const raw = budgets?.[group];
+    const budget = Number.isFinite(raw) && raw >= 0 ? raw : BUDGETS[group];
+    cleanBudgets[group] = budget;
     const groupOk = bytes <= budget;
     if (!groupOk) ok = false;
     byGroup[group] = {
@@ -118,7 +120,7 @@ export function measureBundle(files, budgets = BUDGETS) {
   return {
     rows,
     totals: { bytes: totalBytes, kib: totalBytes / 1024, byGroup },
-    budgets: { ...BUDGETS, ...(budgets || {}) },
+    budgets: cleanBudgets,
     ok,
   };
 }

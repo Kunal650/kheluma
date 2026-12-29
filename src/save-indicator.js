@@ -159,6 +159,7 @@ export function formatSavedTime(savedAt, lang = 'hi', now) {
     }
   }
   const d = new Date(ms);
+  if (Number.isNaN(d.getTime())) return '';
   const hour24 = d.getHours();
   const hour12 = hour24 % 12 === 0 ? 12 : hour24 % 12;
   const minute = String(d.getMinutes()).padStart(2, '0');

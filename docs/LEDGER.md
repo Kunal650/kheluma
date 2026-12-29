@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 282 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 287 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-29. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -688,3 +688,15 @@ Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/dow
 | 285 | Wave 42-43 retrospective | PASS | docs/RETROSPECTIVE-WAVE42-43.md ledger 267→277 sach, gate 0/10, deferred 104/106/107 barkarar, Captain650 sign-off pending sach, UNTESTED list; 12 tests |
 
 Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **282 / 100,000 PASS**. Coordinator: shell headroom pin toota tha — comment condense karke headroom wapas, cap nahi badhaya; Wave 43 print pin asal browser model par ulte.
+
+## Wave 45 — signboard clamp/select sync/print tokenizer/range seema/docs sweep (Tasks 286-290 PASS)
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 286 | Signboard clamp grapheme + fix | PASS | test/signboard-clamp-wave45.test.mjs 6 tests; display 280 + likhne wala 120 clamp grapheme todte the (latka ZWJ/aadha flag/lone surrogate), truncated jhooth bolta tha — clampGraphemes se poora grapheme fit ho tabhi bache; docs/SIGNBOARD-CLAMP-WAVE45.md, real phone UNTESTED |
+| 287 | Select sync aur + fix | PASS | test/select-sync-wave45.test.mjs 14 tests; 2 asal bug fix — play mode mein project/import load screen nahi badalta tha (adoptGame ab exitToEdit), options mein na hone wali value par select blank; real phone/screen-reader UNTESTED |
+| 288 | Print tokenizer aur + guard fix | PASS | test/print-tokenizer-wave45.test.mjs 9 tests; script double-escape, --!-> comment, bogus doctype, late meta, kai ambiguous meta, nakli shield, quote ke andar > — 7 chhed synthetic saabit karke band, mutation proof asal poster.html, asal page leak koi nahi; asal print UNTESTED |
+| 289 | Range seema aur + fix | PASS | test/range-seema-wave45.test.mjs 11 tests; 6 asal bug fix — exporter formatKb NaN/Infinity, verify tap/FPS seema bypass, save status NaN:NaN, tools perf budget, storage cap bypass; real phone UNTESTED |
+| 290 | Docs stale sweep + guard | PASS | size daave Wave 45 re-naap, sabse-bade module kram fix, 8 doc supersede note, guard sakht 9 naye test mutation proof; docs/DOCS-STALE-SWEEP-WAVE45.md |
+
+Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **287 / 100,000 PASS**. Coordinator: board 282→287 har surface, tests 2537/2537 boss re-run repo mein.

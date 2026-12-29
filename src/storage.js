@@ -142,8 +142,10 @@ export function createProjectStore({
   now = () => Date.now(),
   backing,
   idGen,
-  maxProjects = MAX_PROJECTS,
+  maxProjects: maxProjectsOption = MAX_PROJECTS,
 } = {}) {
+  const maxProjects = Number.isFinite(maxProjectsOption)
+    && maxProjectsOption >= 1 ? Math.floor(maxProjectsOption) : MAX_PROJECTS;
   const idb = idbOption === undefined ? globalThis.indexedDB : idbOption;
   const memory = backing instanceof Map ? backing : new Map();
   let backend = idb ? 'indexeddb' : 'memory';

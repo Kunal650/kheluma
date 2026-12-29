@@ -9,11 +9,14 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 282/100,000 PASS
-(Waves 1–44; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 287/100,000 PASS
+(Waves 1–45; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 45 — signboard clamp/select sync/print tokenizer/range seema/docs sweep (tasks 286–290 PASS, 2026-12-29)
+- Signboard clamp grapheme-safe (display 280 + stored 120, truncated sach); select sync 2 asal bug fix (play mode project/import load, bogus value blank select); print tokenizer guard 7 chhed synthetic band mutation proof asal print UNTESTED; range seema 6 bug fix (NaN/Infinity seema bypass band); docs stale sweep size re-naap + supersede notes + guard sakht. Real phone UNTESTED. Users 0, revenue ₹0.
 
 ### Wave 44 — rule preview emoji/select sync/print meta/count range/retrospective (tasks 281–285 PASS, 2026-12-29)
 - Rule text clamp grapheme-safe (ZWJ/flag/skin-tone/conjunct/combining poora bache ya poora gire); select sync 5 tarah ke stale/jhooth bug fix; print guard asal browser meta tokenizer model, Wave 43 ke 3 pin ulte, mutation proof asal print UNTESTED; count/range 3 seema bug fix; Wave 42–43 retrospective gate 0/10 sach. Shell comment condense headroom wapas cap nahi badhaya. Real phone UNTESTED. Users 0, revenue ₹0.

@@ -1,5 +1,7 @@
 # Count Form Aur Jagah — Wave 42 Task 274
 
+> **Wave 45 sweep note:** neeche wali count-form jaanch ke baad range copy ke kinare mile — ulti minute range aur `1024 KB`/`formatBytes` seema — Wave 44 Task 284 mein fix hue (`docs/COUNT-RANGE-WAVE44.md`). Ye doc us samay ka record hai, current seema nahi.
+
 Wave 39 mein tutorial/verify/import (`docs/COUNT-FORM-WAVE39.md`),
 Wave 40 mein baaki repo aur kuch tools
 (`docs/COUNT-FORM-WAVE40.md`), Wave 41 mein `tools/` ke CLI output

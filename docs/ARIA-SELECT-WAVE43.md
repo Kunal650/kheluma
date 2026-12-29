@@ -1,5 +1,7 @@
 # Aria Select Jaanch — Wave 43 (Task 277)
 
+> **Wave 45 sweep note:** neeche wale chaar select fix ke baad aur stale-select kinare mile — projects select jhooth, rule-param picker stale, when/then keep, import reset, fail-resync — Wave 44 Task 282 mein fix hue (`test/select-sync-task282.test.mjs`). Ye doc us samay ka record hai. Real phone/screen-reader ab bhi UNTESTED hai.
+
 Wave 41 (`docs/LANG-ARIA-WAVE41.md`) ne aam aria-label aur
 Wave 42 (`docs/LANG-ARIA-WAVE42.md`) ne bhasha-select ke
 option jaanche the. Is task mein har select ek saath bandha

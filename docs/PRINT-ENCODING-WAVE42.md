@@ -1,5 +1,7 @@
 # Print Encoding Kinare Aur — Wave 42 Task 273
 
+> **Wave 45 sweep note:** neeche wala meta prescan model ab current nahi hai — Wave 43 mein spec prescan (`docs/PRINT-CHARSET-WAVE43.md`) aur Wave 44 Task 283 mein asal browser tokenizer meta scan (`docs/PRINT-META-WAVE44.md`) aaya. Ye doc us samay ka record hai. Asal print ab bhi UNTESTED hai.
+
 Wave 41 ka print guard (`docs/PRINT-ESCAPE-WAVE41.md`)
 BOM/UTF-16/`@charset`/meta-charset padhta tha. Is task
 mein encoding ke aur chhed synthetic case se jaanche

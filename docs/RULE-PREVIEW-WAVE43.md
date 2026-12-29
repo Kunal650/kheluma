@@ -1,5 +1,7 @@
 # Kheluma — Rule Preview Aur (Wave 43, Task 276)
 
+> **Wave 45 sweep note:** neeche wala 280-char clamp varnan (surrogate pair girna, stored 279) ab current nahi hai — Wave 44 Task 281 mein clamp grapheme-safe hua (`test/rule-text-grapheme.test.mjs`); poora grapheme fit ho tabhi bachta hai. Ye doc us samay ka record hai. Real phone ab bhi UNTESTED hai.
+
 Wave 42 Task 271 mein preview dangling ref par wahi
 `UNKNOWN_TARGET` bolne laga jo add bolta hai. Is task mein
 preview/add ka mel aur sentence ki sachchai aur kinaron par

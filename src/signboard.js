@@ -24,14 +24,41 @@ export function escapeHTML(v) {
   return String(v ?? '').replace(/[&<>"']/g, (c) => m[c]);
 }
 
+let graphemeSegmenter = null;
+
+// Task 286: UTF-16 budget mein grapheme-safe kaat — poora
+// grapheme fit ho tabhi bache (ZWJ/flag/skin-tone/conjunct/
+// combining aadha nahi), rules.js truncateGraphemes jaisa.
+// Wahan se import circular hota (rules escapeHTML yahin se
+// leta hai). Segmenter na ho to code-point fallback.
+function clampGraphemes(text, maxLength) {
+  if (text.length <= maxLength) return text;
+  let segments = null;
+  try {
+    if (typeof Intl !== 'undefined' && typeof Intl.Segmenter === 'function') {
+      graphemeSegmenter ??= new Intl.Segmenter('hi', { granularity: 'grapheme' });
+      segments = graphemeSegmenter.segment(text);
+    }
+  } catch { segments = null; }
+  let out = '';
+  for (const part of segments ?? text) {
+    const s = segments ? part.segment : part;
+    if (out.length + s.length > maxLength) break;
+    out += s;
+  }
+  // Pehle se latka high surrogate kinare par na bache.
+  return out.replace(/[\uD800-\uDBFF]$/, '');
+}
+
 // Strip control characters (keeping \n for multi-line boards), trim,
-// and cap length. Tabs become a single space.
+// and cap length grapheme-safe. Tabs become a single space.
 export function cleanSignboardText(value) {
   if (typeof value !== 'string') return '';
   const c = value.replace(/\r\n?/g, '\n').replace(/\t/g, ' ')
     // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u0008\u000B-\u001F\u007F-\u009F]/g, '').trim();
-  return c.length > MAX_SIGNBOARD_CHARS ? c.slice(0, MAX_SIGNBOARD_CHARS).trimEnd() : c;
+  return c.length > MAX_SIGNBOARD_CHARS
+    ? clampGraphemes(c, MAX_SIGNBOARD_CHARS).trimEnd() : c;
 }
 
 // Pick the best text for the requested language.
@@ -140,20 +167,26 @@ export const SIGNBOARD_LABELS = tri('बोर्ड पर क्या लि�
 /** Board text saaf karo: control chars aur < > hatao, zyada
  * space ek, trim, 120 akshar cap. Non-string par ''. Markup
  * kabhi HTML nahi banta (render par escapeHTML doosri parat). */
-export function sanitizeSignboardText(value) {
-  if (typeof value !== 'string') return '';
-  const cleaned = value
+// Likhne wala saaf roop, cap se pehle — validateSignboardText
+// ka truncated isi lambai se sach bolta hai.
+function writeCleaned(value) {
+  return value
     // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u001F\u007F-\u009F\uFEFF]/g, ' ')
     .replace(/[<>]/g, '')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function clampWriteText(cleaned) {
   if (cleaned.length <= MAX_SIGNBOARD_TEXT_CHARS) return cleaned;
-  // Kaat-te waqt aadha surrogate pair na bache.
-  return cleaned
-    .slice(0, MAX_SIGNBOARD_TEXT_CHARS)
-    .replace(/[\uD800-\uDBFF]$/, '')
-    .trimEnd();
+  // Task 286: kaat grapheme-safe — aadha grapheme na bache.
+  return clampGraphemes(cleaned, MAX_SIGNBOARD_TEXT_CHARS).trimEnd();
+}
+
+export function sanitizeSignboardText(value) {
+  if (typeof value !== 'string') return '';
+  return clampWriteText(writeCleaned(value));
 }
 
 /** Board text bina badle jaancho: {ok,text,truncated,errors} —
@@ -176,10 +209,11 @@ export function validateSignboardText(value) {
       ],
     };
   }
-  const text = sanitizeSignboardText(value);
-  const truncated =
-    value.replace(/[<>]/g, '').trim().length > MAX_SIGNBOARD_TEXT_CHARS &&
-    text.length >= MAX_SIGNBOARD_TEXT_CHARS - 1;
+  const cleaned = writeCleaned(value);
+  const text = clampWriteText(cleaned);
+  // Task 286: bada grapheme poora girne par text 119 se chhota
+  // reh sakta hai, phir bhi kata to hai — truncated sach bole.
+  const truncated = cleaned.length > MAX_SIGNBOARD_TEXT_CHARS;
   if (!text) {
     return {
       ok: false,

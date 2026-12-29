@@ -209,6 +209,10 @@ export function boot(doc = document) {
     adoptSeq += 1; // Task 282: chalti purani load/import ab stale hai
     if (autosaver.pending) autosaver.flush().catch(() => { /* draft/indicator sach bolega */ });
     editor.game = game; activeTutorialId = null;
+    // Task 287: har adopt play se bahar laaye — pehle project/
+    // import load par select naya game bolta tha, screen purana
+    // khelta rehta tha (baaki raaste khud exit karte the).
+    if (session.mode === 'play') { exitToEdit(session); hideCard(false); }
     sfx.stopMusic(); // Task 282: purani dhun naye music-select ke khilaaf na baje
     if (ruleParamsReady) renderRuleParams();
     syncWave9Controls();
@@ -954,7 +958,11 @@ export function boot(doc = document) {
       setLiveText(el('share-card-caption'), shareCardCaption(lastShareCard.card));
     }
     if (whenSelect && thenSelect) {
-      const wv = whenSelect.value; const tv = thenSelect.value;
+      let wv = whenSelect.value; let tv = thenSelect.value;
+      // Task 287: value options mein na ho to asal browser mein
+      // select blank ho jaata tha — pehli sahi value par lauto.
+      if (!RULE_EVENTS.some((e) => e.id === wv)) wv = RULE_EVENTS[0].id;
+      if (!RULE_ACTIONS.some((a) => a.id === tv)) tv = RULE_ACTIONS[0].id;
       whenSelect.innerHTML = RULE_EVENTS.map((e) =>
         `<option value="${e.id}">${escapeHTML(lang === 'en' ? e.labelEn : lang === 'hinglish' ? e.labelHinglish : e.labelHi)}</option>`).join('');
       thenSelect.innerHTML = RULE_ACTIONS.map((a) =>
@@ -964,6 +972,8 @@ export function boot(doc = document) {
       renderRuleParams(true); // Task 277: param choice bachi rahe
     }
     if (langSelect) { langSelect.innerHTML = langOptionsHTML(lang); langSelect.value = lang; }
+    const fbReturn = el('fb-return'); // Task 287: bogus value blank select na chhode
+    if (fbReturn && !['', 'haan', 'na'].includes(fbReturn.value)) fbReturn.value = '';
     syncMute(); syncWave9Controls(); renderTemplates(); renderRules(); refreshProjects(); draw();
   }
   if (langSelect) {

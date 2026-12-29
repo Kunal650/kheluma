@@ -64,6 +64,7 @@ export const MIN_TAP_TARGET_PX = 48;
  * UNTESTED — never PASS; any edge under 48px is FAIL with the culprits.
  */
 export function checkTapTargets(sizes, minPx = MIN_TAP_TARGET_PX) {
+  if (!(Number.isFinite(minPx) && minPx > 0)) minPx = MIN_TAP_TARGET_PX;
   const rows = (Array.isArray(sizes) ? sizes : []).map((s, i) => {
     const width = typeof s === 'number' ? s : s?.width;
     const height = typeof s === 'number' ? s : s?.height;
@@ -97,7 +98,9 @@ export const FPS_THRESHOLDS = Object.freeze({
  * UNTESTED, warna FPS_THRESHOLDS se PASS/FAIL. Ghadi yahan nahi
  * padhi jaati — Node test device PASS fake nahi kar sakta. */
 export function measureFrameTimes(timestamps, thresholds = FPS_THRESHOLDS) {
-  const t = { ...FPS_THRESHOLDS, ...(thresholds ?? {}) };
+  const t = { ...FPS_THRESHOLDS };
+  for (const k in t) if (Number.isFinite(thresholds?.[k])
+    && thresholds[k] > 0) t[k] = thresholds[k];
   const stamps = (Array.isArray(timestamps) ? timestamps : [])
     .filter((s) => typeof s === 'number' && Number.isFinite(s));
   const deltas = [];
