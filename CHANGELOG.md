@@ -9,11 +9,14 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 347/100,000 PASS
-(Waves 1–57; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 352/100,000 PASS
+(Waves 1–58; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 58 — export CSS uppercase/sfx music voice/share chipka/dialog Escape/retrospective (tasks 351–355 PASS, 2026-12-29)
+- Export CSS uppercase kinare 1 bug fix (uppercase @IMPORT external scan se nikal jaata tha, ab fail-closed) asal style hissa byte-identical; sfx music voice tick timer throw par zombie dhun fix awaaz UNTESTED; share chipka ank/viram/5-6 ank/ank+shabd/do-bare-chipke fix kata/badla kabhi nahi khulta CRC pin barkarar; dialog Escape focus-bahar/repeat/modal-trap/opener-gaya/koi-focusable-nahi fix hash pin barkarar; Wave 56–57 retrospective gate 0/10 sach. Comment condense se shell headroom 50.2 KiB cap nahi badhaya total 869.8 KiB initial 605.3 KiB gzip-sum 181.1 KiB, export pin 106 KiB nahi badhaya (demo 93,573 B 91.4 KiB, largest 95,660 B 93.4 KiB pin se 12,884 B neeche), load raw 590,921 B gzip 170,720 B. Real phone UNTESTED. Users 0, revenue ₹0.
 
 ### Wave 57 — export CSS layer/sfx voice/share numbering/focus trap/docs stale sweep (tasks 346–350 PASS, 2026-12-29)
 - Export CSS @layer kinare 2 bug fix (editor-only named layer girne se precedence flip — khaali named layer order rakhe; uppercase at-rule prune/dedup se bahar the) asal style hissa byte-identical; sfx voice cap kinare suspended dhun par music voice baadh fix awaaz UNTESTED; share numbering roop (dot-ke-baad segment, bina-space chipki numbering) fix kata/badla kabhi nahi khulta CRC pin barkarar; focus trap kinare (do dialog stack, koi focusable nahi, card Escape, modal mein card focus) fix hash pin barkarar; docs stale sweep Wave 55/56 supersede notes + guard sakht. Export minify shrink (const→let region-safe, undefined→void 0) se pin 106 KiB nahi badhaya (demo 93,573 B 91.4 KiB, largest 95,660 B 93.4 KiB pin se 12,884 B neeche), shell headroom 51.0 KiB cap nahi badhaya total 869.0 KiB initial 603.6 KiB gzip-sum 181.0 KiB, load raw 589,205 B gzip 170,631 B. Real phone UNTESTED. Users 0, revenue ₹0.

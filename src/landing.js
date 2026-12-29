@@ -1,3 +1,4 @@
+// Wave 58: chipka ank viram
 import {
   decodeShareHash,
   remixCopy,
@@ -132,7 +133,7 @@ export function parseLandingHash(hash, options = {}) {
       : null;
   if (sharePasteMarkerCount(input) > 1) duplicateGame = true;
   if (duplicateGame) {
-    const decoded = decodeShareHash(input);
+    const decoded = decodeShareHash(hash);
     if (decoded.ok) {
       return result({
         mode: 'play',
@@ -151,7 +152,7 @@ export function parseLandingHash(hash, options = {}) {
     });
   }
   if (!params.has('g')) {
-    const decoded = decodeShareHash(input);
+    const decoded = decodeShareHash(hash);
     if (decoded.ok) {
       return result({
         mode: 'play',
@@ -181,7 +182,11 @@ export function parseLandingHash(hash, options = {}) {
       errors: [landingError('SHARE_EMPTY', 'share link carries no game payload')],
     });
   }
-  const decoded = decodeShareHash(`#g=${payload}`);
+  let decoded = decodeShareHash(`#g=${payload}`);
+  if (!decoded.ok) {
+    const whole = decodeShareHash(hash);
+    if (whole.ok) decoded = whole;
+  }
   if (!decoded.ok) {
     return result({
       mode: 'invalid',

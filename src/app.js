@@ -436,6 +436,14 @@ export function boot(doc = document) {
   el('zoom-out')?.addEventListener('click', () => zoomButton(zoomOut(zoom, null, zoomBounds())));
   el('zoom-reset')?.addEventListener('click', () => zoomButton(resetZoom()));
   let openCard = null;
+  const focusUsable = (node) => {
+    if (!node || node === doc.body || node.disabled ||
+        node.isConnected === false || node.hidden === true) return false;
+    try { return !node.closest?.('[hidden]'); } catch { return true; }
+  };
+  const isTypingNode = (node) => !!(node && (node.isContentEditable ||
+    ['INPUT', 'TEXTAREA', 'SELECT'].includes(
+      typeof node.tagName === 'string' ? node.tagName.toUpperCase() : '')));
   function wireCardDismiss() {
     const dismiss = cardEl.querySelector('[data-dismiss], [data-action="dismiss-signboard"]');
     dismiss?.addEventListener('click', () => hideCard());
@@ -456,17 +464,19 @@ export function boot(doc = document) {
     cardOpen = true;
     openCard = open;
     const dismiss = wireCardDismiss();
-    const focusTarget = dismiss
-      ?? cardEl.querySelector('[data-action="next"], [data-action="finish"]');
-    const typing = active && (active.isContentEditable ||
-      ['INPUT', 'TEXTAREA', 'SELECT'].includes(
-        typeof active.tagName === 'string' ? active.tagName.toUpperCase() : ''));
-    // Wave 57 Task 349: QR modal (aria-modal, upar wala dialog) khula
-    // ho to card focus modal se bahar na kheeche; trap wahi rahe.
+    let focusTarget = focusUsable(dismiss) ? dismiss
+      : cardEl.querySelector('[data-action="next"], [data-action="finish"]');
+    if (!focusUsable(focusTarget)) {
+      try { cardEl.tabIndex = -1; } catch { /* chup */ }
+      focusTarget = cardEl;
+    }
+    const typing = isTypingNode(active);
     const qrOverlay = el('share-qr-overlay');
     const modalOpen = !!(qrOverlay && qrOverlay.hidden === false);
     if (!typing && !modalOpen) {
-      try { focusTarget?.focus?.(); } catch { /* focus na mile to card dikh to raha hai */ }
+      try { focusTarget?.focus?.(); } catch {
+        try { cardEl.tabIndex = -1; cardEl.focus?.(); } catch { /* card dikh to raha hai */ }
+      }
     }
     return true; // Task 237: caller jaane card announce hua ya wahi tha
   }
@@ -505,27 +515,63 @@ export function boot(doc = document) {
   function hideCard(redraw = true) {
     let active = null;
     try { active = doc.activeElement; } catch { /* chup */ }
-    const focusDying = !active || active === doc.body ||
+    const focusDying = !active || active === doc.body || active === cardEl ||
       !!(cardEl && cardEl.contains?.(active));
     if (cardEl) { cardEl.hidden = true; if (cardEl.innerHTML !== '') cardEl.innerHTML = ''; }
     cardOpen = false;
     openCard = null; // Task 241: band card bhasha par na jage
     const back = cardReturnFocus;
     cardReturnFocus = null;
-    // Wave 57 Task 349: QR modal upar khula ho to band card ka focus
-    // modal ke band button par jaaye, opener (modal ke bahar) par nahi.
     const qrOverlay = el('share-qr-overlay');
-    const modalClose = qrOverlay && qrOverlay.hidden === false
-      ? el('share-qr-close') : null;
-    const target = modalClose && !modalClose.disabled ? modalClose : back;
-    if (focusDying && target && target !== doc.body &&
-        target.isConnected !== false) {
-      try { target.focus?.(); } catch { /* purana element gaya ho to chhodo */ }
+    const modalOpen = !!(qrOverlay && qrOverlay.hidden === false);
+    const modalClose = modalOpen ? el('share-qr-close') : null;
+    let target = null;
+    if (modalOpen) {
+      if (focusUsable(modalClose)) target = modalClose;
+      else {
+        try { qrOverlay.tabIndex = -1; } catch { /* chup */ }
+        target = qrOverlay;
+      }
+    } else if (focusUsable(back) && !(cardEl && cardEl.contains?.(back))) {
+      target = back;
+    } else if (back) {
+      target = canvas; // opener tha, ab kaam ka nahi: ghar canvas hai
+    }
+    if (focusDying && target) {
+      try { target.focus?.(); } catch {
+        if (target !== canvas && !modalOpen) {
+          try { canvas.focus?.(); } catch { /* focus best-effort hai */ }
+        }
+      }
     }
     if (redraw) draw();
   }
+  const plainEscape = (ev) => !!ev && ev.key === 'Escape' &&
+    !ev.ctrlKey && !ev.metaKey && !ev.altKey &&
+    !ev.isComposing && ev.keyCode !== 229 && !ev.defaultPrevented;
   cardEl?.addEventListener('keydown', (ev) => {
-    if (ev.key === 'Escape' && cardOpen) { ev.preventDefault(); hideCard(); }
+    if (ev.key === 'Escape' && cardOpen && !ev.repeat && plainEscape(ev)) {
+      ev.preventDefault(); hideCard();
+    }
+  });
+  doc.addEventListener?.('keydown', (ev) => {
+    if (!ev || ev.key !== 'Escape') return;
+    const qrOverlay = el('share-qr-overlay');
+    const modalOpen = !!(qrOverlay && qrOverlay.hidden === false);
+    if (!cardOpen && !modalOpen) return; // kuch khula nahi: Escape azaad
+    if (ev.repeat) { // dabaye rakha Escape: dusra dialog band na ho
+      try { ev.preventDefault?.(); } catch { /* chup */ }
+      return;
+    }
+    if (!cardOpen || !plainEscape(ev)) return; // modal akela: qr.js ka kaam
+    let active = null;
+    try { active = doc.activeElement; } catch { /* chup */ }
+    const inCard = !!(active && cardEl &&
+      (active === cardEl || cardEl.contains?.(active)));
+    if (modalOpen && !inCard) return; // upar wala modal pehle band ho
+    if (!inCard && isTypingNode(active)) return; // Escape us dabbe ka hai
+    try { ev.preventDefault?.(); } catch { /* chup */ }
+    hideCard();
   });
   function handleSimEvents() {
     const sim = session.sim;

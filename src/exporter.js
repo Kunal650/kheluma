@@ -222,7 +222,7 @@ function orderModules(transformed) {
   return cycle ? null : ordered;
 }
 const EXTERNAL_PATTERNS = [
-  { re: /@import\b/, what: '@import' },
+  { re: /@import\b/i, what: '@import' },
   { re: /url\(\s*['"]?\s*(?:https?:)?\/\//i, what: 'url(//...)' },
   { re: /url\(\s*['"]?\s*(?:javascript|vbscript):/i, what: 'url(javascript:...)' },
   { re: /\b(?:src|href)\s*=\s*['"]\s*(?:https?:)?\/\//i, what: 'src/href to external URL' },
@@ -573,12 +573,8 @@ function shortenBool(tokens, k) {
   }
   return text === 'true' ? '!0' : '!1';
 }
-// Wave 57 shrink: const -> let sirf jab usi block-region mein naam
-// assign na ho (valid const reassign hota nahi; toote module mein
-// assignment dikhe to const barkarar). undefined -> void 0 guard ke saath.
 const ASSIGN_OPS = new Set(['=', '+=', '-=', '*=', '/=', '%=', '**=',
   '&&=', '||=', '??=', '<<=', '>>=', '>>>=', '&=', '|=', '^=']);
-// Declarator naam + token index (destructuring samet).
 function declaratorNames(tokens, k) {
   const names = [];
   let depth = 0;
@@ -635,12 +631,10 @@ function assignmentSites(tokens, declIndexes) {
     if (prev === '.' || prev === '?.' || prev === '#') continue;
     if (ASSIGN_OPS.has(next) || next === '++' || next === '--' ||
         prev === '++' || prev === '--') sites.push({ name: t.text, index: k });
-    // for (x of/in ...) assignment roop (declaration declIndexes mein hai)
     else if (prev === '(' && (next === 'of' || next === 'in')) {
       sites.push({ name: t.text, index: k });
     }
   }
-  // Destructuring assignment ke naam assigned maano (conservative).
   for (let k = 1; k < tokens.length; k++) {
     if (tokens[k].text !== '=' ||
         !['}', ']'].includes(tokens[k - 1].text)) continue;
@@ -684,8 +678,6 @@ function constToLet(tokens) {
     }
   }
   const sites = assignmentSites(tokens, declIndexes);
-  // Region = sabse chhota containing brace span; top-level const
-  // ka region poora module (koi bhi function bandh sakta hai).
   const spans = [];
   const stack = [];
   for (let k = 0; k < tokens.length; k++) {
@@ -720,7 +712,6 @@ function shortenWord(tokens, k, letConsts) {
   if ([':', '(', '[', '.', '?.', '++', '--'].includes(next) ||
       ASSIGN_OPS.has(next)) return text;
   if (tokens[k + 1]?.kind === 'template') return text;
-  // Shorthand {undefined} / {a, undefined}: key bhi hai, chhuo mat.
   if (['{', ','].includes(prev) && ['}', ','].includes(next)) return text;
   return 'void 0';
 }
@@ -885,11 +876,6 @@ function pruneCssRules(src, kfRefs) {
       if (pruned === null) return null;
       if (pruned.trim()) out.push(`${prelude}{${pruned}}`);
       else if (/^layer$/i.test(at[1]) && at[2].trim()) {
-        // Named layer khaali ho jaaye to bhi rakho: pehli
-        // baar aana hi order sthaapit karta hai, giraane
-        // se baad wala same-name block precedence flip
-        // kar dega. Anonymous layer dobara nahi milta,
-        // woh gir sakta hai.
         out.push(`${prelude}{}`);
       }
     } else if (at) {

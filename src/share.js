@@ -1,3 +1,4 @@
+// Wave 58: do bare chipke; Wave 58: aam viram; Wave 58: chipka shabd
 import { validateGame, MAX_JSON_BYTES, MAX_NAME_CHARS, cleanGameName } from './schema.js';
 import { sanitizeGame, importGameJSON } from './transfer.js';
 import { tri, triTable } from './strings.js'; // Task 171: tri rows
@@ -842,10 +843,6 @@ function sharePasteText(input) {
   }
   return s;
 }
-// Wave 57: numbering bina space chipki bare marker ke
-// peeche (1g1. / ag1. / iig1. / khel1g1.) bhi gina jaaye,
-// warna doosra game chhup jaata tha. Naam (2+ akshar)
-// wala purana roop bhi yahin hai.
 function gluedBarePrefix(s, index) {
   const before = s.slice(Math.max(0, index - 32), index);
   return /[A-Za-z]{2,}$/.test(before) ||
@@ -865,7 +862,15 @@ function bareGluedMarkers(s, markerEnds) {
     while ((m = re.exec(s)) !== null) {
       const end = m.index + m[0].length;
       if (ends.has(end) || bare.includes(end)) continue;
-      if (!gluedBarePrefix(s, m.index)) continue;
+      if (!gluedBarePrefix(s, m.index)) {
+        let back = m.index;
+        while (back > 0 && m.index - back < 64 &&
+            /[A-Za-z0-9\-_+/=]/.test(s[back - 1])) back--;
+        const segs = tokenSegments(s,
+          skipLeadingPayloadJunk(s, end));
+        if (m.index - back < 12 || s[back - 1] === '%' ||
+            segs.length === 0 || segs[0].length < 12) continue;
+      }
       bare.push(end);
     }
   }
@@ -924,8 +929,6 @@ function bareShareLike(s) {
       const { segments, separators } = tokenSegmentsDetailed(s,
         skipLeadingPayloadJunk(s, m.index + m[0].length));
       if (segments.length > 0 && segments[0].length >= 12) return true;
-      // Dot ke baad numbering segment (g1.1.<body>) bhi
-      // share jaisa hai, chup editor landing nahi.
       if (segments.length > 1 && segments[0].length <= 4 &&
           /^(?:[0-9]{1,4}|[A-Za-z]|[ivxIVX]{2,4})$/
             .test(segments[0]) &&
@@ -1192,11 +1195,6 @@ function tryShareMarker(s, start) {
         }
       }
     }
-    // Wave 57: dot ke baad numbering segment chipka
-    // (#g=g1.1.<body>, g1.a.<body>, g1.1.a.<body>,
-    // g1.1.khelo <body>) sahi link todta tha. Pehle ek-do
-    // chhote segment chhodkar bhi candidate banta hai;
-    // sahi roop CRC se hi khulta hai, kata/badla kabhi nahi.
     for (let drop = 1; drop <= 2 && drop < segments.length; drop++) {
       if (!segments.slice(0, drop).every((seg) => seg.length <= 24)) {
         break;
@@ -1240,18 +1238,11 @@ function tryShareMarker(s, start) {
     const result = attempt(join);
     if (result) return result;
   }
-  // Wave 57: numbering bina space chipki payload ke
-  // shuru/aakhir mein (#g=g1.1<body>, g1.ii<body>,
-  // <link>1., <link>a., <link>1-, <link>2. khelo).
-  // Sirf extra candidate hain, CRC faisla karta hai.
-  // Bina viram chipka ASCII ank (<link>1) purani seema
-  // hi hai — suffix strip tabhi jab aage numbering
-  // viram ho ya numbering ke baad dash ho.
   const numberingLens = (text, atStart) => {
     const lens = new Set();
     const digit = atStart ? text.match(/^[0-9]+/) : text.match(/[0-9]+$/);
-    if (digit && digit[0].length <= 6) {
-      for (let n = 1; n <= Math.min(4, digit[0].length); n++) lens.add(n);
+    if (digit && digit[0].length <= 12) {
+      for (let n = 1; n <= Math.min(6, digit[0].length); n++) lens.add(n);
     }
     const roman = atStart
       ? text.match(/^[ivxIVX]{2,4}/) : text.match(/[ivxIVX]{2,4}$/);
@@ -1264,11 +1255,11 @@ function tryShareMarker(s, start) {
   for (const { join, sepAfter } of prefixJoins) {
     if (join.length > 20000 || join.length <= 8) continue;
     const prefixLens = [0, ...numberingLens(join, true)];
-    if (/^(?:[0-9]{1,4}|[A-Za-z]|[ivxIVX]{2,4})-/.test(join)) {
+    if (/^(?:[0-9]{1,6}|[A-Za-z]|[ivxIVX]{2,4})-/.test(join)) {
       prefixLens.push(join.indexOf('-') + 1);
     }
     const suffixLens = [0];
-    if (/^[.)\]:]/.test(sepAfter ?? '')) {
+    if (/^[^\s]/.test(sepAfter ?? '')) {
       suffixLens.push(...numberingLens(join, false));
     }
     if (/[0-9A-Za-z]-$/.test(join)) {
@@ -1287,11 +1278,30 @@ function tryShareMarker(s, start) {
     }
   }
   for (const { join, lastLen } of prefixJoins) {
-    for (let strip = 3; strip <= 12 && strip < lastLen &&
+    for (let strip = 2; strip <= 18 && strip < lastLen &&
         strip < join.length - 7; strip++) {
       const suffix = join.slice(-strip);
-      if (!/^(?:[a-z]+|[A-Z][a-z]+)$/.test(suffix)) continue;
+      if (!/^(?:[a-z]{3,12}|[A-Z][a-z]{2,11}|[0-9]{1,6}(?:[a-z]{2,12}|[A-Z][a-z]{1,11})|[0-9]{0,6}[gG]1)$/
+          .test(suffix)) continue;
       const result = attempt(join.slice(0, -strip));
+      if (result) return result;
+    }
+  }
+  for (const { join } of prefixJoins) {
+    if (join.length > 20000 || join.length <= 8) continue;
+    const lens = new Set();
+    const word = join.match(/^[a-z]{3,12}/);
+    if (word) {
+      for (let n = 3; n <= word[0].length; n++) lens.add(n);
+    }
+    const ankShabd = join.match(/^[0-9]{1,6}[a-z]{2,12}/);
+    if (ankShabd) {
+      const ank = ankShabd[0].match(/^[0-9]+/)[0].length;
+      for (let n = ank + 2; n <= ankShabd[0].length; n++) lens.add(n);
+    }
+    for (const pre of lens) {
+      if (join.length - pre <= 7) continue;
+      const result = attempt(join.slice(pre));
       if (result) return result;
     }
   }

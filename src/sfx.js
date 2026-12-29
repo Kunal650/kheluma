@@ -383,16 +383,12 @@ export function createSfx(options = {}) {
           const t = now(ctx);
           pruneV(musicV, t);
           const state = ctxState(ctx);
-          // Task 347: suspended/interrupted mein currentTime ruka
-          // rehta hai — tick har baar naya loop jodta to resume par
-          // saikdo note ek saath bajte. Loop khatam hone tak ruko.
           if ((state === 'suspended' || state === 'interrupted') &&
               t + 0.1 < musicNextAt) {
             const wait = Math.min(dur, Math.max(0.25, musicNextAt - t));
             musicTimer = setTimeout(tick, wait * 1000);
             return;
           }
-          // Samay ruka ho par state running bole, tab bhi baadh seema mein.
           if (musicV.size + loop.notes.length + loop.bass.length >
               MAX_MUSIC_VOICES) {
             musicTimer = setTimeout(tick, dur * 1000);
@@ -404,8 +400,8 @@ export function createSfx(options = {}) {
             return;
           }
           musicNextAt = nextAt + dur;
+          musicTimer = setTimeout(tick, dur * 1000);
         } catch { stopMusic(); return; } // tick throw uncaught na bane
-        musicTimer = setTimeout(tick, dur * 1000);
       };
       musicTimer = setTimeout(tick, dur * 1000);
       return true;
