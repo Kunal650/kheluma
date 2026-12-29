@@ -1,5 +1,20 @@
 # Export Degraded Notice Kinare — Wave 53 Task 326
 
+> **Wave 55 sweep note:** degraded/cache ke aur kinare
+> Wave 54 Task 332 mein band hue
+> (`docs/EXPORT-DEGRADED-CACHE-WAVE54.md`): css zehreela roop
+> "style" ban jaata tha, `createSfx` function na ho to bhi
+> file mein ghus jaata tha, aur kata source mari hui file
+> banata tha — teeno ab degraded/fail gine jaate hain aur
+> `badSources` se cache heal hota hai. Neeche seema mein
+> likha shell headroom pin fail integration se pehle ki
+> haalat hai — Wave 54 Task 331 export shrink
+> (`docs/EXPORT-SHRINK-WAVE54.md`) aur integration shrink se
+> headroom pin ke andar aaya (cap/pin nahi badhaya); current
+> naap `docs/PERF-GATE.md` ke Wave 54 re-naap mein hai. Ye
+> doc us samay ka record hai. Real phone/screen-reader ab
+> bhi UNTESTED hai.
+
 Wave 52 Task 321 ne degraded export ka sach notice
 (teeno bhasha), toota sfx drop, aur zehreela optional
 cache self-heal diya tha

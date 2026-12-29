@@ -1,7 +1,7 @@
-// Kheluma rule delete/edit: pure logic, no DOM, sir
+// Kheluma rule delete/edit: pure logic, no DOM
 import { ruleSentence, validateRules, normalizeRuleLang, truncateGraphemes } from './rules.js';
-import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
-// Button/confirm/status texts, teeno bhasha. Hindi
+import { triTable } from './strings.js'; // Task 171: tri rows
+// Button/confirm/status texts, teeno bhasha.
 export const RULE_DELETE_LABELS = triTable({
   remove: ["हटाओ", "Remove", "Hatao"],
   removeAria: ["नियम हटाओ", "Remove rule", "Niyam hatao"],
@@ -12,7 +12,7 @@ export const RULE_DELETE_LABELS = triTable({
   replaced: ["नियम बदल गया", "Rule updated", "Niyam badal gaya"],
   unknownRule: ["नियम (समझ नहीं आया)", "Rule (not understood)", "Niyam (samajh nahi aaya)"],
 });
-// Labels for a lang ('hi' | 'en' | 'hinglish'; unk
+// Labels for a lang ('hi' | 'en' | 'hinglish'
 export function ruleDeleteLabels(lang) {
   return RULE_DELETE_LABELS[normalizeRuleLang(lang)];
 }
@@ -22,7 +22,7 @@ function err(code, path, message) {
 function isPlainObject(value) {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
-// game+index jaanch: {rules} ya {errors}; throw nah
+// game+index jaanch: {rules} ya {errors}; throw
 function checkGameAndIndex(game, index) {
   if (!isPlainObject(game)) {
     return { errors: [err('BAD_GAME', 'game', 'game must be an object with a rules array')] };
@@ -37,7 +37,7 @@ function checkGameAndIndex(game, index) {
   if (index < 0 || index >= rules.length) {
     return {
       errors: [err('INDEX_OUT_OF_RANGE', 'index',
-        // Wave 43 Task 279: khaali rules par "0..-1
+        // Wave 43 Task 279: khaali rules par
         rules.length === 0
           ? `index ${index} is outside: there are no rules`
           : `index ${index} is outside 0..${rules.length - 1}`)],
@@ -70,14 +70,14 @@ export function replaceRule(game, index, newRule) {
       return { ok: false, errors: [err('BAD_RULE', `rules[${index}]`, 'new rule must be an object')] };
     }
     const replaced = check.rules[index];
-    // Spread hostile keys (__proto__ waghera) ko ow
+    // Spread hostile keys (__proto__ waghera) ko
     const candidate = { ...newRule };
     if (candidate.id === undefined && isPlainObject(replaced)) {
       candidate.id = replaced.id;
     }
     const validation = validateRules([candidate]);
     if (!validation.ok) {
-      // Path rules[0]... ko asal index par le aao.
+      // Path rules[0]... ko asal index par le
       const errors = validation.errors.map((e) => ({
         ...e,
         path: e.path.replace(/^rules\[0\]/, `rules[${index}]`),
@@ -94,7 +94,7 @@ export function replaceRule(game, index, newRule) {
           `duplicate rule id "${candidate.id}"`)],
       };
     }
-    // Validated rule ki copy store karo: baad mein
+    // Validated rule ki copy store karo: baad
     const stored = JSON.parse(JSON.stringify(candidate));
     const next = check.rules.map((rule, i) => (i === index ? stored : rule));
     game.rules = next;
@@ -115,7 +115,7 @@ export function ruleSummary(rule, lang = 'hi') {
     const sentence = ruleSentence(rule, lang);
     if (sentence) {
       const oneLine = sentence.replace(/\s+/g, ' ').trim();
-      // Task 281: 319 wali kaat grapheme-safe — see
+      // Task 281: 319 wali kaat grapheme-safe
       return oneLine.length > MAX_SUMMARY_CHARS
         ? `${truncateGraphemes(oneLine, MAX_SUMMARY_CHARS - 1).trimEnd()}…`
         : oneLine;
@@ -133,7 +133,7 @@ export function ruleSummary(rule, lang = 'hi') {
   }
   return labels.unknownRule;
 }
-// Confirm dialog ka text: sawaal + rule ki summary
+// Confirm dialog ka text: sawaal + rule ki
 export function ruleDeleteConfirmText(rule, lang = 'hi') {
   return `${ruleDeleteLabels(lang).confirm}\n${ruleSummary(rule, lang)}`;
 }

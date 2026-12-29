@@ -1,5 +1,14 @@
 # Export Degraded Cache Kinare — Wave 54 Task 332
 
+> **Wave 55 sweep note:** neeche seema/test hisse mein
+> likha shell headroom pin fail, Task 331 shrink se
+> takraav ka dhyaan aur "poora suite nahi chalaya"
+> integration se pehle ki haalat hai — Wave 54 integration
+> par shrink se headroom pin ke andar aaya (cap/pin nahi
+> badhaya); current naap `docs/PERF-GATE.md` ke Wave 54
+> re-naap mein hai. Ye doc us samay ka record hai. Real
+> phone/screen-reader ab bhi UNTESTED hai.
+
 Wave 52 Task 321 ne degraded notice + zehreela optional
 cache self-heal diya tha, Wave 53 Task 326 ne fail source
 (`badSources`) ka cache-heal. Ye task usi degraded/cache

@@ -1,4 +1,4 @@
-// Kheluma share-link landing — Wave 3 Task 45. Pure
+// Kheluma share-link landing — Wave 3 Task 45.
 import {
   decodeShareHash,
   remixCopy,
@@ -7,11 +7,11 @@ import {
   hasSharePasteMarker,
   MAX_SHARE_PAYLOAD_CHARS,
 } from './share.js';
-import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
+import { triTable } from './strings.js'; // Task 171: tri rows
 import { cleanGameName } from './schema.js';
 export const LANDING_MODES = Object.freeze(['play', 'edit', 'invalid']);
 export const LANDING_LANGS = Object.freeze(['hi', 'en', 'hinglish']);
-// Poore hash string ki hard cap, decode se pehle.
+// Poore hash string ki hard cap, decode se
 export const LANDING_MAX_HASH_CHARS = MAX_SHARE_PAYLOAD_CHARS + 1024;
 export const LANDING_STRINGS = triTable({
   title: ["किसी ने तुम्हारे लिए गेम भेजा है!", "Someone shared a game with you!", "Kisi ne tumhare liye game bheja hai!"],
@@ -24,11 +24,11 @@ export const LANDING_STRINGS = triTable({
   invalidBody: ["लिंक अधूरा या खराब लगता है। भेजने वाले से पूरा लिंक फिर से माँगो।", "The link looks incomplete or damaged. Ask the sender for the full link again.", "Link adhoora ya kharab lagta hai. Bhejne wale se poora link phir se maango."],
   makeOwn: ["✏️ अपना गेम बनाओ", "✏️ Make your own game", "✏️ Apna game banao"],
 });
-// Unknown/missing lang -> 'hi' (Hindi-first, never
+// Unknown/missing lang -> 'hi' (Hindi-first
 export function normalizeLandingLang(lang) {
   return LANDING_LANGS.includes(lang) ? lang : 'hi';
 }
-// Landing strings for `lang` (falls back to Hindi)
+// Landing strings for `lang` (falls back to
 export function landingStrings(lang) {
   return LANDING_STRINGS[normalizeLandingLang(lang)];
 }
@@ -48,7 +48,7 @@ function result({ mode, game = null, errors = [], warnings = [], lang, requested
     editRequiresRemix: mode === 'play',
   };
 }
-// Hash/URL/payload landing mode mein parse karo. *
+// Hash/URL/payload landing mode mein parse karo.
 export function parseLandingHash(hash, options = {}) {
   const opts = options && typeof options === 'object' ? options : {};
   const preferredLang = LANDING_LANGS.includes(opts.lang) ? opts.lang : null;
@@ -74,7 +74,7 @@ export function parseLandingHash(hash, options = {}) {
       ],
     });
   }
-  // Task 302: paste ki chhupi gadbad (zero-width, f
+  // Task 302: paste ki chhupi gadbad
   const input = normalizeSharePaste(hash).trim();
   if (input === '' || input === '#') {
     return result({ mode: 'edit', lang: preferredLang ?? 'hi' });
@@ -102,7 +102,7 @@ export function parseLandingHash(hash, options = {}) {
   const hashIndex = input.indexOf('#');
   if (hashIndex >= 0) fragment = input.slice(hashIndex + 1);
   else if (/^[a-z][a-z0-9+.-]*:\/\//i.test(input) && !hasSharePasteMarker(input)) {
-    // Bina fragment wala aam URL editor hai; par '?
+    // Bina fragment wala aam URL editor hai; par
     return result({ mode: 'edit', lang: preferredLang ?? 'hi' });
   }
   if (fragment === '') {
@@ -118,13 +118,13 @@ export function parseLandingHash(hash, options = {}) {
       if (part === 'play' || part === 'edit') {
         if (!params.has('mode')) params.set('mode', part);
       } else if (/^g\d+\./i.test(part) || /^g1$/i.test(part) || /^g$/i.test(part)) {
-        // Task 296: bare '#g' bhi share-jaisa hai —
+        // Task 296: bare '#g' bhi share-jaisa
         if (params.has('g')) duplicateGame = true;
         else params.set('g', /^g$/i.test(part) ? '' : part);
       }
       continue;
     }
-    // Task 296: 'G='/'LANG=' haath se type kiye key
+    // Task 296: 'G='/'LANG=' haath se type kiye
     const key = part.slice(0, eq).trim().toLowerCase();
     const value = part.slice(eq + 1).trim();
     if (!/^[a-z][a-z0-9_-]*$/i.test(key)) continue; // ignore junk keys
@@ -139,10 +139,10 @@ export function parseLandingHash(hash, options = {}) {
     params.get('mode') === 'play' || params.get('mode') === 'edit'
       ? params.get('mode')
       : null;
-  // Task 302: vaakya mein do link chipke hon to bhi
+  // Task 302: vaakya mein do link chipke hon to
   if (sharePasteMarkerCount(input) > 1) duplicateGame = true;
   if (duplicateGame) {
-    // Task 312: do nishan hon to bhi faisla CRC kar
+    // Task 312: do nishan hon to bhi faisla CRC
     const decoded = decodeShareHash(input);
     if (decoded.ok) {
       return result({
@@ -162,7 +162,7 @@ export function parseLandingHash(hash, options = {}) {
     });
   }
   if (!params.has('g')) {
-    // Task 302: link hash ke bahar chipka ho sakta
+    // Task 302: link hash ke bahar chipka ho
     const decoded = decodeShareHash(input);
     if (decoded.ok) {
       return result({
@@ -220,7 +220,7 @@ function isParsedLanding(value) {
     'errors' in value
   );
 }
-// Hash/parse -> UI faisla (pure data, caller rende
+// Hash/parse -> UI faisla (pure data, caller
 export function landingDecision(hashOrParsed, options = {}) {
   const opts = options && typeof options === 'object' ? options : {};
   const parsed = isParsedLanding(hashOrParsed)
@@ -333,7 +333,7 @@ const FIRST_VISIT_LABELS = Object.freeze({
     '♻️ Remix karke apna banao',
   ]),
 });
-// Pehli visit ke 3 steps lang mein (unknown -> Hin
+// Pehli visit ke 3 steps lang mein (unknown ->
 export function firstVisitSteps(lang) {
   const language = normalizeLandingLang(lang);
   return FIRST_VISIT_LABELS[language].map((label, i) => ({

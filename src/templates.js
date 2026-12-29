@@ -1,4 +1,4 @@
-// Kheluma starter templates (Tasks 25-27, 95-97) —
+// Kheluma starter templates (Tasks 25-27, 95-97)
 import { SCHEMA_VERSION, TILE_SIZE, TILE, MAX_NAME_CHARS, cleanGameName } from "./schema.js";
 const ent = (id, type, x, y, props) => ({ id, type, x, y, ...(props ? { props } : {}) });
 const tri = (hi, en, hinglish) => ({ hi, en, hinglish });
@@ -435,12 +435,12 @@ export const TEMPLATES = [
     game: pahadiRasta,
   }),
 ];
-// Look up a template entry by id. Returns null whe
+// Look up a template entry by id. Returns null
 export function getTemplate(id) {
   return TEMPLATES.find((t) => t.id === id) ?? null;
 }
 let remixCounter = 0;
-// Template game deep copy, fresh remix id ke saath
+// Template game deep copy, fresh remix id ke
 export function templateCopy(id, newId) {
   const template = getTemplate(id);
   if (!template) return null;

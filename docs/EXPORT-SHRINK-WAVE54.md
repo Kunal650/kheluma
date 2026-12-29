@@ -1,5 +1,13 @@
 # Export Shrink — Wave 54 (Task 331)
 
+> **Wave 55 sweep note:** Wave 54 integration ho gaya hai
+> — neeche ka naap `docs/PERF-GATE.md` ke Wave 54 re-naap
+> se mel khata hai aur current board `docs/BOARD.md` par
+> hai. Headroom wala dhyaan ab bhi barkarar hai: agli
+> growth headroom assert par consciously fail karegi, pin
+> chupke se nahi badhna chahiye. Ye doc us samay ka record
+> hai. Real phone ab bhi UNTESTED hai.
+
 Pin **106 KiB (108,544 B) bilkul nahi badhaya**, cap bhi waisa hi.
 Sirf `src/exporter.js` chhua; board/ledger/README/CHANGELOG/index/
 strings/sw coordinator ke paas rahe.

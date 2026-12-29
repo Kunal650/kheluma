@@ -1,6 +1,6 @@
-// Kheluma tutorial levels: 3 chhote guided level or
+// Kheluma tutorial levels: 3 chhote guided level
 import { SCHEMA_VERSION, TILE_SIZE, TILE } from "./schema.js";
-// tiny level builder (same shape as templates.js)
+// tiny level builder (same shape as
 function buildGame({ name, width, height, paint, entities, settings, rules }) {
   const size = width * height;
   const layers = {
@@ -32,10 +32,10 @@ const sign = (id, x, y, textHi, textEn) => ({
   id, type: "signboard", x, y, props: { textHi, textEn },
 });
 const coin = (id, x, y) => ({ id, type: "coin", x, y });
-// Task 171 shell shrink: compact authoring forms, s
+// Task 171 shell shrink: compact authoring
 const ent = (id, type, x, y, props) => ({ id, type, x, y, ...(props ? { props } : {}) });
 const tri = (hi, en, hinglish) => ({ hi, en, hinglish });
-// All three levels: height 12, floor row y=11, stan
+// All three levels: height 12, floor row y=11
 // Level 1: chalna / koodna
 const pehlaKadam = buildGame({
   name: "पहला कदम",
@@ -45,7 +45,7 @@ const pehlaKadam = buildGame({
   paint({ set, rect, row, width }) {
     row("solid", 0, width - 1, 11, 6);
     for (let x = 0; x < width; x += 6) rect("background", x, 6, 4, 5, 6);
-    // One gentle step up (stand y=9); landing runwa
+    // One gentle step up (stand y=9); landing
     set("solid", 8, 10, 5);
   },
   entities: [
@@ -81,9 +81,9 @@ const chaabiDarwaaza = buildGame({
   paint({ set, rect, row, width }) {
     row("solid", 0, width - 1, 11, 5);
     for (let x = 2; x < width; x += 5) rect("background", x, 2, 1, 9, 8);
-    // Small step with a bonus coin (stand y=9), sam
+    // Small step with a bonus coin (stand y=9)
     set("solid", 8, 10, 4);
-    // The wall: full height, only the door tile (x=
+    // The wall: full height, only the door tile
     rect("solid", 20, 0, 1, 10, 5);
   },
   entities: [
@@ -94,7 +94,7 @@ const chaabiDarwaaza = buildGame({
     coin("coin-1", 5, 10),
     coin("coin-2", 6, 10),
     coin("coin-3", 8, 9),
-    // Key on the main route, well before the door,
+    // Key on the main route, well before the
     ent("key-1", "key", 12, 10, { keyId: "tutorial" }),
     sign("sign-2", 14, 10,
       "चाबी मिल गई? अब दरवाज़े के पास जाओ, वह खुद खुल जाएगा।",
@@ -142,13 +142,13 @@ const pehredaarButton = buildGame({
       "An enemy patrols ahead — jump over him, do not touch him!"),
     coin("coin-1", 5, 10),
     coin("coin-2", 6, 10),
-    // Slow guard, short leash (x 9..11), clear of s
+    // Slow guard, short leash (x 9..11), clear
     ent("enemy-1", "enemy", 10, 10, { behaviour: "patrol", range: 1, speed: 35 }),
     ent("checkpoint-1", "checkpoint", 14, 10),
     sign("sign-2", 15, 10,
       "यह बटन दबाओ (उस पर चलो) — चलता प्लेटफ़ॉर्म चल पड़ेगा!",
       "Press this switch (walk over it) — the moving platform will start!"),
-    // Switch starts platform-1 (it begins stopped).
+    // Switch starts platform-1 (it begins
     ent("switch-1", "switch", 17, 10, { targetId: "platform-1" }),
     ent("platform-1", "movingPlatform", 19, 8, { axis: "x", distance: 3, speed: 50, wTiles: 3, active: false }),
     coin("coin-3", 20, 7),
@@ -208,9 +208,9 @@ const LEVELS = [
     game: pehredaarButton,
   },
 ];
-// 3 tutorial levels play order mein, har baar fres
+// 3 tutorial levels play order mein, har baar
 export function tutorialLevels() {
   return JSON.parse(JSON.stringify(LEVELS));
 }
-// Tutorial ids play order mein (definition tutoria
+// Tutorial ids play order mein (definition
 export { TUTORIAL_LEVEL_IDS } from './tutorial-progress.js';

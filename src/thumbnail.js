@@ -1,4 +1,4 @@
-// Kheluma thumbnail/share-card PNG. Wiring: share-c
+// Kheluma thumbnail/share-card PNG. Wiring:
 import { TILE_COLORS, themeFor } from "./renderer.js";
 import { encodeQR } from "./qr.js";
 import { truncateGameName } from "./schema.js";

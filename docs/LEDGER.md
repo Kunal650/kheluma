@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 332 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 337 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-29. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -808,3 +808,15 @@ Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/dow
 | 335 | Wave 52-53 retrospective | PASS | docs/RETROSPECTIVE-WAVE52-53.md ledger 317→327 sach, gate 0/10, deferred 104/106/107 barkarar, Captain650 sign-off pending sach, UNTESTED list; 12 tests |
 
 Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download/clipboard UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **332 / 100,000 PASS**. Coordinator: board 327→332 har surface, comment shrink se shell headroom 56.1 KiB cap nahi badhaya total 863.9 KiB initial 606.7 KiB gzip-sum 185.5 KiB (gzip cap 235→230 re-tighten), export pin 106 KiB nahi badhaya (demo 103,060 B 100.6 KiB, largest pahadi-rasta 105,147 B 102.7 KiB pin se 3,397 B neeche, 160 KiB gate se ~57 KiB neeche), load raw 591,708 B gzip 174,815 B, tests 2984/2984 boss re-run repo mein.
+
+## Wave 55 — export shrink/degraded sfx/share lipi/input shortcut/docs stale sweep (Tasks 336-340 PASS)
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 336 | Export shrink aur | PASS | test/export-shrink-wave55.test.mjs 6 tests; CSS editor-selector prune + arrow paren + strings ROWS lang-fold shrink 12,689 B, demo 91,570 B largest pahadi-rasta 93,729 B pin 106 KiB nahi badhaya pin se 14,815 B neeche, external 0 hash identical; docs/EXPORT-SHRINK-WAVE55.md, real phone UNTESTED |
+| 337 | Degraded sfx test aur + fix | PASS | test/export-degraded-sfx-wave55.test.mjs 7 tests; partial sfx object mari file, play-time crash frame loop, module-level toota sfx — teeno parat fix degraded+notice+heal, sahi roopon par jhootha degraded nahi; docs/EXPORT-DEGRADED-SFX-WAVE55.md, real phone/awaaz/screen-reader UNTESTED |
+| 338 | Share lipi test aur + fix | PASS | test/share-lipi-wave55.test.mjs 10 tests; ~300 roop-jaanch sab 66 Nd ank-block + 30 Bharatiya lipi, NEL/Braille/format marker fix, kata/badla kabhi nahi khulta CRC pin barkarar; docs/SHARE-LIPI-WAVE55.md, real phone UNTESTED |
+| 339 | Input shortcut test aur + fix | PASS | test/input-shortcut-wave55.test.mjs 13 tests; same-pointer right/middle pointerup, IME Process/229, preventDefault throw, kharab getter, focus Space/Enter hold, modifier keyup fix, hash 32c708e1 barkarar; docs/INPUT-SHORTCUT-WAVE55.md, real phone UNTESTED |
+| 340 | Docs stale sweep | PASS | test/docs-stale-sweep-wave55.test.mjs 6 tests; Wave 53/54 dus docs par supersede/integration note, PERF/LOAD hisaab guard bandhe mutation proof 7/7, historical numbers nahi chhue; docs/DOCS-STALE-SWEEP-WAVE55.md |
+
+Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download/clipboard UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **337 / 100,000 PASS**. Coordinator: board 332→337 har surface, validator/storage/error-messages dedupe + comment condense se shell headroom 53.8 KiB cap nahi badhaya total 866.2 KiB initial 607.3 KiB gzip-sum 185.2 KiB, export pin 106 KiB nahi badhaya (demo 91,570 B 89.4 KiB, largest pahadi-rasta 93,729 B 91.5 KiB pin se 14,815 B neeche, 160 KiB gate se ~69 KiB neeche), load raw 592,308 B gzip 174,589 B, tests 3026/3026 boss re-run repo mein.

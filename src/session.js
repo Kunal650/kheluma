@@ -1,4 +1,4 @@
-// Edit/play session, no deps; play mein deep copy s
+// Edit/play session, no deps; play mein deep
 let defaultCreateSim = null;
 let defaultStepSim = null;
 try {
@@ -6,19 +6,19 @@ try {
   if (typeof sim.createSim === 'function') defaultCreateSim = sim.createSim;
   if (typeof sim.stepSim === 'function') defaultStepSim = sim.stepSim;
 } catch (err) {
-  // Only swallow "sim.js not there yet"; a broken s
+  // Only swallow "sim.js not there yet"; a
   const missing =
     err && err.code === 'ERR_MODULE_NOT_FOUND' && /sim\.js/.test(String(err.message));
   if (!missing) throw err;
 }
-// True when the real src/sim.js was found and load
+// True when the real src/sim.js was found and
 export const SIM_AVAILABLE = defaultCreateSim !== null;
 function deepCopy(value) {
   if (value === undefined) return undefined;
   if (typeof structuredClone === 'function') return structuredClone(value);
   return JSON.parse(JSON.stringify(value));
 }
-// Edit session deep copy par; simFactory function/
+// Edit session deep copy par; simFactory
 export function createSession(game, simFactory, stepFn) {
   if (game === null || typeof game !== 'object' || Array.isArray(game)) {
     throw new TypeError('createSession: game must be an object');
@@ -36,12 +36,12 @@ export function createSession(game, simFactory, stepFn) {
     mode: 'edit',
     game: deepCopy(game),
     sim: null,
-    // Internal wiring (not part of the game JSON).
+    // Internal wiring (not part of the game
     _createSim: createSim,
     _stepSim: stepSim,
   };
 }
-// Enter play mode with a fresh sim built from a de
+// Enter play mode with a fresh sim built from a
 export function enterPlay(session) {
   if (typeof session._createSim !== 'function') {
     throw new Error(

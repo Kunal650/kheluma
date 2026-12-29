@@ -1,5 +1,6 @@
-// Kheluma deterministic level validator (Tasks 17-1
+// Kheluma deterministic level validator (Tasks
 import { validateGame, TILE } from "./schema.js";
+import { ERROR_MESSAGES } from "./error-messages.js"; // shared rows, dohraav nahi
 import { PHYSICS } from "./sim.js";
 const TS = 32;
 const PLAYER_W = 24;
@@ -35,50 +36,50 @@ export const VALIDATOR_MESSAGES = Object.freeze({
   MOVING_PLATFORM_NOT_MODELED: msg("यह चलता प्लेटफ़ॉर्म जाँच में नहीं गिना गया — खेलकर खुद देखो कि रास्ता बनता है या नहीं, या प्लेटफ़ॉर्म को टाइलों से मिलाकर रखो।", "This moving platform was not counted in the check — play the level to check the path works, or line the platform up with the tiles.", "Ye chalta platform jaanch me nahi gina gaya — khelkar khud dekho ki raasta banta hai ya nahi, ya platform ko tiles se milakar rakho."),
   SOFT_LOCK: msg("यहाँ गिरने पर खिलाड़ी फँस जाएगा — बाहर निकलने की सीढ़ी बनाओ या गड्ढा हटाओ।", "The player would get stuck here — add steps out or remove the pit.", "Yahan girne par khiladi phans jayega — bahar nikalne ki seedhi banao ya gaddha hatao."),
   LEVEL_TOO_SHORT: msg("लेवल बहुत छोटा है — मंज़िल को शुरुआत से दूर रखो ताकि खेलने में मज़ा आए।", "The level is very short — move the goal farther from the start.", "Level bahut chhota hai — manzil ko shuruaat se door rakho taaki khelne me maza aaye."),
-  BAD_GAME: msg("गेम की जानकारी पढ़ी नहीं जा रही — सही गेम फ़ाइल चुनो या नया गेम बनाओ।", "The game could not be read — choose a valid game file or make a new game.", "Game ki jaankari padhi nahi ja rahi — sahi game file chuno ya naya game banao."),
-  BAD_VERSION: msg("यह गेम किसी और ढंग से बना है — खेलुमा में बना गेम चुनो।", "This game was made in a different format — choose a game made in Kheluma.", "Ye game kisi aur dhang se bana hai — Kheluma me bana game chuno."),
+  BAD_GAME: Object.freeze({ ...ERROR_MESSAGES.BAD_GAME }),
+  BAD_VERSION: Object.freeze({ ...ERROR_MESSAGES.BAD_VERSION }),
   BAD_NAME: msg("गेम का नाम खाली, बहुत लंबा या छिपे निशानों वाला है — छोटा-सा साफ़ नाम रखो।", "The game name is empty, too long, or has hidden characters — add a short, plain name.", "Game ka naam khaali, bahut lamba ya chhupe nishaanon wala hai — chhota-sa saaf naam rakho."),
-  BAD_TILE_SIZE: msg("टाइल का आकार सही नहीं है — गेम को खेलुमा में फिर बनाओ या सही फ़ाइल चुनो।", "The tile size is wrong — make the game again in Kheluma or choose a valid file.", "Tile ka aakaar sahi nahi hai — game ko Kheluma me phir banao ya sahi file chuno."),
-  BAD_SIZE: msg("लेवल का आकार सही नहीं है — चौड़ाई और ऊँचाई 4 से 256 के बीच रखो।", "The level size is wrong — keep the width and height between 4 and 256.", "Level ka aakaar sahi nahi hai — chaudaai aur unchaai 4 se 256 ke beech rakho."),
-  BAD_LAYERS: msg("लेवल की परतें ग़ायब हैं — गेम को खेलुमा में फिर बनाओ।", "The level layers are missing — make the game again in Kheluma.", "Level ki partein gaayab hain — game ko Kheluma me phir banao."),
-  LAYER_LENGTH: msg("एक परत का आकार लेवल से मेल नहीं खाता — गेम को खेलुमा में फिर बनाओ।", "One layer does not match the level size — make the game again in Kheluma.", "Ek parat ka aakaar level se mel nahi khata — game ko Kheluma me phir banao."),
-  BAD_TILE: msg("एक टाइल गलत है — उस टाइल को मिटाकर फिर बनाओ।", "One tile is wrong — erase that tile and paint it again.", "Ek tile galat hai — us tile ko mitaakar phir banao."),
-  BAD_ENTITIES: msg("रखी हुई चीज़ों की जानकारी गलत है — गेम को खेलुमा में फिर बनाओ।", "The placed things could not be read — make the game again in Kheluma.", "Rakhi hui cheezon ki jaankari galat hai — game ko Kheluma me phir banao."),
-  // Wave 33 Task 226: error-messages wali hi line,
-  TOO_MANY_ENTITIES: msg("एक लेवल में ज़्यादा से ज़्यादा 2000 चीज़ें रह सकती हैं — कुछ चीज़ें हटाओ।", "A level can hold at most 2000 things — remove some of them.", "Ek level me zyada se zyada 2000 cheezein reh sakti hain — kuch cheezein hatao."),
-  BAD_ENTITY: msg("एक रखी हुई चीज़ गलत है — उसे हटाकर फिर रखो।", "One placed thing is wrong — remove it and place it again.", "Ek rakhi hui cheez galat hai — use hataakar phir rakho."),
-  BAD_ENTITY_ID: msg("एक चीज़ का नाम-पहचान गलत है — उसे हटाकर फिर रखो।", "One thing has a wrong name ID — remove it and place it again.", "Ek cheez ka naam-pehchan galat hai — use hataakar phir rakho."),
-  DUPLICATE_ID: msg("दो चीज़ों का नाम-पहचान एक ही है — एक को हटाकर फिर रखो ताकि नाम अलग हो।", "Two things share the same name ID — remove one and place it again so the names differ.", "Do cheezon ka naam-pehchan ek hi hai — ek ko hataakar phir rakho taaki naam alag ho."),
-  BAD_ENTITY_TYPE: msg("एक चीज़ पहचानी नहीं जा रही — उसे हटाकर सूची से चीज़ चुनो।", "One thing is not recognised — remove it and choose a thing from the list.", "Ek cheez pehchaani nahi ja rahi — use hataakar list se cheez chuno."),
-  BAD_ENTITY_POS: msg("एक चीज़ की जगह गलत है — उसे लेवल के अंदर रखो।", "One thing is in a wrong spot — place it inside the level.", "Ek cheez ki jagah galat hai — use level ke andar rakho."),
-  ENTITY_OUT_OF_BOUNDS: msg("एक चीज़ लेवल के बाहर है — उसे लेवल के अंदर रखो।", "One thing is outside the level — move it inside the level.", "Ek cheez level ke bahar hai — use level ke andar rakho."),
-  BAD_ENTITY_PROPS: msg("एक चीज़ की सेटिंग गलत है — उसे हटाकर फिर रखो।", "One thing has a wrong setting — remove it and place it again.", "Ek cheez ki setting galat hai — use hataakar phir rakho."),
-  START_COUNT: msg("शुरुआत ठीक एक होनी चाहिए — न हो तो एक लगाओ, ज़्यादा हों तो बाकी हटाओ।", "There must be exactly one start — add one if missing, remove the extras.", "Shuruaat theek ek honi chahiye — na ho to ek lagao, zyada hon to baaki hatao."),
-  BAD_SETTINGS: msg("गेम की सेटिंग गलत है — जान और समय की सेटिंग ठीक रखो।", "A game setting is wrong — check the lives and time settings.", "Game ki setting galat hai — jaan aur samay ki setting theek rakho."),
+  BAD_TILE_SIZE: Object.freeze({ ...ERROR_MESSAGES.BAD_TILE_SIZE }),
+  BAD_SIZE: Object.freeze({ ...ERROR_MESSAGES.BAD_SIZE }),
+  BAD_LAYERS: Object.freeze({ ...ERROR_MESSAGES.BAD_LAYERS }),
+  LAYER_LENGTH: Object.freeze({ ...ERROR_MESSAGES.LAYER_LENGTH }),
+  BAD_TILE: Object.freeze({ ...ERROR_MESSAGES.BAD_TILE }),
+  BAD_ENTITIES: Object.freeze({ ...ERROR_MESSAGES.BAD_ENTITIES }),
+  // Wave 33 Task 226: error-messages wali hi
+  TOO_MANY_ENTITIES: Object.freeze({ ...ERROR_MESSAGES.TOO_MANY_ENTITIES }),
+  BAD_ENTITY: Object.freeze({ ...ERROR_MESSAGES.BAD_ENTITY }),
+  BAD_ENTITY_ID: Object.freeze({ ...ERROR_MESSAGES.BAD_ENTITY_ID }),
+  DUPLICATE_ID: Object.freeze({ ...ERROR_MESSAGES.DUPLICATE_ID }),
+  BAD_ENTITY_TYPE: Object.freeze({ ...ERROR_MESSAGES.BAD_ENTITY_TYPE }),
+  BAD_ENTITY_POS: Object.freeze({ ...ERROR_MESSAGES.BAD_ENTITY_POS }),
+  ENTITY_OUT_OF_BOUNDS: Object.freeze({ ...ERROR_MESSAGES.ENTITY_OUT_OF_BOUNDS }),
+  BAD_ENTITY_PROPS: Object.freeze({ ...ERROR_MESSAGES.BAD_ENTITY_PROPS }),
+  START_COUNT: Object.freeze({ ...ERROR_MESSAGES.START_COUNT }),
+  BAD_SETTINGS: Object.freeze({ ...ERROR_MESSAGES.BAD_SETTINGS }),
   TOO_LARGE: msg("गेम बहुत बड़ा हो गया है — कुछ चीज़ें हटाकर उसे छोटा करो।", "The game is too big — remove some things to make it smaller.", "Game bahut bada ho gaya hai — kuch cheezein hataakar use chhota karo."),
   BAD_JSON: msg("फ़ाइल पढ़ी नहीं जा रही — सही गेम फ़ाइल चुनो।", "The file could not be read — choose a valid game file.", "File padhi nahi ja rahi — sahi game file chuno."),
-  NOT_ARRAY: msg("नियमों की जानकारी गलत है — नियम हटाकर फिर बनाओ।", "The rules could not be read — remove the rules and make them again.", "Niyamon ki jaankari galat hai — niyam hataakar phir banao."),
-  // Wave 35 Task 239: error-messages wali hi line,
-  TOO_MANY_RULES: msg("एक गेम में ज़्यादा से ज़्यादा 100 नियम रह सकते हैं — कुछ नियम हटाओ, फिर नया नियम जोड़ो।", "A game can hold at most 100 rules — remove some rules, then add the new one.", "Ek game me zyada se zyada 100 niyam reh sakte hain — kuch niyam hatao, phir naya niyam jodo."),
-  BAD_RULE: msg("एक नियम गलत है — उसे हटाकर फिर बनाओ।", "One rule is wrong — remove it and make it again.", "Ek niyam galat hai — use hataakar phir banao."),
-  UNKNOWN_KEY: msg("नियम में एक अनजान हिस्सा है — वह हिस्सा हटाओ।", "A rule has an unknown part — remove that part.", "Niyam me ek anjaan hissa hai — woh hissa hatao."),
+  NOT_ARRAY: Object.freeze({ ...ERROR_MESSAGES.NOT_ARRAY }),
+  // Wave 35 Task 239: error-messages wali hi
+  TOO_MANY_RULES: Object.freeze({ ...ERROR_MESSAGES.TOO_MANY_RULES }),
+  BAD_RULE: Object.freeze({ ...ERROR_MESSAGES.BAD_RULE }),
+  UNKNOWN_KEY: Object.freeze({ ...ERROR_MESSAGES.UNKNOWN_KEY }),
   BAD_ID: msg("नियम की नाम-पहचान गलत है — नाम में सिर्फ़ अक्षर, अंक, - या _ रखो।", "A rule name ID is wrong — use only letters, numbers, - or _ in the name.", "Niyam ki naam-pehchan galat hai — naam me sirf akshar, ank, - ya _ rakho."),
-  MISSING_WHEN: msg("नियम में 'जब' वाला हिस्सा नहीं है — पहले 'जब' चुनो।", "A rule is missing its 'when' part — choose a 'when' first.", "Niyam me 'jab' wala hissa nahi hai — pehle 'jab' chuno."),
-  MISSING_THEN: msg("नियम में 'तो' वाला हिस्सा नहीं है — फिर 'तो' चुनो।", "A rule is missing its 'then' part — choose a 'then' part.", "Niyam me 'toh' wala hissa nahi hai — phir 'toh' chuno."),
-  BAD_WHEN: msg("'जब' वाला हिस्सा गलत है — 'जब' फिर से चुनो।", "The 'when' part is wrong — choose the 'when' again.", "'Jab' wala hissa galat hai — 'jab' phir se chuno."),
-  UNKNOWN_EVENT: msg("'जब' में अनजान घटना है — सूची से घटना चुनो।", "The 'when' has an unknown event — choose an event from the list.", "'Jab' me anjaan ghatna hai — list se ghatna chuno."),
-  BAD_THEN: msg("'तो' वाला हिस्सा गलत है — 'तो' फिर से चुनो।", "The 'then' part is wrong — choose the 'then' again.", "'Toh' wala hissa galat hai — 'toh' phir se chuno."),
-  UNKNOWN_ACTION: msg("'तो' में अनजान काम है — सूची से काम चुनो।", "The 'then' has an unknown action — choose an action from the list.", "'Toh' me anjaan kaam hai — list se kaam chuno."),
-  UNKNOWN_PARAM: msg("नियम में एक अनजान सेटिंग है — वह सेटिंग हटाओ।", "A rule has an unknown setting — remove that setting.", "Niyam me ek anjaan setting hai — woh setting hatao."),
-  MISSING_PARAM: msg("नियम में एक ज़रूरी बात खाली है — वह बात भरो।", "A rule is missing something it needs — fill that part in.", "Niyam me ek zaroori baat khaali hai — woh baat bharo."),
-  BAD_PARAM: msg("नियम की एक सेटिंग गलत है — उसे सही संख्या या सही शब्द से बदलो।", "A rule setting is wrong — change it to a correct number or word.", "Niyam ki ek setting galat hai — use sahi sankhya ya sahi shabd se badlo."),
-  TEXT_TOO_LONG: msg("नियम का लिखा बहुत लंबा है — उसे छोटा करो।", "The rule text is too long — make it shorter.", "Niyam ka likha bahut lamba hai — use chhota karo."),
-  DANGEROUS_STRING: msg("नियम के लिखे में मना किया गया निशान है — लिखा बदलकर सादा शब्द रखो।", "The rule text has a banned symbol — change the text to plain words.", "Niyam ke likhe me mana kiya gaya nishaan hai — likha badalkar saada shabd rakho."),
-  TOO_DEEP: msg("नियम बहुत उलझा हुआ है — उसे हटाकर सादा नियम बनाओ।", "A rule is tangled up too much — remove it and make a simple rule.", "Niyam bahut uljha hua hai — use hataakar saada niyam banao."),
-  CYCLE: msg("नियम खुद में ही घूम रहा है — उसे हटाकर फिर बनाओ।", "A rule loops back into itself — remove it and make it again.", "Niyam khud me hi ghoom raha hai — use hataakar phir banao."),
-  FORBIDDEN_KEY: msg("नियम में मना किया गया हिस्सा है — वह हिस्सा हटाओ।", "A rule has a banned part — remove that part.", "Niyam me mana kiya gaya hissa hai — woh hissa hatao."),
-  BAD_PARAMS: msg("नियम की सेटिंग गलत है — सेटिंग हटाकर फिर भरो।", "The rule settings are wrong — remove them and fill them in again.", "Niyam ki setting galat hai — setting hataakar phir bharo."),
-  UNKNOWN_TARGET: msg("नियम जिस चीज़ की ओर इशारा करता है वह नहीं मिली — सूची से सही चीज़ चुनो।", "The rule points at something that is not in the game — choose the right thing from the list.", "Niyam jis cheez ki ore ishaara karta hai woh nahi mili — list se sahi cheez chuno."),
+  MISSING_WHEN: Object.freeze({ ...ERROR_MESSAGES.MISSING_WHEN }),
+  MISSING_THEN: Object.freeze({ ...ERROR_MESSAGES.MISSING_THEN }),
+  BAD_WHEN: Object.freeze({ ...ERROR_MESSAGES.BAD_WHEN }),
+  UNKNOWN_EVENT: Object.freeze({ ...ERROR_MESSAGES.UNKNOWN_EVENT }),
+  BAD_THEN: Object.freeze({ ...ERROR_MESSAGES.BAD_THEN }),
+  UNKNOWN_ACTION: Object.freeze({ ...ERROR_MESSAGES.UNKNOWN_ACTION }),
+  UNKNOWN_PARAM: Object.freeze({ ...ERROR_MESSAGES.UNKNOWN_PARAM }),
+  MISSING_PARAM: Object.freeze({ ...ERROR_MESSAGES.MISSING_PARAM }),
+  BAD_PARAM: Object.freeze({ ...ERROR_MESSAGES.BAD_PARAM }),
+  TEXT_TOO_LONG: Object.freeze({ ...ERROR_MESSAGES.TEXT_TOO_LONG }),
+  DANGEROUS_STRING: Object.freeze({ ...ERROR_MESSAGES.DANGEROUS_STRING }),
+  TOO_DEEP: Object.freeze({ ...ERROR_MESSAGES.TOO_DEEP }),
+  CYCLE: Object.freeze({ ...ERROR_MESSAGES.CYCLE }),
+  FORBIDDEN_KEY: Object.freeze({ ...ERROR_MESSAGES.FORBIDDEN_KEY }),
+  BAD_PARAMS: Object.freeze({ ...ERROR_MESSAGES.BAD_PARAMS }),
+  UNKNOWN_TARGET: Object.freeze({ ...ERROR_MESSAGES.UNKNOWN_TARGET }),
 });
 const FALLBACK_MESSAGE = msg(
   "लेवल में एक दिक्कत है — जाँच में बताई जगह को ठीक करो।",
@@ -150,7 +151,7 @@ function buildContext(game, closedDoorIds) {
       Number.isInteger(e.x) && Number.isInteger(e.y) &&
       Number.isInteger(wTiles) && wTiles <= 12 &&
       Number.isInteger(distance * 2) && distance <= 20;
-    // Wave49/50: sim jaisa — band-flag ke kharab ro
+    // Wave49/50: sim jaisa — band-flag ke kharab
     const offFlag = props.active === false || props.active === 0
       || (typeof props.active === 'string'
         && ['false', '0', 'off', 'no'].includes(props.active.trim().toLowerCase()));
@@ -754,7 +755,7 @@ function keyOpensDoor(keyEntity, doorEntity) {
   if (keyKeyId !== undefined && keyKeyId !== null) return keyKeyId === doorKeyId;
   return keyEntity.id === doorKeyId;
 }
-// Level solvability/safety: {ok,errors,warnings,..
+// Level solvability/safety:
 export function validateLevel(game, opts = {}) {
   const maxSoftLockReports = Number.isFinite(opts.maxSoftLockReports)
     && opts.maxSoftLockReports >= 0

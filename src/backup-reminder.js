@@ -1,5 +1,5 @@
-// Task 148: backup reminder share/session-end par.
-import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
+// Task 148: backup reminder share/session-end
+import { triTable } from './strings.js'; // Task 171: tri rows
 export const BACKUP_REMINDER_KEY = 'kheluma-backup-reminder-v1';
 export const BACKUP_REMINDER_LABELS = triTable({
   aria: ["बैकअप याद दिलाना", "Backup reminder", "Backup yaad dilana"],
@@ -12,7 +12,7 @@ export const BACKUP_REMINDER_LABELS = triTable({
 export function backupReminderLabels(lang) {
   return BACKUP_REMINDER_LABELS[lang] ?? BACKUP_REMINDER_LABELS.hi;
 }
-// Chhota fingerprint (FNV-1a + lambai); kharab inp
+// Chhota fingerprint (FNV-1a + lambai); kharab
 export function gameFingerprint(game) {
   if (!game || typeof game !== 'object') return '';
   let text;
@@ -22,7 +22,7 @@ export function gameFingerprint(game) {
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
   return `${text.length}:${h.toString(36)}`;
 }
-// Yaad rakha state; kharab/foreign record = khaali
+// Yaad rakha state; kharab/foreign record =
 export function readBackupState(storage) {
   try {
     const raw = storage?.getItem?.(BACKUP_REMINDER_KEY);

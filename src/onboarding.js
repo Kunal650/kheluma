@@ -1,5 +1,5 @@
-// Kheluma first-run onboarding tour: pure DOM-free
-import { tri, triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
+// Kheluma first-run onboarding tour: pure
+import { tri, triTable } from './strings.js'; // Task 171: tri rows
 import { storageOps } from './storage.js'; // Task 171: shared adapter picker
 export const ONBOARDING_SEEN_KEY = "kheluma-onboarding-seen-v1";
 export const ONBOARDING_LANGS = ["hi", "en", "hinglish"];

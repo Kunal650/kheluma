@@ -91,7 +91,7 @@ function drawThemeBackdrop(ctx, theme, vw, vh, bgOffset) {
     }
   }
 }
-// Clamp devicePixelRatio for canvas backing-store
+// Clamp devicePixelRatio for canvas
 export function capDpr(dpr, max = 2) {
   const hi = Number.isFinite(max) && max >= 1 ? max : 2;
   if (!Number.isFinite(dpr) || dpr < 1) return 1;
@@ -131,7 +131,7 @@ export function cameraFor(player, viewport, game) {
     y: clamp(p.y + p.h / 2 - vh / 2, mapH - vh),
   };
 }
-// Inclusive-exclusive tile range visible for a cam
+// Inclusive-exclusive tile range visible for a
 export function visibleTileRange(camera, viewport, tileSize, game) {
   const rawTs = Number.isFinite(tileSize) && tileSize > 0 ? tileSize
     : Number.isFinite(game?.tileSize) && game.tileSize > 0 ? game.tileSize : 32;
@@ -326,7 +326,7 @@ function drawPlayer(ctx, simState, camera, tileSize) {
   circle(ctx, "#ffffff", eyeX, eyeY, Math.max(3, p.w * 0.16));
   circle(ctx, "#222222", eyeX + p.facing * 2, eyeY, Math.max(1.5, p.w * 0.08));
 }
-// Ek frame draw karo: {tilesDrawn,tilesCulled,enti
+// Ek frame draw karo:
 export function drawGame(ctx, game, simState, viewport, opts = {}) {
   const tileSize = tileSizeOf(game?.tileSize);
   const vw = clampNum(viewport?.w, 0, 8192, 0);

@@ -14,7 +14,7 @@ export function escapeHTML(v) {
   const m = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   return String(v ?? '').replace(/[&<>"']/g, (c) => m[c]);
 }
-// Task 291: akela (lone) surrogate hatao, sahi pai
+// Task 291: akela (lone) surrogate hatao, sahi
 export function stripLoneSurrogates(text) {
   return typeof text === 'string'
     ? text.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\uD800-\uDFFF]/g,
@@ -39,7 +39,7 @@ function clampGraphemes(text, maxLength) {
   }
   return out.replace(/[\uD800-\uDBFF]$/, '');
 }
-// Display safai sach (Task 299): {text,truncated,c
+// Display safai sach (Task 299):
 export function cleanSignboardTextInfo(value) {
   if (typeof value !== 'string') return { text: '', truncated: false, cleaned: false };
   const c = stripLoneSurrogates(value).replace(/\r\n?/g, '\n').replace(/\t/g, ' ')
@@ -61,7 +61,7 @@ function pickText(e, raw) {
   }
   return { text: '', lang };
 }
-// Text for a signboard entity in the selected lang
+// Text for a signboard entity in the selected
 export function signboardText(entity, lang = 'hi') {
   return pickText(entity, lang).text;
 }
@@ -79,7 +79,7 @@ export function createDialogue(cards) {
   );
   return { cards: usable, index: 0, done: usable.length === 0 };
 }
-// The card currently on screen, or null when the d
+// The card currently on screen, or null when the
 export function currentCard(dialogue) {
   if (!dialogue || dialogue.done) return null;
   return dialogue.cards[dialogue.index] ?? null;
@@ -102,7 +102,7 @@ export function advanceDialogue(dialogue) {
     done,
   };
 }
-// Card HTML: text escaped; hinglish label Roman (T
+// Card HTML: text escaped; hinglish label Roman
 export function signboardCardHTML(card, lang) {
   if (!card || typeof card.text !== 'string' || !card.text.trim()) return '';
   const raw = lang ?? card.lang;
@@ -118,7 +118,7 @@ export function signboardCardHTML(card, lang) {
 export const MAX_SIGNBOARD_TEXT_CHARS = 120;
 // prompt() ke liye sawaal, teeno bhashaon mein.
 export const SIGNBOARD_LABELS = tri('बोर्ड पर क्या लिखना है?', 'What should the board say?', 'Board par kya likhna hai?');
-// Board text saaf karo: control chars aur < > hata
+// Board text saaf karo: control chars aur < >
 function writeCleaned(value) {
   return stripLoneSurrogates(value)
     .replace(/[\u0000-\u001F\u007F-\u009F\uFEFF]/g, ' ')
@@ -130,7 +130,7 @@ function clampWriteText(cleaned) {
   if (cleaned.length <= MAX_SIGNBOARD_TEXT_CHARS) return cleaned;
   return clampGraphemes(cleaned, MAX_SIGNBOARD_TEXT_CHARS).trimEnd();
 }
-// Likhne ki safai sach (Task 299): {text,truncated
+// Likhne ki safai sach (Task 299):
 function writeInfo(value) {
   const cleanedText = writeCleaned(value);
   return {
@@ -143,7 +143,7 @@ export function sanitizeSignboardText(value) {
   if (typeof value !== 'string') return '';
   return clampWriteText(writeCleaned(value));
 }
-// Board text jaancho: {ok,text,truncated,errors}.
+// Board text jaancho:
 export function validateSignboardText(value) {
   if (typeof value !== 'string') {
     return {
@@ -180,7 +180,7 @@ export function validateSignboardText(value) {
   }
   return { ok: true, text, truncated, cleaned, errors: [] };
 }
-// Entity ke board par `text` likho (saaf karke, 12
+// Entity ke board par `text` likho (saaf karke
 export function setSignboardText(entity, text) {
   if (!entity || typeof entity !== 'object' || Array.isArray(entity)) {
     return {
@@ -218,11 +218,11 @@ export function setSignboardText(entity, text) {
     truncated: info.truncated, cleaned: info.cleaned, errors: [],
   };
 }
-// Board sandesh har bhasha mein; purana textHi/textEn bhi
+// Board sandesh har bhasha mein; purana
 export function getSignboardText(entity, lang = 'hi') {
   return signboardText(entity, lang === 'en' ? 'en' : 'hi');
 }
-// Board badalne ke label teeno bhasha mein: prompt
+// Board badalne ke label teeno bhasha mein:
 function editPromptHi(oldText) {
   const old = cleanSignboardText(oldText);
   return old
@@ -248,12 +248,12 @@ export const SIGNBOARD_EDIT_LABELS = triTable({
   done: ["✅ हो गया — बोर्ड का संदेश बदल गया!", "✅ Done — the board message has changed!", "✅ Ho gaya — board ka sandesh badal gaya!"],
   cleared: ["✅ हो गया — बोर्ड का संदेश मिट गया।", "✅ Done — the board message is erased.", "✅ Ho gaya — board ka sandesh mit gaya."],
   notFound: ["यहाँ कोई बोर्ड नहीं है — पहले बोर्ड रखो, फिर संदेश बदलो।", "There is no board here — place a signboard first, then change its message.", "Yahan koi board nahi hai — pehle board rakho, phir sandesh badlo."],
-  // Task 299: kata/saaf sandesh ki warning. 120 see
+  // Task 299: kata/saaf sandesh ki warning. 120
   truncated: ["⚠️ संदेश बहुत लंबा था — 120 अक्षर की सीमा पर काटकर रखा गया है, आख़िरी हिस्सा बोर्ड पर नहीं है।", "⚠️ The message was too long — it was cut at the 120-character limit, so the end is not on the board.", "⚠️ Sandesh bahut lamba tha — 120 akshar ki seema par kaatkar rakha gaya hai, aakhiri hissa board par nahi hai."],
   cleaned: ["⚠️ संदेश साफ़ करके रखा गया है — कुछ निशान हट गए हैं।", "⚠️ The message was cleaned before saving — some symbols were removed.", "⚠️ Sandesh saaf karke rakha gaya hai — kuch nishaan hat gaye hain."],
   cleanedEmpty: ["⚠️ बोर्ड खाली रहा — लिखे में सिर्फ़ ऐसे निशान थे जो हट गए।", "⚠️ The board stayed blank — what you wrote was only symbols that got removed.", "⚠️ Board khaali raha — likhe me sirf aise nishaan the jo hat gaye."],
 });
-// Likhne ke result ({text,truncated,cleaned}) se w
+// Likhne ke result ({text,truncated,cleaned}) se
 export function signboardWriteWarning(result, lang = 'hi') {
   if (!result || typeof result !== 'object') return null;
   const labels = SIGNBOARD_EDIT_LABELS[lang] ?? SIGNBOARD_EDIT_LABELS.hi;
@@ -265,7 +265,7 @@ export function signboardWriteWarning(result, lang = 'hi') {
   if (!parts.length) return null;
   return parts.map((p, i) => (i ? p.replace(/^⚠️ /, '') : p)).join(' ');
 }
-// Tile par board: signboard type, sabse upar wala.
+// Tile par board: signboard type, sabse upar
 export function findSignboardAt(game, tx, ty) {
   if (!game || typeof game !== 'object' || !Array.isArray(game.entities)) return null;
   if (!Number.isInteger(tx) || !Number.isInteger(ty) || tx < 0 || ty < 0) return null;

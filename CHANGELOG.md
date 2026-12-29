@@ -9,11 +9,14 @@ Version number tabhi "released" mana jaayega jab
 aur boss/co-boss review mein release ko PASS mile. Tab tak har version
 **unreleased / draft** hai — tareekh aur daave imaandaari se likhe gaye hain.
 
-Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 332/100,000 PASS
-(Waves 1–54; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
+Honest board: users 0, revenue ₹0, cost ₹0. Ledger: 337/100,000 PASS
+(Waves 1–55; Wave 9 tasks 104/106/107 deferred, not counted). Detail: [`docs/LEDGER.md`](docs/LEDGER.md),
 [`docs/BOARD.md`](docs/BOARD.md).
 
 ## [Unreleased]
+
+### Wave 55 — export shrink/degraded sfx/share lipi/input shortcut/docs stale sweep (tasks 336–340 PASS, 2026-12-29)
+- Export shrink 12,689 B (CSS editor-selector prune/arrow paren/strings ROWS lang-fold), demo 89.4 KiB largest 91.5 KiB pin 106 KiB nahi badhaya external 0 hash identical; degraded sfx partial object mari file/play-time crash/module-level toota sfx teeno parat fix degraded+notice+heal; share lipi ~300 roop sab 66 Nd ank-block + 30 Bharatiya lipi fix kata/badla kabhi nahi khulta CRC pin barkarar; input shortcut right/middle pointerup/IME/preventDefault throw/kharab getter/focus hold fix hash pin barkarar; docs stale sweep Wave 53/54 supersede notes + guard sakht mutation proof 7/7. Validator/storage dedupe + comment condense se shell headroom 53.8 KiB cap nahi badhaya total 866.2 KiB initial 607.3 KiB, load raw 592,308 B gzip 174,589 B. Real phone UNTESTED. Users 0, revenue ₹0.
 
 ### Wave 54 — export shrink/degraded cache/share encoded/input blur/retrospective (tasks 331–335 PASS, 2026-12-29)
 - Export shrink 2,632 B (lang-fold/minifier/CSS rang/IIFE strict), demo 100.6 KiB largest 102.7 KiB pin 106 KiB nahi badhaya external 0; degraded cache css zehreela/createSfx non-function/kata source mari file teeno fix self-heal; share encoded markdown-escape/9 lipi ank/QP/unicode-space/keycap/entity fix kata/badla kabhi nahi khulta CRC pin barkarar; input blur pagehide/modifier/IME/lostpointercapture/unbind fix hash pin barkarar; Wave 52–53 retrospective gate 0/10 sach. Comment shrink se shell headroom 56.1 KiB cap nahi badhaya total 863.9 KiB initial 606.7 KiB, gzip cap 235→230 re-tighten, load raw 591,708 B gzip 174,815 B. Real phone UNTESTED. Users 0, revenue ₹0.

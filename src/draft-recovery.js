@@ -1,6 +1,6 @@
-// Kheluma draft recovery (crash ke baad adhura kaam
+// Kheluma draft recovery (crash ke baad adhura
 import { validateGame, MAX_JSON_BYTES } from "./schema.js";
-import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
+import { triTable } from './strings.js'; // Task 171: tri rows
 import { storageOps, MAX_PROJECT_ID_CHARS } from './storage.js'; // Task 171: shared adapter picker
 export const DRAFT_STORAGE_KEY = "kheluma-draft-v1";
 export const SESSION_FLAG_KEY = "kheluma-session-flag-v1";

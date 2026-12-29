@@ -1,5 +1,12 @@
 # Docs Stale Sweep — Wave 53, Task 330
 
+> **Wave 55 sweep note:** ye sweep Wave 53 integration se
+> pehle ki haalat hai — neeche ke coordinator flags us
+> integration par poore hue aur board aage badha. Current
+> board `docs/BOARD.md` par hai; is doc ke number us samay
+> ke historical record hain, badle nahi gaye. Real phone
+> ab bhi UNTESTED hai.
+
 > Kheluma: make 2D games in your browser
 > खेलुमा — ब्राउज़र में 2D गेम बनाओ
 >

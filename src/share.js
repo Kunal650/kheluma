@@ -1,7 +1,7 @@
 import { validateGame, MAX_JSON_BYTES, MAX_NAME_CHARS, cleanGameName } from './schema.js';
 import { sanitizeGame, importGameJSON } from './transfer.js';
-import { tri, triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
-// Tier 1 (QR): byte-mode EC M max 2,331 payload by
+import { tri, triTable } from './strings.js'; // Task 171: tri rows
+// Tier 1 (QR): byte-mode EC M max 2,331 payload
 export const SHARE_QR_LIMIT_BYTES = 2331;
 export const SHARE_URL_CAP = 8000;
 export const MAX_SHARE_PAYLOAD_CHARS = 720000;
@@ -620,7 +620,7 @@ export function encodeShareLink(game, baseUrl = '') {
   };
 }
 const INVISIBLE_RE =
-  /[\u0000-\u0008\u000e-\u001f\u007f-\u0084\u0086-\u009f\u00ad\u034f\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufe00-\ufe0f\ufeff\u{E0000}-\u{E007F}\u{E0100}-\u{E01EF}]/gu;
+  /[\u0000-\u0008\u000e-\u001f\u007f-\u0084\u0086-\u009f\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u206f\u3164\uffa0\ufff9-\ufffb\ufe00-\ufe0f\ufeff\u{1bca0}-\u{1bca3}\u{1d173}-\u{1d17a}\u{E0000}-\u{E007F}\u{E0100}-\u{E01EF}]/gu;
 const NAMED_ENTITIES = {
   num: '#', equals: '=', period: '.', sol: '/', colon: ':', semi: ';',
   comma: ',', hyphen: '-', lowbar: '_', plus: '+', ast: '*', excl: '!',
@@ -629,10 +629,31 @@ const NAMED_ENTITIES = {
   laquo: '\u00ab', raquo: '\u00bb',
   thinsp: ' ', ensp: ' ', emsp: ' ', hairsp: ' ',
 };
+// Wave 55: ASCII/fullwidth chhodkar sab Unicode
+// (66) — Bharatiya lipi (Sinhala, Ol Chiki
+// Sharada, Wancho aadi), padosi aur math ank sab
 const DIGIT_BLOCK_ZEROS = [
-  0x660, 0x6f0, 0x966, 0x9e6, 0xa66, 0xae6, 0xb66, 0xbe6,
-  0xc66, 0xce6, 0xd66,
+  0x660, 0x6f0, 0x7c0, 0x966, 0x9e6, 0xa66, 0xae6, 0xb66,
+  0xbe6, 0xc66, 0xce6, 0xd66, 0xde6, 0xe50, 0xed0, 0xf20,
+  0x1040, 0x1090, 0x17e0, 0x1810, 0x1946, 0x19d0, 0x1a80,
+  0x1a90, 0x1b50, 0x1bb0, 0x1c40, 0x1c50, 0xa620, 0xa8d0,
+  0xa900, 0xa9d0, 0xa9f0, 0xaa50, 0xabf0, 0x104a0, 0x10d30,
+  0x11066, 0x110f0, 0x11136, 0x111d0, 0x112f0, 0x11450,
+  0x114d0, 0x11650, 0x116c0, 0x11730, 0x118e0, 0x11950,
+  0x11c50, 0x11d50, 0x11da0, 0x11f50, 0x16a60, 0x16ac0,
+  0x16b50, 0x1d7ce, 0x1d7d8, 0x1d7e2, 0x1d7ec, 0x1d7f6,
+  0x1e140, 0x1e2f0, 0x1e4f0, 0x1e950, 0x1fbf0,
 ];
+const DIGIT_ONES =
+  DIGIT_BLOCK_ZEROS.map((z) => String.fromCodePoint(z + 1)).join('');
+const DIGIT_ONE_RE =
+  new RegExp(`([gG]\\s*)[${DIGIT_ONES}](?=\\s*[.:])`, 'gu');
+const QP_ONE_RE = new RegExp(
+  `([gG1${DIGIT_ONES}])=[ \\t]*\\r?\\n(?=[ \\t]*[1${DIGIT_ONES}.:])`,
+  'gu');
+function foldDigitOne(s) {
+  return s.replace(DIGIT_ONE_RE, '$11');
+}
 function digitFold(code) {
   for (const zero of DIGIT_BLOCK_ZEROS) {
     if (code >= zero && code <= zero + 9) return String(code - zero);
@@ -642,16 +663,28 @@ function digitFold(code) {
 function foldCodepoint(code) {
   const digit = digitFold(code);
   if (digit !== null) return digit;
-  if ((code >= 9 && code <= 13) || code === 160 || code === 0x1680 ||
-      (code >= 0x2000 && code <= 0x200a) || code === 0x2028 ||
-      code === 0x2029 || code === 0x202f || code === 0x205f ||
-      code === 0x3000) return ' ';
+  if ((code >= 9 && code <= 13) || code === 0x85 || code === 160 ||
+      code === 0x1680 || (code >= 0x2000 && code <= 0x200a) ||
+      code === 0x2028 || code === 0x2029 || code === 0x202f ||
+      code === 0x205f || code === 0x2800 || code === 0x3000) {
+    return ' ';
+  }
   if (code >= 0xff01 && code <= 0xff5e) {
     return String.fromCharCode(code - 0xfee0);
   }
   if (code === 0x3002) return '.';
-  if ((code >= 0x200b && code <= 0x200d) || code === 0xfeff ||
-      code === 0xad || (code >= 0xfe00 && code <= 0xfe0f) ||
+  if ((code >= 0x200b && code <= 0x200f) ||
+      (code >= 0x202a && code <= 0x202e) ||
+      (code >= 0x2060 && code <= 0x2064) ||
+      (code >= 0x2066 && code <= 0x206f) || code === 0xfeff ||
+      code === 0xad || code === 0x34f || code === 0x61c ||
+      (code >= 0x180b && code <= 0x180f) || code === 0x115f ||
+      code === 0x1160 || code === 0x17b4 || code === 0x17b5 ||
+      code === 0x3164 || code === 0xffa0 ||
+      (code >= 0xfff9 && code <= 0xfffb) ||
+      (code >= 0x1bca0 && code <= 0x1bca3) ||
+      (code >= 0x1d173 && code <= 0x1d17a) ||
+      (code >= 0xfe00 && code <= 0xfe0f) ||
       (code >= 0xe0000 && code <= 0xe007f) ||
       (code >= 0xe0100 && code <= 0xe01ef)) return '';
   return null;
@@ -678,7 +711,8 @@ function asciiEntity(code, whole) {
 }
 export function normalizeSharePaste(input) {
   if (typeof input !== 'string') return '';
-  return input
+  return foldDigitOne(input
+    .replace(QP_ONE_RE, '$1')
     .replace(/([gG1\u0967١১੧૧୧௧౧೧൧۱])=[ \t]*\r?\n(?=[ \t]*[1\u0967١১੧૧୧௧౧೧൧۱.:])/g, '$1')
     .replace(/\u001b\]8;;([^\u0007\u001b]*)(?:\u0007|\u001b\\)/g, ' $1 ')
     .replace(/\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)/g, ' ')
@@ -689,11 +723,18 @@ export function normalizeSharePaste(input) {
     .replace(INVISIBLE_RE, '')
     .replace(/[\uff01-\uff5e]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
     .replace(/\u3000/g, ' ')
+    .replace(/[\u0085\u2800]/g, ' ')
     .replace(/\u3002/g, '.')
     .replace(/&#(\d{1,7});/g, (m, dec) => asciiEntity(Number(dec), m))
     .replace(/&#x([0-9a-f]{1,6});/gi, (m, hex) => asciiEntity(parseInt(hex, 16), m))
     .replace(/&#(\d{1,7})(?![0-9;])/g, (m, dec) => asciiEntity(Number(dec), m))
     .replace(/&#x([0-9a-f]{1,6})(?![0-9a-f;])/gi, (m, hex) => asciiEntity(parseInt(hex, 16), m))
+    .replace(/\\u\{([0-9a-f]{1,6})\}/gi,
+      (m, hex) => asciiEntity(parseInt(hex, 16), m))
+    .replace(/\\u(d[89ab][0-9a-f]{2})\\u(d[c-f][0-9a-f]{2})/gi,
+      (m, hi, lo) => asciiEntity(0x10000 +
+        ((parseInt(hi, 16) & 0x3ff) << 10) +
+        (parseInt(lo, 16) & 0x3ff), m))
     .replace(/\\u([0-9a-f]{4})/gi, (m, hex) => asciiEntity(parseInt(hex, 16), m))
     .replace(/\\x([0-9a-f]{2})/gi, (m, hex) => asciiEntity(parseInt(hex, 16), m))
     .replace(/\\\//g, '/')
@@ -704,7 +745,7 @@ export function normalizeSharePaste(input) {
     .replace(/&(?:lt|#60|#x3c);/gi, '<')
     .replace(/&(?:gt|#62|#x3e);/gi, '>')
     .replace(/&([a-z]+);/gi, (m, name) =>
-      NAMED_ENTITIES[name.toLowerCase()] ?? m);
+      NAMED_ENTITIES[name.toLowerCase()] ?? m));
 }
 function cleanPayload(payload) {
   let s = payload.replace(INVISIBLE_RE, '');
@@ -782,7 +823,7 @@ function sharePasteText(input) {
       structuralPercentDecode(s),
       qpDecode(s),
       qpDecode(structuralPercentDecode(s)),
-    ]) {
+    ].map(foldDigitOne)) {
       if (decoded !== s &&
           (findShareMarkers(decoded).length > 0 ||
             bareShareLike(decoded))) {
@@ -824,7 +865,7 @@ function shareVariantTexts(s) {
     structuralPercentDecode(s),
     qpDecode(s),
     qpDecode(structuralPercentDecode(s)),
-  ]) {
+  ].map(foldDigitOne)) {
     if (variant !== s && !out.includes(variant)) out.push(variant);
   }
   return out;
@@ -869,7 +910,8 @@ export function hasSharePasteMarker(input) {
   }
   let peeled = s;
   for (let layer = 0; layer < 4 && /%25/i.test(peeled); layer++) {
-    peeled = structuralPercentDecode(peeled.replace(/%25/gi, '%'));
+    peeled = foldDigitOne(
+      structuralPercentDecode(peeled.replace(/%25/gi, '%')));
     if (findShareMarkers(peeled).length > 0 ||
         bareShareLike(peeled)) return true;
   }
@@ -982,8 +1024,11 @@ function hindiDigitText(text) {
 function tryShareMarker(s, start) {
   const fail = (errors, warnings = []) => ({ ok: false, game: null, errors, warnings });
   let segStart = start;
-  while (segStart < s.length &&
-      hindiDigitText(s[segStart]) !== '') segStart++;
+  while (segStart < s.length) {
+    const ch = String.fromCodePoint(s.codePointAt(segStart));
+    if (hindiDigitText(ch) === '') break;
+    segStart += ch.length;
+  }
   const leadingDigits = hindiDigitText(s.slice(start, segStart));
   const { segments, separators, trailing } =
     tokenSegmentsDetailed(s, segStart);

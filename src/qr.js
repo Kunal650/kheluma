@@ -9,21 +9,21 @@ const NUM_BLOCKS_M = [
   47, 49,
 ];
 export const QR_MAX_VERSION = 40;
-// Max payload bytes in one QR at EC level M (versi
+// Max payload bytes in one QR at EC level M
 export const QR_MAX_PAYLOAD_BYTES = 2331;
-// QR spec quiet zone: safed kinara, har taraf itne
+// QR spec quiet zone: safed kinara, har taraf
 export const QR_QUIET_ZONE_MODULES = 4;
-// Inline share QR cap (CSS px; styles.css width:mi
+// Inline share QR cap (CSS px; styles.css
 export const QR_INLINE_MAX_PX = 560;
-// Bada view chrome jagah (CSS px; styles.css wahi
+// Bada view chrome jagah (CSS px; styles.css
 export const QR_FULLSCREEN_CHROME_PX = 112;
-// Ek module ke CSS px: displayPx/(size+quiet*2); g
+// Ek module ke CSS px: displayPx/(size+quiet*2)
 export function qrModulePx(displayPx, size) {
   if (!Number.isFinite(displayPx) || displayPx <= 0) return 0;
   if (!Number.isInteger(size) || size <= 0) return 0;
   return displayPx / (size + QR_QUIET_ZONE_MODULES * 2);
 }
-// Chhoti screen QR size hisaab (styles.css): cap 560,
+// Chhoti screen QR size hisaab (styles.css): cap
 export function qrDisplayPlan({ size, containerWidth, viewportWidth, viewportHeight } = {}) {
   const inlinePx = Number.isFinite(containerWidth) && containerWidth > 0
     ? Math.min(containerWidth, QR_INLINE_MAX_PX)
@@ -58,7 +58,7 @@ function dataCodewords(version) {
     EC_PER_BLOCK_M[version] * NUM_BLOCKS_M[version]
   );
 }
-// Max payload bytes (byte mode, EC M) that fit in
+// Max payload bytes (byte mode, EC M) that fit
 export function qrCapacityBytes(version) {
   if (!Number.isInteger(version) || version < 1 || version > QR_MAX_VERSION) {
     return 0;
@@ -422,7 +422,7 @@ class QrMatrix {
     return result;
   }
 }
-// Encode text (byte mode, EC M, smallest version):
+// Encode text (byte mode, EC M, smallest
 export function encodeQR(text) {
   if (typeof text !== 'string' || text.length === 0) {
     return {
@@ -480,7 +480,7 @@ export function encodeQR(text) {
     payloadBytes: bytes.length,
   };
 }
-// Standalone SVG (quiet zone samet). opts scale/border/dark/
+// Standalone SVG (quiet zone samet). opts
 export function qrToSVG(text, opts = {}) {
   const encoded = encodeQR(text);
   if (!encoded.ok) return encoded;
@@ -514,7 +514,7 @@ export function qrToSVG(text, opts = {}) {
   return { ...encoded, svg };
 }
 const wiredQrOverlays = new WeakSet();
-// Bada QR view: tap/zoom fullscreen; band button/khaali tap/
+// Bada QR view: tap/zoom fullscreen; band
 export function wireShareQrZoom({ qrEl, zoomButton, overlay, closeButton, doc } = {}) {
   if (!zoomButton || !overlay) return null;
   const isOpen = () => overlay.hidden === false;

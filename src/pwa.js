@@ -1,12 +1,12 @@
-// Kheluma PWA helpers, no deps. registerServiceWork
-import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
+// Kheluma PWA helpers, no deps.
+import { triTable } from './strings.js'; // Task 171: tri rows
 const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
 export function isSecurePwaContext(loc) {
   if (!loc) return false;
   if (loc.protocol === 'https:') return true;
   return LOCAL_HOSTS.has(loc.hostname);
 }
-// Register sw.js. Resolves (never rejects) to one
+// Register sw.js. Resolves (never rejects) to
 export async function registerServiceWorker(options = {}) {
   const nav = options.navigator ?? globalThis.navigator;
   const loc = options.location ?? globalThis.location;
@@ -26,7 +26,7 @@ export async function registerServiceWorker(options = {}) {
     return { ok: false, reason: 'error', error };
   }
 }
-// Install prompt: canInstall/promptInstall/dispose
+// Install prompt:
 export function createInstallPrompt(target = globalThis, { onChange } = {}) {
   let deferred = null;
   const notify = () => { try { onChange?.(deferred !== null); } catch { /* UI callback must not break capture */ } };
@@ -66,7 +66,7 @@ export function createInstallPrompt(target = globalThis, { onChange } = {}) {
   };
 }
 export const captureInstallPrompt = createInstallPrompt;
-// Update prompt flow: pure pieces pehle (strings, d
+// Update prompt flow: pure pieces pehle
 export const UPDATE_PROMPT_STRINGS = triTable({
   title: ["नया अपडेट तैयार है", "Update ready", "Naya update taiyaar hai"],
   message: ["खेलुमा का नया वर्शन आ गया है। अभी अपडेट करोगे? तुम्हारे सेव किए गेम वैसे ही रहेंगे।", "A new version of Kheluma is ready. Update now? Your saved games stay as they are.", "Kheluma ka naya version aa gaya hai. Abhi update karoge? Tumhare save kiye game waise hi rahenge."],
@@ -80,7 +80,7 @@ export function getUpdatePromptStrings(lang) {
   if (code.startsWith('en')) return UPDATE_PROMPT_STRINGS.en;
   return UPDATE_PROMPT_STRINGS.hi; // Hindi-first default, unknown langs too
 }
-// Message the page posts to the waiting worker; sw.
+// Message the page posts to the waiting worker
 export const SKIP_WAITING_MESSAGE = Object.freeze({ type: 'SKIP_WAITING' });
 export function buildSkipWaitingMessage() {
   return { type: SKIP_WAITING_MESSAGE.type };
@@ -89,7 +89,7 @@ export function isSkipWaitingMessage(message) {
   return Boolean(message) && typeof message === 'object'
     && message.type === SKIP_WAITING_MESSAGE.type;
 }
-// Waiting worker asal UPDATE hai? Controller na ho
+// Waiting worker asal UPDATE hai? Controller na
 export function detectWaitingWorker(registration, controller) {
   if (!registration || typeof registration !== 'object') {
     return { hasUpdate: false, worker: null, reason: 'no-registration' };
@@ -101,7 +101,7 @@ export function detectWaitingWorker(registration, controller) {
   }
   return { hasUpdate: true, worker, reason: 'waiting-worker' };
 }
-// Prompt state machine: idle -> update-available ->
+// Prompt state machine: idle -> update-available
 export const UPDATE_STATES = Object.freeze(
   ['idle', 'update-available', 'dismissed', 'accepted']);
 export const initialUpdateState = () => ({ status: 'idle' });
@@ -111,7 +111,7 @@ const UPDATE_TRANSITIONS = Object.freeze({
   dismissed: Object.freeze({ 'update-available': 'update-available', reset: 'idle' }),
   accepted: Object.freeze({ reset: 'idle' }),
 });
-// Pure transition: update-available/dismiss/accept
+// Pure transition:
 export function transitionUpdateState(state, event) {
   const type = typeof event === 'string' ? event : event?.type;
   const from = UPDATE_STATES.includes(state?.status) ? state.status : 'idle';
@@ -143,7 +143,7 @@ export function requestSkipWaiting(worker) {
     return false;
   }
 }
-// Update prompt: check/watch/accept/dismiss/state.
+// Update prompt:
 export function createUpdatePrompt(options = {}) {
   const registration = options.registration ?? null;
   const container = options.serviceWorker
@@ -170,7 +170,7 @@ export function createUpdatePrompt(options = {}) {
     return state.status === 'update-available';
   };
   const onControllerChange = () => {
-    // Only an accepted update reloads; the first-in
+    // Only an accepted update reloads; the
     if (state.status === 'accepted') guard.tryReload();
   };
   const onUpdateFound = () => {

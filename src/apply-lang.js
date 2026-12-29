@@ -1,4 +1,4 @@
-// Kheluma apply-lang: static index.html text covera
+// Kheluma apply-lang: static index.html text
 import { STRINGS, LANGS, normalizeLang } from './strings.js';
 const aria = (target, key) => ({ ...target, key, attr: 'aria-label' });
 const text = (target, key) => ({ ...target, key });

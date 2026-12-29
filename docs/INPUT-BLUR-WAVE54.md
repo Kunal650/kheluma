@@ -1,5 +1,14 @@
 # Input Blur Aur — Wave 54 Task 334
 
+> **Wave 55 sweep note:** neeche pin note mein likha
+> `test/touch.test.js` ka listener pin integration par
+> update ho gaya hai (4 se 5 `lostpointercapture` samet, Wave 55 mein focus-hold keydown/keyup/blur se 8)
+> — upar ginaya ek fail usi purane pin ka tha, vyavhaar ka
+> nahi. Board numbers wala pending daava bhi integration
+> se pehle ki haalat hai; current board `docs/BOARD.md`
+> par hai. Ye doc us samay ka record hai. Real phone ab
+> bhi UNTESTED hai.
+
 Wave 52/53 mein saajha holder registry aur blur/visibility release
 aaya tha. Is wave mein uske aur kinare: pagehide, modifier shortcut,
 element target, touch mouse button, lostpointercapture, inherited

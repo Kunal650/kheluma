@@ -185,5 +185,5 @@ test('exporter.js: exported player canvas/card/status/mute labelled like index',
   assert.match(exporter, /<p id="status" role="status" aria-live="polite"><\/p>/);
   assert.match(exporter, /<p class="help" id="help">/);
   assert.match(exporter, /id="mute" type="button" aria-pressed="false"/);
-  assert.match(exporter, /muteBtn\.setAttribute\('aria-pressed', String\(sfx\.isMuted\(\)\)\)/);
+  assert.match(exporter, /muteBtn\.setAttribute\('aria-pressed', String\(muted\)\)/);
 });

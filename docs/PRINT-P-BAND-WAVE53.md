@@ -1,5 +1,13 @@
 # Print P-Band Aur — Wave 53 Task 329
 
+> **Wave 55 sweep note:** Wave 54 mein print guard ka koi
+> kinara nahi badla — neeche ki seema ab bhi waisi hai.
+> Neeche "board numbers nahi badle, kuch push nahi hua"
+> integration se pehle ki haalat hai — Wave 53 integration
+> ho gaya hai, current board `docs/BOARD.md` par hai. Ye
+> doc us samay ka record hai. Asal print ab bhi UNTESTED
+> hai.
+
 Wave 52 mein xmp/li/dd/dt/search ka p-band aur
 rb/rtc implied end tag band hua tha
 (`docs/PRINT-BASEFONT-WAVE52.md`). Is task mein

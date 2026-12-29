@@ -1,4 +1,4 @@
-// Kheluma keyboard input + scripted replay. No depe
+// Kheluma keyboard input + scripted replay. No
 import { createSim, stepSim, simHash } from './sim.js';
 export function createInputState() {
   return { left: false, right: false, jump: false };
@@ -49,14 +49,20 @@ export function keyToAction(code) {
   return Object.prototype.hasOwnProperty.call(KEY_MAP, code) ? KEY_MAP[code] : null;
 }
 export function isFormControlKeyEvent(event) {
-  const el = event && event.target;
-  if (!el || typeof el !== 'object') return false;
-  if (el.isContentEditable) return true;
-  const tag = typeof el.tagName === 'string' ? el.tagName.toUpperCase() : '';
-  if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return true;
-  if (event.code === 'Space' &&
-      (tag === 'BUTTON' || tag === 'SUMMARY' || tag === 'A')) return true;
-  return false;
+  try {
+    const el = event && event.target;
+    if (!el || typeof el !== 'object') return false;
+    if (el.isContentEditable) return true;
+    const tag = typeof el.tagName === 'string' ? el.tagName.toUpperCase() : '';
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return true;
+    if (event.code === 'Space' &&
+        (tag === 'BUTTON' || tag === 'SUMMARY' || tag === 'A')) return true;
+    return false;
+  } catch { return true; } // kharab target: typing/shortcut na roko
+}
+// preventDefault throw kare to daba na atke/lost
+export function pdSafe(event) {
+  try { event.preventDefault(); } catch { /* chup */ }
 }
 export function attachKeyboard(target, state) {
   if (!target || typeof target.addEventListener !== 'function' ||
@@ -70,22 +76,30 @@ export function attachKeyboard(target, state) {
     if (!tokens.has(code)) tokens.set(code, {});
     return tokens.get(code);
   };
-  const onKeyDown = (event) => {
-    const action = keyToAction(event && event.code);
-    if (!action || event.ctrlKey || event.metaKey || event.altKey ||
-        event.isComposing || isFormControlKeyEvent(event)) return;
-    if (typeof event.preventDefault === 'function') event.preventDefault();
-    setInputHeld(st, action, tokenFor(event.code), true);
-  };
-  const onKeyUp = (event) => {
-    const action = keyToAction(event && event.code);
-    if (!action) return;
-    setInputHeld(st, action, tokenFor(event.code), false);
-    if (isFormControlKeyEvent(event)) return;
-    if (typeof event.preventDefault === 'function') event.preventDefault();
-  };
   const releaseAll = () => {
     for (const [code, token] of tokens) setInputHeld(st, keyToAction(code), token, false);
+  };
+  const onKeyDown = (event) => {
+    try {
+      const action = keyToAction(event && event.code);
+      // Modifier/IME (Process/229 samet, Safari
+      // preventDefault bhi nahi — browser
+      if (!action || event.ctrlKey || event.metaKey || event.altKey ||
+          event.isComposing || event.key === 'Process' ||
+          event.keyCode === 229 || isFormControlKeyEvent(event)) return;
+      setInputHeld(st, action, tokenFor(event.code), true);
+      pdSafe(event);
+    } catch { /* kharab event getter: daba na lage, shortcut na ruke */ }
+  };
+  const onKeyUp = (event) => {
+    try {
+      const action = keyToAction(event && event.code);
+      if (!action) return;
+      setInputHeld(st, action, tokenFor(event.code), false);
+      if (event.ctrlKey || event.metaKey || event.altKey ||
+          isFormControlKeyEvent(event)) return;
+      pdSafe(event);
+    } catch { releaseAll(); } // code getter kharab: keyboard daba atke nahi
   };
   let doc = target, win = null;
   try { doc = target.ownerDocument || target.document || target; } catch { /* target hi kaafi */ }

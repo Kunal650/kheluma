@@ -1,5 +1,5 @@
-// Kheluma undo/redo button state + autosave indicat
-import { tri } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
+// Kheluma undo/redo button state + autosave
+import { tri } from './strings.js'; // Task 171: tri rows
 export const SAVE_INDICATOR_LANGS = Object.freeze(['hi', 'en', 'hinglish']);
 export function normalizeIndicatorLang(lang) {
   return lang === 'en' || lang === 'hinglish' ? lang : 'hi';

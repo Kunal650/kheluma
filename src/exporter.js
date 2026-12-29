@@ -2,7 +2,7 @@ import { validateGame } from './schema.js';
 import { sanitizeGame, gameFilename } from './transfer.js';
 import { escapeHTML } from './signboard.js';
 export const EXPORT_MAX_BYTES = 2 * 1024 * 1024;
-// Runtime source (css + jsModules) ki hard cap — i
+// Runtime source (css + jsModules) ki hard cap
 export const EXPORT_MAX_RUNTIME_CHARS = 8 * 1024 * 1024;
 export const EXPORT_LANGS = ['hi', 'en', 'hinglish'];
 export function normalizeExportLang(lang) {
@@ -578,21 +578,166 @@ function minifyJs(source) {
   const tokens = tokenizeJs(source);
   let out = '';
   let prev = null;
+  let dropNewline = false;
   for (let k = 0; k < tokens.length; k++) {
     if (tokens[k].text === ';' && tokens[k + 1]?.text === '}') continue;
     if (tokens[k].text === ',' &&
         ['}', ']', ')'].includes(tokens[k + 1]?.text) &&
         !['{', '[', '(', ','].includes(tokens[k - 1]?.text)) continue;
+    // Wave 55: ek-param arrow ke paren bekaar
+    // '(' girne par param ka newlineBefore bhi
+    // `return (\nx)=>x` ASI se tootega.
+    if (tokens[k].text === '(' && tokens[k + 1]?.kind === 'word' &&
+        tokens[k + 2]?.text === ')' && tokens[k + 3]?.text === '=>') {
+      dropNewline = true;
+      continue;
+    }
+    if (tokens[k].text === ')' && tokens[k - 1]?.kind === 'word' &&
+        tokens[k - 2]?.text === '(' && tokens[k + 1]?.text === '=>') continue;
     const text = tokens[k].kind === 'number'
       ? shortenNumber(tokens[k].text, tokens[k + 1]?.text)
       : tokens[k].kind === 'word' ? shortenBool(tokens, k)
         : tokens[k].text;
-    const tok = text === tokens[k].text ? tokens[k] : { ...tokens[k], text };
+    const tok = text === tokens[k].text && !dropNewline
+      ? tokens[k]
+      : { ...tokens[k], text, newlineBefore: dropNewline
+          ? false : tokens[k].newlineBefore };
+    dropNewline = false;
     if (prev) out += minifySeparator(prev, tok);
     out += text;
     prev = tok;
   }
   return out;
+}
+// Wave 55 (Task 336): editor-only selector
+// kabhi match nahi hote (body par
+// dynamic HTML sirf touch + signboard hai) — woh
+// Anjaan/custom selector (.a, #aabbcc
+// .board degraded-CSS tests ka "asli css wapas"
+const DEAD_CSS_NAMES = new Set(('board-explainer cb-safe feedback ' +
+  'group help-details landing loading-skeleton on onboarding palette ' +
+  'pilot playing primary rules save-status skip-link templates ' +
+  'text-card theme-swatch toolbar tour-highlight tutorial win-share'
+).split(' '));
+// Element naam alag set mein: class ".a" element
+const DEAD_CSS_ELEMENTS = new Set(
+  'a fieldset h2 img input label li select summary svg video'.split(' '));
+function deadCssName(name) {
+  return DEAD_CSS_NAMES.has(name) || /-banner$/.test(name) ||
+    /^(?:share|skeleton|template|tutorial|verify|first-visit|feedback|landing|onboarding|rule|rules)-/
+      .test(name);
+}
+function deadCssSelector(sel) {
+  const bare = sel.replace(/\[[^\]]*\]/g, '');
+  if (/[\\("']/.test(bare)) return false; // escape/functional pseudo: rakho
+  for (const m of bare.matchAll(/[.#](-?[_A-Za-z][\w-]*)/g)) {
+    if (deadCssName(m[1])) return true;
+  }
+  for (const compound of bare.split(/[\s>+~]+/)) {
+    const el = compound.match(/^([A-Za-z][\w-]*)/);
+    if (el && DEAD_CSS_ELEMENTS.has(el[1].toLowerCase())) return true;
+  }
+  return false;
+}
+function splitCssSelectors(prelude) {
+  const parts = [];
+  let start = 0; let paren = 0; let bracket = 0;
+  for (let i = 0; i < prelude.length; i++) {
+    const c = prelude[i];
+    if (c === '"' || c === "'") { i = scanJsString(prelude, i) - 1; continue; }
+    if (c === '(') paren++;
+    else if (c === ')') paren--;
+    else if (c === '[') bracket++;
+    else if (c === ']') bracket--;
+    else if (c === ',' && !paren && !bracket) {
+      parts.push(prelude.slice(start, i).trim());
+      start = i + 1;
+    }
+  }
+  if (paren || bracket) return null;
+  parts.push(prelude.slice(start).trim());
+  return parts.every(Boolean) ? parts : null;
+}
+function pruneCssRules(src) {
+  const out = [];
+  let i = 0;
+  while (i < src.length) {
+    let j = i; let paren = 0; let bracket = 0; let term = '';
+    while (j < src.length) {
+      const c = src[j];
+      if (c === '"' || c === "'") { j = scanJsString(src, j); continue; }
+      if (c === '(') paren++;
+      else if (c === ')') paren--;
+      else if (c === '[') bracket++;
+      else if (c === ']') bracket--;
+      else if (!paren && !bracket && (c === '{' || c === ';' || c === '}')) {
+        term = c; break;
+      }
+      j++;
+    }
+    if (!term) {
+      const rest = src.slice(i).trim();
+      if (rest) out.push(rest);
+      break;
+    }
+    const prelude = src.slice(i, j).trim();
+    if (term === ';') {
+      if (prelude) out.push(`${prelude};`);
+      i = j + 1;
+      continue;
+    }
+    if (term === '}' || !prelude) return null;
+    let depth = 1; let k = j + 1;
+    while (k < src.length && depth) {
+      const c = src[k];
+      if (c === '"' || c === "'") { k = scanJsString(src, k); continue; }
+      if (c === '{') depth++;
+      else if (c === '}') depth--;
+      k++;
+    }
+    if (depth) return null;
+    const inner = src.slice(j + 1, k - 1);
+    i = k;
+    const at = prelude.match(/^@([\w-]+)\s*([\s\S]*)$/);
+    if (at && /^(?:media|supports|layer|container|scope)$/.test(at[1])) {
+      const pruned = pruneCssRules(inner);
+      if (pruned === null) return null;
+      if (pruned.trim()) out.push(`${prelude}{${pruned}}`);
+    } else if (at) {
+      // @keyframes skeleton-shimmer sirf editor
+      if (!/keyframes$/.test(at[1]) ||
+          !deadCssName(at[2].trim().split(/\s+/)[0])) {
+        out.push(`${prelude}{${inner}}`);
+      }
+    } else if (/\{/.test(inner.replace(
+        /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, ''))) {
+      out.push(`${prelude}{${inner}}`); // CSS nesting: chhuo mat
+    } else {
+      const sels = splitCssSelectors(prelude);
+      if (!sels) return null;
+      const kept = sels.filter((s) => !deadCssSelector(s));
+      if (kept.length) out.push(`${kept.join(',')}{${inner}}`);
+    }
+  }
+  // Ek jaisi do rule: pehli bekaar hai, baad
+  return out.filter((rule, idx) => out.lastIndexOf(rule) === idx).join('\n');
+}
+function pruneExportCss(css) {
+  const src = String(css);
+  if (/url\s*\(/i.test(src)) return src; // url ke andar /* na kate
+  let clean = '';
+  for (let i = 0; i < src.length;) {
+    if (src[i] === '"' || src[i] === "'") {
+      const j = scanJsString(src, i);
+      clean += src.slice(i, j); i = j;
+    } else if (src[i] === '/' && src[i + 1] === '*') {
+      const end = src.indexOf('*/', i + 2);
+      if (end === -1) return src;
+      clean += ' '; i = end + 2;
+    } else { clean += src[i]; i++; }
+  }
+  const pruned = pruneCssRules(clean);
+  return pruned === null ? src : pruned;
 }
 function minifyCss(source) {
   const src = String(source);
@@ -884,11 +1029,15 @@ function bootRefs() {
   }
   return refs;
 }
-function slimStrings(code) {
+function slimStrings(code, lang) {
   const rows = topDecls(code).decls.find((d) => d.name === 'ROWS' && d.kind === 'var');
   if (!rows) return code;
   const span = code.slice(rows.start, rows.end);
-  const slim = {};
+  // Wave 55: export lang fixed hai (bootstrap
+  // ROWS mein sirf usi lang ki copy; triTable
+  // rakhega, player sirf STRINGS[lang] padhta
+  const idx = lang === 'en' ? 1 : lang === 'hinglish' ? 2 : 0;
+  const slim = [];
   for (const key of PLAYER_STRING_KEYS) {
     const match = span.match(new RegExp(`^\\s*${key}:\\s*(\\[.*\\]),?\\s*$`, 'm'));
     if (!match) return code;
@@ -896,10 +1045,10 @@ function slimStrings(code) {
     try { values = JSON.parse(match[1]); } catch { return code; }
     if (!Array.isArray(values) || values.length !== 3 ||
         values.some((v) => typeof v !== 'string')) return code;
-    slim[key] = values;
+    slim.push(`${key}:[${','.repeat(idx)}${JSON.stringify(values[idx])}]`);
   }
   return code.slice(0, rows.start) +
-    `const ROWS = ${JSON.stringify(slim)};` + code.slice(rows.end);
+    `const ROWS = {${slim.join(',')}};` + code.slice(rows.end);
 }
 const PLAYER_RULE_EXPORTS = new Set(['createRuleEngine', 'validateRules',
   'MAX_RULES', 'MAX_RULE_TEXT_CHARS', 'RULE_SOUNDS', 'normalizeRuleLang',
@@ -964,7 +1113,7 @@ function slimRules(code) {
   }
   return /HINGLISH_ENTRIES|PARAM_FORM_META/.test(out) ? code : out;
 }
-function shrinkRuntime(transformed) {
+function shrinkRuntime(transformed, lang) {
   const refs = bootRefs();
   const inlined = new Set(); const queue = [];
   const enqueue = (name) => {
@@ -1062,7 +1211,7 @@ function shrinkRuntime(transformed) {
     const used = usedExports.get(name) || new Set();
     const keepNames = keepNamesFor(name);
     let code = name === 'strings' && canSlimStrings
-      ? pruneImports(dropDeadDecls(slimStrings(mod.code), keepNames), keepNames)
+      ? pruneImports(dropDeadDecls(slimStrings(mod.code, lang), keepNames), keepNames)
       : name === 'rules' &&
           [...used].every((n) => PLAYER_RULE_EXPORTS.has(n))
         ? pruneImports(dropDeadDecls(slimRules(mod.code), keepNames), keepNames)
@@ -1145,18 +1294,27 @@ function khelumaExportBootstrap(exportLang) {
   var sfx = null;
   if (M.sfx && typeof M.sfx.createSfx === 'function') {
     try { sfx = M.sfx.createSfx(); } catch (e) { sfx = null; }
+    // Task 337: partial sfx game na giraye, mute
+    if (!sfx || typeof sfx.isMuted !== 'function' ||
+        typeof sfx.setMuted !== 'function' ||
+        typeof sfx.play !== 'function') sfx = null;
+  }
+  function playSound(name) {
+    if (sfx) { try { sfx.play(name); } catch (e) { /* awaaz best-effort */ } }
   }
   var muteBtn = doc.getElementById('mute');
   if (muteBtn) {
     if (!sfx) muteBtn.hidden = true;
     else {
       var syncMute = function () {
-        muteBtn.textContent = sfx.isMuted() ? '🔇' : '🔊';
+        var muted = false;
+        try { muted = !!sfx.isMuted(); } catch (e) { /* upar wala sach */ }
+        muteBtn.textContent = muted ? '🔇' : '🔊';
         muteBtn.setAttribute('aria-label', S.sound);
-        muteBtn.setAttribute('aria-pressed', String(sfx.isMuted()));
+        muteBtn.setAttribute('aria-pressed', String(muted));
       };
       muteBtn.addEventListener('click', function () {
-        sfx.setMuted(!sfx.isMuted());
+        try { sfx.setMuted(!sfx.isMuted()); } catch (e) { /* best-effort */ }
         syncMute();
       });
       syncMute();
@@ -1164,12 +1322,14 @@ function khelumaExportBootstrap(exportLang) {
   }
   var musicStarted = false;
   function startGameMusic() {
-    if (musicStarted || !sfx || !sfx.startMusic) return;
+    if (musicStarted || !sfx || typeof sfx.startMusic !== 'function') return;
     var st = game.settings || {};
     if (st.music && st.music !== 'none') {
-      if (sfx.startMusic(st.music, typeof st.musicVolume === 'number' ? st.musicVolume : 0.6)) {
-        musicStarted = true;
-      }
+      try {
+        if (sfx.startMusic(st.music, typeof st.musicVolume === 'number' ? st.musicVolume : 0.6)) {
+          musicStarted = true;
+        }
+      } catch (e) { /* dhun best-effort, khel nahi ruke */ }
     }
   }
   if (doc.addEventListener) {
@@ -1181,7 +1341,9 @@ function khelumaExportBootstrap(exportLang) {
     var st0 = game.settings || {};
     volEl.value = String(Math.round((typeof st0.musicVolume === 'number' ? st0.musicVolume : 0.6) * 100));
     volEl.addEventListener('input', function () {
-      if (sfx && sfx.setMusicVolume) sfx.setMusicVolume(Number(volEl.value) / 100);
+      if (sfx && typeof sfx.setMusicVolume === 'function') {
+        try { sfx.setMusicVolume(Number(volEl.value) / 100); } catch (e) { /* best-effort */ }
+      }
     });
   }
   var EVENT_TO_RULE = {
@@ -1263,9 +1425,10 @@ function khelumaExportBootstrap(exportLang) {
     var events = sim.events || [];
     for (var i = 0; i < events.length; i++) {
       var ev = events[i];
-      if (sfx && M.sfx.soundForEvent) {
-        var sound = M.sfx.soundForEvent(ev.type);
-        if (sound) sfx.play(sound);
+      if (sfx && typeof M.sfx.soundForEvent === 'function') {
+        var sound = null;
+        try { sound = M.sfx.soundForEvent(ev.type); } catch (e) { /* best-effort */ }
+        if (sound) playSound(sound);
       }
       if (ev.type === 'signboard') {
         var entity = null;
@@ -1297,7 +1460,7 @@ function khelumaExportBootstrap(exportLang) {
       sim.pendingText = null;
     }
     if (sim.pendingSound) {
-      if (sfx) sfx.play(sim.pendingSound);
+      playSound(sim.pendingSound);
       sim.pendingSound = null;
     }
   }
@@ -1501,7 +1664,7 @@ function buildRuntimeBundle(provided, css, lang) {
     code: 'EXTERNAL_URL_TEXT', path: 'css',
     message: 'css contains a URL in text/comments (loads nothing)',
   });
-  const shrunk = shrinkRuntime(transformed);
+  const shrunk = shrinkRuntime(transformed, lang);
   const moduleCode = ordered.filter((name) => shrunk.has(name))
     .map((name) => {
       const { code, exportEntries } = shrunk.get(name);
@@ -1510,41 +1673,162 @@ function buildRuntimeBundle(provided, css, lang) {
         `\nreturn{${exportEntries.join(',')}}})();`;
     }).join('\n');
   return { moduleCode, urlWarnings,
-    styleCss: escapeInlineCss(minifyCss(css)),
+    styleCss: escapeInlineCss(minifyCss(pruneExportCss(css))),
     bootstrapCode: escapeInlineJs(minifyJs(
       specializeBootstrap(khelumaExportBootstrap.toString(), lang))) };
 }
-function sfxCreateIsFunction(source, local, seen = new Set()) {
-  if (!local || seen.has(local)) return false;
+// Task 337: createSfx/soundForEvent asal
+// (transformed code par jaanch) — nested/block
+// class, IIFE, reassignment sab degraded.
+function sfxFunctionForm(code, decls, local, seen = new Set()) {
+  if (!local || seen.has(local)) return null;
   seen.add(local);
-  const code = tokenizeJs(source).map((t) =>
-    ['string', 'template', 'regex'].includes(t.kind) ? '""' : t.text
-  ).join(' ');
+  const joined = tokenizeJs(code).map((t) => t.text).join(' ');
   const n = local.replace(/\$/g, '\\$');
-  if (new RegExp(`(?:^|[;{}])\\s*(?:export\\s+)?function\\s+${n}\\s*\\(`)
-    .test(code)) return true;
-  const decl = code.match(new RegExp(
-    `(?:^|[;{}])\\s*(?:export\\s+)?(?:const|let|var)\\s+${n}\\s*=\\s*([^;]+)`));
-  if (!decl) return false;
-  const rhs = decl[1].trim();
+  if (new RegExp(`(?<!const |let |var |function |\\. |\\?\\. )\\b${n} ` +
+      `(?:=|\\+=|-=|\\*=|/=|%=|\\*\\*=|&&=|\\|\\|=|\\?\\?=|\\+\\+|--)`)
+      .test(joined) ||
+      new RegExp(`(?:\\+\\+|--) ${n}\\b`).test(joined)) return null;
+  const decl = decls.find((d) => d.name === local);
+  if (!decl) return null;
+  const text = code.slice(decl.start, decl.end);
+  if (decl.kind === 'function') {
+    return /^\s*(?:async\s|function\s*\*)/.test(text) ? null : decl;
+  }
+  if (decl.kind !== 'var' || !text.includes('=')) return null;
+  const rhs = text.slice(text.indexOf('=') + 1).replace(/;\s*$/, '').trim();
+  if (/^\([\s\S]*\)\s*\(\s*\)$/.test(rhs)) return null; // IIFE: return ajnabi
   if (/^(?:function\s*(?:[\w$]+\s*)?\(|\([^)]*\)\s*=>|[\w$]+\s*=>)/
-    .test(rhs)) return true;
+    .test(rhs)) return decl;
   const alias = rhs.match(/^([\w$]+)$/);
-  return alias ? sfxCreateIsFunction(source, alias[1], seen) : false;
+  return alias ? sfxFunctionForm(code, decls, alias[1], seen) : null;
+}
+// Seedha literal return partial/galat ho to
+// ({} / adhoora object / null / Promise)
+// ajnabi hai — bootstrap shape-guard pakdega.
+const SFX_METHODS = ['play', 'isMuted', 'setMuted'];
+function sfxReturnValueOk(value) {
+  const v = [...value];
+  while (v.length && v.at(-1).text === ';') v.pop();
+  if (!v.length) return false;
+  const first = v[0];
+  if (first.text === '(' && v.at(-1).text === ')') {
+    return sfxReturnValueOk(v.slice(1, -1));
+  }
+  if (first.text !== '{') {
+    return !['null', 'undefined', 'true', 'false', '['].includes(first.text) &&
+      !['number', 'string', 'template'].includes(first.kind) &&
+      !(first.text === 'Promise' && v[1]?.text === '.');
+  }
+  const keys = new Set();
+  let depth = 0;
+  for (let k = 0; k < v.length; k++) {
+    const t = v[k];
+    const prev = v[k - 1]?.text;
+    if (depth === 1 && (t.text === '...' ||
+        (t.text === '[' && (prev === '{' || prev === ',')))) return true;
+    if (t.kind === 'punct') {
+      const d = DEPTH_DELTA[t.text];
+      if (d) depth += d[0] + d[1] + d[2];
+      continue;
+    }
+    const next = v[k + 1]?.text;
+    if (depth !== 1 || !['word', 'string'].includes(t.kind) ||
+        ![':', '(', ',', '}'].includes(next) ||
+        !['{', ',', 'get', 'set', 'async'].includes(prev)) continue;
+    const key = t.kind === 'string' ? t.text.slice(1, -1) : t.text;
+    keys.add(key);
+    const val = v[k + 2]; // isMuted: false method nahi hai
+    if (next === ':' && SFX_METHODS.includes(key) && val &&
+        (['null', 'undefined', 'true', 'false', '{', '[']
+          .includes(val.text) ||
+          ['number', 'string', 'template'].includes(val.kind))) return false;
+  }
+  return SFX_METHODS.every((k) => keys.has(k));
+}
+function sfxReturnOk(code, decl) {
+  const text = code.slice(decl.start, decl.end);
+  const tokens = tokenizeJs(text);
+  const fnBody = decl.kind === 'function' || /=\s*function\b/.test(text);
+  // Sirf top-level arrow (body ke andar ka `()
+  // aur body ka '{' — ek hi chaal mein.
+  let arrow = -1;
+  let body = -1;
+  let paren = 0;
+  let bracket = 0;
+  for (let k = 0; k < tokens.length; k++) {
+    const t = tokens[k].text;
+    if (t === '(') paren++;
+    else if (t === ')') paren--;
+    else if (t === '[') bracket++;
+    else if (t === ']') bracket--;
+    else if (!paren && !bracket && t === '=>' && arrow === -1) arrow = k;
+    else if (!paren && !bracket && t === '{') {
+      if (fnBody || arrow !== -1) body = k;
+      break; // pehla top-level '{' hi body hai ya kuch nahi
+    }
+  }
+  if (decl.kind !== 'function' && arrow !== -1 &&
+      tokens[arrow + 1]?.text !== '{') {
+    return sfxReturnValueOk(tokens.slice(arrow + 1));
+  }
+  if (body === -1) return false;
+  let depth = 0;
+  let sawReturn = false;
+  for (let k = body; k < tokens.length; k++) {
+    const t = tokens[k];
+    if (t.kind === 'punct') {
+      const d = DEPTH_DELTA[t.text];
+      if (d) depth += d[0] + d[1] + d[2];
+      continue;
+    }
+    if (t.text !== 'return' || depth !== 1) continue;
+    sawReturn = true;
+    const value = [];
+    let inner = 0;
+    for (let m = k + 1; m < tokens.length; m++) {
+      const tok = tokens[m];
+      if (!inner && (tok.text === ';' || tok.text === '}')) break;
+      if (tok.kind === 'punct') {
+        const d = DEPTH_DELTA[tok.text];
+        if (d) inner += d[0] + d[1] + d[2];
+      }
+      value.push(tok);
+    }
+    // `return` ke baad newline = undefined
+    if (value[0]?.newlineBefore || !sfxReturnValueOk(value)) return false;
+  }
+  return sawReturn;
 }
 function sfxUsable(provided) {
   const source = provided.get('sfx');
   if (typeof source !== 'string' || !sourceBalanced(source)) return false;
   const findings = [];
   scanExternal(source, 'sfx', findings);
-  const r = findings.length ? null : transformModule('sfx', source);
+  if (findings.length) return false;
+  const r = transformModule('sfx', source);
   if (!r || r.error || !r.exportMap.has('createSfx')) return false;
-  if (!sfxCreateIsFunction(source, r.exportMap.get('createSfx'))) return false;
-  return r.deps.every((d) => provided.has(d)) && r.imports.every(
-    ({ dep, exported }) => {
-      const t = transformModule(dep, provided.get(dep));
-      return !t.error && t.exportMap.has(exported);
-    });
+  // Ajnabi/self dep: cycle ya mari file ki jagah
+  if (r.deps.some((d) => d === 'sfx' || !MODULE_ORDER.includes(d) ||
+      !provided.has(d))) return false;
+  if (!r.imports.every(({ dep, exported }) => {
+    const t = transformModule(dep, provided.get(dep));
+    return !t.error && t.exportMap.has(exported);
+  })) return false;
+  // Top-level throw/statement poori file giraata
+  // decl SyntaxError bhi. Aakhiri decl bina ';'
+  // jaanch ke liye ';' jodo, file mein nahi
+  const code = `${r.code}\n;`;
+  if (!pureModule(code)) return false;
+  const { decls } = topDecls(code);
+  const names = decls.map((d) => d.name);
+  if (new Set(names).size !== names.length) return false;
+  const decl = sfxFunctionForm(code, decls, r.exportMap.get('createSfx'));
+  if (!decl || !sfxReturnOk(code, decl)) return false;
+  // soundForEvent ho to function ho; na ho to
+  // hai par play/mute chalta hai (Wave 54 pin).
+  return !r.exportMap.has('soundForEvent') ||
+    !!sfxFunctionForm(code, decls, r.exportMap.get('soundForEvent'));
 }
 function cssUsable(css) {
   if (typeof css !== 'string') return false;

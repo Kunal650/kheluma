@@ -1,5 +1,5 @@
-// Touch controls (Tasks 4+6, 99). Wave52: holder registry saajha.
-import { setInputHeld, watchBlurHidden } from './input.js';
+// Touch controls (Tasks 4+6, 99). Wave52: holder
+import { setInputHeld, watchBlurHidden, pdSafe } from './input.js';
 export const TOUCH_BUTTONS = [
   { action: "left", labelHi: "बायाँ", labelEn: "Left", labelHinglish: "Baayaan", symbol: "◀" },
   { action: "right", labelHi: "दायाँ", labelEn: "Right", labelHinglish: "Daayaan", symbol: "▶" },
@@ -51,21 +51,44 @@ export function bindTouchButtons(root, inputState) {
     if (!a || typeof el.addEventListener !== "function") continue;
     const active = new Map();
     const press = (ev) => {
-      if (ev?.button) return;
-      ev?.preventDefault?.();
-      try { el.setPointerCapture?.(ev?.pointerId); } catch { /* best-effort */ }
-      const id = ev?.pointerId ?? null;
-      if (!active.has(id)) active.set(id, {});
-      setInputHeld(state, a, active.get(id), true);
+      try {
+        if (ev?.button) return; // right/middle/eraser: daba nahi, pd bhi nahi
+        const id = ev?.pointerId ?? null;
+        if (!active.has(id)) active.set(id, {});
+        setInputHeld(state, a, active.get(id), true);
+        pdSafe(ev);
+        try { el.setPointerCapture?.(id); } catch { /* best-effort */ }
+      } catch { /* kharab event getter: daba na lage */ }
     };
     const release = (ev) => {
-      ev?.preventDefault?.();
-      const id = ev?.pointerId ?? null;
-      let token = active.get(id);
-      if (!token && id === null && active.size === 1) {
-        token = [...active.values()][0];
+      try {
+        // Wave55: wahi pointer ka right/middle
+        // kaatte; cancel/leave/lostcapture
+        if (ev?.button > 0 && !['pointercancel', 'pointerleave',
+            'lostpointercapture'].includes(ev?.type)) return;
+        const id = ev?.pointerId ?? null;
+        let token = active.get(id);
+        if (!token && id === null && active.size === 1 &&
+            [...active.keys()][0] !== kbd) {
+          token = [...active.values()][0];
+          active.clear();
+        } else active.delete(id);
+        if (token) setInputHeld(state, a, token, false);
+        pdSafe(ev);
+      } catch { // pointerId getter kharab: is button ka daba atke nahi
+        for (const token of active.values()) setInputHeld(state, a, token, false);
         active.clear();
-      } else active.delete(id);
+      }
+    };
+    // Wave55: focus mein touch button par
+    // hold kare (button hai, keyboard se be-asar
+    // chhoote taaki keyup miss se daba atke
+    const kbd = Symbol('kbd');
+    const isAct = (ev) => ev && (['Space', 'Enter', 'NumpadEnter']
+      .includes(ev.code) || ev.key === ' ' || ev.key === 'Enter');
+    const keyRel = () => {
+      const token = active.get(kbd);
+      active.delete(kbd);
       if (token) setInputHeld(state, a, token, false);
     };
     const h = {
@@ -74,6 +97,24 @@ export function bindTouchButtons(root, inputState) {
       pointercancel: release,
       pointerleave: release,
       lostpointercapture: release,
+      keydown: (ev) => {
+        try {
+          if (!isAct(ev) || ev.ctrlKey || ev.metaKey || ev.altKey ||
+              ev.isComposing || ev.key === 'Process' ||
+              ev.keyCode === 229) return;
+          if (!active.has(kbd)) active.set(kbd, {});
+          setInputHeld(state, a, active.get(kbd), true);
+          pdSafe(ev); // scroll/click-activation roko, hold hi kaam
+        } catch { /* kharab event: chup */ }
+      },
+      keyup: (ev) => {
+        try {
+          if (!isAct(ev)) return;
+          keyRel();
+          pdSafe(ev);
+        } catch { keyRel(); }
+      },
+      blur: keyRel,
     };
     for (const [t, fn] of Object.entries(h)) el.addEventListener(t, fn);
     bindings.push([el, a, h, active]);

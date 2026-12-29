@@ -1,4 +1,4 @@
-// Kheluma editor core: paint/erase/flood-fill 3 lay
+// Kheluma editor core: paint/erase/flood-fill 3
 import {
   ENTITY_TYPES, THEME_IDS, MUSIC_IDS, MAX_ENTITIES, MAX_ENTITY_ID_CHARS,
 } from './schema.js';

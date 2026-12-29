@@ -1,6 +1,7 @@
-// Kheluma error messages: status line par raw codes
+// Kheluma error messages: status line par raw
 const msg = (hi, en, hinglish) => Object.freeze({ hi, en, hinglish });
 export const ERROR_MESSAGE_LANGS = Object.freeze(['hi', 'en', 'hinglish']);
+const EXPORT_FAIL = msg('HTML फ़ाइल बन नहीं पाई — पेज को फिर खोलकर कोशिश करो, या गेम फ़ाइल निकाल लो।', 'The HTML file could not be built — reload the page and try again, or export the game file instead.', 'HTML file ban nahi paayi — page ko phir kholkar koshish karo, ya game file nikaal lo.'); // unsupported/cycle ek hi sach
 export const ERROR_MESSAGES = Object.freeze({
   BAD_GAME: msg('गेम की जानकारी पढ़ी नहीं जा रही — सही गेम फ़ाइल चुनो या नया गेम बनाओ।', 'The game could not be read — choose a valid game file or make a new game.', 'Game ki jaankari padhi nahi ja rahi — sahi game file chuno ya naya game banao.'),
   BAD_VERSION: msg('यह गेम किसी और ढंग से बना है — खेलुमा में बना गेम चुनो।', 'This game was made in a different format — choose a game made in Kheluma.', 'Ye game kisi aur dhang se bana hai — Kheluma me bana game chuno.'),
@@ -58,8 +59,8 @@ export const ERROR_MESSAGES = Object.freeze({
   QR_TOO_LARGE: msg('यह लिंक QR के लिए बहुत लंबा है — लिंक कॉपी करके भेजो या गेम फ़ाइल निकालकर भेजो।', 'This link is too long for a QR code — copy and send the link, or send the exported game file.', 'Ye link QR ke liye bahut lamba hai — link copy karke bhejo ya game file nikaalkar bhejo.'),
   EXPORT_TOO_LARGE: msg('HTML फ़ाइल बहुत बड़ी बन रही है — लेवल छोटा करो या गेम फ़ाइल निकालकर भेजो।', 'The HTML file would be too big — make the level smaller or send the exported game file.', 'HTML file bahut badi ban rahi hai — level chhota karo ya game file nikaalkar bhejo.'),
   EXPORT_MISSING_RUNTIME: msg('HTML फ़ाइल बन नहीं पाई — पेज को सर्वर से खोलकर फिर कोशिश करो, या गेम फ़ाइल निकाल लो।', 'The HTML file could not be built — open the page from a server and try again, or export the game file instead.', 'HTML file ban nahi paayi — page ko server se kholkar phir koshish karo, ya game file nikaal lo.'),
-  EXPORT_UNSUPPORTED_SOURCE: msg('HTML फ़ाइल बन नहीं पाई — पेज को फिर खोलकर कोशिश करो, या गेम फ़ाइल निकाल लो।', 'The HTML file could not be built — reload the page and try again, or export the game file instead.', 'HTML file ban nahi paayi — page ko phir kholkar koshish karo, ya game file nikaal lo.'),
-  EXPORT_CYCLE: msg('HTML फ़ाइल बन नहीं पाई — पेज को फिर खोलकर कोशिश करो, या गेम फ़ाइल निकाल लो।', 'The HTML file could not be built — reload the page and try again, or export the game file instead.', 'HTML file ban nahi paayi — page ko phir kholkar koshish karo, ya game file nikaal lo.'),
+  EXPORT_UNSUPPORTED_SOURCE: EXPORT_FAIL,
+  EXPORT_CYCLE: Object.freeze({ ...EXPORT_FAIL }),
   EXPORT_EXTERNAL_REF: msg('HTML फ़ाइल इंटरनेट के बिना नहीं चलेगी, इसलिए रोकी गई — गेम फ़ाइल निकालकर भेजो।', 'The HTML file would need the internet, so it was stopped — send the exported game file instead.', 'HTML file internet ke bina nahi chalegi, isliye roki gayi — game file nikaalkar bhejo.'),
   QUOTA_EXCEEDED: msg('फ़ोन/ब्राउज़र में जगह भर गई है — कुछ पुराने गेम हटाओ, फिर सेव होगा।', 'Storage is full — delete some old games, then saving will work.', 'Phone/browser me jagah bhar gayi hai — kuch purane game hatao, phir save hoga.'),
   STORAGE_UNAVAILABLE: msg('सेव वाली जगह अभी खुल नहीं पाई — गेम खेलते रहो, थोड़ी देर में फिर कोशिश करो।', 'Storage could not be opened right now — keep playing and try again in a bit.', 'Save wali jagah abhi khul nahi paayi — khelte raho, thodi der me phir koshish karo.'),
@@ -78,7 +79,7 @@ const SAFE_CODE = /^[A-Z][A-Z0-9_]{1,63}$/;
 function normalizeLang(lang) {
   return lang === 'en' || lang === 'hinglish' ? lang : 'hi';
 }
-// Error code ka message, chuni bhasha (galat=hi).
+// Error code ka message, chuni bhasha
 export function errorMessage(code, lang = 'hi') {
   const l = normalizeLang(lang);
   const key = typeof code === 'string' ? code.trim().toUpperCase() : '';
@@ -87,11 +88,11 @@ export function errorMessage(code, lang = 'hi') {
   }
   return SAFE_CODE.test(key) ? `${FALLBACK[l]} (${key})` : FALLBACK[l];
 }
-// Status line ke liye ready: "⚠️ <samjhaya message
+// Status line ke liye ready: "⚠️ <samjhaya
 export function formatError(code, lang = 'hi') {
   return `⚠️ ${errorMessage(code, lang)}`;
 }
-// Errors ek status line mein; duplicate code ek ba
+// Errors ek status line mein; duplicate code ek
 export function formatErrors(errors, lang = 'hi') {
   const seen = new Set();
   const lines = [];
@@ -133,7 +134,7 @@ export function formatRulesImportNotice(warnings, lang = 'hi') {
     (w.code === 'INVALID_RULE_DROPPED' ||
       (w.code === 'TRUNCATED' && w.path === 'rules')));
   if (!loss.length) return null;
-  // Wave 36 Task 244: sankhya tabhi bolo jab woh kh
+  // Wave 36 Task 244: sankhya tabhi bolo jab woh
   const counted = loss.filter((w) =>
     Number.isSafeInteger(w.count) && w.count > 0 &&
     (w.code === 'TRUNCATED' ||
@@ -158,10 +159,10 @@ export function formatRulesImportNotice(warnings, lang = 'hi') {
     'Kuch niyam nahi aaye — kharab, dohre ya 100 ki seema se bahar ke niyam chhoot jaate hain.'
   )[l]} ${RULES_NOTICE_ACTION[l]}`;
 }
-// Task 299: signboard kata/saaf/drop warning user k
+// Task 299: signboard kata/saaf/drop warning
 const SIGNBOARD_WARNING_PATH = /^entities\[(\d+)\]\.props\.(?:text|textHi|textEn)$/;
 function signboardNoticePart(kind, count, lang) {
-  // count null = gin-ti pakki nahi (warnings list k
+  // count null = gin-ti pakki nahi (warnings
   const one = count === 1;
   const n = count === null ? null : String(count);
   if (kind === 'truncated') {
@@ -215,7 +216,7 @@ function signboardNoticePart(kind, count, lang) {
       ? '1 बोर्ड का संदेश शब्दों में नहीं था — वह हिस्सा हटा दिया गया है।'
       : `${n} बोर्डों के संदेश शब्दों में नहीं थे — वे हिस्से हटा दिए गए हैं।`;
 }
-// Gin-ti board (entity) ki hai, warning ki nahi; WA
+// Gin-ti board (entity) ki hai, warning ki nahi
 function signboardWarningBoards(warnings) {
   if (!Array.isArray(warnings)) return null;
   const boards = { truncated: new Set(), cleaned: new Set(), dropped: new Set() };
@@ -247,7 +248,7 @@ function signboardNotice(warnings, lang, partFn) {
 export function formatSignboardImportNotice(warnings, lang = 'hi') {
   return signboardNotice(warnings, normalizeLang(lang), signboardNoticePart);
 }
-// Task 301: export par kata/saaf/drop board. Import
+// Task 301: export par kata/saaf/drop board.
 function signboardExportNoticePart(kind, count, lang) {
   const one = count === 1;
   const n = count === null ? null : String(count);
@@ -285,7 +286,7 @@ function signboardExportNoticePart(kind, count, lang) {
         ? '1 बोर्ड का संदेश साफ़ करके फ़ाइल में गया है — कुछ निशान या फ़ालतू जगह हट गई है।'
         : `${n} बोर्डों के संदेश साफ़ करके फ़ाइल में गए हैं — कुछ निशान या फ़ालतू जगह हट गई है।`;
   }
-  // dropped: sandesh shabdon mein nahi tha, file me
+  // dropped: sandesh shabdon mein nahi tha, file
   if (lang === 'en') return count === null
     ? "Some boards' messages were not text — those parts are not in the exported file."
     : one
@@ -308,7 +309,7 @@ export function formatSignboardExportNotice(warnings, lang = 'hi') {
   return signboardNotice(warnings, normalizeLang(lang),
     signboardExportNoticePart);
 }
-// Task 321: degraded notice (3 bhasha); warnings/['sfx','css'].
+// Task 321: degraded notice (3 bhasha)
 export function formatExportDegradedNotice(input, lang = 'hi') {
   if (!Array.isArray(input)) return null;
   const has = (n, c) => input.some((w) => w === n || w?.code === c);

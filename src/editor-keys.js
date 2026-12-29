@@ -1,5 +1,5 @@
 import { LAYERS, ENTITY_PALETTE } from './editor.js';
-import { tri } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
+import { tri } from './strings.js'; // Task 171: tri rows
 export { LAYERS };
 export const BRUSHES = Object.freeze([
   Object.freeze({ tile: 1, labelHi: 'ईंट', labelEn: 'Brick', labelHinglish: 'Eent' }),
@@ -29,7 +29,7 @@ export const ENTITY_CHOICES = Object.freeze(
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const wrap = (i, n) => ((i % n) + n) % n;
 const intOr = (v, fallback) => (Number.isInteger(v) ? v : fallback);
-// Fresh keyboard-editor state (cursor 0,0, brick).
+// Fresh keyboard-editor state (cursor 0,0
 export function createEditorKeysState(opts = {}) {
   if (!opts || typeof opts !== 'object') opts = {};
   const width = clamp(intOr(opts.width, 20), 1, 256);
@@ -56,7 +56,7 @@ const brushLabel = (brush, lang) =>
   lang === 'en' ? brush.labelEn : lang === 'hinglish' ? brush.labelHinglish : brush.labelHi;
 const entityLabel = (entity, lang) =>
   lang === 'en' ? entity.labelEn : lang === 'hinglish' ? entity.labelHinglish : entity.labelHi;
-// Spoken name for the focus-visible cursor: 1-base
+// Spoken name for the focus-visible cursor:
 export function cursorLabel(state) {
   const s = normalize(state);
   const brush = BRUSHES[s.brushIndex];
@@ -158,7 +158,7 @@ export function announcementFor(state, intent = null) {
   }
   return { ...text, ariaLive: 'polite' };
 }
-// The ? help listing: one row per key group, all t
+// The ? help listing: one row per key group, all
 const keyRow = (keys, hi, en, hinglish) => Object.freeze({ keys, hi, en, hinglish });
 export const EDITOR_KEY_HELP = Object.freeze([
   keyRow("← ↑ ↓ → / W A S D", "कर्सर चलाओ", "Move the cursor", "Cursor chalao"),
@@ -211,7 +211,7 @@ const MOVE_KEYS = Object.freeze({
 const MOVE_CODES = Object.freeze({
   KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1],
 });
-// Ek key press (pure): {state,intent,announcement}
+// Ek key press (pure):
 export function handleEditorKey(state, input) {
   const s = normalize(state);
   const k = normalizeKey(input);

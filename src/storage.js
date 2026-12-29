@@ -1,7 +1,8 @@
-// Project storage: IndexedDB autosave + list, Node-
+// Project storage: IndexedDB autosave + list
 import { validateGame, gameNameProblem, MAX_NAME_CHARS } from './schema.js';
-import { tri } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
-// Shared storage-adapter picker: localStorage-shap
+import { tri } from './strings.js'; // Task 171: tri rows
+import { ERROR_MESSAGES } from './error-messages.js'; // shared rows
+// Shared storage-adapter picker:
 export function storageOps(storage) {
   if (!storage || typeof storage !== 'object') return null;
   const pick = (...names) => {
@@ -17,21 +18,21 @@ export function storageOps(storage) {
   };
 }
 export const MAX_PROJECTS = 50;
-// Task 195: planted records ki bheed list ko hang
+// Task 195: planted records ki bheed list ko
 export const MAX_LISTED_PROJECTS = 500;
 export const DEFAULT_DB_NAME = 'kheluma';
 export const DEFAULT_AUTOSAVE_DELAY_MS = 800;
-// Project ids are generated short; 256 is generous
+// Project ids are generated short; 256 is
 export const MAX_PROJECT_ID_CHARS = 256;
-// List name shown for a corrupt record the user ca
+// List name shown for a corrupt record the user
 export const CORRUPT_PROJECT_NAME = '⚠️ खराब गेम — खुल नहीं पाया';
 const STORE_NAME = 'projects';
-// User-facing storage messages per error code (Hin
+// User-facing storage messages per error code
 export const STORAGE_ERROR_MESSAGES = Object.freeze({
-  QUOTA_EXCEEDED: tri('फ़ोन/ब्राउज़र में जगह भर गई है — कुछ पुराने गेम हटाओ, फिर सेव होगा।', 'Storage is full — delete some old games, then saving will work.', 'Phone/browser me jagah bhar gayi hai — kuch purane game hatao, phir save hoga.'),
-  STORAGE_UNAVAILABLE: tri('सेव वाली जगह अभी खुल नहीं पाई — गेम खेलते रहो, थोड़ी देर में फिर कोशिश करो।', 'Storage could not be opened right now — keep playing and try again in a bit.', 'Save wali jagah abhi khul nahi paayi — khelte raho, thodi der me phir koshish karo.'),
-  CORRUPT_PROJECT: tri('ये गेम खराब हो गया है और खुल नहीं पाया। बाकी गेम ठीक हैं — चाहो तो इसे हटा दो।', 'This game is damaged and could not be opened. Your other games are fine — you can delete this one.', 'Ye game kharab ho gaya hai aur khul nahi paaya. Baaki game theek hain — chaaho to ise hata do.'),
-  PROJECT_LIMIT: tri('गेम की सीमा पूरी हो गई है — नया बनाने से पहले कोई पुराना गेम हटाओ।', 'Game limit reached — delete an old game before making a new one.', 'Game ki seema poori ho gayi hai — naya banane se pehle koi purana game hatao.'),
+  QUOTA_EXCEEDED: Object.freeze({ ...ERROR_MESSAGES.QUOTA_EXCEEDED }),
+  STORAGE_UNAVAILABLE: Object.freeze({ ...ERROR_MESSAGES.STORAGE_UNAVAILABLE }),
+  CORRUPT_PROJECT: Object.freeze({ ...ERROR_MESSAGES.CORRUPT_PROJECT }),
+  PROJECT_LIMIT: Object.freeze({ ...ERROR_MESSAGES.PROJECT_LIMIT }),
   INVALID_GAME: tri('गेम में कुछ गड़बड़ है, इसलिए सेव नहीं हुआ।', 'The game has a problem, so it was not saved.', 'Game me kuch gadbad hai, isliye save nahi hua.'),
   BAD_ID: tri('गेम की नाम-पहचान ठीक नहीं है, इसलिए सेव नहीं हुआ।', 'The game name ID is not valid, so it was not saved.', 'Game ki naam-pehchan theek nahi hai, isliye save nahi hua.'),
   BAD_NAME: tri('नाम खाली या बहुत लंबा है — छोटा-सा नाम लिखो।', 'The name is empty or too long — write a shorter name.', 'Naam khaali ya bahut lamba hai — chhota-sa naam likho.'),
@@ -46,7 +47,7 @@ function deepCopy(value) {
   }
   return JSON.parse(JSON.stringify(value));
 }
-// deepCopy that yields undefined instead of throwi
+// deepCopy that yields undefined instead of
 function safeCopy(value) {
   try {
     return deepCopy(value);
@@ -67,7 +68,7 @@ function namedError(code, message, extra = {}) {
   Object.assign(e, extra);
   return e;
 }
-// IndexedDB/platform failure ko named storage erro
+// IndexedDB/platform failure ko named storage
 function wrapStorageError(e) {
   if (e && e.name === 'KhelumaStorageError') return e;
   const code =
@@ -85,7 +86,7 @@ function saneUpdatedAt(value) {
   return typeof value === 'number' && Number.isFinite(value)
     && value >= 0 && value <= 8.64e15 ? value : 0;
 }
-// Ek stored record classify karo: game schema-vali
+// Ek stored record classify karo: game
 function classifyRecord(record, key) {
   const fallbackId = usableProjectId(key) ?? usableProjectId(record?.id);
   try {
@@ -314,11 +315,11 @@ export function createProjectStore({
       }
     );
   const store = {
-    // Backend actually in use: "indexeddb" | "memo
+    // Backend actually in use: "indexeddb" |
     get backend() {
       return backend;
     },
-    // Game save: bina id naya, id se update/repair
+    // Game save: bina id naya, id se
     async saveProject(game, { id } = {}) {
       const { ok, errors } = validateGame(game);
       if (!ok) {
@@ -353,7 +354,7 @@ export function createProjectStore({
       await putRecord(record);
       return { id: record.id, name: record.name, updatedAt: record.updatedAt };
     },
-    // [{id,name,updatedAt}] newest first; corrupt
+    // [{id,name,updatedAt}] newest first
     async listProjects() {
       const entries = await allEntries();
       const list = [];
@@ -370,7 +371,7 @@ export function createProjectStore({
         (a, b) => b.updatedAt - a.updatedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
       );
     },
-    // Stored game deep copy ya null (na ho/corrupt
+    // Stored game deep copy ya null (na
     async loadProject(id) {
       if (!usableProjectId(id)) return null;
       const { exists, record } = await getEntry(id);
@@ -402,7 +403,7 @@ export function createProjectStore({
       await putRecord(repaired);
       return { id: repaired.id, name: repaired.name, updatedAt: repaired.updatedAt };
     },
-    // Delete a project. Returns true if one was de
+    // Delete a project. Returns true if one was
     async deleteProject(id) {
       if (!usableProjectId(id)) return false;
       const { exists } = await getEntry(id);
@@ -450,11 +451,11 @@ export function createAutosaver(
     get id() {
       return projectId;
     },
-    // Last save failure (named storage error with
+    // Last save failure (named storage error
     get lastError() {
       return lastError;
     },
-    // Save queue delayMs baad; latest edit jeete.
+    // Save queue delayMs baad; latest edit
     schedule(game, { id } = {}) {
       if (id !== undefined) {
         const nextId = usableProjectId(id);
@@ -505,12 +506,12 @@ export function createAutosaver(
       })();
       return inFlight;
     },
-    // Naya game adopt: purani id chhodo (warna aut
+    // Naya game adopt: purani id chhodo (warna
     reset(newId = null) {
       clearTimer(); pendingGame = null;
       projectId = usableProjectId(newId); lastError = null; epoch += 1;
     },
-    // Pending edit drop; chalti save fail ho to wa
+    // Pending edit drop; chalti save fail ho to
     cancel() {
       clearTimer();
       pendingGame = null;

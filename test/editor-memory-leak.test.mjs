@@ -150,7 +150,7 @@ test('listener count sthir: QR wiring / touch bind / keyboard attach baar-baar',
   const input = createInputState();
   for (let i = 0; i < 1000; i++) {
     const unbind = bindTouchButtons(root, input);
-    assert.equal(btns.reduce((n, b) => n + b.count(), 0), 15, '3 button x 5 event (Wave 54 lostpointercapture)');
+    assert.equal(btns.reduce((n, b) => n + b.count(), 0), 24, '3 button x 8 event (Wave 55 keydown/keyup/blur focus hold)');
     unbind();
     assert.equal(btns.reduce((n, b) => n + b.count(), 0), 0, 'unbind ke baad saaf');
   }

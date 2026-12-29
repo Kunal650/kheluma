@@ -1,5 +1,15 @@
 # Input Holder Aur — Wave 53 Task 328
 
+> **Wave 55 sweep note:** holder/blur ke aur kinare Wave 54
+> Task 334 mein band hue (`docs/INPUT-BLUR-WAVE54.md`):
+> pagehide par atka daba, Ctrl/Meta/Alt + IME shortcut par
+> game chalna, inherited action naam par throw (neeche ka
+> "anjaan action be-asar" aadha tha), right/middle mouse
+> hold, `lostpointercapture` par atka daba, aur rebind
+> normalization ka holder kaatna — sab fix. Neeche detach
+> wali seema ab bhi waisi hai. Ye doc us samay ka record
+> hai. Real phone ab bhi UNTESTED hai.
+
 Wave 52 (`docs/SIM-SNAPSHOT-WAVE52.md`) mein saajha holder registry
 aaya tha: keyboard+touch ek hi state par, har source apna holder,
 aakhiri chhode tabhi band. Is wave mein holder ke aur kinare:

@@ -4,7 +4,7 @@ export const MAX_RULES = 100;
 export const MAX_RULE_TEXT_CHARS = 280;
 export const RULE_SOUNDS = ['jump', 'coin', 'door', 'win', 'lose', 'tap'];
 let graphemeSegmenter = null;
-// Task 281: grapheme-safe kaat, poora grapheme hi
+// Task 281: grapheme-safe kaat, poora grapheme
 export function truncateGraphemes(text, maxLength) {
   if (typeof text !== 'string') return '';
   const max = Number.isInteger(maxLength) && maxLength > 0 ? maxLength : 0;
@@ -106,7 +106,7 @@ for (const entry of [...RULE_EVENTS, ...RULE_ACTIONS]) {
     Object.assign(param, PARAM_FORM_META[`${entry.id}.${param.name}`] ?? {});
   }
 }
-// 'hi' | 'en' | 'hinglish'; anything else falls ba
+// 'hi' | 'en' | 'hinglish'; anything else falls
 export function normalizeRuleLang(lang) {
   return lang === 'en' || lang === 'hinglish' ? lang : 'hi';
 }
@@ -217,7 +217,7 @@ export function validateRules(rules) {
   if (rules.length > MAX_RULES) {
     errors.push(err('TOO_MANY_RULES', 'rules', `at most ${MAX_RULES} rules are allowed`));
   }
-  // Wave49: huge array hang karta tha; sirf pehle M
+  // Wave49: huge array hang karta tha; sirf
   const toCheck = rules.length > MAX_RULES ? rules.slice(0, MAX_RULES) : rules;
   scanDangerous(toCheck, 'rules', errors, new Set(), 0);
   const seenIds = new Set();
@@ -257,7 +257,7 @@ export function validateRules(rules) {
   return { ok: errors.length === 0, errors };
 }
 let draftCounter = 0;
-// An empty Jab/Toh draft: { when: null, then: null
+// An empty Jab/Toh draft: { when: null, then:
 export function createRuleDraft() {
   return { when: null, then: null };
 }
@@ -290,7 +290,7 @@ export function draftToRule(draft, id) {
   if (!check.ok) return { ok: false, rule: null, errors: check.errors };
   return { ok: true, rule, errors: [] };
 }
-// Na takraane wala naya id (`rule-N`, Task 229). *
+// Na takraane wala naya id (`rule-N`, Task 229).
 export function nextRuleId(rules) {
   const taken = new Set();
   if (Array.isArray(rules)) {
@@ -335,7 +335,7 @@ function hasTargetContext(context) {
   return contextEntities(context) !== null ||
     (isPlainObject(context) && isPlainObject(context.targets));
 }
-// targetType ('door'|'switch'|'checkpoint') ke cho
+// targetType ('door'|'switch'|'checkpoint') ke
 export function ruleTargetChoices(targetType, context) {
   const choices = [];
   const seen = new Set();
@@ -360,7 +360,7 @@ export function ruleTargetChoices(targetType, context) {
   }
   return choices;
 }
-// Storable default params (khaali optional gayab).
+// Storable default params (khaali optional
 export function defaultRuleParams(kind, id, context) {
   const params = {};
   for (const param of ruleParamDefs(kind, id)) {
@@ -409,7 +409,7 @@ export function coerceRuleParams(kind, id, raw = {}, context) {
       continue;
     }
     if (param.type === 'int') {
-      // Wave50: boolean/array Number() se 1/5 ban j
+      // Wave50: boolean/array Number() se 1/5
       const num = typeof value === 'number' ? value
         : typeof value === 'string' ? Number(value) : NaN;
       if (!Number.isFinite(num)) {
@@ -466,7 +466,7 @@ export function coerceRuleParams(kind, id, raw = {}, context) {
   }
   return { ok: errors.length === 0, params, errors, clamped };
 }
-// Typed params strict validation (clamp nahi, erro
+// Typed params strict validation (clamp nahi
 export function validateRuleParams(kind, id, params, context) {
   const found = entryFor(kind, id);
   if (!found) {
@@ -494,7 +494,7 @@ export function validateRuleParams(kind, id, params, context) {
   }
   return { ok: errors.length === 0, errors };
 }
-// Raw form values draft ke ek side par lagao (immu
+// Raw form values draft ke ek side par lagao
 export function updateRuleDraftParams(draft, side, raw, context) {
   const lang = isPlainObject(context) ? context.lang : undefined;
   const base = isPlainObject(draft) ? draft : createRuleDraft();
@@ -517,15 +517,15 @@ export function updateRuleDraftParams(draft, side, raw, context) {
     : { ...base, then: { action: id, ...result.params } };
   return { ok: true, draft: next, errors: [], clamped: result.clamped, sentence: draftSentence(next, lang) };
 }
-// updateRuleDraftParams for the Jab side. Same ret
+// updateRuleDraftParams for the Jab side. Same
 export function setWhenParams(draft, raw, context) {
   return updateRuleDraftParams(draft, 'when', raw, context);
 }
-// updateRuleDraftParams for the Toh side. Same ret
+// updateRuleDraftParams for the Toh side. Same
 export function setThenParams(draft, raw, context) {
   return updateRuleDraftParams(draft, 'then', raw, context);
 }
-// Form controls se raw values plain object mein: d
+// Form controls se raw values plain object mein:
 export function collectRuleParams(inputs) {
   const raw = {};
   if (!inputs) return raw;
@@ -552,7 +552,7 @@ const FORM_TEXT = {
   choose: tri('— चुनो —', '— choose —', '— chuno —'),
   emptyEveryTime: tri('खाली = हर बार', 'empty = every time', 'khaali = har baar'),
 };
-// Param form escaped HTML (inline handler nahi). *
+// Param form escaped HTML (inline handler nahi).
 export function ruleParamFormHTML(kind, id, options = {}) {
   const found = entryFor(kind, id);
   if (!found || found.entry.params.length === 0) return '';
@@ -674,7 +674,7 @@ function sentenceParts(rule, lang) {
   if (L === 'hinglish') return { jab: `Jab ${whenPhrase}`, agar, toh: `toh ${thenPhrase}` };
   return { jab: `जब ${whenPhrase}`, agar, toh: `तो ${thenPhrase}` };
 }
-// Jab/Agar/Toh sentence, e.g. 'जब सिक्का मिले तो द
+// Jab/Agar/Toh sentence, e.g. 'जब सिक्का मिले तो
 export function ruleSentence(rule, lang = 'hi') {
   const parts = sentenceParts(rule, lang);
   if (!parts) return '';
@@ -691,7 +691,7 @@ export function draftSentence(draft, lang = 'hi') {
   }
   return ruleSentence({ when: draft.when, then: draft.then }, lang);
 }
-// Escaped HTML card showing the Jab/Agar/Toh sente
+// Escaped HTML card showing the Jab/Agar/Toh
 export function ruleCardHTML(rule, lang = 'hi') {
   const parts = sentenceParts(rule, lang);
   if (!parts) return '';
@@ -711,7 +711,7 @@ export function ruleCardHTML(rule, lang = 'hi') {
 function numberOr(value, fallback) {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }
-// Wave49: kharab context (coins=1e308) jhoothi jeet
+// Wave49: kharab context (coins=1e308) jhoothi
 const saneCount = (v) => {
   const n = numberOr(v, 0);
   return n >= 0 && n <= 2000 ? n : 0;
@@ -829,7 +829,7 @@ function applyAction(rule, simState) {
     }
     case 'addScore':
       applied.n = then.n;
-      // Wave49: baar-baar fire seema paar karta tha
+      // Wave49: baar-baar fire seema paar karta
       simState.score = Math.min(1e12, saneScore(simState.score) + then.n);
       break;
     case 'addLife': {
@@ -849,7 +849,7 @@ function applyAction(rule, simState) {
       break;
     }
     case 'winGame':
-      // Wave50: haar (dead) ke baad jeet jhoothi ha
+      // Wave50: haar (dead) ke baad jeet jhoothi
       if (simState.dead === true) return null;
       simState.won = true;
       break;

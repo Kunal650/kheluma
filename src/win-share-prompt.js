@@ -1,4 +1,4 @@
-// Win share prompt (Task 189): jeet par EK baar Hin
+// Win share prompt (Task 189): jeet par EK baar
 import { triTable } from './strings.js'; // [hi, en, hinglish] rows
 import { cleanGameName } from './schema.js';
 export const WIN_SHARE_LABELS = triTable({
@@ -7,11 +7,11 @@ export const WIN_SHARE_LABELS = triTable({
   later: ["बाद में", "Later", "Baad me"],
   aria: ["जीत पर शेयर", "Share after winning", "Jeet par share"],
 });
-// Unknown lang -> 'hi' (Hindi-first, never throws)
+// Unknown lang -> 'hi' (Hindi-first, never
 export const normalizeWinShareLang = (lang) =>
   lang === 'en' || lang === 'hinglish' ? lang : 'hi';
 export const winShareLabels = (lang) => WIN_SHARE_LABELS[normalizeWinShareLang(lang)];
-// shareFlow text: jeet ki khabar, inaam vaada nahi
+// shareFlow text: jeet ki khabar, inaam vaada
 export function winShareText(lang, gameName) {
   const name = cleanGameName(gameName);
   return (name ? {
@@ -24,7 +24,7 @@ export function winShareText(lang, gameName) {
     hinglish: '🎉 Maine ye game jeet liya! Tum bhi khelo',
   })[normalizeWinShareLang(lang)];
 }
-// Fresh session state — boot par ek baar, page-lif
+// Fresh session state — boot par ek baar
 export const createWinSharePrompt = () => ({ shown: false, dismissed: false, shared: false });
 const isState = (s) => !!s && typeof s === 'object' && !Array.isArray(s);
 // Har frame bulao: dikhana ho to prompt data.
@@ -46,7 +46,7 @@ export function noteWinShareShared(state) {
   try { if (!isState(state)) return false; state.shared = true; return true; }
   catch { return false; }
 }
-// Host mein render; button pehle host chhupata hai
+// Host mein render; button pehle host chhupata
 export function renderWinSharePrompt(el, { lang, onShare, onLater } = {}, doc) {
   try {
     if (!el || typeof el !== 'object' || typeof el.appendChild !== 'function') return false;

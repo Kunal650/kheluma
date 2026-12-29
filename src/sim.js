@@ -24,13 +24,13 @@ function deepCopy(value) {
 function num(value, fallback) {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }
-// Wave50: band-flag ke kharab roop ('False'/' 0 '/'
+// Wave50: band-flag ke kharab roop ('False'/' 0
 function isOffFlag(value) {
   if (value === false || value === 0) return true;
   return typeof value === 'string'
     && ['false', '0', 'off', 'no'].includes(value.trim().toLowerCase());
 }
-// Wave47: kharab tile coord (1e308/NaN) tile-loop h
+// Wave47: kharab tile coord (1e308/NaN)
 const MAX_TILE_COORD = 512;
 function tileCoord(value) {
   return Math.min(MAX_TILE_COORD, Math.max(-MAX_TILE_COORD, num(value, 0)));
@@ -41,7 +41,7 @@ function mapDim(value) {
 // Wave48: kharab velocity/size/state seema par.
 const clampNum = (v, lo, hi, fb) => Math.min(hi, Math.max(lo, num(v, fb)));
 function sanitizeState(state) {
-  // Wave49: kharab type/boolean/container state cra
+  // Wave49: kharab type/boolean/container state
   if (!state.player || typeof state.player !== 'object') {
     state.player = { x: 0, y: 0, vx: 0, vy: 0, w: PLAYER_W, h: PLAYER_H,
       onGround: false, coyote: 0, buffer: 0, facing: 1, jumpHeld: false, invuln: 0 };
@@ -54,7 +54,7 @@ function sanitizeState(state) {
   state.dead = state.dead === true;
   state.won = state.won === true;
   state._hazardGrace = state._hazardGrace === true;
-  // Wave50: checkpoint/lost ke kharab type (object/
+  // Wave50: checkpoint/lost ke kharab type
   if (typeof state.checkpointId !== 'string') state.checkpointId = null;
   if (typeof state.lostReason !== 'string') state.lostReason = null;
   state.player.onGround = state.player.onGround === true;
@@ -163,7 +163,7 @@ export function createSim(game) {
     throw err;
   }
   const copy = deepCopy(game);
-  // Wave47: tileSize Infinity/1e308/'x' spawn ko In
+  // Wave47: tileSize Infinity/1e308/'x' spawn ko
   const rawTileSize = num(copy.tileSize, 32);
   const tileSize = rawTileSize > 0
     ? Math.min(256, Math.max(8, rawTileSize)) : 32;
@@ -195,7 +195,7 @@ export function createSim(game) {
         speed: Math.min(400, Math.max(0, num(props.speed, 60))),
         offset: 0,
         dir: 1,
-        // Wave49/50: active band-flag ke kharab roo
+        // Wave49/50: active band-flag ke kharab
         active: !isOffFlag(props.active),
         dx: 0,
         dy: 0,
@@ -987,7 +987,7 @@ function checkEntities(state) {
 function stepOnce(state, input, dt) {
   if (state.dead || state.won) return; // terminal states are frozen
   const p = state.player;
-  // Wave50: input sirf asal true; 'false'/1/object/
+  // Wave50: input sirf asal true
   const left = !!(input && input.left === true);
   const right = !!(input && input.right === true);
   const jump = !!(input && input.jump === true);
@@ -1020,7 +1020,7 @@ function stepOnce(state, input, dt) {
   checkEntities(state);
   if (state.timeLeft !== null && !state.won && !state.dead) {
     state.timeLeft -= dt;
-    // Wave47: float residual maut 1 tick der karta
+    // Wave47: float residual maut 1 tick der
     if (state.timeLeft <= EPS) {
       state.timeLeft = 0;
       state.dead = true;
@@ -1034,7 +1034,7 @@ function stepOnce(state, input, dt) {
   if (jumped) p.coyote = 0;
   p.jumpHeld = jump;
 }
-// Wave51: input snapshot — getter/proxy/mutation frame na tode.
+// Wave51: input snapshot — getter/proxy/mutation
 function snapshotInput(input) {
   const read = (key) => {
     try {
@@ -1045,7 +1045,7 @@ function snapshotInput(input) {
   };
   return { left: read('left'), right: read('right'), jump: read('jump') };
 }
-// Advance the simulation. `input` is { left, right
+// Advance the simulation. `input` is { left
 export function stepSim(state, input, dt = PHYSICS.fixedDt) {
   state.events = [];
   sanitizeState(state); // Wave48
@@ -1125,7 +1125,7 @@ export function endTextFor(state, defaults = {}) {
   const end = settings.endText && typeof settings.endText === 'object' ? settings.endText : {};
   const pick = (v, fallback) =>
     (typeof v === 'string' && v.trim() ? v : fallback);
-  // Wave50: won='false'/1 jeet nahi, sirf asal true
+  // Wave50: won='false'/1 jeet nahi, sirf asal
   if (state.won === true) return pick(end.win, defaults.won || '🎉 मंज़िल मिल गई!');
   if (state.dead === true) return pick(end.lose, defaults.dead || '💥 ओह! फिर कोशिश करो');
   return null;
