@@ -1,4 +1,3 @@
-
 export const TILE_COLORS = {
   0: "rgba(0,0,0,0)", // empty
   1: "#8a5a33", // solid — mitti (earth brown)
@@ -11,7 +10,6 @@ export const TILE_COLORS = {
   8: "#8e6bbf", // variant — baingani (purple)
   9: "#4fb3a9", // variant — firozi (teal)
 };
-
 const BG_TILE_COLORS = {
   1: "#9fc7e8",
   2: "#b7d6ee",
@@ -23,10 +21,8 @@ const BG_TILE_COLORS = {
   8: "#c9bde0",
   9: "#aedcd6",
 };
-
 const SKY_COLOR = "#aee7ff";
 const PARALLAX_FACTOR = 0.5;
-
 const theme = (labelHi, labelEn, labelHinglish, sky, far, near, sun, ground) =>
   ({ labelHi, labelEn, labelHinglish, sky, far, near, sun, ground });
 export const THEMES = {
@@ -46,7 +42,6 @@ const tileSizeOf = (v) => {
   const ts = typeof v === "number" && Number.isFinite(v) ? v : 32;
   return ts > 0 ? clampNum(ts, 8, 256, 32) : 32;
 };
-
 function drawThemeBackdrop(ctx, theme, vw, vh, bgOffset) {
   const base = vh * 0.82;
   const shift = ((bgOffset.x % 240) + 240) % 240;
@@ -96,22 +91,19 @@ function drawThemeBackdrop(ctx, theme, vw, vh, bgOffset) {
     }
   }
 }
-
-/** Clamp devicePixelRatio for canvas backing-store */
+// Clamp devicePixelRatio for canvas backing-store
 export function capDpr(dpr, max = 2) {
   const hi = Number.isFinite(max) && max >= 1 ? max : 2;
   if (!Number.isFinite(dpr) || dpr < 1) return 1;
   return Math.min(Math.max(dpr, 1), hi);
 }
-
-/** Parallax offset camera factor par (0.5=half). */
+// Parallax offset camera factor par (0.5=half).
 export function parallaxOffset(camera, factor = PARALLAX_FACTOR) {
   const f = Number.isFinite(factor) ? factor : PARALLAX_FACTOR;
   const at = (v) => { const r = (Number.isFinite(v) ? v : 0) * f;
     return Number.isFinite(r) ? r : 0; };
   return { x: at(camera?.x), y: at(camera?.y) };
 }
-
 function playerPixels(player, tileSize) {
   const p = player || {};
   const w = Number.isFinite(p.w) && p.w > 0 ? p.w : 24;
@@ -125,8 +117,7 @@ function playerPixels(player, tileSize) {
     facing: p.facing === "left" || p.facing === -1 ? -1 : 1,
   };
 }
-
-/** Camera top-left, player-centred, map-clamped. */
+// Camera top-left, player-centred, map-clamped.
 export function cameraFor(player, viewport, game) {
   const tileSize = tileSizeOf(game?.tileSize);
   const p = playerPixels(player, tileSize);
@@ -140,8 +131,7 @@ export function cameraFor(player, viewport, game) {
     y: clamp(p.y + p.h / 2 - vh / 2, mapH - vh),
   };
 }
-
-/** Inclusive-exclusive tile range visible for a cam */
+// Inclusive-exclusive tile range visible for a cam
 export function visibleTileRange(camera, viewport, tileSize, game) {
   const rawTs = Number.isFinite(tileSize) && tileSize > 0 ? tileSize
     : Number.isFinite(game?.tileSize) && game.tileSize > 0 ? game.tileSize : 32;
@@ -163,7 +153,6 @@ export function visibleTileRange(camera, viewport, tileSize, game) {
     y1: Math.max(y0, clampY(Math.ceil((cy + vh) / ts))),
   };
 }
-
 const nonEmptyCache = new WeakMap();
 function nonEmptyCount(layer, fresh) {
   if (!Array.isArray(layer)) return 0;
@@ -174,19 +163,16 @@ function nonEmptyCount(layer, fresh) {
   nonEmptyCache.set(layer, { length: layer.length, count });
   return count;
 }
-
 function rect(ctx, color, x, y, w, h) {
   ctx.fillStyle = color;
   ctx.fillRect(x, y, w, h);
 }
-
 function circle(ctx, color, cx, cy, r) {
   ctx.fillStyle = color;
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
   ctx.fill();
 }
-
 function triangle(ctx, color, x1, y1, x2, y2, x3, y3) {
   ctx.fillStyle = color;
   ctx.beginPath();
@@ -196,7 +182,6 @@ function triangle(ctx, color, x1, y1, x2, y2, x3, y3) {
   ctx.closePath();
   ctx.fill();
 }
-
 function roundedRect(ctx, color, x, y, w, h, r) {
   const rad = Math.min(r, w / 2, h / 2);
   ctx.fillStyle = color;
@@ -213,7 +198,6 @@ function roundedRect(ctx, color, x, y, w, h, r) {
   ctx.closePath();
   ctx.fill();
 }
-
 function drawTile(ctx, id, x, y, ts, background) {
   if (background) {
     rect(ctx, BG_TILE_COLORS[id] || "#bcd9ef", x, y, ts, ts);
@@ -230,7 +214,6 @@ function drawTile(ctx, id, x, y, ts, background) {
   rect(ctx, "rgba(255,255,255,0.28)", x, y, ts, Math.max(3, ts / 8));
   rect(ctx, "rgba(0,0,0,0.16)", x + ts / 4, y + ts / 2, ts / 2, Math.max(3, ts / 8));
 }
-
 function drawEntity(ctx, entity, x, y, ts) {
   const cx = x + ts / 2;
   switch (entity.type) {
@@ -329,7 +312,6 @@ function drawEntity(ctx, entity, x, y, ts) {
       rect(ctx, "#e0483e", x + ts * 0.25, y + ts * 0.25, ts / 2, ts / 2);
   }
 }
-
 function drawPlayer(ctx, simState, camera, tileSize) {
   const p = playerPixels(simState?.player, tileSize);
   const x = p.x - camera.x;
@@ -344,8 +326,7 @@ function drawPlayer(ctx, simState, camera, tileSize) {
   circle(ctx, "#ffffff", eyeX, eyeY, Math.max(3, p.w * 0.16));
   circle(ctx, "#222222", eyeX + p.facing * 2, eyeY, Math.max(1.5, p.w * 0.08));
 }
-
-/** Ek frame draw karo: {tilesDrawn,tilesCulled,enti */
+// Ek frame draw karo: {tilesDrawn,tilesCulled,enti
 export function drawGame(ctx, game, simState, viewport, opts = {}) {
   const tileSize = tileSizeOf(game?.tileSize);
   const vw = clampNum(viewport?.w, 0, 8192, 0);
@@ -357,7 +338,6 @@ export function drawGame(ctx, game, simState, viewport, opts = {}) {
   };
   const layers = game?.layers || {};
   let tilesDrawn = 0;
-
   const theme = themeFor(game);
   rect(ctx, theme.sky, 0, 0, vw, vh);
   const bgOffset = parallaxOffset(camera, PARALLAX_FACTOR);
@@ -374,7 +354,6 @@ export function drawGame(ctx, game, simState, viewport, opts = {}) {
     ctx.arc(cloudX - 18, cloudY + 4, 11, 0, Math.PI * 2);
     ctx.fill();
   }
-
   const bgRange = visibleTileRange(bgOffset, viewport, tileSize, game);
   const background = layers.background;
   if (Array.isArray(background)) {
@@ -387,7 +366,6 @@ export function drawGame(ctx, game, simState, viewport, opts = {}) {
       }
     }
   }
-
   const range = visibleTileRange(camera, viewport, tileSize, game);
   for (const layerName of ["solid", "foreground"]) {
     const layer = layers[layerName];
@@ -401,7 +379,6 @@ export function drawGame(ctx, game, simState, viewport, opts = {}) {
       }
     }
   }
-
   const collectedRaw = simState?.collected;
   const collected =
     collectedRaw instanceof Set
@@ -430,14 +407,11 @@ export function drawGame(ctx, game, simState, viewport, opts = {}) {
     drawEntity(ctx, entity, ex, ey, tileSize);
     entitiesDrawn++;
   }
-
   if (simState?.player) drawPlayer(ctx, simState, camera, tileSize);
-
   const totalNonEmpty =
     nonEmptyCount(layers.background, opts.freshStats) +
     nonEmptyCount(layers.solid, opts.freshStats) +
     nonEmptyCount(layers.foreground, opts.freshStats);
-
   return {
     tilesDrawn,
     tilesCulled: Math.max(0, totalNonEmpty - tilesDrawn),

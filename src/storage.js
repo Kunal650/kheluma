@@ -1,8 +1,7 @@
 // Project storage: IndexedDB autosave + list, Node-
 import { validateGame, gameNameProblem, MAX_NAME_CHARS } from './schema.js';
 import { tri } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
-
-/** Shared storage-adapter picker: localStorage-shap */
+// Shared storage-adapter picker: localStorage-shap
 export function storageOps(storage) {
   if (!storage || typeof storage !== 'object') return null;
   const pick = (...names) => {
@@ -17,19 +16,17 @@ export function storageOps(storage) {
     remove: pick('removeItem', 'delete', 'remove'),
   };
 }
-
 export const MAX_PROJECTS = 50;
-/** Task 195: planted records ki bheed list ko hang */
+// Task 195: planted records ki bheed list ko hang
 export const MAX_LISTED_PROJECTS = 500;
 export const DEFAULT_DB_NAME = 'kheluma';
 export const DEFAULT_AUTOSAVE_DELAY_MS = 800;
-/** Project ids are generated short; 256 is generous */
+// Project ids are generated short; 256 is generous
 export const MAX_PROJECT_ID_CHARS = 256;
-/** List name shown for a corrupt record the user ca */
+// List name shown for a corrupt record the user ca
 export const CORRUPT_PROJECT_NAME = '⚠️ खराब गेम — खुल नहीं पाया';
 const STORE_NAME = 'projects';
-
-/** User-facing storage messages per error code (Hin */
+// User-facing storage messages per error code (Hin
 export const STORAGE_ERROR_MESSAGES = Object.freeze({
   QUOTA_EXCEEDED: tri('फ़ोन/ब्राउज़र में जगह भर गई है — कुछ पुराने गेम हटाओ, फिर सेव होगा।', 'Storage is full — delete some old games, then saving will work.', 'Phone/browser me jagah bhar gayi hai — kuch purane game hatao, phir save hoga.'),
   STORAGE_UNAVAILABLE: tri('सेव वाली जगह अभी खुल नहीं पाई — गेम खेलते रहो, थोड़ी देर में फिर कोशिश करो।', 'Storage could not be opened right now — keep playing and try again in a bit.', 'Save wali jagah abhi khul nahi paayi — khelte raho, thodi der me phir koshish karo.'),
@@ -39,7 +36,6 @@ export const STORAGE_ERROR_MESSAGES = Object.freeze({
   BAD_ID: tri('गेम की नाम-पहचान ठीक नहीं है, इसलिए सेव नहीं हुआ।', 'The game name ID is not valid, so it was not saved.', 'Game ki naam-pehchan theek nahi hai, isliye save nahi hua.'),
   BAD_NAME: tri('नाम खाली या बहुत लंबा है — छोटा-सा नाम लिखो।', 'The name is empty or too long — write a shorter name.', 'Naam khaali ya bahut lamba hai — chhota-sa naam likho.'),
 });
-
 function deepCopy(value) {
   if (value === undefined) return undefined;
   if (typeof structuredClone === 'function') {
@@ -50,8 +46,7 @@ function deepCopy(value) {
   }
   return JSON.parse(JSON.stringify(value));
 }
-
-/** deepCopy that yields undefined instead of throwi */
+// deepCopy that yields undefined instead of throwi
 function safeCopy(value) {
   try {
     return deepCopy(value);
@@ -59,7 +54,6 @@ function safeCopy(value) {
     return undefined;
   }
 }
-
 function namedError(code, message, extra = {}) {
   const e = new Error(message);
   e.name = 'KhelumaStorageError';
@@ -73,8 +67,7 @@ function namedError(code, message, extra = {}) {
   Object.assign(e, extra);
   return e;
 }
-
-/** IndexedDB/platform failure ko named storage erro */
+// IndexedDB/platform failure ko named storage erro
 function wrapStorageError(e) {
   if (e && e.name === 'KhelumaStorageError') return e;
   const code =
@@ -83,19 +76,16 @@ function wrapStorageError(e) {
     cause: e,
   });
 }
-
 function usableProjectId(id) {
   return typeof id === 'string' && id.length > 0 && id.length <= MAX_PROJECT_ID_CHARS
     ? id
     : null;
 }
-
 function saneUpdatedAt(value) {
   return typeof value === 'number' && Number.isFinite(value)
     && value >= 0 && value <= 8.64e15 ? value : 0;
 }
-
-/** Ek stored record classify karo: game schema-vali */
+// Ek stored record classify karo: game schema-vali
 function classifyRecord(record, key) {
   const fallbackId = usableProjectId(key) ?? usableProjectId(record?.id);
   try {
@@ -119,14 +109,12 @@ function classifyRecord(record, key) {
     return { ok: false, id: fallbackId, updatedAt: 0 };
   }
 }
-
 let idCounter = 0;
 function defaultIdGen(nowMs) {
   idCounter += 1;
   const rand = Math.random().toString(36).slice(2, 10);
   return `p-${nowMs.toString(36)}-${idCounter.toString(36)}-${rand}`;
 }
-
 /* Create a project store. */
 export function createProjectStore({
   indexedDB: idbOption,
@@ -142,13 +130,11 @@ export function createProjectStore({
   const memory = backing instanceof Map ? backing : new Map();
   let backend = idb ? 'indexeddb' : 'memory';
   let dbPromise = null;
-
   const nowMs = () => {
     const t = now();
     const ms = t instanceof Date ? t.getTime() : Number(t);
     return Number.isFinite(ms) && ms >= 0 && ms <= 8.64e15 ? ms : Date.now();
   };
-
   function openDb() {
     if (!dbPromise) {
       dbPromise = new Promise((resolve, reject) => {
@@ -195,7 +181,6 @@ export function createProjectStore({
     }
     return dbPromise;
   }
-
   /* Run one IndexedDB request. `makeRequest(db)` returns */
   async function idbRequest(makeRequest, isRetry = false) {
     const db = await openDb();
@@ -246,7 +231,6 @@ export function createProjectStore({
       throw wrapped;
     }
   }
-
   const objectStore = (db, mode) => {
     const tx = db.transaction(STORE_NAME, mode);
     return { tx, store: tx.objectStore(STORE_NAME) };
@@ -255,7 +239,6 @@ export function createProjectStore({
     const { tx, store } = objectStore(db, mode);
     return { tx, request: run(store) };
   };
-
   async function withBackend(idbOp, memoryOp) {
     if (backend === 'indexeddb') {
       try {
@@ -267,8 +250,7 @@ export function createProjectStore({
     }
     return memoryOp();
   }
-
-  /** {exists,record} — corrupt par bhi exists. */
+  // {exists,record} — corrupt par bhi exists.
   const getEntry = (id) =>
     withBackend(
       async () => {
@@ -280,7 +262,6 @@ export function createProjectStore({
         record: memory.has(id) ? safeCopy(memory.get(id)) : undefined,
       })
     );
-
   const putRecord = (record) =>
     withBackend(
       () => idbRequest((db) => req(db, 'readwrite', (s) => s.put(deepCopy(record)))),
@@ -288,8 +269,7 @@ export function createProjectStore({
         memory.set(record.id, deepCopy(record));
       }
     );
-
-  /** [{key,record}] limit tak. */
+  // [{key,record}] limit tak.
   const allEntries = (limit = MAX_LISTED_PROJECTS) =>
     withBackend(
       async () => {
@@ -319,7 +299,6 @@ export function createProjectStore({
           record: safeCopy(record),
         }))
     );
-
   const deleteRecord = (id) =>
     withBackend(
       () => idbRequest((db) => req(db, 'readwrite', (s) => s.delete(id))),
@@ -327,7 +306,6 @@ export function createProjectStore({
         memory.delete(id);
       }
     );
-
   const clearRecords = () =>
     withBackend(
       () => idbRequest((db) => req(db, 'readwrite', (s) => s.clear())),
@@ -335,14 +313,12 @@ export function createProjectStore({
         memory.clear();
       }
     );
-
   const store = {
-    /** Backend actually in use: "indexeddb" | "memo */
+    // Backend actually in use: "indexeddb" | "memo
     get backend() {
       return backend;
     },
-
-    /** Game save: bina id naya, id se update/repair */
+    // Game save: bina id naya, id se update/repair
     async saveProject(game, { id } = {}) {
       const { ok, errors } = validateGame(game);
       if (!ok) {
@@ -377,8 +353,7 @@ export function createProjectStore({
       await putRecord(record);
       return { id: record.id, name: record.name, updatedAt: record.updatedAt };
     },
-
-    /** [{id,name,updatedAt}] newest first; corrupt */
+    // [{id,name,updatedAt}] newest first; corrupt
     async listProjects() {
       const entries = await allEntries();
       const list = [];
@@ -395,8 +370,7 @@ export function createProjectStore({
         (a, b) => b.updatedAt - a.updatedAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)
       );
     },
-
-    /** Stored game deep copy ya null (na ho/corrupt */
+    // Stored game deep copy ya null (na ho/corrupt
     async loadProject(id) {
       if (!usableProjectId(id)) return null;
       const { exists, record } = await getEntry(id);
@@ -404,8 +378,7 @@ export function createProjectStore({
       const c = classifyRecord(record, id);
       return c.ok ? deepCopy(c.game) : null;
     },
-
-    /** Rename: {id,name,updatedAt} ya null. */
+    // Rename: {id,name,updatedAt} ya null.
     async renameProject(id, name) {
       if (gameNameProblem(name) !== null) {
         throw namedError(
@@ -429,8 +402,7 @@ export function createProjectStore({
       await putRecord(repaired);
       return { id: repaired.id, name: repaired.name, updatedAt: repaired.updatedAt };
     },
-
-    /** Delete a project. Returns true if one was de */
+    // Delete a project. Returns true if one was de
     async deleteProject(id) {
       if (!usableProjectId(id)) return false;
       const { exists } = await getEntry(id);
@@ -438,16 +410,13 @@ export function createProjectStore({
       await deleteRecord(id);
       return true;
     },
-
-    /** Delete every project. */
+    // Delete every project.
     async clearAll() {
       await clearRecords();
     },
   };
-
   return store;
 }
-
 /* Debounced autosaver around a project store. */
 export function createAutosaver(
   store,
@@ -468,14 +437,12 @@ export function createAutosaver(
   let flightToken = null; // { cancelled } of the running save
   let lastError = null;
   let epoch = 0;
-
   function clearTimer() {
     if (timer !== null) {
       clearTimeoutFn(timer);
       timer = null;
     }
   }
-
   const saver = {
     get pending() {
       return pendingGame !== null;
@@ -483,12 +450,11 @@ export function createAutosaver(
     get id() {
       return projectId;
     },
-    /** Last save failure (named storage error with */
+    // Last save failure (named storage error with
     get lastError() {
       return lastError;
     },
-
-    /** Save queue delayMs baad; latest edit jeete. */
+    // Save queue delayMs baad; latest edit jeete.
     schedule(game, { id } = {}) {
       if (id !== undefined) {
         const nextId = usableProjectId(id);
@@ -501,8 +467,7 @@ export function createAutosaver(
         saver.flush().catch(onError);
       }, delayMs);
     },
-
-    /** Pending game abhi save, ya null. */
+    // Pending game abhi save, ya null.
     async flush() {
       clearTimer();
       if (inFlight) {
@@ -540,19 +505,17 @@ export function createAutosaver(
       })();
       return inFlight;
     },
-
-    /** Naya game adopt: purani id chhodo (warna aut */
+    // Naya game adopt: purani id chhodo (warna aut
     reset(newId = null) {
       clearTimer(); pendingGame = null;
       projectId = usableProjectId(newId); lastError = null; epoch += 1;
     },
-    /** Pending edit drop; chalti save fail ho to wa */
+    // Pending edit drop; chalti save fail ho to wa
     cancel() {
       clearTimer();
       pendingGame = null;
       if (flightToken) flightToken.cancelled = true;
     },
   };
-
   return saver;
 }

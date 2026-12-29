@@ -1,14 +1,10 @@
-
 import { escapeHTML } from './signboard.js';
 import { tri } from './strings.js';
-
 export const MAX_RULES = 100;
 export const MAX_RULE_TEXT_CHARS = 280;
 export const RULE_SOUNDS = ['jump', 'coin', 'door', 'win', 'lose', 'tap'];
-
 let graphemeSegmenter = null;
-
-/** Task 281: grapheme-safe kaat, poora grapheme hi */
+// Task 281: grapheme-safe kaat, poora grapheme hi
 export function truncateGraphemes(text, maxLength) {
   if (typeof text !== 'string') return '';
   const max = Number.isInteger(maxLength) && maxLength > 0 ? maxLength : 0;
@@ -36,8 +32,6 @@ export function truncateGraphemes(text, maxLength) {
   }
   return out;
 }
-
-
 const param = (name, type, required, labelHi, labelEn, extra = {}) =>
   ({ name, type, required, ...extra, labelHi, labelEn });
 const ruleEntry = (id, labelHi, labelEn, phraseHi, phraseEn, params, condition) => ({
@@ -45,7 +39,6 @@ const ruleEntry = (id, labelHi, labelEn, phraseHi, phraseEn, params, condition) 
   ...(condition ? { conditionHi: condition[0], conditionEn: condition[1] } : {}),
   params,
 });
-
 export const RULE_EVENTS = [
   ruleEntry("coinCollected", "सिक्का मिले", "Coin collected", "सिक्का मिले", "a coin is collected", [param("count", "int", false, "कुल सिक्के कम से कम", "Total coins at least", { min: 1, max: 999 })], ["अगर सिक्के {count} या ज़्यादा हों", "if coins reach {count} or more"]),
   ruleEntry("keyCollected", "चाबी मिले", "Key collected", "चाबी मिले", "a key is collected", []),
@@ -57,7 +50,6 @@ export const RULE_EVENTS = [
   ruleEntry("scoreAtLeast", "अंक पूरे हों", "Score reached", "अंक {n} या ज़्यादा हों", "the score reaches {n} or more", [param("n", "int", true, "अंक", "Score", { min: 1, max: 100000 })], ["अगर अंक {n} या ज़्यादा हों", "if the score is {n} or more"]),
   ruleEntry("gameStart", "खेल शुरू हो", "Game starts", "खेल शुरू हो", "the game starts", []),
 ];
-
 export const RULE_ACTIONS = [
   ruleEntry("openDoor", "दरवाज़ा खोलो", "Open a door", "दरवाज़ा खुले ({doorId})", "open the door ({doorId})", [param("doorId", "id", true, "कौन-सा दरवाज़ा", "Which door")]),
   ruleEntry("closeDoor", "दरवाज़ा बंद करो", "Close a door", "दरवाज़ा बंद हो ({doorId})", "close the door ({doorId})", [param("doorId", "id", true, "कौन-सा दरवाज़ा", "Which door")]),
@@ -68,7 +60,6 @@ export const RULE_ACTIONS = [
   ruleEntry("loseGame", "खेल हराओ", "Lose the game", "खिलाड़ी हार जाए", "the player loses", []),
   ruleEntry("playSound", "आवाज़ बजाओ", "Play a sound", "आवाज़ बजे ({name})", "play the {name} sound", [param("name", "sound", true, "कौन-सी आवाज़", "Which sound", { options: RULE_SOUNDS })]),
 ];
-
 const HINGLISH_ENTRIES = { // [label, phrase, condition?]
   coinCollected: ["Sikka mile", "sikka mile", "agar sikke {count} ya zyada hon"],
   keyCollected: ["Chaabi mile", "chaabi mile"],
@@ -115,39 +106,30 @@ for (const entry of [...RULE_EVENTS, ...RULE_ACTIONS]) {
     Object.assign(param, PARAM_FORM_META[`${entry.id}.${param.name}`] ?? {});
   }
 }
-
-/** 'hi' | 'en' | 'hinglish'; anything else falls ba */
+// 'hi' | 'en' | 'hinglish'; anything else falls ba
 export function normalizeRuleLang(lang) {
   return lang === 'en' || lang === 'hinglish' ? lang : 'hi';
 }
-
 const EVENT_BY_ID = new Map(RULE_EVENTS.map((entry) => [entry.id, entry]));
 const ACTION_BY_ID = new Map(RULE_ACTIONS.map((entry) => [entry.id, entry]));
-
 const ALWAYS_THRESHOLD = new Set(['timerBelow', 'scoreAtLeast']);
 const COUNT_THRESHOLD = new Set(['coinCollected', 'enemyStomped']);
-
 function isThresholdRule(rule) {
   if (ALWAYS_THRESHOLD.has(rule.when.event)) return true;
   return COUNT_THRESHOLD.has(rule.when.event) && rule.when.count !== undefined;
 }
-
-
 const ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 const ENTITY_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
 const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 const DANGEROUS_STRING =
   /<\s*\/?\s*(script|iframe|object|embed|form|svg|math)\b|javascript\s*:|vbscript\s*:|data\s*:\s*text\/html|\bon(error|click|load|mouseover|mouseout|focus|blur|submit|toggle|animationstart|pointerdown|keydown)\s*=/i;
 const CONTROL_CHARS = /[\u0000-\u0008\u000B-\u001F\u007F-\u009F]/;
-
 function err(code, path, message) {
   return { code, path, message };
 }
-
 function isPlainObject(value) {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
-
 function scanDangerous(value, path, errors, seen, depth) {
   if (depth > 10) {
     errors.push(err('TOO_DEEP', path, 'rule data is nested too deeply'));
@@ -179,7 +161,6 @@ function scanDangerous(value, path, errors, seen, depth) {
   }
   seen.delete(value);
 }
-
 function validateParams(holder, entry, kindKey, path, errors) {
   const allowed = new Set([kindKey, ...entry.params.map((param) => param.name)]);
   for (const key of Object.keys(holder)) {
@@ -227,8 +208,7 @@ function validateParams(holder, entry, kindKey, path, errors) {
     }
   }
 }
-
-/** game.rules validate: {ok,errors}, throw nahi. */
+// game.rules validate: {ok,errors}, throw nahi.
 export function validateRules(rules) {
   const errors = [];
   if (!Array.isArray(rules)) {
@@ -240,7 +220,6 @@ export function validateRules(rules) {
   // Wave49: huge array hang karta tha; sirf pehle M
   const toCheck = rules.length > MAX_RULES ? rules.slice(0, MAX_RULES) : rules;
   scanDangerous(toCheck, 'rules', errors, new Set(), 0);
-
   const seenIds = new Set();
   toCheck.forEach((rule, i) => {
     const path = `rules[${i}]`;
@@ -260,7 +239,6 @@ export function validateRules(rules) {
     } else {
       seenIds.add(rule.id);
     }
-
     if (!isPlainObject(rule.when)) {
       errors.push(err('BAD_WHEN', `${path}.when`, 'when must be an object like { event: "coinCollected" }'));
     } else if (!EVENT_BY_ID.has(rule.when.event)) {
@@ -268,7 +246,6 @@ export function validateRules(rules) {
     } else {
       validateParams(rule.when, EVENT_BY_ID.get(rule.when.event), 'event', `${path}.when`, errors);
     }
-
     if (!isPlainObject(rule.then)) {
       errors.push(err('BAD_THEN', `${path}.then`, 'then must be an object like { action: "openDoor", doorId: "door-1" }'));
     } else if (!ACTION_BY_ID.has(rule.then.action)) {
@@ -277,31 +254,24 @@ export function validateRules(rules) {
       validateParams(rule.then, ACTION_BY_ID.get(rule.then.action), 'action', `${path}.then`, errors);
     }
   });
-
   return { ok: errors.length === 0, errors };
 }
-
-
 let draftCounter = 0;
-
-/** An empty Jab/Toh draft: { when: null, then: null */
+// An empty Jab/Toh draft: { when: null, then: null
 export function createRuleDraft() {
   return { when: null, then: null };
 }
-
-/** Naya draft Jab side ke saath (input safe). */
+// Naya draft Jab side ke saath (input safe).
 export function setWhen(draft, event, params = {}) {
   const base = isPlainObject(draft) ? draft : createRuleDraft();
   return { ...base, when: { event, ...(isPlainObject(params) ? params : {}) } };
 }
-
-/** Naya draft Toh side ke saath (input safe). */
+// Naya draft Toh side ke saath (input safe).
 export function setThen(draft, action, params = {}) {
   const base = isPlainObject(draft) ? draft : createRuleDraft();
   return { ...base, then: { action, ...(isPlainObject(params) ? params : {}) } };
 }
-
-/** Draft -> storable rule: {ok,rule,errors}. */
+// Draft -> storable rule: {ok,rule,errors}.
 export function draftToRule(draft, id) {
   const errors = [];
   if (!isPlainObject(draft) || !isPlainObject(draft.when)) {
@@ -320,8 +290,7 @@ export function draftToRule(draft, id) {
   if (!check.ok) return { ok: false, rule: null, errors: check.errors };
   return { ok: true, rule, errors: [] };
 }
-
-/** Na takraane wala naya id (`rule-N`, Task 229). * */
+// Na takraane wala naya id (`rule-N`, Task 229). *
 export function nextRuleId(rules) {
   const taken = new Set();
   if (Array.isArray(rules)) {
@@ -333,8 +302,6 @@ export function nextRuleId(rules) {
   while (taken.has(`rule-${n}`)) n += 1;
   return `rule-${n}`;
 }
-
-
 function entryFor(kind, id) {
   if (kind === 'when' || kind === 'event') {
     const entry = EVENT_BY_ID.get(id);
@@ -346,8 +313,7 @@ function entryFor(kind, id) {
   }
   return null;
 }
-
-/** Param definitions (copies); kind when/then. */
+// Param definitions (copies); kind when/then.
 export function ruleParamDefs(kind, id) {
   const found = entryFor(kind, id);
   if (!found) return [];
@@ -356,7 +322,6 @@ export function ruleParamDefs(kind, id) {
     ...(param.options ? { options: [...param.options] } : {}),
   }));
 }
-
 function contextEntities(context) {
   if (Array.isArray(context)) return context;
   if (!isPlainObject(context)) return null;
@@ -366,13 +331,11 @@ function contextEntities(context) {
   }
   return null;
 }
-
 function hasTargetContext(context) {
   return contextEntities(context) !== null ||
     (isPlainObject(context) && isPlainObject(context.targets));
 }
-
-/** targetType ('door'|'switch'|'checkpoint') ke cho */
+// targetType ('door'|'switch'|'checkpoint') ke cho
 export function ruleTargetChoices(targetType, context) {
   const choices = [];
   const seen = new Set();
@@ -397,8 +360,7 @@ export function ruleTargetChoices(targetType, context) {
   }
   return choices;
 }
-
-/** Storable default params (khaali optional gayab). */
+// Storable default params (khaali optional gayab).
 export function defaultRuleParams(kind, id, context) {
   const params = {};
   for (const param of ruleParamDefs(kind, id)) {
@@ -414,7 +376,6 @@ export function defaultRuleParams(kind, id, context) {
   }
   return params;
 }
-
 /* Coerce raw form values (strings from inputs, or numbers) into */
 export function coerceRuleParams(kind, id, raw = {}, context) {
   const found = entryFor(kind, id);
@@ -505,8 +466,7 @@ export function coerceRuleParams(kind, id, raw = {}, context) {
   }
   return { ok: errors.length === 0, params, errors, clamped };
 }
-
-/** Typed params strict validation (clamp nahi, erro */
+// Typed params strict validation (clamp nahi, erro
 export function validateRuleParams(kind, id, params, context) {
   const found = entryFor(kind, id);
   if (!found) {
@@ -534,8 +494,7 @@ export function validateRuleParams(kind, id, params, context) {
   }
   return { ok: errors.length === 0, errors };
 }
-
-/** Raw form values draft ke ek side par lagao (immu */
+// Raw form values draft ke ek side par lagao (immu
 export function updateRuleDraftParams(draft, side, raw, context) {
   const lang = isPlainObject(context) ? context.lang : undefined;
   const base = isPlainObject(draft) ? draft : createRuleDraft();
@@ -558,18 +517,15 @@ export function updateRuleDraftParams(draft, side, raw, context) {
     : { ...base, then: { action: id, ...result.params } };
   return { ok: true, draft: next, errors: [], clamped: result.clamped, sentence: draftSentence(next, lang) };
 }
-
-/** updateRuleDraftParams for the Jab side. Same ret */
+// updateRuleDraftParams for the Jab side. Same ret
 export function setWhenParams(draft, raw, context) {
   return updateRuleDraftParams(draft, 'when', raw, context);
 }
-
-/** updateRuleDraftParams for the Toh side. Same ret */
+// updateRuleDraftParams for the Toh side. Same ret
 export function setThenParams(draft, raw, context) {
   return updateRuleDraftParams(draft, 'then', raw, context);
 }
-
-/** Form controls se raw values plain object mein: d */
+// Form controls se raw values plain object mein: d
 export function collectRuleParams(inputs) {
   const raw = {};
   if (!inputs) return raw;
@@ -583,7 +539,6 @@ export function collectRuleParams(inputs) {
   }
   return raw;
 }
-
 const SOUND_LABELS = {
   jump: tri('कूद', 'Jump', 'Kood'),
   coin: tri('सिक्का', 'Coin', 'Sikka'),
@@ -597,8 +552,7 @@ const FORM_TEXT = {
   choose: tri('— चुनो —', '— choose —', '— chuno —'),
   emptyEveryTime: tri('खाली = हर बार', 'empty = every time', 'khaali = har baar'),
 };
-
-/** Param form escaped HTML (inline handler nahi). * */
+// Param form escaped HTML (inline handler nahi). *
 export function ruleParamFormHTML(kind, id, options = {}) {
   const found = entryFor(kind, id);
   if (!found || found.entry.params.length === 0) return '';
@@ -656,8 +610,6 @@ export function ruleParamFormHTML(kind, id, options = {}) {
   });
   return `<div class="rule-params" data-rule-side="${found.side}">${fields.join('')}</div>`;
 }
-
-
 function fillPhrase(template, values) {
   const parts = template.split(/(\{\w+\})/g);
   let out = '';
@@ -678,7 +630,6 @@ function fillPhrase(template, values) {
   }
   return out.trim();
 }
-
 const SINGULAR = {
   सिक्के: 'सिक्का', 'दबे हों': 'दबा हो', मिलें: 'मिले', हों: 'हो',
   sikke: 'sikka', 'dabe hon': 'daba ho', milen: 'mile', hon: 'ho',
@@ -691,7 +642,6 @@ const countForm = (phrase, v, isThen) => (v === 1
     (m) => SINGULAR[m])
   : phrase.replace(/(मिले|mile)$/,
     (m) => (isThen && v > 1 ? (m === 'मिले' ? 'मिलें' : 'milen') : m)));
-
 function sentenceParts(rule, lang) {
   if (!isPlainObject(rule) || !isPlainObject(rule.when) || !isPlainObject(rule.then)) return null;
   const eventEntry = EVENT_BY_ID.get(rule.when.event);
@@ -701,7 +651,6 @@ function sentenceParts(rule, lang) {
   const pick = (entry, base) =>
     entry[base + (L === 'en' ? 'En' : L === 'hinglish' ? 'Hinglish' : 'Hi')] ??
     entry[base + 'Hi'];
-
   const whenValues = { ...rule.when };
   const thenValues = { ...rule.then };
   if (rule.then.action === 'showText') {
@@ -713,23 +662,19 @@ function sentenceParts(rule, lang) {
     const label = SOUND_LABELS[rule.then.name]?.[L];
     if (label) thenValues.name = L === 'hi' ? label : label.toLowerCase();
   }
-
   const whenV = Number(rule.when.count ?? rule.when.n ?? rule.when.seconds);
   const whenPhrase = countForm(fillPhrase(pick(eventEntry, 'phrase'), whenValues), whenV);
   const thenPhrase = countForm(fillPhrase(pick(actionEntry, 'phrase'), thenValues), Number(rule.then.n), rule.then.action === 'addLife');
-
   let agar = null;
   const condition = pick(eventEntry, 'condition');
   if (condition && COUNT_THRESHOLD.has(rule.when.event) && rule.when.count !== undefined) {
     agar = countForm(fillPhrase(condition, whenValues), whenV);
   }
-
   if (L === 'en') return { jab: `When ${whenPhrase}`, agar, toh: thenPhrase };
   if (L === 'hinglish') return { jab: `Jab ${whenPhrase}`, agar, toh: `toh ${thenPhrase}` };
   return { jab: `जब ${whenPhrase}`, agar, toh: `तो ${thenPhrase}` };
 }
-
-/** Jab/Agar/Toh sentence, e.g. 'जब सिक्का मिले तो द */
+// Jab/Agar/Toh sentence, e.g. 'जब सिक्का मिले तो द
 export function ruleSentence(rule, lang = 'hi') {
   const parts = sentenceParts(rule, lang);
   if (!parts) return '';
@@ -739,16 +684,14 @@ export function ruleSentence(rule, lang = 'hi') {
       ? `${parts.jab}, ${parts.toh}`
       : `${parts.jab} ${parts.toh}`;
 }
-
-/** Draft sentence preview; dono side chune tab. */
+// Draft sentence preview; dono side chune tab.
 export function draftSentence(draft, lang = 'hi') {
   if (!isPlainObject(draft) || !isPlainObject(draft.when) || !isPlainObject(draft.then)) {
     return '';
   }
   return ruleSentence({ when: draft.when, then: draft.then }, lang);
 }
-
-/** Escaped HTML card showing the Jab/Agar/Toh sente */
+// Escaped HTML card showing the Jab/Agar/Toh sente
 export function ruleCardHTML(rule, lang = 'hi') {
   const parts = sentenceParts(rule, lang);
   if (!parts) return '';
@@ -765,12 +708,9 @@ export function ruleCardHTML(rule, lang = 'hi') {
     `</div>`
   );
 }
-
-
 function numberOr(value, fallback) {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }
-
 // Wave49: kharab context (coins=1e308) jhoothi jeet
 const saneCount = (v) => {
   const n = numberOr(v, 0);
@@ -780,7 +720,6 @@ const saneScore = (v) => {
   const n = numberOr(v, 0);
   return n >= 0 && n <= 1e12 ? n : 0;
 };
-
 function ruleMatches(rule, context, simState) {
   const when = rule.when;
   switch (when.event) {
@@ -809,7 +748,6 @@ function ruleMatches(rule, context, simState) {
       return false;
   }
 }
-
 function playerOverlapsDoor(simState, doorId) {
   const p = simState.player;
   const entities = simState.game && simState.game.entities;
@@ -827,7 +765,6 @@ function playerOverlapsDoor(simState, doorId) {
     p.y + p.h > door.y * ts
   );
 }
-
 function applyAction(rule, simState) {
   const then = rule.then;
   const applied = { ruleId: rule.id, action: then.action };
@@ -928,13 +865,11 @@ function applyAction(rule, simState) {
   }
   return applied;
 }
-
 /* Build an interpreter for a rule set. */
 export function createRuleEngine(rules) {
   const check = validateRules(rules);
   const safeRules = check.ok ? JSON.parse(JSON.stringify(rules)) : [];
   const firedThresholdIds = new Set();
-
   return {
     ok: check.ok,
     errors: check.errors,

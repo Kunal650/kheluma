@@ -1,9 +1,6 @@
 // Kheluma tutorial levels: 3 chhote guided level or
-
 import { SCHEMA_VERSION, TILE_SIZE, TILE } from "./schema.js";
-
 // tiny level builder (same shape as templates.js)
-
 function buildGame({ name, width, height, paint, entities, settings, rules }) {
   const size = width * height;
   const layers = {
@@ -31,7 +28,6 @@ function buildGame({ name, width, height, paint, entities, settings, rules }) {
     rules,
   };
 }
-
 const sign = (id, x, y, textHi, textEn) => ({
   id, type: "signboard", x, y, props: { textHi, textEn },
 });
@@ -39,11 +35,8 @@ const coin = (id, x, y) => ({ id, type: "coin", x, y });
 // Task 171 shell shrink: compact authoring forms, s
 const ent = (id, type, x, y, props) => ({ id, type, x, y, ...(props ? { props } : {}) });
 const tri = (hi, en, hinglish) => ({ hi, en, hinglish });
-
 // All three levels: height 12, floor row y=11, stan
-
 // Level 1: chalna / koodna
-
 const pehlaKadam = buildGame({
   name: "पहला कदम",
   width: 26,
@@ -79,9 +72,7 @@ const pehlaKadam = buildGame({
     { id: "rule-1", when: { event: "coinCollected", count: 3 }, then: { action: "addScore", n: 30 } },
   ],
 });
-
 // Level 2: coin + key-door
-
 const chaabiDarwaaza = buildGame({
   name: "चाबी और दरवाज़ा",
   width: 29,
@@ -131,9 +122,7 @@ const chaabiDarwaaza = buildGame({
     { id: "rule-2", when: { event: "doorOpened", doorId: "door-1" }, then: { action: "addScore", n: 50 } },
   ],
 });
-
 // Level 3: enemy + switch/platform
-
 const pehredaarButton = buildGame({
   name: "दुश्मन और बटन",
   width: 32,
@@ -174,9 +163,7 @@ const pehredaarButton = buildGame({
     { id: "rule-1", when: { event: "coinCollected", count: 3 }, then: { action: "addScore", n: 30 } },
   ],
 });
-
 // catalogue
-
 const LEVELS = [
   {
     id: "tutorial-1-pehla-kadam",
@@ -221,11 +208,9 @@ const LEVELS = [
     game: pehredaarButton,
   },
 ];
-
-/** 3 tutorial levels play order mein, har baar fres */
+// 3 tutorial levels play order mein, har baar fres
 export function tutorialLevels() {
   return JSON.parse(JSON.stringify(LEVELS));
 }
-
-/** Tutorial ids play order mein (definition tutoria */
+// Tutorial ids play order mein (definition tutoria
 export { TUTORIAL_LEVEL_IDS } from './tutorial-progress.js';

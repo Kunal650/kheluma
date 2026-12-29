@@ -1,9 +1,7 @@
 // Kheluma rule delete/edit: pure logic, no DOM, sir
-
 import { ruleSentence, validateRules, normalizeRuleLang, truncateGraphemes } from './rules.js';
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
-
-/** Button/confirm/status texts, teeno bhasha. Hindi */
+// Button/confirm/status texts, teeno bhasha. Hindi
 export const RULE_DELETE_LABELS = triTable({
   remove: ["हटाओ", "Remove", "Hatao"],
   removeAria: ["नियम हटाओ", "Remove rule", "Niyam hatao"],
@@ -14,20 +12,16 @@ export const RULE_DELETE_LABELS = triTable({
   replaced: ["नियम बदल गया", "Rule updated", "Niyam badal gaya"],
   unknownRule: ["नियम (समझ नहीं आया)", "Rule (not understood)", "Niyam (samajh nahi aaya)"],
 });
-
-/** Labels for a lang ('hi' | 'en' | 'hinglish'; unk */
+// Labels for a lang ('hi' | 'en' | 'hinglish'; unk
 export function ruleDeleteLabels(lang) {
   return RULE_DELETE_LABELS[normalizeRuleLang(lang)];
 }
-
 function err(code, path, message) {
   return { code, path, message };
 }
-
 function isPlainObject(value) {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
-
 // game+index jaanch: {rules} ya {errors}; throw nah
 function checkGameAndIndex(game, index) {
   if (!isPlainObject(game)) {
@@ -51,8 +45,7 @@ function checkGameAndIndex(game, index) {
   }
   return { rules };
 }
-
-/** rules[index] hatao; order bana, nayi array. */
+// rules[index] hatao; order bana, nayi array.
 export function removeRule(game, index) {
   try {
     const check = checkGameAndIndex(game, index);
@@ -68,8 +61,7 @@ export function removeRule(game, index) {
     return { ok: false, errors: [err('READ_ONLY', 'rules', 'rules could not be changed')] };
   }
 }
-
-/** rules[index] badlo, validation ke saath. */
+// rules[index] badlo, validation ke saath.
 export function replaceRule(game, index, newRule) {
   try {
     const check = checkGameAndIndex(game, index);
@@ -114,11 +106,9 @@ export function replaceRule(game, index, newRule) {
     return { ok: false, errors: [err('READ_ONLY', 'rules', 'rules could not be changed')] };
   }
 }
-
 const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const MAX_SUMMARY_CHARS = 320;
-
-/** Ek-line summary (ruleSentence reuse). */
+// Ek-line summary (ruleSentence reuse).
 export function ruleSummary(rule, lang = 'hi') {
   const labels = ruleDeleteLabels(lang);
   try {
@@ -143,8 +133,7 @@ export function ruleSummary(rule, lang = 'hi') {
   }
   return labels.unknownRule;
 }
-
-/** Confirm dialog ka text: sawaal + rule ki summary */
+// Confirm dialog ka text: sawaal + rule ki summary
 export function ruleDeleteConfirmText(rule, lang = 'hi') {
   return `${ruleDeleteLabels(lang).confirm}\n${ruleSummary(rule, lang)}`;
 }

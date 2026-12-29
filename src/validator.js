@@ -1,19 +1,15 @@
 // Kheluma deterministic level validator (Tasks 17-1
-
 import { validateGame, TILE } from "./schema.js";
 import { PHYSICS } from "./sim.js";
-
 const TS = 32;
 const PLAYER_W = 24;
 const PLAYER_H = 28;
 const EPS = 1e-6;
 const MAX_TICKS = 240; // 4 s per simulated action, plenty for any jump/fall
-
 const maxJumpHeightTiles =
   (PHYSICS.jumpVelocity * PHYSICS.jumpVelocity) / (2 * PHYSICS.gravity) / TS;
 const maxJumpDistanceTiles =
   ((2 * PHYSICS.jumpVelocity) / PHYSICS.gravity) * PHYSICS.moveSpeed / TS;
-
 export const VALIDATOR_MODEL = Object.freeze({
   maxJumpHeightTiles: Math.round(maxJumpHeightTiles * 100) / 100,
   maxJumpDistanceTiles: Math.round(maxJumpDistanceTiles * 100) / 100,
@@ -22,9 +18,7 @@ export const VALIDATOR_MODEL = Object.freeze({
   noteEn:
     "Approximation, not a guarantee: jumps start from tile centres; edge/coyote jumps and jump-cuts are not modelled. Active moving platforms are modelled at half-tile poses; switch-started ones are not.",
 });
-
 const msg = (hi, en, hinglish) => Object.freeze({ hi, en, hinglish });
-
 export const VALIDATOR_MESSAGES = Object.freeze({
   NO_GOAL: msg("लेवल में मंज़िल नहीं है — एक मंज़िल लगाओ, तभी लेवल पूरा होगा।", "The level has no goal — add a goal so the level can be finished.", "Level me manzil nahi hai — ek manzil lagao, tabhi level poora hoga."),
   SPAWN_IN_SOLID: msg("शुरुआत दीवार के अंदर है — शुरुआत को खाली जगह पर रखो।", "The start is inside a wall — move the start to an empty spot.", "Shuruaat deewaar ke andar hai — shuruaat ko khaali jagah par rakho."),
@@ -86,13 +80,11 @@ export const VALIDATOR_MESSAGES = Object.freeze({
   BAD_PARAMS: msg("नियम की सेटिंग गलत है — सेटिंग हटाकर फिर भरो।", "The rule settings are wrong — remove them and fill them in again.", "Niyam ki setting galat hai — setting hataakar phir bharo."),
   UNKNOWN_TARGET: msg("नियम जिस चीज़ की ओर इशारा करता है वह नहीं मिली — सूची से सही चीज़ चुनो।", "The rule points at something that is not in the game — choose the right thing from the list.", "Niyam jis cheez ki ore ishaara karta hai woh nahi mili — list se sahi cheez chuno."),
 });
-
 const FALLBACK_MESSAGE = msg(
   "लेवल में एक दिक्कत है — जाँच में बताई जगह को ठीक करो।",
   "There is a problem in the level — fix the spot the check pointed at.",
   "Level me ek dikkat hai — jaanch me bataai jagah ko theek karo."
 );
-
 function issue(code, messageHi, messageEn, extra = {}) {
   const known = VALIDATOR_MESSAGES[code] ?? FALLBACK_MESSAGE;
   return {
@@ -103,14 +95,11 @@ function issue(code, messageHi, messageEn, extra = {}) {
     ...extra,
   };
 }
-
 const keyOf = (x, y) => `${x},${y}`;
 const parseKey = (k) => {
   const [x, y] = k.split(",").map(Number);
   return { x, y };
 };
-
-
 function buildContext(game, closedDoorIds) {
   const W = game.width;
   const H = game.height;
@@ -144,7 +133,6 @@ function buildContext(game, closedDoorIds) {
     if (tx < 0 || ty < 0 || tx >= W || ty >= H) return TILE.EMPTY;
     return tileGrid[ty * W + tx];
   };
-
   const platforms = [];
   const unmodelledPlatformIds = new Set();
   let poseBudget = 240; // total sampled poses across modelled platforms
@@ -214,7 +202,6 @@ function buildContext(game, closedDoorIds) {
     entityTiles, goalTiles, platforms, deckByTop, unmodelledPlatformIds,
   };
 }
-
 function cellNode(x, y) {
   return {
     key: keyOf(x, y),
@@ -228,7 +215,6 @@ function cellNode(x, y) {
     slotIdx: -1,
   };
 }
-
 function platformNode(plat, pose, rel, slotIdx) {
   const px = pose.left + rel;
   const py = pose.top - PLAYER_H;
@@ -247,7 +233,6 @@ function platformNode(plat, pose, rel, slotIdx) {
     slotIdx,
   };
 }
-
 function quantizeSlot(plat, rel) {
   let best = 0;
   for (let i = 1; i < plat.relSlots.length; i++) {
@@ -257,7 +242,6 @@ function quantizeSlot(plat, rel) {
   }
   return best;
 }
-
 function aabbOverlapsSolid(ctx, px, py) {
   const x0 = Math.max(0, Math.floor(px / TS));
   const x1 = Math.min(ctx.W - 1, Math.floor((px + PLAYER_W - EPS) / TS));
@@ -271,7 +255,6 @@ function aabbOverlapsSolid(ctx, px, py) {
   }
   return false;
 }
-
 function scanAabb(ctx, px, py, into) {
   const x0 = Math.max(0, Math.floor(px / TS));
   const x1 = Math.min(ctx.W - 1, Math.floor((px + PLAYER_W - EPS) / TS));
@@ -287,11 +270,9 @@ function scanAabb(ctx, px, py, into) {
   }
   return hazard;
 }
-
 function touchedTiles(ctx, px, py, into) {
   scanAabb(ctx, px, py, into);
 }
-
 function touchesHazard(ctx, px, py) {
   const x0 = Math.max(0, Math.floor(px / TS));
   const x1 = Math.min(ctx.W - 1, Math.floor((px + PLAYER_W - EPS) / TS));
@@ -305,7 +286,6 @@ function touchesHazard(ctx, px, py) {
   }
   return false;
 }
-
 function isStandingCell(ctx, x, y) {
   if (x < 0 || y < 0 || x >= ctx.W || y >= ctx.H) return false;
   const idx = y * ctx.W + x;
@@ -323,7 +303,6 @@ function isStandingCell(ctx, x, y) {
   ctx.standingCache[idx] = standing ? 1 : 2;
   return standing;
 }
-
 function isPlatformNodeValid(ctx, plat, poseIdx, slotIdx) {
   const cacheIdx = poseIdx * plat.relSlots.length + slotIdx;
   const cached = plat.validCache[cacheIdx];
@@ -340,7 +319,6 @@ function isPlatformNodeValid(ctx, plat, poseIdx, slotIdx) {
   plat.validCache[cacheIdx] = valid ? 1 : 0;
   return valid;
 }
-
 function simulate(ctx, startNode, actionVx, jump, delay = 0) {
   const W = ctx.W;
   const H = ctx.H;
@@ -356,15 +334,12 @@ function simulate(ctx, startNode, actionVx, jump, delay = 0) {
   let lastY0 = Math.floor(y / TS);
   let lastY1 = Math.floor((y + PLAYER_H - EPS) / TS);
   if (scanAabb(ctx, x, y, touched)) return { landing: null, touched, died: true };
-
   let airborne = jump;
   const dt = PHYSICS.fixedDt;
   const gravityDt = PHYSICS.gravity * dt;
-
   for (let tick = 0; tick < MAX_TICKS; tick++) {
     if (tick === delay) vx = actionVx; // air steering kicks in
     vy = Math.min(vy + gravityDt, PHYSICS.maxFall);
-
     let hitWall = false;
     if (vx !== 0) {
       x += vx * dt;
@@ -386,7 +361,6 @@ function simulate(ctx, startNode, actionVx, jump, delay = 0) {
         vx = 0;
       }
     }
-
     const prevBottom = y + PLAYER_H;
     y += vy * dt;
     let grounded = false;
@@ -473,7 +447,6 @@ function simulate(ctx, startNode, actionVx, jump, delay = 0) {
         vy = 0;
       }
     }
-
     const rangeX0 = Math.floor(x / TS);
     const rangeX1 = Math.floor((x + PLAYER_W - EPS) / TS);
     const rangeY0 = Math.floor(y / TS);
@@ -491,7 +464,6 @@ function simulate(ctx, startNode, actionVx, jump, delay = 0) {
       }
     }
     if (y > H * TS) return { landing: null, touched, died: true }; // fell out
-
     if (!grounded) {
       airborne = true;
       continue;
@@ -539,7 +511,6 @@ function simulate(ctx, startNode, actionVx, jump, delay = 0) {
   }
   return { landing: null, touched, died: false };
 }
-
 const ACTIONS = [
   { vx: -PHYSICS.moveSpeed, jump: false, delay: 0 },
   { vx: PHYSICS.moveSpeed, jump: false, delay: 0 },
@@ -557,7 +528,6 @@ const ACTIONS = [
   { vx: -PHYSICS.moveSpeed, jump: true, delay: 16 },
   { vx: PHYSICS.moveSpeed, jump: true, delay: 16 },
 ];
-
 function explore(game, closedDoorIds, startEntity, prebuiltCtx = null) {
   const ctx = prebuiltCtx ?? buildContext(game, closedDoorIds);
   const spawnCell = { x: Math.floor(startEntity.x), y: Math.floor(startEntity.y) };
@@ -580,7 +550,6 @@ function explore(game, closedDoorIds, startEntity, prebuiltCtx = null) {
     spawnFallTiles: 0,
     spawnDied: false,
   };
-
   const recordTouched = (touched, safe) => {
     const found = [];
     const flags = result.touchedFlags;
@@ -603,7 +572,6 @@ function explore(game, closedDoorIds, startEntity, prebuiltCtx = null) {
     }
     return found;
   };
-
   const pathTilesCache = new Map();
   const cachedPathTiles = (nodeKey) => {
     let tiles = pathTilesCache.get(nodeKey);
@@ -613,7 +581,6 @@ function explore(game, closedDoorIds, startEntity, prebuiltCtx = null) {
     }
     return tiles;
   };
-
   const recordGoals = (found, fromNode) => {
     let goalTouched = false;
     for (const e of found) {
@@ -635,7 +602,6 @@ function explore(game, closedDoorIds, startEntity, prebuiltCtx = null) {
     }
     return goalTouched;
   };
-
   let startNode = null;
   if (isStandingCell(ctx, spawnCell.x, spawnCell.y)) {
     startNode = cellNode(spawnCell.x, spawnCell.y);
@@ -681,7 +647,6 @@ function explore(game, closedDoorIds, startEntity, prebuiltCtx = null) {
   result.nodes.set(startNode.key, startNode);
   result.dist.set(startNode.key, 0);
   const queue = [startNode];
-
   const addTransition = (fromNode, landing, touched, died) => {
     const found = recordTouched(touched, !!landing);
     const goalTouched = recordGoals(found, fromNode);
@@ -698,20 +663,16 @@ function explore(game, closedDoorIds, startEntity, prebuiltCtx = null) {
       queue.push(landing);
     }
   };
-
   for (let qi = 0; qi < queue.length; qi++) {
     const node = queue[qi];
     if (!result.edges.has(node.key)) result.edges.set(node.key, new Map());
-
     const ownTiles = new Set();
     touchedTiles(ctx, node.px, node.py, ownTiles);
     recordGoals(recordTouched(ownTiles, true), node);
-
     for (const action of ACTIONS) {
       const sim = simulate(ctx, node, action.vx, action.jump, action.delay);
       addTransition(node, sim.landing, sim.touched, sim.died);
     }
-
     if (node.platformId) {
       const plat = ctx.platforms[node.platIdx];
       const neighbours = []; // [poseIdx, slotIdx], original visit order
@@ -743,7 +704,6 @@ function explore(game, closedDoorIds, startEntity, prebuiltCtx = null) {
   }
   return result;
 }
-
 function pathTiles(explored, nodeKey) {
   let tiles = 0;
   let cur = nodeKey;
@@ -756,7 +716,6 @@ function pathTiles(explored, nodeKey) {
   }
   return tiles;
 }
-
 function reconstructPath(explored, goalEntity) {
   if (!explored.bestGoal) return [];
   const cells = [];
@@ -788,7 +747,6 @@ function reconstructPath(explored, goalEntity) {
   }
   return cells;
 }
-
 function keyOpensDoor(keyEntity, doorEntity) {
   const doorKeyId = doorEntity.props?.keyId;
   if (doorKeyId === undefined || doorKeyId === null) return true; // any key
@@ -796,8 +754,7 @@ function keyOpensDoor(keyEntity, doorEntity) {
   if (keyKeyId !== undefined && keyKeyId !== null) return keyKeyId === doorKeyId;
   return keyEntity.id === doorKeyId;
 }
-
-/** Level solvability/safety: {ok,errors,warnings,.. */
+// Level solvability/safety: {ok,errors,warnings,..
 export function validateLevel(game, opts = {}) {
   const maxSoftLockReports = Number.isFinite(opts.maxSoftLockReports)
     && opts.maxSoftLockReports >= 0
@@ -819,7 +776,6 @@ export function validateLevel(game, opts = {}) {
       model: VALIDATOR_MODEL,
     };
   }
-
   const errors = [];
   const warnings = [];
   const byType = (t) =>
@@ -832,14 +788,12 @@ export function validateLevel(game, opts = {}) {
   const checkpoints = byType("checkpoint");
   const hazards = byType("hazard");
   const enemies = byType("enemy");
-
   if (goals.length === 0) {
     errors.push(
       issue("NO_GOAL", "लेवल में मंज़िल नहीं है — एक मंज़िल लगाओ, तभी लेवल पूरा होगा।",
         "The level has no goal — add a goal so the level can be finished.")
     );
   }
-
   const spawnX = Math.floor(start.x);
   const spawnY = Math.floor(start.y);
   const allDoorsClosed = new Set(doors.map((d) => d.id));
@@ -871,7 +825,6 @@ export function validateLevel(game, opts = {}) {
       );
     }
   }
-
   const openDoors = new Set();
   let explored = explore(game, allDoorsClosed, start, spawnCtx);
   for (;;) {
@@ -885,7 +838,6 @@ export function validateLevel(game, opts = {}) {
     explored = explore(game, stillClosed, start);
   }
   const closedDoors = doors.filter((d) => !openDoors.has(d.id));
-
   if (!spawnInSolid && !explored.startCell) {
     errors.push(
       issue("SPAWN_NO_GROUND",
@@ -901,7 +853,6 @@ export function validateLevel(game, opts = {}) {
         { entityId: start.id, x: spawnX, y: spawnY })
     );
   }
-
   const reachableGoals = goals.filter((g) => explored.touchedEntityIds.has(g.id));
   const goalReachable = reachableGoals.length > 0;
   if (goals.length > 0 && !goalReachable && !spawnInSolid) {
@@ -923,12 +874,10 @@ export function validateLevel(game, opts = {}) {
       }
     }
   }
-
   let forced = null;
   if (closedDoors.length > 0) forced = explore(game, new Set(), start);
   const doorBlocksGoal =
     !goalReachable && forced !== null && goals.some((g) => forced.touchedEntityIds.has(g.id));
-
   for (const door of closedDoors) {
     const matchingKeys = keys.filter((k) => keyOpensDoor(k, door));
     const at = { entityId: door.id, x: Math.floor(door.x), y: Math.floor(door.y) };
@@ -969,7 +918,6 @@ export function validateLevel(game, opts = {}) {
       );
     }
   }
-
   const unreachable = [];
   const reportUnreachable = (entity, code, hi, en, severity) => {
     unreachable.push(entity.id);
@@ -1012,7 +960,6 @@ export function validateLevel(game, opts = {}) {
     if (!explored.touchedEntityIds.has(g.id)) unreachable.push(g.id);
   }
   unreachable.sort();
-
   for (const e of [...goals, ...coins, ...keys, ...checkpoints]) {
     const tx = Math.floor(e.x);
     const ty = Math.floor(e.y);
@@ -1026,7 +973,6 @@ export function validateLevel(game, opts = {}) {
       );
     }
   }
-
   for (const plat of byType("movingPlatform")) {
     if (!spawnCtx.unmodelledPlatformIds.has(plat.id)) continue;
     warnings.push(
@@ -1036,7 +982,6 @@ export function validateLevel(game, opts = {}) {
         { entityId: plat.id, x: Math.floor(plat.x), y: Math.floor(plat.y) })
     );
   }
-
   if (goalReachable && explored.startCell) {
     const canReachGoal = new Set(explored.goalFromCells);
     const reverse = new Map();
@@ -1122,7 +1067,6 @@ export function validateLevel(game, opts = {}) {
       reported++;
     }
   }
-
   const solutionLength = goalReachable && explored.bestGoal ? explored.bestGoal.tiles : null;
   if (solutionLength !== null && solutionLength < 3) {
     warnings.push(
@@ -1131,7 +1075,6 @@ export function validateLevel(game, opts = {}) {
         "The level is very short — move the goal farther from the start.")
     );
   }
-
   warnings.sort((a, b) =>
     a.code === b.code
       ? String(a.entityId ?? "") < String(b.entityId ?? "")
@@ -1141,11 +1084,9 @@ export function validateLevel(game, opts = {}) {
         ? -1
         : 1
   );
-
   const goalEntity = explored.bestGoal
     ? goals.find((g) => g.id === explored.bestGoal.goalId)
     : null;
-
   return {
     ok: errors.length === 0,
     errors,

@@ -1,5 +1,13 @@
 # Export Degraded Kinare — Wave 52 Task 321
 
+> **Wave 53 sweep note:** neeche seema/test hisse mein likha
+> shell headroom pin fail aur "poora suite nahi chalaya"
+> integration se pehle ki haalat hai — Wave 52 integration par
+> shrink se headroom pin ke andar aaya (cap/pin nahi badhaya);
+> current naap `docs/PERF-GATE.md` ke Wave 52 re-naap mein hai.
+> Ye doc us samay ka record hai. Real phone/screen-reader ab
+> bhi UNTESTED hai.
+
 Wave 51 Task 316 ne optional sfx/css fail par degraded
 export + self-heal refetch diya tha
 (`docs/EXPORT-RUNTIME-FAIL-WAVE51.md`). Ye task usi

@@ -1,5 +1,14 @@
 # Kheluma — Wave 50–51 Retrospective
 
+> **Wave 53 sweep note:** ye retrospective Wave 51 ant ka
+> record hai — iske board/size number usi samay ke hain,
+> historical hain, badle nahi gaye. Wave 52 integration ho
+> gaya hai: current board `docs/BOARD.md` par hai, aur neeche
+> "aage kya" mein likha shell headroom / export pin flag
+> `docs/PERF-GATE.md` ke Wave 52 re-naap se aage badh gaya hai
+> (cap/pin nahi badhaya). Real phone/print/screen-reader ab
+> bhi UNTESTED hai.
+
 > Kheluma: make 2D games in your browser
 > खेलुमा — ब्राउज़र में 2D गेम बनाओ
 

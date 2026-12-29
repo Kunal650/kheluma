@@ -6,9 +6,8 @@ import {
   stripLoneSurrogates,
   MAX_SIGNBOARD_CHARS,
 } from './signboard.js';
-
 export const MAX_RULES = 100;
-/** Sanitiser warnings cap (+TRUNCATED marker, +rule */
+// Sanitiser warnings cap (+TRUNCATED marker, +rule
 export const MAX_SANITIZE_WARNINGS = 100;
 const MAX_STRING_CHARS = 1000;
 const MAX_ARRAY_ITEMS = 100;
@@ -29,11 +28,9 @@ const TOP_LEVEL_KEYS = [
 const ENTITY_KEYS = ['id', 'type', 'x', 'y', 'props'];
 const LAYER_KEYS = ['background', 'solid', 'foreground'];
 const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
-
 function isPlainObject(v) {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
-
 function warn(warnings, code, path, message) {
   const entry = {
     code,
@@ -59,12 +56,10 @@ function warn(warnings, code, path, message) {
     });
   }
 }
-
 function byteLength(text) {
   return new TextEncoder().encode(text).length;
 }
-
-/** Sanitise one data value: {keep,value}; keep:fals */
+// Sanitise one data value: {keep,value}; keep:fals
 function sanitizeValue(value, depth, path, warnings) {
   if (value === null || typeof value === 'boolean') return { keep: true, value };
   if (typeof value === 'number') {
@@ -114,8 +109,7 @@ function sanitizeValue(value, depth, path, warnings) {
   warn(warnings, 'DROPPED_VALUE', path, `${typeof value} value dropped`);
   return { keep: false };
 }
-
-/** Rebuild a plain object copying only safe keys wi */
+// Rebuild a plain object copying only safe keys wi
 function sanitizeObject(obj, depth, path, warnings) {
   const out = {};
   let keys = Object.keys(obj);
@@ -134,7 +128,6 @@ function sanitizeObject(obj, depth, path, warnings) {
   }
   return out;
 }
-
 function sanitizeEntity(entity, index, warnings) {
   const path = `entities[${index}]`;
   if (!isPlainObject(entity)) return entity; // validateGame reports BAD_ENTITY
@@ -182,7 +175,6 @@ function sanitizeEntity(entity, index, warnings) {
   }
   return out;
 }
-
 function sanitizeRules(rules, warnings) {
   if (!Array.isArray(rules)) {
     warn(warnings, 'INVALID_RULE_DROPPED', 'rules', 'rules must be an array; dropped');
@@ -224,12 +216,10 @@ function sanitizeRules(rules, warnings) {
   if (firstLoss && dropped > 0) firstLoss.count = dropped;
   return out;
 }
-
-/** Game whitelisted keys se dobara banao (sanitised */
+// Game whitelisted keys se dobara banao (sanitised
 export function sanitizeGame(game) {
   const warnings = [];
   if (!isPlainObject(game)) return { game, warnings };
-
   for (const key of Object.keys(game)) {
     if (DANGEROUS_KEYS.has(key)) {
       warn(warnings, 'HOSTILE_KEY', key, `dangerous key "${key}" dropped`);
@@ -237,7 +227,6 @@ export function sanitizeGame(game) {
       warn(warnings, 'STRIPPED_KEY', key, `unknown top-level key "${key}" stripped`);
     }
   }
-
   const out = {};
   for (const key of ['version', 'tileSize', 'width', 'height']) {
     if (key in game) out[key] = game[key];
@@ -294,7 +283,6 @@ export function sanitizeGame(game) {
   }
   return { game: out, warnings };
 }
-
 /** Safe download filename (ASCII/digits/hyphen); Hindi-only
  * naam par "kheluma-game.json", asal naam file ke andar. */
 export function gameFilename(name) {
@@ -306,13 +294,11 @@ export function gameFilename(name) {
     .replace(/-+$/g, '');
   return slug ? `${slug}.json` : 'kheluma-game.json';
 }
-
-/** Export game as pretty JSON: {ok,text,filename,er */
+// Export game as pretty JSON: {ok,text,filename,er
 export function exportGameJSON(game) {
   const filename = gameFilename(isPlainObject(game) ? game.name : undefined);
   const { ok, errors } = validateGame(game);
   if (!ok) return { ok: false, text: null, filename, errors, warnings: [] };
-
   const { game: clean, warnings } = sanitizeGame(game);
   const text = JSON.stringify(clean, null, 2);
   if (byteLength(text) > MAX_JSON_BYTES) {
@@ -328,8 +314,7 @@ export function exportGameJSON(game) {
   }
   return { ok: true, text, filename, errors: [], warnings };
 }
-
-/** Game JSON import (untrusted; cap parse se pehle) */
+// Game JSON import (untrusted; cap parse se pehle)
 export function importGameJSON(text) {
   if (typeof text !== 'string') {
     return {

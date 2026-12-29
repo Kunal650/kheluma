@@ -1,10 +1,8 @@
 // Game schema v1: validation/creation/serialization
 import { validateRules, MAX_RULES } from "./rules.js";
-
 export const SCHEMA_VERSION = 1;
 export const MAX_JSON_BYTES = 512 * 1024;
 export const TILE_SIZE = 32;
-
 export const ENTITY_TYPES = [
   "start",
   "coin",
@@ -18,26 +16,21 @@ export const ENTITY_TYPES = [
   "signboard",
   "switch",
 ];
-
 export const THEME_IDS = ["gali", "haveli", "mela", "pahad"];
 export const MUSIC_IDS = ["none", "gali-dhun", "mela-dhun", "pahad-dhun"];
 export const ENEMY_VARIANTS = ["normal", "flyer", "guardian"];
-
 export const TILE = {
   EMPTY: 0,
   SOLID: 1,
   ONE_WAY: 2,
 };
-
 const LAYER_NAMES = ["background", "solid", "foreground"];
 const MIN_SIZE = 4;
 const MAX_SIZE = 256;
 export const MAX_ENTITIES = 2000;
-/** Naam cap code points mein (UTF-16 units nahi: 80 */
+// Naam cap code points mein (UTF-16 units nahi: 80
 export const MAX_NAME_CHARS = 80;
-
 const NAME_HIDDEN_CHARS = /[\u0000-\u001F\u007F-\u009F\u00AD\u034F\u061C\u180E\u200B\u200E\u200F\u202A-\u202E\u2060-\u2064\u2066-\u206F\uFEFF\uFFF9-\uFFFC\uFDD0-\uFDEF\uFFFE\uFFFF]|\u{E0001}|[\u{E0020}-\u{E007F}]/gu;
-
 const SUBDIVISION_FLAGS = [
   "\u{1F3F4}\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}", // England
   "\u{1F3F4}\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}", // Scotland
@@ -45,7 +38,6 @@ const SUBDIVISION_FLAGS = [
 ];
 const SUBDIVISION_FLAG_RE =
   /(\u{1F3F4}(?:\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}|\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}|\u{E0067}\u{E0062}\u{E0077}\u{E006C}\u{E0073})\u{E007F})/gu;
-
 let graphemeSegmenter = null;
 function segmentGraphemes(text) {
   try {
@@ -55,8 +47,7 @@ function segmentGraphemes(text) {
     return null; // purana engine: code-point fallback neeche hai
   }
 }
-
-/** Grapheme-safe kaat: aadha kabhi nahi. */
+// Grapheme-safe kaat: aadha kabhi nahi.
 export function truncateGameName(name, maxChars = MAX_NAME_CHARS) {
   if (typeof name !== "string") return "";
   const max = Number.isInteger(maxChars) && maxChars > 0 ? maxChars : MAX_NAME_CHARS;
@@ -83,8 +74,7 @@ export function truncateGameName(name, maxChars = MAX_NAME_CHARS) {
   if (riRun && [...riRun[0]].length % 2 === 1) sliced = sliced.slice(0, -2);
   return sliced;
 }
-
-/** Naam saaf karo: NFC, chhupe nishan hatein, space */
+// Naam saaf karo: NFC, chhupe nishan hatein, space
 export function cleanGameName(name, maxChars = MAX_NAME_CHARS) {
   if (typeof name !== "string") return "";
   const max = Number.isInteger(maxChars) && maxChars > 0 ? maxChars : MAX_NAME_CHARS;
@@ -110,8 +100,7 @@ export function cleanGameName(name, maxChars = MAX_NAME_CHARS) {
     .trim();
   return truncateGameName(cleaned, max).trimEnd().replace(/[\u200C\u200D]+$/u, "");
 }
-
-/** null=sahi; warna not-string/empty/too-long/hidde */
+// null=sahi; warna not-string/empty/too-long/hidde
 export function gameNameProblem(name) {
   if (typeof name !== "string") return "not-string";
   if (name.length > MAX_NAME_CHARS * 2) return "too-long"; // bina gine
@@ -129,12 +118,11 @@ export function gameNameProblem(name) {
   if (!cleanGameName(name)) return "empty";
   return null;
 }
-/** Entity ids are `<type>-N` in the editor; 128 is */
+// Entity ids are `<type>-N` in the editor; 128 is
 export const MAX_ENTITY_ID_CHARS = 128;
-/** Validation errors cap; truncation code abhi nahi */
+// Validation errors cap; truncation code abhi nahi
 export const MAX_VALIDATION_ERRORS = 100;
 const MAX_ERROR_TEXT_CHARS = 256;
-
 function err(code, path, message) {
   return {
     code,
@@ -142,12 +130,10 @@ function err(code, path, message) {
     message: String(message ?? "").slice(0, MAX_ERROR_TEXT_CHARS),
   };
 }
-
 function isPlainObject(v) {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
-
-/** Schema v1 validate: {ok,errors}. */
+// Schema v1 validate: {ok,errors}.
 export function validateGame(game) {
   try {
     return validateGameInner(game);
@@ -158,21 +144,17 @@ export function validateGame(game) {
     };
   }
 }
-
 function validateGameInner(game) {
   const errors = [];
   const pushErr = (e) => {
     if (errors.length < MAX_VALIDATION_ERRORS) errors.push(e);
   };
-
   if (!isPlainObject(game)) {
     return { ok: false, errors: [err("BAD_GAME", "", "game must be an object")] };
   }
-
   if (game.version !== SCHEMA_VERSION) {
     pushErr(err("BAD_VERSION", "version", `version must be ${SCHEMA_VERSION}`));
   }
-
   const nameProblem = gameNameProblem(game.name);
   if (nameProblem === "too-long") {
     pushErr(err("BAD_NAME", "name", `name must be at most ${MAX_NAME_CHARS} chars`));
@@ -181,11 +163,9 @@ function validateGameInner(game) {
   } else if (nameProblem) {
     pushErr(err("BAD_NAME", "name", "name must be a non-empty string"));
   }
-
   if (game.tileSize !== TILE_SIZE) {
     pushErr(err("BAD_TILE_SIZE", "tileSize", `tileSize must be ${TILE_SIZE}`));
   }
-
   const sizeOk = (v) => Number.isInteger(v) && v >= MIN_SIZE && v <= MAX_SIZE;
   const widthOk = sizeOk(game.width);
   const heightOk = sizeOk(game.height);
@@ -195,7 +175,6 @@ function validateGameInner(game) {
   if (!heightOk) {
     pushErr(err("BAD_SIZE", "height", `height must be an integer ${MIN_SIZE}..${MAX_SIZE}`));
   }
-
   if (!isPlainObject(game.layers)) {
     pushErr(err("BAD_LAYERS", "layers", "layers must be an object"));
   } else {
@@ -225,7 +204,6 @@ function validateGameInner(game) {
       }
     }
   }
-
   if (!Array.isArray(game.entities)) {
     pushErr(err("BAD_ENTITIES", "entities", "entities must be an array"));
   } else {
@@ -280,7 +258,6 @@ function validateGameInner(game) {
       pushErr(err("START_COUNT", "entities", `exactly one start entity required, got ${startCount}`));
     }
   }
-
   if (game.settings !== undefined && !isPlainObject(game.settings)) {
     pushErr(err("BAD_SETTINGS", "settings", "settings must be an object when present"));
   } else if (isPlainObject(game.settings)) {
@@ -332,7 +309,6 @@ function validateGameInner(game) {
       pushErr(err("BAD_SETTINGS", "settings.timeLimitSec", "timeLimitSec must be 0..3600 (0 = no timer)"));
     }
   }
-
   if (game.rules !== undefined) {
     let rulesToCheck = game.rules;
     if (Array.isArray(game.rules) && game.rules.length > MAX_RULES) {
@@ -342,7 +318,6 @@ function validateGameInner(game) {
     const rv = validateRules(rulesToCheck);
     for (const e of rv.errors) pushErr(err(e.code, e.path, e.message));
   }
-
   if (errors.length === 0) {
     let textChars = 0;
     const stack = [game.settings, ...(Array.isArray(game.entities) ? game.entities.map((e) => e?.props) : [])];
@@ -368,11 +343,9 @@ function validateGameInner(game) {
       }
     }
   }
-
   return { ok: errors.length === 0, errors };
 }
-
-/** Create a minimal valid game: solid floor row, on */
+// Create a minimal valid game: solid floor row, on
 export function createEmptyGame(options = {}) {
   const opts = options && typeof options === "object" ? options : {};
   let name, width, height;
@@ -405,12 +378,10 @@ export function createEmptyGame(options = {}) {
     settings: {},
   };
 }
-
 export function serializeGame(game) {
   return JSON.stringify(game);
 }
-
-/** Parse game JSON text. Enforces the size cap BEFO */
+// Parse game JSON text. Enforces the size cap BEFO
 export function parseGame(text) {
   if (typeof text !== "string") {
     return { ok: false, game: null, errors: [err("BAD_JSON", "", "input must be a string")] };

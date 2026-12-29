@@ -2,11 +2,9 @@
 <html lang="hi">
 <head>
 <meta charset="utf-8">
-
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>खेलुमा — ब्राउज़र में 2D गेम बनाओ | Kheluma: make 2D games in your browser</title>
-
 <meta name="description" content="खेलुमा — ब्राउज़र में मुफ़्त 2D प्लेटफ़ॉर्मर गेम बनाओ, कोडिंग के बिना। अभी early prototype (pilot stage) है — users 0, revenue ₹0, real-phone test बाकी है। Hindi-first, open source, ऑफ़लाइन भी चलता है, खाता नहीं चाहिए। Kheluma: make 2D games in your browser.">
 <link rel="canonical" href="https://kunal650.github.io/kheluma/">
 <meta property="og:type" content="website">
@@ -24,24 +22,24 @@
 <meta name="twitter:image:alt" content="खेलुमा का आइकन — Kheluma icon">
 <script type="application/ld+json">
 {
-  "@context": "https://schema.org",
-  "@type": "WebApplication",
-  "name": "Kheluma: make 2D games in your browser",
-  "alternateName": "खेलुमा",
-  "url": "https://kunal650.github.io/kheluma/",
-  "description": "खेलुमा — ब्राउज़र में मुफ़्त 2D प्लेटफ़ॉर्मर गेम बनाओ, कोडिंग के बिना। अभी early prototype (pilot stage) है — users 0, revenue ₹0, real-phone test बाकी है। Hindi-first, open source, ऑफ़लाइन भी चलता है, खाता नहीं चाहिए। Kheluma: make 2D games in your browser.",
-  "applicationCategory": "GameApplication",
-  "operatingSystem": "Web browser",
-  "browserRequirements": "Requires JavaScript",
-  "inLanguage": ["hi", "hi-Latn", "en"],
-  "isAccessibleForFree": true,
-  "image": "https://kunal650.github.io/kheluma/icon-512.png",
-  "license": "https://opensource.org/licenses/MIT",
-  "offers": {
-    "@type": "Offer",
-    "price": "0",
-    "priceCurrency": "INR"
-  }
+"@context": "https://schema.org",
+"@type": "WebApplication",
+"name": "Kheluma: make 2D games in your browser",
+"alternateName": "खेलुमा",
+"url": "https://kunal650.github.io/kheluma/",
+"description": "खेलुमा — ब्राउज़र में मुफ़्त 2D प्लेटफ़ॉर्मर गेम बनाओ, कोडिंग के बिना। अभी early prototype (pilot stage) है — users 0, revenue ₹0, real-phone test बाकी है। Hindi-first, open source, ऑफ़लाइन भी चलता है, खाता नहीं चाहिए। Kheluma: make 2D games in your browser.",
+"applicationCategory": "GameApplication",
+"operatingSystem": "Web browser",
+"browserRequirements": "Requires JavaScript",
+"inLanguage": ["hi", "hi-Latn", "en"],
+"isAccessibleForFree": true,
+"image": "https://kunal650.github.io/kheluma/icon-512.png",
+"license": "https://opensource.org/licenses/MIT",
+"offers": {
+"@type": "Offer",
+"price": "0",
+"priceCurrency": "INR"
+}
 }
 </script>
 <link rel="stylesheet" href="styles.css">
@@ -52,171 +50,162 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 </head>
 <body>
-
 <a class="skip-link" href="#game">गेम पर सीधे जाओ <span lang="en">Skip to the game</span></a>
-
 <div id="loading-skeleton" role="status" aria-live="polite">
-  <p class="skeleton-text">लोड हो रहा है… <span lang="en">Loading Kheluma…</span></p>
-  <div class="skeleton-block skeleton-title" aria-hidden="true"></div>
-  <div class="skeleton-block skeleton-canvas" aria-hidden="true"></div>
-  <div class="skeleton-block skeleton-controls" aria-hidden="true"></div>
+<p class="skeleton-text">लोड हो रहा है… <span lang="en">Loading Kheluma…</span></p>
+<div class="skeleton-block skeleton-title" aria-hidden="true"></div>
+<div class="skeleton-block skeleton-canvas" aria-hidden="true"></div>
+<div class="skeleton-block skeleton-controls" aria-hidden="true"></div>
 </div>
 <noscript><style>#loading-skeleton { display: none; }</style></noscript>
 <header>
-  <h1>खेलुमा <span>— ब्राउज़र में 2D गेम बनाओ</span></h1>
-  <p class="descriptor"><span lang="en">Kheluma: make 2D games in your browser</span> · <span lang="hi-Latn">Apna khel banao, link se sabko khilao.</span></p>
-  
-  <!-- Honest board: coordinator yahin se bump karta hai (Ledger 322/100,000). -->
-  <p class="board">Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 322/100,000 PASS · Wave 1-52</p>
-  <p class="board-explainer" id="board-explainer">ऊपर वाली लाइन खेलुमा की सच्ची रिपोर्ट है — कितने यूज़र हैं, कितनी कमाई हुई, कितना काम हुआ। गेम बनाने या खेलने के लिए इसे पढ़ना ज़रूरी नहीं है।</p>
+<h1>खेलुमा <span>— ब्राउज़र में 2D गेम बनाओ</span></h1>
+<p class="descriptor"><span lang="en">Kheluma: make 2D games in your browser</span> · <span lang="hi-Latn">Apna khel banao, link se sabko khilao.</span></p>
+<!-- Honest board: coordinator yahin se bump karta hai (Ledger 327/100,000). -->
+<p class="board">Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 327/100,000 PASS · Wave 1-53</p>
+<p class="board-explainer" id="board-explainer">ऊपर वाली लाइन खेलुमा की सच्ची रिपोर्ट है — कितने यूज़र हैं, कितनी कमाई हुई, कितना काम हुआ। गेम बनाने या खेलने के लिए इसे पढ़ना ज़रूरी नहीं है।</p>
 </header>
 <main>
-  
-  <div id="draft-banner" hidden role="status" aria-live="polite"></div>
-  <div id="tab-conflict-banner" hidden role="status" aria-live="polite"></div>
-  
-  <div id="backup-banner" hidden role="status" aria-live="polite"></div>
-  <section class="landing" aria-label="Kheluma">
-    <h2 id="landing-title">अपना 2D गेम बनाओ, लिंक से सबको खिलाओ</h2>
-    <p id="landing-subtitle">कोडिंग नहीं चाहिए। फ़ोन पर ही टाइल रखो, नियम बनाओ, खेलो और दोस्तों को भेजो।</p>
-    <ul class="landing-points">
-      <li id="landing-free">मुफ़्त है — गेम बनाना हमेशा मुफ़्त रहेगा</li>
-      <li id="landing-offline">इंटरनेट के बिना भी चलता है</li>
-      <li id="landing-noaccount">खाता बनाने की ज़रूरत नहीं</li>
-    </ul>
-    <div id="first-visit" role="group" aria-label="3 कदम — 3 steps"></div>
-    <div id="landing-share-notice" hidden></div>
-    <p class="pilot"><strong id="pilot-title">पायलट</strong> <span id="pilot-body"></span> <span id="pilot-note"></span>
-    <a href="docs/CREATOR-GUIDE.md" id="guide-link">बनाने की गाइड</a> · <a href="sample-pack.html">मुफ़्त सैंपल पैक</a> · <a href="docs/PILOT-SCORECARD.md">Pilot scorecard</a></p>
-  </section>
-  <section class="templates" aria-label="तैयार गेम Templates">
-    <h2 id="templates-title">🎮 तैयार गेम</h2>
-    <div id="template-list" class="template-list" role="group" aria-label="तैयार गेम सूची Template list"></div>
-    <div id="tutorial" class="tutorial" hidden aria-live="polite"></div>
-  </section>
-  <div class="toolbar" id="toolbar-editor" role="toolbar" aria-label="बनाने के बटन Editor">
-    <button id="mode" type="button" class="primary" aria-label="खेलो या बनाओ — Play or Edit mode">▶ खेलो</button>
-    <select id="lang" aria-label="भाषा Language"></select>
-    <button id="mute" type="button" aria-pressed="false" aria-label="आवाज़ चालू या बंद करो — Sound on or off">🔊 आवाज़</button>
-    <label><span id="theme-label">पीछे का नज़ारा</span> <select id="theme-select" aria-label="पीछे का नज़ारा Background theme"></select></label>
-    <label><span id="music-label">धुन</span> <select id="music-select" aria-label="धुन Music"></select></label>
-    <label><span id="music-volume-label">धुन की आवाज़</span> <input id="music-volume" type="range" min="0" max="100" value="60" aria-label="धुन की आवाज़ Music volume"></label>
-    <label><span id="level-size-label">लेवल का आकार</span> <select id="level-size" aria-label="लेवल का आकार Level size"></select></label>
-    <button id="hud-customize" type="button" aria-label="ऊपर की पट्टी बदलो Customise top bar">ऊपर की पट्टी बदलो</button>
-    <button id="endtext-customize" type="button" aria-label="जीत/हार का संदेश Win lose message">जीत/हार का संदेश</button>
-    <button id="cb-toggle" type="button" aria-pressed="false" aria-label="आसान रंग-पहचान — Colour-blind safe colours">🎨 आसान रंग-पहचान</button>
-    <button id="install" type="button" hidden aria-label="ऐप लगाओ — Install app">📲 ऐप लगाओ</button>
-    <button id="undo" type="button" disabled aria-label="वापस — Undo">↩ वापस</button>
-    <button id="redo" type="button" disabled aria-label="फिर से — Redo">↪ फिर से</button>
-    <span class="group" id="group-zoom" role="group" aria-label="ज़ूम Zoom">
-      <button id="zoom-in" type="button" aria-label="बड़ा करो — Zoom in">🔍 बड़ा करो</button>
-      <button id="zoom-out" type="button" aria-label="छोटा करो — Zoom out">🔎 छोटा करो</button>
-      <button id="zoom-reset" type="button" aria-label="पूरा दिखाओ — Show all">पूरा दिखाओ</button>
-      <button id="pan-toggle" type="button" aria-pressed="false" aria-label="घुमाओ — Pan mode">✋ घुमाओ</button>
-      <span id="pan-hint" aria-live="polite"></span>
-    </span>
-    <span class="group" id="group-tool" role="group" aria-label="औज़ार Tool">
-      <button type="button" data-tool="paint" aria-pressed="true" aria-label="रंगो Paint" class="on">रंगो</button>
-      <button type="button" data-tool="erase" aria-pressed="false" aria-label="मिटाओ Erase">मिटाओ</button>
-      <button type="button" data-tool="fill" aria-pressed="false" aria-label="भरो Fill">भरो</button>
-      <button type="button" data-tool="entity" aria-pressed="false" aria-label="चीज़ रखो Place entity">चीज़ रखो</button>
-    </span>
-    <span class="group" id="group-layer" role="group" aria-label="परत Layer">
-      <button type="button" data-layer="background" aria-pressed="false" aria-label="पीछे वाली परत Background layer">पीछे</button>
-      <button type="button" data-layer="solid" aria-pressed="true" aria-label="ज़मीन परत Solid layer" class="on">ज़मीन</button>
-      <button type="button" data-layer="foreground" aria-pressed="false" aria-label="आगे वाली परत Foreground layer">आगे</button>
-    </span>
-    <span class="group" id="group-tile" role="group" aria-label="टाइल Tile">
-      <button type="button" data-tile="1" aria-pressed="true" aria-label="ईंट टाइल Brick tile" class="on">ईंट</button>
-      <button type="button" data-tile="2" aria-pressed="false" aria-label="प्लेटफ़ॉर्म टाइल Platform tile">प्लेटफ़ॉर्म</button>
-      <button type="button" data-tile="3" aria-pressed="false" aria-label="सजावट टाइल Decor tile">सजावट</button>
-    </span>
-  </div>
-  <div id="palette" class="palette" role="group" aria-label="चीज़ें Entities" hidden></div>
-  <p id="palette-hint" aria-live="polite"></p>
-  <details class="help-details" id="help-details">
-    <summary id="help-summary">❓ मदद — कैसे खेलें, कैसे बनाएँ</summary>
-    <div id="help-overlay"></div>
-    <p class="help" id="help-text">फ़ोन पर नीचे वाले बटन दबाओ। बनाओ मोड में गेम पर टैप करके टाइल या चीज़ रखो, फिर ▶ खेलो दबाओ। कीबोर्ड: ← → चलो, ↑ / Space कूदो। कीबोर्ड की पूरी मदद के लिए पहले गेम पर टैप या क्लिक करके उसे चुनो, फिर ? दबाओ — बिना चुने ? काम नहीं करेगा।</p>
-    <p class="help">📲 फ़ोन पर लगाकर बिना इंटरनेट चलाना है? <a href="docs/OFFLINE-INSTALL-HINDI.md">ऑफ़लाइन install गाइड (Hindi)</a> — Android Chrome + iPhone Safari के कदम।</p>
-  </details>
-  <canvas id="game" width="1024" height="448" role="img" tabindex="0" aria-describedby="help-text" aria-label="गेम की जगह — बनाओ मोड में टैप करके टाइल रखो, खेलो मोड में ← → चलो और ↑ कूदो · Game canvas — tap to place tiles in Edit mode; in Play mode use arrow keys to move and jump"></canvas>
-  
-  <div id="touch" role="group" aria-label="फ़ोन बटन Touch controls"></div>
-  <div id="card" hidden aria-live="polite"></div>
-  <div id="update-banner" hidden role="status" aria-live="polite"></div>
-  <p id="status" role="status" aria-live="polite"></p>
-  <p id="export-notice" class="share-notice" role="status" aria-live="polite" hidden></p>
-  <div id="win-share" hidden role="status" aria-live="polite"></div>
-  <div class="toolbar" id="toolbar-file" role="toolbar" aria-label="जाँच और फ़ाइल Check and file">
-    <button id="new-game" type="button" aria-label="नया गेम — New game">➕ नया गेम</button>
-    <button id="rename-game" type="button" aria-label="नाम बदलो — Rename game">✏️ नाम बदलो</button>
-    <button id="validate" type="button" aria-label="लेवल जाँचो — Check level">🔍 जाँचो</button>
-    <button id="export" type="button" aria-label="JSON निकालो — Export JSON">⬇ JSON निकालो</button>
-    <button id="import" type="button" aria-label="JSON लाओ — Import JSON">⬆ JSON लाओ</button>
-    <input id="import-file" type="file" accept="application/json,.json" hidden aria-label="JSON फ़ाइल चुनो — Choose JSON file">
-    <button id="share" type="button" aria-label="शेयर करो — Share">🔗 शेयर करो</button>
-    <button id="remix" type="button" hidden aria-label="रीमिक्स करो — Remix, make your own copy">♻️ रीमिक्स करो — अपनी कॉपी बनाओ</button>
-    <button id="thumbnail" type="button" aria-label="थंबनेल बनाओ — शेयर कार्ड, Make share card">🖼 शेयर कार्ड बनाओ</button>
-    <button id="export-html" type="button" aria-label="HTML गेम निकालो — Export HTML game">⬇ HTML गेम निकालो</button>
-    <input id="share-link" type="text" readonly hidden aria-label="शेयर लिंक Share link">
-    <div id="share-qr" role="img" aria-label="QR कोड — स्कैन करके गेम खेलो" hidden></div>
-    
-    <button id="share-qr-zoom" type="button" hidden aria-expanded="false" aria-controls="share-qr-overlay" aria-label="QR बड़ा करो — Make QR bigger">🔍 QR बड़ा करो</button>
-    <div id="share-qr-overlay" hidden role="dialog" aria-modal="true" aria-label="बड़ा QR कोड — Big QR code">
-      <div id="share-qr-big" role="img" aria-label="QR कोड — स्कैन करके गेम खेलो"></div>
-      <p id="share-qr-hint">दूसरे फ़ोन के कैमरे से स्कैन करो। रोशनी बढ़ा लो, फ़ोन स्थिर रखो।</p>
-      <button id="share-qr-close" type="button" aria-label="बड़ा QR बंद करो — Close big QR">✖ बंद करो</button>
-    </div>
-    
-    <div id="share-card" hidden>
-      <p id="share-card-heading">🖼 तुम्हारा शेयर कार्ड तैयार है</p>
-      <img id="share-card-img" alt="गेम के नाम वाला शेयर कार्ड" width="1200" height="630">
-      <p id="share-card-caption" aria-live="polite"></p>
-      <button id="share-card-download" type="button" aria-label="कार्ड तस्वीर उतारो — Download card picture">⬇ कार्ड तस्वीर उतारो</button>
-      <button id="share-card-share" type="button" aria-label="कार्ड तस्वीर भेजो — Send card picture">📤 कार्ड तस्वीर भेजो</button>
-      
-      <div id="share-card-manual" hidden>
-        <label id="share-card-copy-label" for="share-card-copy">📋 लिंक हाथ से कॉपी करो — डिब्बे पर टैप करके पूरा लिंक चुनो</label>
-        <input id="share-card-copy" type="text" readonly aria-label="लिंक हाथ से कॉपी करो — डिब्बे पर टैप करके पूरा लिंक चुनो, Copy the link by hand">
-      </div>
-    </div>
-    <div id="share-notice"></div>
-    <select id="projects" aria-label="मेरे गेम My games"></select>
-    <span id="save-status" role="status" aria-live="polite"></span>
-  </div>
-  <section class="rules" aria-label="नियम Rules">
-    <h2>नियम — जब / अगर / तो</h2>
-    <label for="rule-when"><span id="rule-when-label">जब</span> <select id="rule-when" aria-label="जब — When"></select></label>
-    <label for="rule-then"><span id="rule-then-label">तो</span> <select id="rule-then" aria-label="तो — Then"></select></label>
-    <div id="rule-when-params"></div><div id="rule-then-params"></div><p id="rule-preview" aria-live="polite"></p>
-    <button id="rule-add" type="button" aria-label="नियम जोड़ो — Add rule">नियम जोड़ो</button>
-    <ul id="rules-list" aria-label="बने नियम Rules list"></ul>
-  </section>
-  <section class="feedback" aria-label="पायलट राय Pilot feedback">
-    <details class="feedback-details" id="feedback-details">
-    <summary id="feedback-summary">💬 पायलट राय दो (चाहो तो बाद में)</summary>
-    <h2>पायलट राय — Pilot feedback</h2>
-    <p>राय सिर्फ़ इसी फ़ोन पर रहती है, कहीं भेजी नहीं जाती। Summary copy करके tutor को दे सकते हो।</p>
-    <p id="feedback-optional-note">ये भरना ज़रूरी नहीं है। पहले गेम बनाओ और खेलो — राय बाद में भी दे सकते हो।</p>
-    <fieldset><legend>कितना अच्छा लगा? (1-5)</legend>
-      <label><input type="radio" name="fb-rating" value="1" aria-label="रेटिंग 1 / Rating 1">1</label>
-      <label><input type="radio" name="fb-rating" value="2" aria-label="रेटिंग 2 / Rating 2">2</label>
-      <label><input type="radio" name="fb-rating" value="3" aria-label="रेटिंग 3 / Rating 3">3</label>
-      <label><input type="radio" name="fb-rating" value="4" aria-label="रेटिंग 4 / Rating 4">4</label>
-      <label><input type="radio" name="fb-rating" value="5" aria-label="रेटिंग 5 / Rating 5">5</label>
-    </fieldset>
-    <label><span id="fb-easy-label">क्या आसान था?</span> <input id="fb-easy" type="text" maxlength="500" aria-label="क्या आसान था What was easy"></label>
-    <label><span id="fb-hard-label">क्या मुश्किल था?</span> <input id="fb-hard" type="text" maxlength="500" aria-label="क्या मुश्किल था What was hard"></label>
-    <label><span id="fb-phone-label">फ़ोन मॉडल (चाहो तो)</span> <input id="fb-phone" type="text" maxlength="60" aria-label="फ़ोन मॉडल (चाहो तो) Phone model (optional)"></label>
-    <label><span id="fb-return-label">दोबारा आओगे?</span> <select id="fb-return" aria-label="दोबारा आओगे Will you return"><option value="">चुनो</option><option value="haan">हाँ</option><option value="na">ना</option></select></label>
-    <button id="feedback-copy" type="button" aria-label="राय का सारांश कॉपी करो Copy feedback summary">राय का सारांश कॉपी करो</button>
-    <p id="feedback-status" role="status" aria-live="polite"></p>
-    </details>
-  </section>
+<div id="draft-banner" hidden role="status" aria-live="polite"></div>
+<div id="tab-conflict-banner" hidden role="status" aria-live="polite"></div>
+<div id="backup-banner" hidden role="status" aria-live="polite"></div>
+<section class="landing" aria-label="Kheluma">
+<h2 id="landing-title">अपना 2D गेम बनाओ, लिंक से सबको खिलाओ</h2>
+<p id="landing-subtitle">कोडिंग नहीं चाहिए। फ़ोन पर ही टाइल रखो, नियम बनाओ, खेलो और दोस्तों को भेजो।</p>
+<ul class="landing-points">
+<li id="landing-free">मुफ़्त है — गेम बनाना हमेशा मुफ़्त रहेगा</li>
+<li id="landing-offline">इंटरनेट के बिना भी चलता है</li>
+<li id="landing-noaccount">खाता बनाने की ज़रूरत नहीं</li>
+</ul>
+<div id="first-visit" role="group" aria-label="3 कदम — 3 steps"></div>
+<div id="landing-share-notice" hidden></div>
+<p class="pilot"><strong id="pilot-title">पायलट</strong> <span id="pilot-body"></span> <span id="pilot-note"></span>
+<a href="docs/CREATOR-GUIDE.md" id="guide-link">बनाने की गाइड</a> · <a href="sample-pack.html">मुफ़्त सैंपल पैक</a> · <a href="docs/PILOT-SCORECARD.md">Pilot scorecard</a></p>
+</section>
+<section class="templates" aria-label="तैयार गेम Templates">
+<h2 id="templates-title">🎮 तैयार गेम</h2>
+<div id="template-list" class="template-list" role="group" aria-label="तैयार गेम सूची Template list"></div>
+<div id="tutorial" class="tutorial" hidden aria-live="polite"></div>
+</section>
+<div class="toolbar" id="toolbar-editor" role="toolbar" aria-label="बनाने के बटन Editor">
+<button id="mode" type="button" class="primary" aria-label="खेलो या बनाओ — Play or Edit mode">▶ खेलो</button>
+<select id="lang" aria-label="भाषा Language"></select>
+<button id="mute" type="button" aria-pressed="false" aria-label="आवाज़ चालू या बंद करो — Sound on or off">🔊 आवाज़</button>
+<label><span id="theme-label">पीछे का नज़ारा</span> <select id="theme-select" aria-label="पीछे का नज़ारा Background theme"></select></label>
+<label><span id="music-label">धुन</span> <select id="music-select" aria-label="धुन Music"></select></label>
+<label><span id="music-volume-label">धुन की आवाज़</span> <input id="music-volume" type="range" min="0" max="100" value="60" aria-label="धुन की आवाज़ Music volume"></label>
+<label><span id="level-size-label">लेवल का आकार</span> <select id="level-size" aria-label="लेवल का आकार Level size"></select></label>
+<button id="hud-customize" type="button" aria-label="ऊपर की पट्टी बदलो Customise top bar">ऊपर की पट्टी बदलो</button>
+<button id="endtext-customize" type="button" aria-label="जीत/हार का संदेश Win lose message">जीत/हार का संदेश</button>
+<button id="cb-toggle" type="button" aria-pressed="false" aria-label="आसान रंग-पहचान — Colour-blind safe colours">🎨 आसान रंग-पहचान</button>
+<button id="install" type="button" hidden aria-label="ऐप लगाओ — Install app">📲 ऐप लगाओ</button>
+<button id="undo" type="button" disabled aria-label="वापस — Undo">↩ वापस</button>
+<button id="redo" type="button" disabled aria-label="फिर से — Redo">↪ फिर से</button>
+<span class="group" id="group-zoom" role="group" aria-label="ज़ूम Zoom">
+<button id="zoom-in" type="button" aria-label="बड़ा करो — Zoom in">🔍 बड़ा करो</button>
+<button id="zoom-out" type="button" aria-label="छोटा करो — Zoom out">🔎 छोटा करो</button>
+<button id="zoom-reset" type="button" aria-label="पूरा दिखाओ — Show all">पूरा दिखाओ</button>
+<button id="pan-toggle" type="button" aria-pressed="false" aria-label="घुमाओ — Pan mode">✋ घुमाओ</button>
+<span id="pan-hint" aria-live="polite"></span>
+</span>
+<span class="group" id="group-tool" role="group" aria-label="औज़ार Tool">
+<button type="button" data-tool="paint" aria-pressed="true" aria-label="रंगो Paint" class="on">रंगो</button>
+<button type="button" data-tool="erase" aria-pressed="false" aria-label="मिटाओ Erase">मिटाओ</button>
+<button type="button" data-tool="fill" aria-pressed="false" aria-label="भरो Fill">भरो</button>
+<button type="button" data-tool="entity" aria-pressed="false" aria-label="चीज़ रखो Place entity">चीज़ रखो</button>
+</span>
+<span class="group" id="group-layer" role="group" aria-label="परत Layer">
+<button type="button" data-layer="background" aria-pressed="false" aria-label="पीछे वाली परत Background layer">पीछे</button>
+<button type="button" data-layer="solid" aria-pressed="true" aria-label="ज़मीन परत Solid layer" class="on">ज़मीन</button>
+<button type="button" data-layer="foreground" aria-pressed="false" aria-label="आगे वाली परत Foreground layer">आगे</button>
+</span>
+<span class="group" id="group-tile" role="group" aria-label="टाइल Tile">
+<button type="button" data-tile="1" aria-pressed="true" aria-label="ईंट टाइल Brick tile" class="on">ईंट</button>
+<button type="button" data-tile="2" aria-pressed="false" aria-label="प्लेटफ़ॉर्म टाइल Platform tile">प्लेटफ़ॉर्म</button>
+<button type="button" data-tile="3" aria-pressed="false" aria-label="सजावट टाइल Decor tile">सजावट</button>
+</span>
+</div>
+<div id="palette" class="palette" role="group" aria-label="चीज़ें Entities" hidden></div>
+<p id="palette-hint" aria-live="polite"></p>
+<details class="help-details" id="help-details">
+<summary id="help-summary">❓ मदद — कैसे खेलें, कैसे बनाएँ</summary>
+<div id="help-overlay"></div>
+<p class="help" id="help-text">फ़ोन पर नीचे वाले बटन दबाओ। बनाओ मोड में गेम पर टैप करके टाइल या चीज़ रखो, फिर ▶ खेलो दबाओ। कीबोर्ड: ← → चलो, ↑ / Space कूदो। कीबोर्ड की पूरी मदद के लिए पहले गेम पर टैप या क्लिक करके उसे चुनो, फिर ? दबाओ — बिना चुने ? काम नहीं करेगा।</p>
+<p class="help">📲 फ़ोन पर लगाकर बिना इंटरनेट चलाना है? <a href="docs/OFFLINE-INSTALL-HINDI.md">ऑफ़लाइन install गाइड (Hindi)</a> — Android Chrome + iPhone Safari के कदम।</p>
+</details>
+<canvas id="game" width="1024" height="448" role="img" tabindex="0" aria-describedby="help-text" aria-label="गेम की जगह — बनाओ मोड में टैप करके टाइल रखो, खेलो मोड में ← → चलो और ↑ कूदो · Game canvas — tap to place tiles in Edit mode; in Play mode use arrow keys to move and jump"></canvas>
+<div id="touch" role="group" aria-label="फ़ोन बटन Touch controls"></div>
+<div id="card" hidden aria-live="polite"></div>
+<div id="update-banner" hidden role="status" aria-live="polite"></div>
+<p id="status" role="status" aria-live="polite"></p>
+<p id="export-notice" class="share-notice" role="status" aria-live="polite" hidden></p>
+<div id="win-share" hidden role="status" aria-live="polite"></div>
+<div class="toolbar" id="toolbar-file" role="toolbar" aria-label="जाँच और फ़ाइल Check and file">
+<button id="new-game" type="button" aria-label="नया गेम — New game">➕ नया गेम</button>
+<button id="rename-game" type="button" aria-label="नाम बदलो — Rename game">✏️ नाम बदलो</button>
+<button id="validate" type="button" aria-label="लेवल जाँचो — Check level">🔍 जाँचो</button>
+<button id="export" type="button" aria-label="JSON निकालो — Export JSON">⬇ JSON निकालो</button>
+<button id="import" type="button" aria-label="JSON लाओ — Import JSON">⬆ JSON लाओ</button>
+<input id="import-file" type="file" accept="application/json,.json" hidden aria-label="JSON फ़ाइल चुनो — Choose JSON file">
+<button id="share" type="button" aria-label="शेयर करो — Share">🔗 शेयर करो</button>
+<button id="remix" type="button" hidden aria-label="रीमिक्स करो — Remix, make your own copy">♻️ रीमिक्स करो — अपनी कॉपी बनाओ</button>
+<button id="thumbnail" type="button" aria-label="थंबनेल बनाओ — शेयर कार्ड, Make share card">🖼 शेयर कार्ड बनाओ</button>
+<button id="export-html" type="button" aria-label="HTML गेम निकालो — Export HTML game">⬇ HTML गेम निकालो</button>
+<input id="share-link" type="text" readonly hidden aria-label="शेयर लिंक Share link">
+<div id="share-qr" role="img" aria-label="QR कोड — स्कैन करके गेम खेलो" hidden></div>
+<button id="share-qr-zoom" type="button" hidden aria-expanded="false" aria-controls="share-qr-overlay" aria-label="QR बड़ा करो — Make QR bigger">🔍 QR बड़ा करो</button>
+<div id="share-qr-overlay" hidden role="dialog" aria-modal="true" aria-label="बड़ा QR कोड — Big QR code">
+<div id="share-qr-big" role="img" aria-label="QR कोड — स्कैन करके गेम खेलो"></div>
+<p id="share-qr-hint">दूसरे फ़ोन के कैमरे से स्कैन करो। रोशनी बढ़ा लो, फ़ोन स्थिर रखो।</p>
+<button id="share-qr-close" type="button" aria-label="बड़ा QR बंद करो — Close big QR">✖ बंद करो</button>
+</div>
+<div id="share-card" hidden>
+<p id="share-card-heading">🖼 तुम्हारा शेयर कार्ड तैयार है</p>
+<img id="share-card-img" alt="गेम के नाम वाला शेयर कार्ड" width="1200" height="630">
+<p id="share-card-caption" aria-live="polite"></p>
+<button id="share-card-download" type="button" aria-label="कार्ड तस्वीर उतारो — Download card picture">⬇ कार्ड तस्वीर उतारो</button>
+<button id="share-card-share" type="button" aria-label="कार्ड तस्वीर भेजो — Send card picture">📤 कार्ड तस्वीर भेजो</button>
+<div id="share-card-manual" hidden>
+<label id="share-card-copy-label" for="share-card-copy">📋 लिंक हाथ से कॉपी करो — डिब्बे पर टैप करके पूरा लिंक चुनो</label>
+<input id="share-card-copy" type="text" readonly aria-label="लिंक हाथ से कॉपी करो — डिब्बे पर टैप करके पूरा लिंक चुनो, Copy the link by hand">
+</div>
+</div>
+<div id="share-notice"></div>
+<select id="projects" aria-label="मेरे गेम My games"></select>
+<span id="save-status" role="status" aria-live="polite"></span>
+</div>
+<section class="rules" aria-label="नियम Rules">
+<h2>नियम — जब / अगर / तो</h2>
+<label for="rule-when"><span id="rule-when-label">जब</span> <select id="rule-when" aria-label="जब — When"></select></label>
+<label for="rule-then"><span id="rule-then-label">तो</span> <select id="rule-then" aria-label="तो — Then"></select></label>
+<div id="rule-when-params"></div><div id="rule-then-params"></div><p id="rule-preview" aria-live="polite"></p>
+<button id="rule-add" type="button" aria-label="नियम जोड़ो — Add rule">नियम जोड़ो</button>
+<ul id="rules-list" aria-label="बने नियम Rules list"></ul>
+</section>
+<section class="feedback" aria-label="पायलट राय Pilot feedback">
+<details class="feedback-details" id="feedback-details">
+<summary id="feedback-summary">💬 पायलट राय दो (चाहो तो बाद में)</summary>
+<h2>पायलट राय — Pilot feedback</h2>
+<p>राय सिर्फ़ इसी फ़ोन पर रहती है, कहीं भेजी नहीं जाती। Summary copy करके tutor को दे सकते हो।</p>
+<p id="feedback-optional-note">ये भरना ज़रूरी नहीं है। पहले गेम बनाओ और खेलो — राय बाद में भी दे सकते हो।</p>
+<fieldset><legend>कितना अच्छा लगा? (1-5)</legend>
+<label><input type="radio" name="fb-rating" value="1" aria-label="रेटिंग 1 / Rating 1">1</label>
+<label><input type="radio" name="fb-rating" value="2" aria-label="रेटिंग 2 / Rating 2">2</label>
+<label><input type="radio" name="fb-rating" value="3" aria-label="रेटिंग 3 / Rating 3">3</label>
+<label><input type="radio" name="fb-rating" value="4" aria-label="रेटिंग 4 / Rating 4">4</label>
+<label><input type="radio" name="fb-rating" value="5" aria-label="रेटिंग 5 / Rating 5">5</label>
+</fieldset>
+<label><span id="fb-easy-label">क्या आसान था?</span> <input id="fb-easy" type="text" maxlength="500" aria-label="क्या आसान था What was easy"></label>
+<label><span id="fb-hard-label">क्या मुश्किल था?</span> <input id="fb-hard" type="text" maxlength="500" aria-label="क्या मुश्किल था What was hard"></label>
+<label><span id="fb-phone-label">फ़ोन मॉडल (चाहो तो)</span> <input id="fb-phone" type="text" maxlength="60" aria-label="फ़ोन मॉडल (चाहो तो) Phone model (optional)"></label>
+<label><span id="fb-return-label">दोबारा आओगे?</span> <select id="fb-return" aria-label="दोबारा आओगे Will you return"><option value="">चुनो</option><option value="haan">हाँ</option><option value="na">ना</option></select></label>
+<button id="feedback-copy" type="button" aria-label="राय का सारांश कॉपी करो Copy feedback summary">राय का सारांश कॉपी करो</button>
+<p id="feedback-status" role="status" aria-live="polite"></p>
+</details>
+</section>
 </main>
 <footer>
-  <p lang="en">MIT open source · Editor free forever · Maker tool — never play-and-earn. · <a href="docs/BOARD.md">Honest board</a> · <a href="docs/CREATOR-GUIDE.md">Creator guide</a> · <a href="docs/PERF-GATE.md">Perf gate</a></p>
+<p lang="en">MIT open source · Editor free forever · Maker tool — never play-and-earn. · <a href="docs/BOARD.md">Honest board</a> · <a href="docs/CREATOR-GUIDE.md">Creator guide</a> · <a href="docs/PERF-GATE.md">Perf gate</a></p>
 </footer>
 <script type="module" src="src/app.js"></script>
 </body>

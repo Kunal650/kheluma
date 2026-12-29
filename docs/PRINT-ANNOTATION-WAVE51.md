@@ -1,5 +1,13 @@
 # Print Annotation Aur — Wave 51 Task 319
 
+> **Wave 53 sweep note:** basefont parivaar ke aur roop Wave 52
+> Task 324 mein aage band hue (`docs/PRINT-BASEFONT-WAVE52.md`):
+> xmp/li/dd/dt/search ka p band karna, rb/rtc implied end tag,
+> caption/td seema, frame void — paanch chhed-parivaar synthetic
+> saabit karke band hue. Neeche ki sim seemaein ab bhi waisi
+> hain. Ye doc us samay ka record hai. Asal print ab bhi
+> UNTESTED hai.
+
 Wave 50 mein annotation-xml breakout pop, nested
 style aur style ke andar noscript band hue the
 (`docs/PRINT-CROSS-NESTED-WAVE50.md`). Is task mein

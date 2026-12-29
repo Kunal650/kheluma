@@ -1,5 +1,14 @@
 # Sim Input Boolean Aur — Wave 51 Task 318
 
+> **Wave 53 sweep note:** snapshot aur input-holder ke kinare
+> Wave 52 Task 323 mein aage band hue
+> (`docs/SIM-SNAPSHOT-WAVE52.md`): keyboard+touch ek hi action
+> par ek chhodne se doosra daba bhi band ho jaata tha — ab har
+> source ka apna holder hai; snapshot ke baad mutation, frozen/
+> sealed, palatne wala proxy bhi pin hue. Normal hash waisa hi
+> hai. Ye doc us samay ka record hai. Real phone ab bhi
+> UNTESTED hai.
+
 Wave 50 (`docs/SIM-BOOLEAN-WAVE50.md`) mein input `'false'`/1/object
 dabaa maana jaana fix hua tha. Is wave mein keyboard/touch/replay/
 export player ke bache input roop: poora input string/number/null/

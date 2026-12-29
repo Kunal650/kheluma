@@ -1,5 +1,4 @@
 // Kheluma tutorial completion tracking — sirf local
-
 // Ids yahin hain taaki ye module lazy tutorial-leve
 export const TUTORIAL_LEVEL_IDS = Object.freeze([
   'tutorial-1-pehla-kadam', 'tutorial-2-chaabi-darwaaza',
@@ -7,11 +6,9 @@ export const TUTORIAL_LEVEL_IDS = Object.freeze([
 ]);
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 import { storageOps } from './storage.js'; // Task 171: shared adapter picker
-
 export const TUTORIAL_PROGRESS_KEY = 'kheluma-tutorial-progress-v1';
 export const TUTORIAL_PROGRESS_VERSION = 1;
-
-/** UI labels (Hindi first; en/hinglish alongside, l */
+// UI labels (Hindi first; en/hinglish alongside, l
 export const TUTORIAL_PROGRESS_LABELS = triTable({
   done: ["✓ पूरा हुआ", "✓ Completed", "✓ Poora hua"],
   // Wave 39 Task 259: done=1 par ekvachan kriya (पू
@@ -22,20 +19,16 @@ export const TUTORIAL_PROGRESS_LABELS = triTable({
   reset: ["↺ सीखो गाइड के ✓ निशान मिटाओ", "↺ Clear tutorial ✓ marks", "↺ Seekho guide ke ✓ nishaan mitao"],
   resetConfirm: ["सीखो गाइड के सारे ✓ निशान मिटा दें? तुम्हारे गेम नहीं मिटेंगे।", "Clear all tutorial ✓ marks? Your games will not be deleted.", "Seekho guide ke saare ✓ nishaan mita dein? Tumhare game nahi mitenge."],
 });
-
-/** Labels for `lang`, falling back to Hindi (Hindi- */
+// Labels for `lang`, falling back to Hindi (Hindi-
 export function tutorialProgressLabels(lang) {
   return TUTORIAL_PROGRESS_LABELS[lang] ?? TUTORIAL_PROGRESS_LABELS.hi;
 }
-
 // storage adapter normalisation (same contract as o
-
 function adaptStorage(storage) {
   const ops = storageOps(storage);
   return !ops || (!ops.get && !ops.set) ? null : ops;
 }
-
-/** Tutorial-progress tracker banao. Options {storag */
+// Tutorial-progress tracker banao. Options {storag
 export function createTutorialProgress({
   storage,
   levelIds = TUTORIAL_LEVEL_IDS,
@@ -53,8 +46,7 @@ export function createTutorialProgress({
   // True while writes actually land in storage; fli
   let persisted = Boolean(store?.set);
   let completed = new Set();
-
-  /** Sanitised completed-id set from the stored rec */
+  // Sanitised completed-id set from the stored rec
   function readStored() {
     if (!store?.get) return null;
     let raw;
@@ -77,7 +69,6 @@ export function createTutorialProgress({
     }
     return new Set(record.completed.filter((id) => known.has(id)));
   }
-
   function writeStored() {
     if (!store?.set) {
       persisted = false;
@@ -95,26 +86,24 @@ export function createTutorialProgress({
       return false;
     }
   }
-
   completed = readStored() ?? new Set();
-
   const tracker = {
-    /** Whether completions are actually being saved */
+    // Whether completions are actually being saved
     get persisted() {
       return persisted;
     },
-    /** Total tutorial levels tracked. */
+    // Total tutorial levels tracked.
     get total() {
       return ids.length;
     },
-    /** Completed level ids, in play order (a copy). */
+    // Completed level ids, in play order (a copy).
     completedIds() {
       return ids.filter((id) => completed.has(id));
     },
     isComplete(id) {
       return completed.has(id);
     },
-    /** { done, total, allDone, completed } for the */
+    // { done, total, allDone, completed } for the
     summary() {
       const done = tracker.completedIds();
       return {
@@ -124,7 +113,7 @@ export function createTutorialProgress({
         completed: done,
       };
     },
-    /** Level poora mark + save: {ok,newlyCompleted, */
+    // Level poora mark + save: {ok,newlyCompleted,
     markComplete(id) {
       if (!known.has(id)) {
         return {
@@ -151,7 +140,7 @@ export function createTutorialProgress({
         persisted,
       };
     },
-    /** Saare ✓ bhool jao (sirf is module ki key). * */
+    // Saare ✓ bhool jao (sirf is module ki key). *
     reset() {
       completed = new Set();
       let cleared = false;

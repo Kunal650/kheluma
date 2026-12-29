@@ -1,19 +1,15 @@
 import { validateGame } from './schema.js';
 import { sanitizeGame, gameFilename } from './transfer.js';
 import { escapeHTML } from './signboard.js';
-
 export const EXPORT_MAX_BYTES = 2 * 1024 * 1024;
-/** Runtime source (css + jsModules) ki hard cap — i */
+// Runtime source (css + jsModules) ki hard cap — i
 export const EXPORT_MAX_RUNTIME_CHARS = 8 * 1024 * 1024;
-
-/** Languages the exported player UI can speak. Hind */
+// Languages the exported player UI can speak. Hind
 export const EXPORT_LANGS = ['hi', 'en', 'hinglish'];
-
-/** Unknown/missing lang -> 'hi' (Hindi-first, never */
+// Unknown/missing lang -> 'hi' (Hindi-first, never
 export function normalizeExportLang(lang) {
   return EXPORT_LANGS.includes(lang) ? lang : 'hi';
 }
-
 function nameLang(name, lang) {
   const dev = (String(name).match(/[\u0900-\u097F]/g) || []).length;
   const lat = (String(name).match(/[A-Za-z]/g) || []).length;
@@ -21,7 +17,6 @@ function nameLang(name, lang) {
   if (lat > dev) return lang === 'en' ? 'en' : 'hi-Latn';
   return lang === 'hinglish' ? 'hi-Latn' : lang;
 }
-
 export const EXPORT_UI = {
   hi: {
     htmlLang: 'hi',
@@ -57,7 +52,7 @@ export const EXPORT_UI = {
     footer: 'Kheluma se banaya gaya — game banana hamesha muft, MIT open source. Banane ka auzaar hai — khelkar kamai wala nahi.',
   },
 };
-/** Modules the standalone player needs. `sfx` is op */
+// Modules the standalone player needs. `sfx` is op
 export const EXPORT_REQUIRED_MODULES = [
   'signboard',
   'rules',
@@ -69,28 +64,23 @@ export const EXPORT_REQUIRED_MODULES = [
   'strings',
 ];
 const MODULE_ORDER = [...EXPORT_REQUIRED_MODULES, 'sfx'];
-
 function err(code, message) {
   return { code, path: '', message };
 }
-
 function byteLength(text) {
   return new TextEncoder().encode(text).length;
 }
-
-/** 'src/sim.js' | './sim.js' | 'sim.js' | 'sim' -> */
+// 'src/sim.js' | './sim.js' | 'sim.js' | 'sim' ->
 function normalizeModuleName(name) {
   return String(name).split('/').pop().replace(/\.m?js$/, '');
 }
-
 const IMPORT_FROM_RE = /^\s*import\s+(.+?)\s+from\s+(['"])([^'"]+)\2\s*;?\s*$/;
 const IMPORT_SIDE_EFFECT_RE = /^\s*import\s+(['"])([^'"]+)\1\s*;?\s*$/;
 const EXPORT_DECL_RE =
   /^(\s*)export\s+(async\s+function|function|class|const|let|var)\s+([A-Za-z_$][\w$]*)/;
 const EXPORT_LIST_RE =
   /^\s*export\s*\{([^}]*)\}\s*(?:from\s+(['"])([^'"]+)\2)?\s*;?\s*$/;
-
-/** '{a, b as c}' parse karo (import direction). */
+// '{a, b as c}' parse karo (import direction).
 function parseBindings(text) {
   const inner = text.trim().replace(/^\{/, '').replace(/\}$/, '');
   if (!inner.trim()) return [];
@@ -103,8 +93,7 @@ function parseBindings(text) {
       return { first, second: second || first };
     });
 }
-
-/** Transform one ES module source into registry-IIF */
+// Transform one ES module source into registry-IIF
 function transformModule(name, source) {
   const lines = source.split('\n');
   const out = [];
@@ -119,10 +108,8 @@ function transformModule(name, source) {
       `module "${name}": ${what} is not supported in single-file export`
     ),
   });
-
   for (let i = 0; i < lines.length; i++) {
     let line = lines[i];
-
     if (line.includes('import')) {
       if (/^\s*import\s*\{/.test(line) && !IMPORT_FROM_RE.test(line)) {
         const start = i;
@@ -130,7 +117,6 @@ function transformModule(name, source) {
         if (i >= lines.length) return unsupported('unterminated import');
         line = lines.slice(start, i + 1).join(' ');
       }
-
       const importFrom = line.match(IMPORT_FROM_RE);
       if (importFrom) {
         const [, bindings, , specifier] = importFrom;
@@ -158,7 +144,6 @@ function transformModule(name, source) {
       }
       if (/^\s*import[\s({]/.test(line)) return unsupported('import form');
     }
-
     if (!line.includes('export')) {
       out.push(line);
       continue;
@@ -193,10 +178,8 @@ function transformModule(name, source) {
       continue;
     }
     if (/^\s*export[\s{]/.test(line)) return unsupported('export form');
-
     out.push(line);
   }
-
   const body = out.join('\n');
   if (/\bimport\s*\(/.test(body)) return unsupported('dynamic import()');
   let depth = 0;
@@ -216,11 +199,9 @@ function transformModule(name, source) {
       }
     }
   }
-
   return { code: body, deps, imports, reExports, exportMap, exportEntries };
 }
-
-/** Topological order (deps first); cycle par null. */
+// Topological order (deps first); cycle par null.
 function orderModules(transformed) {
   const rank = (name) => {
     const idx = MODULE_ORDER.indexOf(name);
@@ -248,7 +229,6 @@ function orderModules(transformed) {
   for (const name of names) visit(name);
   return cycle ? null : ordered;
 }
-
 const EXTERNAL_PATTERNS = [
   { re: /@import\b/, what: '@import' },
   { re: /url\(\s*['"]?\s*(?:https?:)?\/\//i, what: 'url(//...)' },
@@ -271,14 +251,12 @@ const EXTERNAL_PATTERNS = [
   { re: /(?<![-\w])action\s*=\s*['"]?\s*(?:https?:)?\/\//i, what: 'form action to external URL' },
   { re: /http-equiv\s*=\s*['"]?\s*refresh/i, what: 'meta refresh' },
 ];
-
 function scanExternal(text, where, findings) {
   for (const { re, what } of EXTERNAL_PATTERNS) {
     if (re.test(text)) findings.push(`${where}: ${what}`);
   }
 }
-
-/** Escape a JSON text for safe embedding inside an */
+// Escape a JSON text for safe embedding inside an
 function escapeJsonForScript(json) {
   return json
     .replace(/</g, '\\u003c')
@@ -287,15 +265,13 @@ function escapeJsonForScript(json) {
     .replace(/\u2028/g, '\\u2028')
     .replace(/\u2029/g, '\\u2029');
 }
-
-/** Inlined source mein script/style breakout neutra */
+// Inlined source mein script/style breakout neutra
 function escapeInlineJs(source) {
   return source.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
 }
 function escapeInlineCss(source) {
   return source.replace(/<\/style/gi, '<\\/style').replace(/<!--/g, '<\\!--');
 }
-
 const REGEX_AFTER_KEYWORD = new Set([
   'return', 'typeof', 'case', 'delete', 'void', 'in', 'instanceof',
   'new', 'do', 'else', 'yield', 'await', 'throw',
@@ -314,7 +290,6 @@ const PUNCT2 = [
   '=>', '==', '!=', '<=', '>=', '&&', '||', '??', '?.', '++', '--',
   '+=', '-=', '*=', '/=', '%=', '**', '<<', '>>', '&=', '|=', '^=',
 ];
-
 function scanJsString(src, i) {
   const quote = src[i];
   let j = i + 1;
@@ -326,7 +301,6 @@ function scanJsString(src, i) {
   }
   return j;
 }
-
 function scanJsTemplate(src, i) {
   let j = i + 1;
   while (j < src.length) {
@@ -338,8 +312,7 @@ function scanJsTemplate(src, i) {
   }
   return j;
 }
-
-/** '${' ke baad matching '}' ke baad ka index. */
+// '${' ke baad matching '}' ke baad ka index.
 function scanJsTemplateExpr(src, i) {
   let j = i;
   let depth = 1;
@@ -396,8 +369,7 @@ function scanJsTemplateExpr(src, i) {
   }
   return j;
 }
-
-/** Space needed between two tokens so joining canno */
+// Space needed between two tokens so joining canno
 function minifySpaceIfNeeded(prev, tok) {
   const pLast = prev.text[prev.text.length - 1];
   const tFirst = tok.text[0];
@@ -411,8 +383,7 @@ function minifySpaceIfNeeded(prev, tok) {
   if (pLast === '.' && tok.kind === 'number') return ' ';
   return '';
 }
-
-/** Separator between two tokens: '\n', ' ' or '' (s */
+// Separator between two tokens: '\n', ' ' or '' (s
 function minifySeparator(prev, tok) {
   if (!tok.newlineBefore) return minifySpaceIfNeeded(prev, tok);
   if (prev.kind === 'word' && RESTRICTED_KEYWORD.has(prev.text) &&
@@ -440,7 +411,6 @@ function minifySeparator(prev, tok) {
   }
   return '\n';
 }
-
 function tokenizeJsUncached(source) {
   const src = String(source);
   const tokens = [];
@@ -471,7 +441,6 @@ function tokenizeJsUncached(source) {
     if (prev.kind !== 'punct') return false;
     return ![')', ';', '{', '}', '=>'].includes(prev.text);
   };
-
   while (i < src.length) {
     const c = src[i];
     if (c === ' ' || c === '\t' || c === '\r' || c === '\n' ||
@@ -557,10 +526,8 @@ function tokenizeJsUncached(source) {
     push(text, 'punct', closesBlock === undefined ? undefined : { closesBlock });
     i += text.length;
   }
-
   return tokens;
 }
-
 const tokenCache = new Map();
 let tokenCacheChars = 0;
 function tokenizeJs(source) {
@@ -576,7 +543,6 @@ function tokenizeJs(source) {
   tokenCacheChars += src.length;
   return tokens;
 }
-
 function minifyJs(source) {
   const tokens = tokenizeJs(source);
   let out = '';
@@ -589,8 +555,7 @@ function minifyJs(source) {
   }
   return out;
 }
-
-/** Conservative CSS minifier: comments/extra whites */
+// Conservative CSS minifier: comments/extra whites
 function minifyCss(source) {
   const src = String(source);
   let out = '';
@@ -641,11 +606,9 @@ function minifyCss(source) {
   }
   return out.trim();
 }
-
 const PLAYER_STRING_KEYS = ['score', 'won', 'restart', 'sound'];
 const DEPTH_DELTA = { '{': [1, 0, 0], '}': [-1, 0, 0], '(': [0, 1, 0],
   ')': [0, -1, 0], '[': [0, 0, 1], ']': [0, 0, -1] };
-
 function matchDecl(src, tokens, k) {
   let j = k;
   let kind = tokens[j].text;
@@ -691,7 +654,6 @@ function matchDecl(src, tokens, k) {
   }
   return 'failed';
 }
-
 function topDecls(src) {
   const tokens = tokenizeJs(src);
   const decls = []; let failed = false;
@@ -714,13 +676,11 @@ function topDecls(src) {
   }
   return { decls, failed };
 }
-
 function blankLiterals(src, replacer) {
   return tokenizeJs(src).map((t) =>
     ['string', 'template', 'regex'].includes(t.kind)
       ? replacer(t.kind, t.text) : t.text).join(' ');
 }
-
 const WORD_MATCH_RE = /[A-Za-z_$][\w$]*/g;
 function refWordCounts(src, counts = new Map()) {
   for (const t of tokenizeJs(src)) {
@@ -743,7 +703,6 @@ function refWordCounts(src, counts = new Map()) {
   return counts;
 }
 const refWords = (src) => new Set(refWordCounts(src).keys());
-
 function pureVarDecl(src, decl) {
   const text = blankLiterals(src.slice(decl.start, decl.end),
     (kind) => (kind === 'template' ? '`0`' : '0'));
@@ -765,7 +724,6 @@ function pureVarDecl(src, decl) {
   }
   return true;
 }
-
 function removeSpans(code, spans) {
   const parts = [];
   let pos = 0;
@@ -783,7 +741,6 @@ function removeSpans(code, spans) {
   parts.push(code.slice(pos));
   return parts.join('');
 }
-
 function dropDeadDecls(code, keepNames) {
   const { decls } = topDecls(code);
   if (!decls.length) return code;
@@ -806,9 +763,7 @@ function dropDeadDecls(code, keepNames) {
   }
   return removeSpans(code, decls.filter((x) => !live.has(x.name)));
 }
-
 const IMPORT_LINE_RE = /^const \{([^}]*)\} = __kheluma_modules\[("[^"]*")\];$/;
-
 function pruneImports(code, keepNames) {
   const lines = code.split('\n');
   let inHeader = true;
@@ -849,7 +804,6 @@ function pruneImports(code, keepNames) {
   }
   return out.join('\n');
 }
-
 function pureModule(code) {
   const { decls, failed } = topDecls(code);
   if (failed) return false;
@@ -857,7 +811,6 @@ function pureModule(code) {
     .split('\n').filter((l) => !IMPORT_LINE_RE.test(l)).join('\n');
   return minifyJs(rest).replace(/;/g, '').trim() === '';
 }
-
 function bootRefs() {
   const src = khelumaExportBootstrap.toString();
   const refs = new Map();
@@ -867,7 +820,6 @@ function bootRefs() {
   }
   return refs;
 }
-
 function slimStrings(code) {
   const rows = topDecls(code).decls.find((d) => d.name === 'ROWS' && d.kind === 'var');
   if (!rows) return code;
@@ -885,7 +837,6 @@ function slimStrings(code) {
   return code.slice(0, rows.start) +
     `const ROWS = ${JSON.stringify(slim)};` + code.slice(rows.end);
 }
-
 const PLAYER_RULE_EXPORTS = new Set(['createRuleEngine', 'validateRules',
   'MAX_RULES', 'MAX_RULE_TEXT_CHARS', 'RULE_SOUNDS', 'normalizeRuleLang',
   'truncateGraphemes']);
@@ -949,7 +900,6 @@ function slimRules(code) {
   }
   return /HINGLISH_ENTRIES|PARAM_FORM_META/.test(out) ? code : out;
 }
-
 function shrinkRuntime(transformed) {
   const refs = bootRefs();
   const inlined = new Set(); const queue = [];
@@ -970,7 +920,6 @@ function shrinkRuntime(transformed) {
     if (!inlined.has(name) && !pureModule(mod.code)) enqueue(name);
   }
   drain();
-
   const usedExports = new Map();
   const markUsed = (mod, exported) => {
     if (!usedExports.has(mod)) usedExports.set(mod, new Set());
@@ -1043,7 +992,6 @@ function shrinkRuntime(transformed) {
     }
   }
   const canSlimStrings = [...stringsImports].every((n) => n === 'tri' || n === 'triTable');
-
   const result = new Map();
   for (const name of inlined) {
     const mod = transformed.get(name);
@@ -1072,7 +1020,6 @@ function shrinkRuntime(transformed) {
   }
   return result;
 }
-
 function khelumaExportBootstrap(exportLang) {
   var M = __kheluma_modules;
   var game = __KHELUMA_GAME__;
@@ -1131,7 +1078,6 @@ function khelumaExportBootstrap(exportLang) {
     M.touch.bindTouchButtons(touchEl, input);
   }
   M.input.attachKeyboard(doc.defaultView || doc, input);
-
   var sfx = null;
   if (M.sfx && typeof M.sfx.createSfx === 'function') {
     try { sfx = M.sfx.createSfx(); } catch (e) { sfx = null; }
@@ -1152,7 +1098,6 @@ function khelumaExportBootstrap(exportLang) {
       syncMute();
     }
   }
-
   var musicStarted = false;
   function startGameMusic() {
     if (musicStarted || !sfx || !sfx.startMusic) return;
@@ -1175,7 +1120,6 @@ function khelumaExportBootstrap(exportLang) {
       if (sfx && sfx.setMusicVolume) sfx.setMusicVolume(Number(volEl.value) / 100);
     });
   }
-
   var EVENT_TO_RULE = {
     coin: 'coinCollected', key: 'keyCollected', doorOpen: 'doorOpened',
     switch: 'switchPressed', checkpoint: 'checkpointReached', enemyStomp: 'enemyStomped',
@@ -1184,7 +1128,6 @@ function khelumaExportBootstrap(exportLang) {
   var ruleEngine = null;
   var stomps = 0;
   var cardOpen = false;
-
   function hideCard() {
     if (cardEl) { cardEl.hidden = true; if (cardEl.innerHTML !== '') cardEl.innerHTML = ''; }
     cardOpen = false;
@@ -1308,7 +1251,6 @@ function khelumaExportBootstrap(exportLang) {
     restartBtn.addEventListener('click', restart);
   }
   restart();
-
   var last = performance.now();
   var acc = 0;
   function frame(now) {
@@ -1331,7 +1273,6 @@ function khelumaExportBootstrap(exportLang) {
   }
   requestAnimationFrame(frame);
 }
-
 const FALLBACK_CSS = [
   '*{box-sizing:border-box}',
   'body{margin:0;font-family:system-ui,"Noto Sans Devanagari",sans-serif;background:#fff8ec;color:#2b2118}',
@@ -1347,52 +1288,67 @@ const FALLBACK_CSS = [
 ].join('\n');
 const EXPORT_CSS = '.export-bar{display:flex;gap:6px;align-items:center;margin:6px 0}'
   + ':focus-visible{outline:3px solid #1c6b3c;outline-offset:2px}';
-
 function buildRuntimeBundle(provided, css) {
+  // Task 326: badSources = fail source (cache self-heal).
   const transformed = new Map();
   for (const [name, source] of provided) {
     const result = transformModule(name, source);
-    if (result.error) return { errors: [result.error], externalRequests: 0 };
+    if (result.error) {
+      return { errors: [result.error], externalRequests: 0, badSources: [name] };
+    }
     transformed.set(name, result);
   }
   for (const name of MODULE_ORDER) {
     const result = transformed.get(name);
     if (!result || result.exportMap.size) continue;
     if (name === 'sfx') { transformed.delete(name); continue; }
-    return { externalRequests: 0, errors: [err('EXPORT_MISSING_RUNTIME',
-      `module "${name}" has no exports (empty or wrong file)`)] };
+    return { externalRequests: 0, badSources: [name],
+      errors: [err('EXPORT_MISSING_RUNTIME',
+        `module "${name}" has no exports (empty or wrong file)`)] };
   }
   const ordered = orderModules(transformed);
   if (!ordered) {
-    return { externalRequests: 0,
+    return { externalRequests: 0, badSources: [...transformed.keys()],
       errors: [err('EXPORT_CYCLE', 'runtime modules have an import cycle')] };
   }
   const unresolved = [];
+  const unresolvedBad = new Set();
   for (const [name, result] of transformed) {
     for (const dep of result.deps) {
-      if (!transformed.has(dep)) unresolved.push(`${name} -> ${dep}`);
+      if (!transformed.has(dep)) {
+        unresolved.push(`${name} -> ${dep}`);
+        unresolvedBad.add(name); unresolvedBad.add(dep);
+      }
     }
     for (const { dep, exported } of result.imports) {
       const target = transformed.get(dep);
       if (target && !target.exportMap.has(exported)) {
         unresolved.push(`${name} -> ${dep}.${exported}`);
+        // Galti dono taraf ho sakti hai, dono saaf.
+        unresolvedBad.add(name); unresolvedBad.add(dep);
       }
     }
   }
   if (unresolved.length) {
-    return { externalRequests: 0, errors: [err('EXPORT_MISSING_RUNTIME',
-      `unresolved ${unresolved.length} ` +
-        `import${unresolved.length === 1 ? '' : 's'}: ${unresolved.join(', ')}`)] };
+    return { externalRequests: 0, badSources: [...unresolvedBad],
+      errors: [err('EXPORT_MISSING_RUNTIME',
+        `unresolved ${unresolved.length} ` +
+          `import${unresolved.length === 1 ? '' : 's'}: ${unresolved.join(', ')}`)] };
   }
-
   const findings = [];
   scanExternal(css, 'css', findings);
   for (const name of ordered) scanExternal(provided.get(name), `module "${name}"`, findings);
   if (findings.length) {
-    return { externalRequests: findings.length, errors: [err(
-      'EXPORT_EXTERNAL_REF',
-      `export would load ${findings.length} external ` +
-        `resource${findings.length === 1 ? '' : 's'}: ${findings.join('; ')}`)] };
+    const bad = new Set();
+    for (const f of findings) {
+      const m = f.match(/^(?:css|module "([^"]+)"):/);
+      if (m) bad.add(m[1] ?? 'css');
+    }
+    return { externalRequests: findings.length, badSources: [...bad],
+      errors: [err(
+        'EXPORT_EXTERNAL_REF',
+        `export would load ${findings.length} external ` +
+          `resource${findings.length === 1 ? '' : 's'}: ${findings.join('; ')}`)] };
   }
   const urlWarnings = [];
   for (const name of ordered) {
@@ -1405,7 +1361,6 @@ function buildRuntimeBundle(provided, css) {
     code: 'EXTERNAL_URL_TEXT', path: 'css',
     message: 'css contains a URL in text/comments (loads nothing)',
   });
-
   const shrunk = shrinkRuntime(transformed);
   const moduleCode = ordered.filter((name) => shrunk.has(name))
     .map((name) => {
@@ -1418,8 +1373,7 @@ function buildRuntimeBundle(provided, css) {
     styleCss: escapeInlineCss(minifyCss(css)),
     bootstrapCode: escapeInlineJs(minifyJs(khelumaExportBootstrap.toString())) };
 }
-
-// Task 321: toota/stub sfx drop (degraded), export fail nahi.
+// Task 321: toota sfx drop (degraded), export fail nahi.
 function sfxUsable(provided) {
   const source = provided.get('sfx');
   if (typeof source !== 'string') return false;
@@ -1433,13 +1387,11 @@ function sfxUsable(provided) {
       return !t.error && t.exportMap.has(exported);
     });
 }
-// Rule-hi-nahi css (comment/JSON) style nahi; external css
-// bundle mein pehle ki tarah EXPORT_EXTERNAL_REF fail hogi.
+// Rule-hi-nahi css style nahi; external EXPORT_EXTERNAL_REF fail.
 function cssUsable(css) {
   return typeof css === 'string' && !css.trimStart().startsWith('<') &&
     /[^{}]+\{[^{}]*:[^{}]*\}/.test(css.replace(/\/\*[\s\S]*?\*\//g, ''));
 }
-
 let bundleCache = null;
 function runtimeBundle(provided, css) {
   const entries = [...provided.entries()];
@@ -1452,7 +1404,6 @@ function runtimeBundle(provided, css) {
   }
   return bundleCache.bundle;
 }
-
 export function formatKb(bytes) {
   const n = Number.isFinite(bytes) && bytes > 0 ? bytes : 0;
   if (n < 1024) return `${n} B`;
@@ -1462,15 +1413,13 @@ export function formatKb(bytes) {
   }
   return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 }
-
-/** Safe download filename for the exported game: '< */
+// Safe download filename for the exported game: '<
 export function exportFilename(game) {
   const name =
     game && typeof game === 'object' && !Array.isArray(game) ? game.name : undefined;
   return gameFilename(name).replace(/\.json$/, '.html');
 }
-
-/** Single-file HTML export: buildExportHtml(game,so */
+// Single-file HTML export: buildExportHtml(game,so
 export function buildExportHtml(game, runtimeSources = {}, options = {}) {
   const filename = exportFilename(game);
   const opts = typeof options === 'string' ? { lang: options }
@@ -1481,24 +1430,23 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
   );
   const ui = EXPORT_UI[lang];
   let degraded = []; // Task 321: ['sfx'|'css'] jo file mein nahi gaya
-  const fail = (errors, warnings = [], externalRequests = 0) => ({
+  const fail = (errors, warnings = [], externalRequests = 0, badSources = []) => ({
     ok: false,
     html: null,
     bytes: 0,
     overCap: false,
     lang,
     degraded,
+    badSources, // Task 326: app cache self-heal ke liye
     sizeReport: { hi: '', en: '', hinglish: '' },
     externalRequests,
     filename,
     errors,
     warnings,
   });
-
   const { ok, errors } = validateGame(game);
   if (!ok) return fail(errors);
   const { game: clean, warnings } = sanitizeGame(game);
-
   const sources =
     runtimeSources && typeof runtimeSources === 'object' ? runtimeSources : {};
   const jsModules =
@@ -1521,10 +1469,12 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
           `runtime sources exceed ${EXPORT_MAX_RUNTIME_CHARS} chars`
         ),
       ],
-      warnings
+      warnings,
+      0,
+      ['css', ...provided.keys()] // Task 326: bada zehreela cache atke nahi
     );
   }
-  // Task 321: degraded haalat; warning sirf bani file par.
+  // Task 321: degraded; warning sirf bani file par.
   if (!sfxUsable(provided)) {
     provided.delete('sfx');
     degraded.push('sfx');
@@ -1544,7 +1494,6 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
       warnings
     );
   }
-
   const cssFindings = [];
   if (typeof sources.css === 'string') scanExternal(sources.css, 'css', cssFindings);
   const css = cssOk || cssFindings.length
@@ -1552,7 +1501,7 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
   const bundle = runtimeBundle(provided, css);
   if (bundle.errors) {
     return fail(bundle.errors.map((e) => ({ ...e })), warnings,
-      bundle.externalRequests);
+      bundle.externalRequests, bundle.badSources ?? []);
   }
   warnings.push(...bundle.urlWarnings.map((w) => ({ ...w })));
   for (const name of degraded) warnings.push({ // Task 321
@@ -1560,7 +1509,6 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
     message: `exported file degraded: ${name} missing or broken`,
   });
   const moduleCode = bundle.moduleCode;
-
   const gameJson = escapeJsonForScript(JSON.stringify(clean));
   const title = escapeHTML(clean.name);
   const script = [
@@ -1570,7 +1518,6 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
     moduleCode,
     `(${bundle.bootstrapCode})(${JSON.stringify(lang)});`,
   ].join('\n');
-
   const html = [
     '<!DOCTYPE html>',
     `<html lang="${ui.htmlLang}">`,
@@ -1608,7 +1555,6 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
     '</html>',
     '',
   ].join('\n');
-
   const bytes = byteLength(html);
   const overCap = bytes > EXPORT_MAX_BYTES;
   if (overCap) {
@@ -1625,6 +1571,7 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
     overCap,
     lang,
     degraded,
+    badSources: [],
     sizeReport: {
       hi: `फ़ाइल का आकार: ${formatKb(bytes)} (सीमा ${formatKb(EXPORT_MAX_BYTES)}) · बाहर से लोड: 0 · इंटरनेट के बिना चलेगी${overCap ? ' · ⚠️ सीमा से बड़ी है' : ''}`,
       en: `File size: ${formatKb(bytes)} (cap ${formatKb(EXPORT_MAX_BYTES)}) · External requests: 0 · Plays offline${overCap ? ' · ⚠️ over cap' : ''}`,

@@ -1,5 +1,12 @@
 # Print Basefont Aur — Wave 52 Task 324
 
+> **Wave 53 sweep note:** neeche "board numbers nahi badle,
+> kuch push nahi hua" integration se pehle ki haalat hai —
+> Wave 52 integration ho gaya hai, current board
+> `docs/BOARD.md` par hai. Guard PASS hone se print PASS nahi
+> hota — ye sach barkaraar hai. Ye doc us samay ka record hai.
+> Asal print ab bhi UNTESTED hai.
+
 Wave 51 mein integration point ke andar
 basefont/bgsound/isindex/frameset ka nakli shield
 band hua tha (`docs/PRINT-ANNOTATION-WAVE51.md`).

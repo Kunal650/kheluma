@@ -1,8 +1,6 @@
 // Kheluma service worker (PWA offline). Versioned cache: har
-
-const CACHE_VERSION = 'v54'; // v54: Wave 52 (Tasks 321-325) board 322
+const CACHE_VERSION = 'v55'; // v55: Wave 53 (Tasks 326-330) board 327
 const CACHE_NAME = `kheluma-cache-${CACHE_VERSION}`;
-
 // App shell. MUST cover index, styles, manifest, icon and every src/*.js */
 const PRECACHE_URLS = [
   './',
@@ -72,16 +70,14 @@ const PRECACHE_URLS = [
   './src/pilot-time-tracker.js',
   './src/pilot-backup.js',
 ];
-
 self.addEventListener('install', (event) => {
-  // No skipWaiting here (Task 48): updates wait for the user's prompt
+  // No skipWaiting (Task 48): update prompt ka wait kare
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then((cache) => cache.addAll(PRECACHE_URLS)),
   );
 });
-
-// Page accepted the update prompt (src/pwa.js buildSkipWaitingMessage).
+// Page ne prompt accept kiya (pwa.js buildSkipWaitingMessage).
 const SCOPE_PATH = new URL('./', self.location.href).pathname;
 self.addEventListener('message', (event) => {
   const src = event.source && event.source.url ? new URL(event.source.url) : null;
@@ -91,7 +87,6 @@ self.addEventListener('message', (event) => {
     self.skipWaiting();
   }
 });
-
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
@@ -103,13 +98,11 @@ self.addEventListener('activate', (event) => {
       .then(() => self.clients.claim()),
   );
 });
-
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return; // never proxy/cache cross-origin
-
   event.respondWith(
     caches.match(request, { ignoreSearch: true }).then((cached) => {
       if (cached) return cached; // cache-first: offline app shell
@@ -127,7 +120,7 @@ self.addEventListener('fetch', (event) => {
           return response;
         })
         .catch(() => {
-          // Offline navigation fallback: serve the cached app shell.
+          // Offline navigation: cached app shell do.
           if (request.mode === 'navigate') return caches.match('./index.html');
           return Response.error();
         });

@@ -1,5 +1,15 @@
 # Export Runtime Fail Kinare — Wave 51 Task 316
 
+> **Wave 53 sweep note:** degraded sfx/css ki seema Wave 52
+> Task 321 mein aage band hui (`docs/EXPORT-DEGRADED-WAVE52.md`):
+> degraded export pehle chup tha (notice nahi milta tha), toota
+> sfx optional hote hue export bigaadta tha, aur comment-only/
+> JSON css cache zehreela kar deti thi — teeno fix, notice teeno
+> bhasha mein sach bolta hai. Neeche ki baaki seemaein (partial
+> syntax, per-fetch timeout, session cache) ab bhi waisi hain.
+> Ye doc us samay ka record hai. Real phone/screen-reader ab
+> bhi UNTESTED hai.
+
 Wave 50 Task 311 ne 404/khaali runtime par tooti file
 "safal" download hona fix kiya tha
 (`docs/EXPORT-STALE-WAVE50.md`). Ye task uske aage ke

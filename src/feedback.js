@@ -1,7 +1,5 @@
 // Kheluma pilot feedback form logic — Wave 3 Task 5
-
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
-
 export const FEEDBACK_VERSION = 1;
 export const FEEDBACK_STORAGE_KEY = 'kheluma-pilot-feedback';
 export const RATING_MIN = 1;
@@ -11,7 +9,6 @@ export const MAX_HARD_CHARS = 500;
 export const MAX_PHONE_CHARS = 60;
 export const DEFAULT_FEEDBACK_LANG = 'hi';
 export const FEEDBACK_LANGS = ['hi', 'en', 'hinglish'];
-
 export const FEEDBACK_LABELS = triTable({
   title: ['खेलुमा पायलट — तुम्हारी राय', 'Kheluma pilot — your feedback', 'Kheluma pilot — tumhari raay'],
   rating: ['रेटिंग', 'Rating', 'Rating'],
@@ -29,23 +26,19 @@ export const FEEDBACK_LABELS = triTable({
   errReturnAgain: ['“दोबारा आओगे” का जवाब हाँ या ना में दो।', 'Answer "would you come back" with yes or no.', '"Dobara aaoge" ka jawab haan ya na me do.'],
   errNotText: ['ये जवाब शब्दों में होना चाहिए।', 'This answer must be text.', 'Ye jawab shabdon me hona chahiye.'],
 });
-
-/** True when `lang` is one of the supported label l */
+// True when `lang` is one of the supported label l
 export function isFeedbackLang(lang) {
   return FEEDBACK_LANGS.includes(lang);
 }
-
-/** Return `lang` if supported, otherwise the Hindi- */
+// Return `lang` if supported, otherwise the Hindi-
 export function normalizeFeedbackLang(lang) {
   return isFeedbackLang(lang) ? lang : DEFAULT_FEEDBACK_LANG;
 }
-
-/** Labels for `lang` (falls back to Hindi for unkno */
+// Labels for `lang` (falls back to Hindi for unkno
 export function feedbackLabels(lang) {
   return FEEDBACK_LABELS[normalizeFeedbackLang(lang)];
 }
-
-/** HTML text/attribute ke liye escape — user-typed */
+// HTML text/attribute ke liye escape — user-typed
 export function escapeHtml(value) {
   if (value === null || value === undefined) return '';
   return String(value)
@@ -55,16 +48,13 @@ export function escapeHtml(value) {
     .replaceAll('"', '&quot;')
     .replaceAll("'", '&#39;');
 }
-
 function cleanText(value) {
   return value
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
     .trim();
 }
-
 const YES_WORDS = new Set(['haan', 'ha', 'yes', 'y', 'true', 'हाँ', 'हां']);
 const NO_WORDS = new Set(['na', 'nahi', 'nahin', 'no', 'n', 'false', 'ना', 'नहीं']);
-
 function normalizeReturnAgain(value) {
   if (value === true || value === false) return value;
   if (typeof value === 'string') {
@@ -74,19 +64,16 @@ function normalizeReturnAgain(value) {
   }
   return undefined;
 }
-
-/** Feedback validate: rating whole 1-5 zaroori. */
+// Feedback validate: rating whole 1-5 zaroori.
 export function validateFeedback(input, lang = DEFAULT_FEEDBACK_LANG) {
   const labels = feedbackLabels(lang);
   const errors = [];
   const fail = (field, code, message) => errors.push({ field, code, message });
-
   if (input === null || typeof input !== 'object' || Array.isArray(input)) {
     fail('rating', 'rating-invalid', labels.errRating);
     fail('returnAgain', 'return-again-invalid', labels.errReturnAgain);
     return { ok: false, errors, value: null };
   }
-
   const { rating } = input;
   if (
     typeof rating !== 'number' ||
@@ -96,7 +83,6 @@ export function validateFeedback(input, lang = DEFAULT_FEEDBACK_LANG) {
   ) {
     fail('rating', 'rating-invalid', labels.errRating);
   }
-
   const textField = (field, maxChars, longMessage) => {
     const raw = input[field];
     if (raw === undefined || raw === null) return '';
@@ -115,16 +101,13 @@ export function validateFeedback(input, lang = DEFAULT_FEEDBACK_LANG) {
     }
     return cleaned;
   };
-
   const easy = textField('easy', MAX_EASY_CHARS, labels.errEasyLong);
   const hard = textField('hard', MAX_HARD_CHARS, labels.errHardLong);
   const phoneModel = textField('phoneModel', MAX_PHONE_CHARS, labels.errPhoneLong);
-
   const returnAgain = normalizeReturnAgain(input.returnAgain);
   if (returnAgain === undefined) {
     fail('returnAgain', 'return-again-invalid', labels.errReturnAgain);
   }
-
   if (errors.length > 0) return { ok: false, errors, value: null };
   return {
     ok: true,
@@ -132,12 +115,10 @@ export function validateFeedback(input, lang = DEFAULT_FEEDBACK_LANG) {
     value: { rating, easy, hard, phoneModel, returnAgain },
   };
 }
-
-/** True when `input` is valid feedback. */
+// True when `input` is valid feedback.
 export function isValidFeedback(input) {
   return validateFeedback(input).ok;
 }
-
 function invalidError(errors) {
   const err = new Error(
     `Invalid feedback: ${errors.map((e) => `${e.field} (${e.code})`).join(', ')}`,
@@ -147,13 +128,11 @@ function invalidError(errors) {
   err.errors = errors;
   return err;
 }
-
-/** Clipboard summary (Hindi default); invalid par t */
+// Clipboard summary (Hindi default); invalid par t
 export function buildFeedbackSummary(input, lang = DEFAULT_FEEDBACK_LANG) {
   const labels = feedbackLabels(lang);
   const { ok, errors, value } = validateFeedback(input, lang);
   if (!ok) throw invalidError(errors);
-
   const stars = '★'.repeat(value.rating) + '☆'.repeat(RATING_MAX - value.rating);
   const lines = [
     labels.title,
@@ -167,8 +146,6 @@ export function buildFeedbackSummary(input, lang = DEFAULT_FEEDBACK_LANG) {
   );
   return lines.join('\n');
 }
-
-
 function adapterOps(storage) {
   if (!storage || typeof storage !== 'object') return null;
   if (
@@ -195,8 +172,7 @@ function adapterOps(storage) {
   }
   return null;
 }
-
-/** Valid feedback storage se save karo: {saved, rea */
+// Valid feedback storage se save karo: {saved, rea
 export function saveFeedback(input, storage = null, nowIso = null) {
   const { ok, errors, value } = validateFeedback(input);
   if (!ok) throw invalidError(errors);
@@ -210,8 +186,7 @@ export function saveFeedback(input, storage = null, nowIso = null) {
   ops.set(FEEDBACK_STORAGE_KEY, JSON.stringify(record));
   return { saved: true, key: FEEDBACK_STORAGE_KEY };
 }
-
-/** Saved feedback load karo, ya null (adapter nahi */
+// Saved feedback load karo, ya null (adapter nahi
 export function loadFeedback(storage = null) {
   const ops = adapterOps(storage);
   if (!ops) return null;
@@ -234,8 +209,7 @@ export function loadFeedback(storage = null) {
   const { ok, value } = validateFeedback(record.feedback);
   return ok ? value : null;
 }
-
-/** Remove saved feedback through `storage`. Returns */
+// Remove saved feedback through `storage`. Returns
 export function clearFeedback(storage = null) {
   const ops = adapterOps(storage);
   if (!ops) return { cleared: false, reason: 'no-storage' };

@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 322 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 327 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-29. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -784,3 +784,15 @@ Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/dow
 | 325 | Wave 50-51 retrospective | PASS | docs/RETROSPECTIVE-WAVE50-51.md ledger 307→317 sach, gate 0/10, deferred 104/106/107 barkarar, Captain650 sign-off pending sach, UNTESTED list; 12 tests |
 
 Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download/clipboard UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **322 / 100,000 PASS**. Coordinator: board 317→322 har surface, palette icons (pixel-exact, ~6.4 KiB chhote) se shell headroom 52.5 KiB cap nahi badhaya total 867.5 KiB initial 615.4 KiB gzip-sum 190.1 KiB (gzip cap 240→235 re-tighten), export pin 106 KiB nahi badhaya (demo 103,755 B 101.3 KiB, largest pahadi-rasta 105,842 B 103.4 KiB pin se 2,702 B neeche, 160 KiB gate se ~57 KiB neeche), load raw 600,520 B gzip 179,551 B, tests 2887/2887 boss re-run repo mein.
+
+## Wave 53 — export degraded notice/share encoded/input holder/print p-band/docs stale sweep (Tasks 326-330 PASS)
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 326 | Export degraded notice aur + fix | PASS | test/export-degraded-notice-wave53.test.mjs 17 tests; external-ref css/toota required module cache mein zehreela atak jaata tha self-heal kabhi nahi — badSources se culprit cache khaali, notice bhasha/heal/stale/aria-live pin; docs/EXPORT-DEGRADED-NOTICE-WAVE53.md, real phone/screen-reader UNTESTED |
+| 327 | Share encoded aur + fix | PASS | test/share-encoded-wave53.test.mjs 9 tests; %0B/%0C/%A0 ginati se bahar doosra game chhupata tha, percent-colon/fullwidth/unicode encoded/shabd-chipka bare/tehra-encoded chup editor — sab fix, kata/badla kabhi nahi khulta CRC pin barkarar; docs/SHARE-ENCODED-WAVE53.md, real phone UNTESTED |
+| 328 | Input holder aur + fix | PASS | test/input-holder-wave53.test.mjs 10 tests; blur/visibility par daba atka rehta tha, ek button par do ungliyan ek ke uthne se doosri band, setInputHeld primitive throw — teeno fix, hash 32c708e1 barkarar; docs/INPUT-HOLDER-WAVE53.md, real phone UNTESTED |
+| 329 | Print p-band aur + guard fix | PASS | test/print-p-band-wave53.test.mjs 6 tests; caption band/table-ke-andar-table/select-in-table/plaintext chhed synthetic saabit karke band, mutation proof asal poster.html, asal page leak koi nahi screen roop untouched; docs/PRINT-P-BAND-WAVE53.md, asal print UNTESTED |
+| 330 | Docs stale sweep | PASS | test/docs-stale-sweep-wave53.test.mjs 5 tests; Wave 51/52 nau docs par supersede/integration note, PERF duplicate/lazy-naam/frame + README/RELEASE/OFFLINE rounding guard bandhe, mutation proof 6/6; docs/DOCS-STALE-SWEEP-WAVE53.md |
+
+Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download/clipboard UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **327 / 100,000 PASS**. Coordinator: board 322→327 har surface, comment condense + blank-line shrink 6,233 B se shell headroom 52.5 KiB cap nahi badhaya total 867.5 KiB initial 615.3 KiB gzip-sum 190.2 KiB, export pin 106 KiB nahi badhaya (demo 105,182 B 102.7 KiB, largest pahadi-rasta 107,341 B 104.8 KiB pin se 1,203 B neeche, 160 KiB gate se ~55 KiB neeche), load raw 600,476 B gzip 179,619 B, tests 2934/2934 boss re-run repo mein.

@@ -1,5 +1,12 @@
 # Share Budget Kinare — Wave 52 (Task 322)
 
+> **Wave 53 sweep note:** neeche "board/ledger/README numbers
+> coordinator badlega" integration se pehle ki haalat hai —
+> Wave 52 integration ho gaya hai, current board
+> `docs/BOARD.md` par hai. Budget aath, kata/badla kabhi nahi
+> khulta — ye pin barkaraar hai. Ye doc us samay ka record
+> hai. Real phone/browser ab bhi UNTESTED hai.
+
 Wave 51 (`docs/SHARE-DO-LINK-WAVE51.md`) mein candidate
 budget sab roop (plain + bare-chipka + encoded) milakar
 aath bandha tha. Is task mein budget ke kinare probe se

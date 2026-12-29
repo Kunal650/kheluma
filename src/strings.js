@@ -1,13 +1,10 @@
 // UI strings: Hindi, English, Hinglish.
-
 export const DEFAULT_LANG = 'hi';
-
 export const LANGS = [
   { code: 'hi', label: 'हिन्दी', englishName: 'Hindi', labelKey: 'langHi' },
   { code: 'en', label: 'English', englishName: 'English', labelKey: 'langEn' },
   { code: 'hinglish', label: 'Hinglish', englishName: 'Hinglish (Roman Hindi)', labelKey: 'langHinglish' },
 ];
-
 // Task 171 (shell shrink): one row per key — [hi, e
 export const tri = (hi, en, hinglish) => Object.freeze({ hi, en, hinglish });
 export function triTable(rows) {
@@ -18,7 +15,6 @@ export function triTable(rows) {
   for (const lang of Object.keys(out)) Object.freeze(out[lang]);
   return Object.freeze(out);
 }
-
 const ROWS = {
   title: ["खेलुमा — ब्राउज़र में 2D गेम बनाओ", "Kheluma — make 2D games in your browser", "Kheluma — browser me 2D game banao"],
   descriptor: ["Kheluma: make 2D games in your browser", "Kheluma: make 2D games in your browser", "Kheluma: make 2D games in your browser"],
@@ -41,7 +37,7 @@ const ROWS = {
   won: ["🎉 मंज़िल मिल गई!", "🎉 You reached the goal!", "🎉 Manzil mil gayi!"],
   dead: ["💥 ओह! फिर कोशिश करो — बनाओ दबाकर फिर खेलो", "💥 Ouch! Try again — press Edit, then Play", "💥 Oh! Phir koshish karo — Banao dabakar phir khelo"],
   help: ["फ़ोन पर नीचे वाले बटन दबाओ। बनाओ मोड में गेम पर टैप करके टाइल या चीज़ रखो, फिर ▶ खेलो दबाओ। कीबोर्ड: ← → चलो, ↑ / Space कूदो। कीबोर्ड की पूरी मदद के लिए पहले गेम पर टैप या क्लिक करके उसे चुनो, फिर ? दबाओ — बिना चुने ? काम नहीं करेगा।", "On a phone use the buttons below the game. In Edit mode tap the canvas to place tiles/entities, then press ▶ Play. Keyboard: ← → move, ↑ / Space jump. For full keyboard help, first tap or click the game (canvas) to select it, then press ? — ? will not work until the game is selected.", "Phone par game ke neeche wale button dabao. Banao mode me game par tap karke tile ya cheez rakho, phir ▶ Khelo dabao. Keyboard: ← → chalo, ↑ / Space koodo. Keyboard ki poori madad ke liye pehle game par tap ya click karke use chuno, phir ? dabao — bina chune ? kaam nahi karega."],
-  board: ["Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 322/100,000", "Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 322/100,000", "Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 322/100,000"],
+  board: ["Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 327/100,000", "Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 327/100,000", "Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 327/100,000"],
   validate: ["🔍 जाँचो", "🔍 Check", "🔍 Jaancho"],
   levelOk: ["लेवल पूरा हो सकता है!", "Level can be finished!", "Level poora ho sakta hai!"],
   levelBad: ["लेवल में दिक्कत है", "Level has a problem", "Level me dikkat hai"],
@@ -223,19 +219,14 @@ const ROWS = {
   shareCardAlt: ["गेम के नाम वाला शेयर कार्ड", "Share card with the game name", "Game ke naam wala share card"],
   shareCardCopyLabel: ["📋 लिंक हाथ से कॉपी करो — डिब्बे पर टैप करके पूरा लिंक चुनो", "📋 Copy the link by hand — tap the box to select the whole link", "📋 Link haath se copy karo — dabbe par tap karke poora link chuno"],
 };
-
 export const STRINGS = triTable(ROWS);
-
 export const isLang = (lang) => Object.prototype.hasOwnProperty.call(STRINGS, lang);
-
-/** Unknown/missing language falls back to Hindi (de */
+// Unknown/missing language falls back to Hindi (de
 export const normalizeLang = (lang) => (isLang(lang) ? lang : DEFAULT_LANG);
-
-/** Translate fallback: lang -> Hindi -> key itself. */
+// Translate fallback: lang -> Hindi -> key itself.
 export const t = (lang, key) =>
   STRINGS[lang]?.[key] ?? STRINGS[DEFAULT_LANG][key] ?? key;
-
-/** Union of keys across every language in a strings */
+// Union of keys across every language in a strings
 export function allKeys(table = STRINGS) {
   const keys = new Set();
   for (const lang of Object.keys(table)) {
@@ -243,8 +234,7 @@ export function allKeys(table = STRINGS) {
   }
   return [...keys].sort();
 }
-
-/** Missing-key detection: {lang:[missing keys]}; kh */
+// Missing-key detection: {lang:[missing keys]}; kh
 export function missingKeys(table = STRINGS) {
   const union = allKeys(table);
   const out = {};
@@ -257,7 +247,6 @@ export function missingKeys(table = STRINGS) {
   return out;
 }
 export const findMissingKeys = missingKeys;
-
 // Accessibility palette toggle contract (Wave 2 Tas
 export const CB_SAFE_CLASS = 'cb-safe';
 export const CB_SAFE_STORAGE_KEY = 'kheluma-cb-safe';

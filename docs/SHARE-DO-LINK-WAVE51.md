@@ -1,5 +1,15 @@
 # Share Do-Link Kinare — Wave 51 (Task 317)
 
+> **Wave 53 sweep note:** budget ginati ke kinare Wave 52
+> Task 322 mein aage band hue (`docs/SHARE-BUDGET-WAVE52.md`):
+> percent-encoded `g1` aur `g 1.` (space wala) roop ginati se
+> bahar the, isliye doosra sahi game budget ke peeche chhup
+> sakta tha — ab sab roop milakar aath ki ginati mein aate
+> hain, aur budget khatam hone ki Hindi wajah bhi sach hai.
+> Kata/badla kabhi nahi khulta, ye pin barkaraar hai. Ye doc
+> us samay ka record hai. Real phone/browser ab bhi UNTESTED
+> hai.
+
 Wave 50 (`docs/SHARE-PASTE-WAVE50.md`) ka faisla: do-link
 par CRC faisla karta hai — ek sahi + ek kata/badla ho to
 sahi khulta hai, do alag sahi game par Hindi wajah

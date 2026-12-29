@@ -1,13 +1,12 @@
 // Kheluma share-link notice — Wave 16 Task 145.
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
-
 export const SHARE_NOTICE_LANGS = Object.freeze(['hi', 'en', 'hinglish']);
 export const SHARE_NOTICE_CONTEXTS = Object.freeze(['creator', 'player']);
-/** Unknown/missing lang -> 'hi' (Hindi-first, never */
+// Unknown/missing lang -> 'hi' (Hindi-first, never
 export function normalizeShareNoticeLang(lang) {
   return SHARE_NOTICE_LANGS.includes(lang) ? lang : 'hi';
 }
-/** Unknown context -> 'creator'. */
+// Unknown context -> 'creator'.
 export function normalizeShareNoticeContext(context) {
   return SHARE_NOTICE_CONTEXTS.includes(context) ? context : 'creator';
 }
@@ -16,18 +15,18 @@ export const SHARE_NOTICES = triTable({
   player: ["🔗 ये गेम लिंक के अंदर ही आया है और इस लिंक की कोई expiry (समय-सीमा) नहीं है। जिसके पास ये लिंक होगा, वो गेम खेल सकेगा — तुम इसे आगे भेजोगे तो वो भी खेल सकेगा, और भेजने वाला इसे वापस या बंद नहीं कर सकता।", "🔗 This game arrived inside the link itself, and the link does not expire. Anyone who has the link can play — if you pass it on, they can play too, and the sender cannot take it back or switch it off.", "🔗 Ye game link ke andar hi aaya hai aur is link ki koi expiry (samay-seema) nahi hai. Jiske paas ye link hoga, wo game khel sakega — tum ise aage bhejoge to wo bhi khel sakega, aur bhejne wala ise wapas ya band nahi kar sakta."],
   short: ["🔗 इस लिंक की expiry नहीं है — जिसके पास लिंक होगा वो खेल सकेगा, और भेजा लिंक वापस नहीं लिया जा सकता।", "🔗 This link does not expire — anyone with it can play, and a sent link cannot be taken back.", "🔗 Is link ki expiry nahi hai — jiske paas link hoga wo khel sakega, aur bheja link wapas nahi liya ja sakta."],
 });
-/** Notice for `lang` + `context` ('creator' default */
+// Notice for `lang` + `context` ('creator' default
 export function shareNotice(lang, context = 'creator') {
   const language = normalizeShareNoticeLang(lang);
   const ctx = normalizeShareNoticeContext(context);
   const entry = SHARE_NOTICES[language];
   return { lang: language, context: ctx, text: entry[ctx], short: entry.short };
 }
-/** Full notice text for `lang` + `context` (creator */
+// Full notice text for `lang` + `context` (creator
 export function shareNoticeText(lang, context = 'creator') {
   return shareNotice(lang, context).text;
 }
-/** One-line notice for `lang` (status line / captio */
+// One-line notice for `lang` (status line / captio
 export function shareNoticeShortText(lang) {
   return SHARE_NOTICES[normalizeShareNoticeLang(lang)].short;
 }
@@ -51,7 +50,7 @@ function clearChildren(el) {
     el.textContent = '';
   } catch { /* best-effort; appending still works */ }
 }
-/** Notice host mein <p class="share-notice"> roop m */
+// Notice host mein <p class="share-notice"> roop m
 export function renderShareNotice(el, lang, context = 'creator', doc) {
   let owner;
   try {

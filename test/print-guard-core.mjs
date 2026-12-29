@@ -170,6 +170,29 @@
 // yehi naam aam svg/math tatva hain, wahan kuch
 // nahi badla.
 // Detail: docs/PRINT-BASEFONT-WAVE52.md.
+// Wave 53 Task 329 mein p-band aur kinare band
+// hue: address/article/aside/div jaise p-band
+// tatva aur button-scope seema jaanchi gayi —
+// woh sahi the, par caption button-scope seema
+// hai aur uske andar ka p caption band hone par
+// girta hai: caption/col/colgroup/tbody/td/
+// tfoot/th/thead/tr token aur </table> caption
+// (p samet) band karte hain, table ke andar
+// doosra table (td/caption ke bina) purani table
+// band karta hai, aur </table> caption/select/
+// object/marquee/applet ke peeche bhi table band
+// karta hai. Purana guard caption/table khula
+// rakh kar </desc> rok deta tha aur nakli shield
+// asal maan kar PASS deta tha. Saath mein jhoothe
+// fail band hue: button-button scope seema ke
+// paar nahi girta, doosra form ignore hai (p
+// nahi girta), option/optgroup sirf current node
+// giraata hai, li/dd/dt special tatva ke peeche
+// nahi girta, a marker seema ke paar nahi girta,
+// aur select ke andar plaintext meta scan nahi
+// rokta. Foreign jagah mein yehi naam aam
+// svg/math tatva hain, wahan kuch nahi badla.
+// Detail: docs/PRINT-P-BAND-WAVE53.md.
 import {
   readFileSync, readdirSync, mkdtempSync, mkdirSync,
   writeFileSync, rmSync,
@@ -2719,11 +2742,25 @@ function popForEndTag(stack, name, floor = 0) {
     }
     const above = stack.slice(idx + 1);
     if (SPECIFIC_END_TAGS.has(name) || isHeading) {
-      const blocked = above.some((e) => e.integration ||
+      // </table> (Wave 53): caption/select/object/
+      // marquee/applet ke peeche bhi table band hota
+      // hai — in caption/in select in table mode
+      // woh tatva samet girte hain. Purana guard
+      // caption/select/object/marquee/applet ko
+      // seema maan kar </table> rok deta tha, isliye
+      // table>caption>p ya table>object ke baad
+      // </table></desc> par nakli shield asal maan
+      // kar PASS deta tha, jabki kagaz par safed
+      // chhapta tha. Integration seema ke paar wala
+      // </table> ab bhi ignore hai, template seema
+      // floor se hai.
+      const blocked = name === 'table'
+        ? above.some((e) => e.integration)
+        : above.some((e) => e.integration ||
         (e.elNs === 'html' &&
           (['select', 'template', 'object', 'marquee',
             'applet', 'caption'].includes(e.name) ||
-           (e.name === 'table' && name !== 'table') ||
+           e.name === 'table' ||
            (['td', 'th'].includes(e.name) &&
             !['table', 'tr', 'thead', 'tbody', 'tfoot',
               'td', 'th'].includes(name)) ||
@@ -2744,6 +2781,38 @@ function popForEndTag(stack, name, floor = 0) {
   }
   return false;
 }
+// Select in table (Wave 53): select ke neeche
+// usi sandarbh mein table ho to caption/table/
+// tbody/td/tfoot/th/thead/tr token select band
+// karke dobara chalta hai — purana guard token
+// ignore karke table>select ke baad </table> par
+// nakli shield asal maan kar PASS deta tha, aur
+// table>select>table ke andar ka asal shield
+// jhootha fail deta tha. Integration/foreign
+// seema ke paar wali table sandarbh nahi hai.
+function selectInTableContext(stack, floor = 0) {
+  let seenSelect = false;
+  for (let idx = stack.length - 1; idx >= floor; idx--) {
+    const e = stack[idx];
+    if (e.integration || e.foreign) return false;
+    if (e.elNs !== 'html') continue;
+    if (e.name === 'select') seenSelect = true;
+    else if (seenSelect && e.name === 'table') return true;
+  }
+  return false;
+}
+function stackHasHtml(stack, name, floor = 0) {
+  for (let idx = stack.length - 1; idx >= floor; idx--) {
+    const e = stack[idx];
+    if (e.integration || e.foreign) return false;
+    if (e.elNs === 'html' && e.name === name) return true;
+  }
+  return false;
+}
+const SELECT_TABLE_TOKENS = new Set([
+  'caption', 'table', 'tbody', 'td', 'tfoot', 'th',
+  'thead', 'tr',
+]);
 // HTML jagah mein start tag se implied band hone wale
 // tatva (p ke andar div aaye to p band hai — warna
 // purana p </desc> ko hamesha rokta rahega). Template
@@ -2773,6 +2842,52 @@ function applyImpliedCloses(stack, name, floor = 0) {
     'applet', 'button', 'caption', 'marquee', 'object',
     'select', 'table', 'td', 'th',
   ];
+  // Caption band (Wave 53): caption button-scope
+  // seema hai, uske andar ka p caption ke saath
+  // girta hai. Caption/col/colgroup/tbody/td/
+  // tfoot/th/thead/tr token in caption mode mein
+  // caption (p samet) band karke table mein dobara
+  // chalta hai — purana guard td/caption ko p ke
+  // andar rakh kar </table>/</desc> rok deta tha
+  // aur nakli shield asal maan kar PASS deta tha.
+  // Beech mein inner table ho to caption bahar wali
+  // table ka hai, token inner table ka hai;
+  // integration/foreign seema ke paar wala caption
+  // bhi nahi girta (Wave 52 wala td ignore niyam).
+  if (['caption', 'col', 'colgroup', 'tbody', 'td',
+       'tfoot', 'th', 'thead', 'tr'].includes(name)) {
+    for (let idx = stack.length - 1; idx >= floor; idx--) {
+      const e = stack[idx];
+      if (e.integration || e.foreign) break;
+      if (e.elNs !== 'html') continue;
+      if (e.name === 'table') break;
+      if (e.name === 'caption') {
+        stack.length = idx;
+        break;
+      }
+    }
+  }
+  // Table ke andar table (Wave 53): td/th/caption
+  // ke bina doosra table token purani table (beech
+  // ke p/div/button samet) band karke nayi table
+  // banata hai — purana guard nested table rakh
+  // kar ek </table> ke baad bhi desc rok deta tha
+  // aur nakli shield asal maan kar PASS deta tha.
+  // Td/caption ke andar nested table asal hai,
+  // integration/foreign seema ke paar wali table
+  // bhi nahi girti.
+  if (name === 'table') {
+    for (let idx = stack.length - 1; idx >= floor; idx--) {
+      const e = stack[idx];
+      if (e.integration || e.foreign) break;
+      if (e.elNs !== 'html') continue;
+      if (['td', 'th', 'caption'].includes(e.name)) break;
+      if (e.name === 'table') {
+        stack.length = idx;
+        break;
+      }
+    }
+  }
   if (P_CLOSER_TAGS.has(name)) {
     closeIfOpen(['p'], pScopeStops);
   }
@@ -2782,12 +2897,30 @@ function applyImpliedCloses(stack, name, floor = 0) {
   // maan kar PASS deta tha). Search P_CLOSER mein
   // hai, xmp ka p-band raw-text skip se pehle
   // bulane wala chalata hai (neeche teeno scanner).
+  // Li/dd/dt band hona (Wave 53): upar se chalte
+  // hue special tatva (address/div/p ke alawa)
+  // aaye to purana li/dd/dt nahi girta — purana
+  // guard li>article>li mein article samet gira
+  // kar jhootha fail deta tha.
+  const closeListItem = (names) => {
+    for (let idx = stack.length - 1; idx >= floor; idx--) {
+      const e = stack[idx];
+      if (e.integration || e.foreign) return;
+      if (e.elNs !== 'html') continue;
+      if (names.includes(e.name)) {
+        stack.length = idx;
+        return;
+      }
+      if (SPECIAL_TAGS.has(e.name) &&
+          !['address', 'div', 'p'].includes(e.name)) return;
+    }
+  };
   if (name === 'li') {
-    closeIfOpen(['li'], ['ul', 'ol', 'menu']);
+    closeListItem(['li']);
     closeIfOpen(['p'], pScopeStops);
   }
   if (name === 'dt' || name === 'dd') {
-    closeIfOpen(['dt', 'dd'], ['dl']);
+    closeListItem(['dt', 'dd']);
     closeIfOpen(['p'], pScopeStops);
   }
   // Rb/rtc/rp/rt (Wave 52): ruby scope mein ho to
@@ -2827,10 +2960,22 @@ function applyImpliedCloses(stack, name, floor = 0) {
       }
     }
   }
-  if (name === 'option') closeIfOpen(['option']);
+  // Option/optgroup (Wave 53): sirf current node
+  // giraata hai — option>p>option mein p khula
+  // rehta hai. Purana guard p samet gira kar
+  // jhootha fail deta tha.
+  if (name === 'option') {
+    const top = stackTop(stack);
+    if (stack.length > floor && top.elNs === 'html' &&
+        top.name === 'option') stack.pop();
+  }
   if (name === 'optgroup') {
-    closeIfOpen(['option']);
-    closeIfOpen(['optgroup']);
+    let top = stackTop(stack);
+    if (stack.length > floor && top.elNs === 'html' &&
+        top.name === 'option') stack.pop();
+    top = stackTop(stack);
+    if (stack.length > floor && top.elNs === 'html' &&
+        top.name === 'optgroup') stack.pop();
   }
   if (name === 'td' || name === 'th') {
     closeIfOpen(['td', 'th'], ['tr', 'table']);
@@ -2847,8 +2992,24 @@ function applyImpliedCloses(stack, name, floor = 0) {
   if (/^h[1-6]$/.test(name)) {
     closeIfOpen(['h1', 'h2', 'h3', 'h4', 'h5', 'h6']);
   }
-  if (name === 'a') closeIfOpen(['a']);
-  if (name === 'button') closeIfOpen(['button']);
+  // A/button scope seema (Wave 53): a marker
+  // (applet/caption/marquee/object/td/th) ke paar
+  // wala a nahi girta, button default scope
+  // (applet/caption/marquee/object/table/td/th)
+  // ke paar wala button nahi girta — purana guard
+  // seema ke paar gira kar p samet hata deta tha
+  // aur jhootha fail deta tha. Button p band nahi
+  // karta; doosra button scope mein ho to pehla
+  // button implied end tag se p samet girta hai.
+  if (name === 'a') {
+    closeIfOpen(['a'],
+      ['applet', 'caption', 'marquee', 'object', 'td', 'th']);
+  }
+  if (name === 'button') {
+    closeIfOpen(['button'],
+      ['applet', 'caption', 'marquee', 'object',
+       'table', 'td', 'th']);
+  }
 }
 // Start tag ka namespace stack entry. Breakout,
 // raw-text, template/noscript aur select-depth
@@ -2960,6 +3121,17 @@ function pushStackEntry(stack, tag, opts = {}) {
         elNs: 'math', integration: false, mathText: false,
       });
     }
+    return;
+  }
+  // Doosra form (Wave 53): form pehle se khula ho
+  // to form token poora ignore hai — p bhi nahi
+  // girta. Purana guard pehle p gira kar phir
+  // form ignore karta tha, isliye form>p>form ke
+  // baad </form></desc> par jhootha fail deta tha.
+  // Template ke andar form alag hai (floor).
+  if (tag.name === 'form' && !opts.inTemplate &&
+      stack.slice(floor).some((e) =>
+        e.elNs === 'html' && e.name === 'form')) {
     return;
   }
   applyImpliedCloses(stack, tag.name, floor);
@@ -3123,7 +3295,29 @@ function metaScanEncoding(bytes) {
       }
       continue;
     }
-    if (tag.name === 'plaintext' && !top?.foreign) break;
+    if (tag.name === 'plaintext' && !top?.foreign) {
+      // Select ke andar plaintext token ignore hai
+      // (Wave 53): purana guard wahan scan rok kar
+      // </select> ke baad wala meta ghoshna dekh hi
+      // nahi paata tha aur café jaal PASS de deta
+      // tha. Integration/foreign seema ke paar wala
+      // select seema nahi hai, wahan plaintext asal
+      // hai aur uske baad sab text hai. Plaintext p
+      // band karta hai par uske baad sab text hai,
+      // isliye stack par uska aur asar nahi hai.
+      let inSelect = false;
+      for (let idx = stack.length - 1;
+           idx >= floorOf(); idx--) {
+        const e = stack[idx];
+        if (e.integration || e.foreign) break;
+        if (e.elNs === 'html' && e.name === 'select') {
+          inSelect = true;
+          break;
+        }
+      }
+      if (!inSelect) break;
+      continue;
+    }
     if (tag.name === 'meta') {
       const decl = metaDeclaration(tag.attrs);
       if (decl) {
@@ -3458,6 +3652,16 @@ function foreignStyleParse(html, start) {
         continue;
       }
       if (selectDepth > 0 && !templateStack.length) {
+        // Select in table mein table wala end tag
+        // select band karke dobara chalta hai
+        // (Wave 53, upar wala niyam).
+        if (SELECT_TABLE_TOKENS.has(tag.name) &&
+            selectInTableContext(stack, floorOf()) &&
+            stackHasHtml(stack, tag.name, floorOf())) {
+          selectDepth--;
+          popForEndTag(stack, 'select', floorOf());
+          popForEndTag(stack, tag.name, floorOf());
+        }
         // Select ke andar baaki end tag ignore hain
         // (</desc>/</style> bhi) — style/desc khula
         // rehta hai, CDATA bogus hi rehta hai.
@@ -3532,6 +3736,12 @@ function foreignStyleParse(html, start) {
       }
       if (['input', 'keygen', 'textarea'].includes(tag.name)) {
         selectDepth = 0;
+        popForEndTag(stack, 'select', floorOf());
+      } else if (SELECT_TABLE_TOKENS.has(tag.name) &&
+                 selectInTableContext(stack, floorOf())) {
+        // Select in table token (Wave 53): select
+        // band karke token aam niyam se chalta hai.
+        selectDepth--;
         popForEndTag(stack, 'select', floorOf());
       } else if (tag.name !== 'script' &&
                  tag.name !== 'template') {
@@ -3751,6 +3961,15 @@ function scanHtmlElements(html) {
       } else if (inSelect && tag.name === 'select') {
         selectDepth = Math.max(0, selectDepth - 1);
         popForEndTag(stack, 'select', floorOf());
+      } else if (inSelect &&
+                 SELECT_TABLE_TOKENS.has(tag.name) &&
+                 selectInTableContext(stack, floorOf()) &&
+                 stackHasHtml(stack, tag.name, floorOf())) {
+        // Select in table end tag (Wave 53): select
+        // band karke end tag dobara chalta hai.
+        selectDepth = Math.max(0, selectDepth - 1);
+        popForEndTag(stack, 'select', floorOf());
+        popForEndTag(stack, tag.name, floorOf());
       } else if (!inSelect) {
         // Integration ke andar khule HTML special
         // tatva ke peeche </desc>/</mtext> ignore hai
@@ -3784,6 +4003,13 @@ function scanHtmlElements(html) {
         selectDepth = 0;
         popForEndTag(stack, 'select', floorOf());
         // Aage aam niyam se asal tatva banta hai.
+      } else if (!inForeign() &&
+                 SELECT_TABLE_TOKENS.has(tag.name) &&
+                 selectInTableContext(stack, floorOf())) {
+        // Select in table token (Wave 53): select
+        // band karke token aam niyam se chalta hai.
+        selectDepth = Math.max(0, selectDepth - 1);
+        popForEndTag(stack, 'select', floorOf());
       } else if (inForeign() ||
           (tag.name !== 'script' && tag.name !== 'template')) {
         if (!inert) {

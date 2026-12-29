@@ -1,60 +1,46 @@
 // Kheluma naya khaali game + naam badalna. Pure log
-
 import { SCHEMA_VERSION, TILE_SIZE, TILE, cleanGameName } from "./schema.js";
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
-
-/** Naam max lambai (schema 80, UI 60). */
+// Naam max lambai (schema 80, UI 60).
 export const MAX_GAME_NAME_CHARS = 60;
-
-/** Khaali/na-diya gaya naam ho to ye Hindi default */
+// Khaali/na-diya gaya naam ho to ye Hindi default
 export const DEFAULT_GAME_NAME = "मेरा नया गेम";
-
-/** Blank level 32x14 = canvas barabar. */
+// Blank level 32x14 = canvas barabar.
 export const BLANK_GAME_WIDTH = 32;
 export const BLANK_GAME_HEIGHT = 14;
-
 // Entity id ki schema cap (schema.js MAX_ENTITY_ID_
 const MAX_GAME_ID_CHARS = 128;
-
 // Game id se control/zero-width/bidi hatao (id mein
 const INVISIBLE_CHARS = /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
-
-/** Naam saaf: control hatein, jagah ek space, trim. */
+// Naam saaf: control hatein, jagah ek space, trim.
 export function sanitizeGameName(name) {
   return cleanGameName(name, MAX_GAME_NAME_CHARS);
 }
-
 let idCounter = 0;
-
 // Unique-ish id: samay+counter+random.
 function freshGameId() {
   idCounter += 1;
   const rand = Math.floor(Math.random() * 0xffffff).toString(36);
   return `game-${Date.now().toString(36)}-${idCounter.toString(36)}-${rand}`;
 }
-
 function sanitizeGameId(id) {
   if (typeof id !== "string") return "";
   return id.replace(INVISIBLE_CHARS, "").trim().slice(0, MAX_GAME_ID_CHARS);
 }
-
-/** Naya khaali khelne layak game: floor, start, goa */
+// Naya khaali khelne layak game: floor, start, goa
 export function createBlankGame(name, options = {}) {
   const width = BLANK_GAME_WIDTH;
   const height = BLANK_GAME_HEIGHT;
   const size = width * height;
   const floorRow = height - 1;
-
   const solid = new Array(size).fill(TILE.EMPTY);
   for (let x = 0; x < width; x += 1) solid[floorRow * width + x] = TILE.SOLID;
-
   let id = "";
   try {
     id = sanitizeGameId(options?.id);
   } catch {
     id = ""; // hostile getter wala options — id khud bana lenge
   }
-
   return {
     id: id || freshGameId(),
     version: SCHEMA_VERSION,
@@ -76,7 +62,6 @@ export function createBlankGame(name, options = {}) {
     rules: [],
   };
 }
-
 function renameError(code, message, labelKey) {
   // message (English, developer ke liye) ke saath c
   return {
@@ -87,8 +72,7 @@ function renameError(code, message, labelKey) {
     messageHinglish: NEW_GAME_LABELS.hinglish[labelKey],
   };
 }
-
-/** Game naam badlo: {ok,name,errors}. */
+// Game naam badlo: {ok,name,errors}.
 export function renameGame(game, name) {
   let oldName = "";
   try {
@@ -96,7 +80,6 @@ export function renameGame(game, name) {
   } catch {
     oldName = "";
   }
-
   if (game === null || typeof game !== "object" || Array.isArray(game)) {
     return {
       ok: false,
@@ -104,7 +87,6 @@ export function renameGame(game, name) {
       errors: [renameError("BAD_GAME", "game must be an object", "renameFailed")],
     };
   }
-
   const clean = sanitizeGameName(name);
   if (!clean) {
     return {
@@ -113,7 +95,6 @@ export function renameGame(game, name) {
       errors: [renameError("EMPTY_NAME", "name must not be empty", "emptyName")],
     };
   }
-
   try {
     game.name = clean;
     // Setter chupchaap ignore kar de to bhi sach pa
@@ -125,11 +106,9 @@ export function renameGame(game, name) {
       errors: [renameError("RENAME_FAILED", "name could not be written", "renameFailed")],
     };
   }
-
   return { ok: true, name: clean, errors: [] };
 }
-
-/** Labels hi/en/hinglish; "purana safe" jaanboojh k */
+// Labels hi/en/hinglish; "purana safe" jaanboojh k
 export const NEW_GAME_LABELS = triTable({
   newGameButton: ["➕ नया गेम", "➕ New game", "➕ Naya game"],
   namePrompt: ["नए गेम का नाम लिखो", "Write a name for your new game", "Naye game ka naam likho"],

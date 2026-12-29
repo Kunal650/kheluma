@@ -1,20 +1,17 @@
 // Win share prompt (Task 189): jeet par EK baar Hin
 import { triTable } from './strings.js'; // [hi, en, hinglish] rows
 import { cleanGameName } from './schema.js';
-
 export const WIN_SHARE_LABELS = triTable({
   title: ["🎉 तुम जीत गए! ये गेम दोस्तों को भेजो?", "🎉 You won! Send this game to your friends?", "🎉 Tum jeet gaye! Ye game doston ko bhejo?"],
   share: ["🔗 दोस्तों को भेजो", "🔗 Send to friends", "🔗 Doston ko bhejo"],
   later: ["बाद में", "Later", "Baad me"],
   aria: ["जीत पर शेयर", "Share after winning", "Jeet par share"],
 });
-
-/** Unknown lang -> 'hi' (Hindi-first, never throws) */
+// Unknown lang -> 'hi' (Hindi-first, never throws)
 export const normalizeWinShareLang = (lang) =>
   lang === 'en' || lang === 'hinglish' ? lang : 'hi';
 export const winShareLabels = (lang) => WIN_SHARE_LABELS[normalizeWinShareLang(lang)];
-
-/** shareFlow text: jeet ki khabar, inaam vaada nahi */
+// shareFlow text: jeet ki khabar, inaam vaada nahi
 export function winShareText(lang, gameName) {
   const name = cleanGameName(gameName);
   return (name ? {
@@ -27,12 +24,10 @@ export function winShareText(lang, gameName) {
     hinglish: '🎉 Maine ye game jeet liya! Tum bhi khelo',
   })[normalizeWinShareLang(lang)];
 }
-
-/** Fresh session state — boot par ek baar, page-lif */
+// Fresh session state — boot par ek baar, page-lif
 export const createWinSharePrompt = () => ({ shown: false, dismissed: false, shared: false });
 const isState = (s) => !!s && typeof s === 'object' && !Array.isArray(s);
-
-/** Har frame bulao: dikhana ho to prompt data. */
+// Har frame bulao: dikhana ho to prompt data.
 export function offerWinSharePrompt(state, sim, lang) {
   try {
     if (!isState(state) || state.shown || state.dismissed || state.shared) return null;
@@ -42,8 +37,7 @@ export function offerWinSharePrompt(state, sim, lang) {
     return { lang: language, ...WIN_SHARE_LABELS[language] };
   } catch { return null; } // frozen/hostile state — nag se behtar chup
 }
-
-/** "बाद में"/share: is session phir kabhi nahi. */
+// "बाद में"/share: is session phir kabhi nahi.
 export function dismissWinSharePrompt(state) {
   try { if (!isState(state)) return false; state.dismissed = true; return true; }
   catch { return false; }
@@ -52,8 +46,7 @@ export function noteWinShareShared(state) {
   try { if (!isState(state)) return false; state.shared = true; return true; }
   catch { return false; }
 }
-
-/** Host mein render; button pehle host chhupata hai */
+// Host mein render; button pehle host chhupata hai
 export function renderWinSharePrompt(el, { lang, onShare, onLater } = {}, doc) {
   try {
     if (!el || typeof el !== 'object' || typeof el.appendChild !== 'function') return false;

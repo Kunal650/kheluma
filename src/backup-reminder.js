@@ -1,6 +1,5 @@
 // Task 148: backup reminder share/session-end par.
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
-
 export const BACKUP_REMINDER_KEY = 'kheluma-backup-reminder-v1';
 export const BACKUP_REMINDER_LABELS = triTable({
   aria: ["बैकअप याद दिलाना", "Backup reminder", "Backup yaad dilana"],
@@ -13,7 +12,7 @@ export const BACKUP_REMINDER_LABELS = triTable({
 export function backupReminderLabels(lang) {
   return BACKUP_REMINDER_LABELS[lang] ?? BACKUP_REMINDER_LABELS.hi;
 }
-/** Chhota fingerprint (FNV-1a + lambai); kharab inp */
+// Chhota fingerprint (FNV-1a + lambai); kharab inp
 export function gameFingerprint(game) {
   if (!game || typeof game !== 'object') return '';
   let text;
@@ -23,7 +22,7 @@ export function gameFingerprint(game) {
   for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
   return `${text.length}:${h.toString(36)}`;
 }
-/** Yaad rakha state; kharab/foreign record = khaali */
+// Yaad rakha state; kharab/foreign record = khaali
 export function readBackupState(storage) {
   try {
     const raw = storage?.getItem?.(BACKUP_REMINDER_KEY);
@@ -46,7 +45,7 @@ function writeState(storage, patch) {
 }
 export function dismissBackupReminder(storage) { return writeState(storage, { dismissed: true }); }
 export function noteBackupDone(storage, game) { return writeState(storage, { lastBackup: gameFingerprint(game) }); }
-/** Dikhana hai? Session-end par edited zaroori. */
+// Dikhana hai? Session-end par edited zaroori.
 export function shouldShowBackupReminder({ storage, game, trigger, edited = false, dismissed = false } = {}) {
   if (trigger !== 'share' && trigger !== 'session-end') return { show: false, reason: 'unknown-trigger' };
   const state = readBackupState(storage);
@@ -56,7 +55,7 @@ export function shouldShowBackupReminder({ storage, game, trigger, edited = fals
   if (fp && fp === state.lastBackup) return { show: false, reason: 'already-backed-up' };
   return { show: true, reason: trigger };
 }
-/** Banner bharo (textContent, injection nahi). */
+// Banner bharo (textContent, injection nahi).
 export function renderBackupReminder(el, { lang, gameName, onJson, onHtml, onLater, onDismiss } = {}, doc) {
   if (!el || typeof el !== 'object' || typeof el.appendChild !== 'function') return false;
   const owner = doc && typeof doc === 'object' ? doc

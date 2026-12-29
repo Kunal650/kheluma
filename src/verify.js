@@ -1,15 +1,12 @@
-
 export const PASS = 'PASS';
 export const FAIL = 'FAIL';
 export const UNTESTED = 'UNTESTED';
 export const VERIFY_DB_NAME = 'kheluma-verify';
-
 export const EXPECTED_CACHE_URLS = [
   './index.html', './styles.css', './manifest.webmanifest',
   './icon.svg', './icon-192.png', './icon-512.png',
   './verify.html', './src/app.js', './src/verify.js',
 ];
-
 const check = (id, kind, hi, en, group) => ({ id, kind, ...(group ? { group } : {}), hi, en });
 export const CHECKS = [
   check('idb', 'auto', 'IndexedDB: सेव → लोड → हटाओ (अलग जाँच-डेटाबेस में)', 'IndexedDB: save → load → delete (separate verify database)'),
@@ -26,14 +23,11 @@ export const CHECKS = [
   check('pilot-hindi-readable', 'manual', 'हिन्दी पढ़ने-योग्य: हिन्दी अक्षर बिना ज़ूम किए साफ़ पढ़े जाएँ, मात्राएँ/संयुक्ताक्षर कटे या टूटे न हों', 'Hindi readability: Hindi text reads clearly without zoom, matras/conjuncts not clipped or broken', 'pilot-first-session'),
   check('pilot-lowend-fps', 'manual', 'धीमे फ़ोन पर FPS नापो: नीचे वाले FPS बटन से इसी फ़ोन पर नापो — बिना नापे यह UNTESTED रहेगा', 'Low-end FPS: measure on this phone with the FPS button below — UNTESTED until really measured', 'pilot-first-session'),
 ];
-
 export const PILOT_FIRST_SESSION_IDS = CHECKS
   .filter((c) => c.group === 'pilot-first-session')
   .map((c) => c.id);
-
 export const result = (id, status, detail = '') => ({ id, status, detail });
-
-/** Overall verdict: FAIL beats UNTESTED beats PASS. */
+// Overall verdict: FAIL beats UNTESTED beats PASS.
 export function summarize(results) {
   const counts = { PASS: 0, FAIL: 0, UNTESTED: 0 };
   for (const r of results) counts[r?.status in counts ? r.status : UNTESTED] += 1;
@@ -43,12 +37,9 @@ export function summarize(results) {
     : PASS;
   return { overall, counts, total: results.length };
 }
-
-
-/** Min touch-target edge CSS px (touch.js jaisa). * */
+// Min touch-target edge CSS px (touch.js jaisa). *
 export const MIN_TAP_TARGET_PX = 48;
-
-/** Tap-target sizes judge karo: [{id?,width,height} */
+// Tap-target sizes judge karo: [{id?,width,height}
 export function checkTapTargets(sizes, minPx = MIN_TAP_TARGET_PX) {
   if (!(Number.isFinite(minPx) && minPx > 0)) minPx = MIN_TAP_TARGET_PX;
   const rows = (Array.isArray(sizes) ? sizes : []).map((s, i) => {
@@ -66,7 +57,6 @@ export function checkTapTargets(sizes, minPx = MIN_TAP_TARGET_PX) {
     : result('pilot-touch-48', PASS,
       `all ${rows.length} tap target${rows.length === 1 ? '' : 's'} >= ${minPx}px (measured on device)`);
 }
-
 export const FPS_THRESHOLDS = Object.freeze({
   minFrames: 30,
   passAvgFps: 30,
@@ -75,8 +65,7 @@ export const FPS_THRESHOLDS = Object.freeze({
   smoothP95Ms: 25,
   jankMs: 1000 / 30, // slower than two 60 Hz frames
 });
-
-/** rAF timestamps se frame-time (pure); kharab stam */
+// rAF timestamps se frame-time (pure); kharab stam
 export function measureFrameTimes(timestamps, thresholds = FPS_THRESHOLDS) {
   const t = { ...FPS_THRESHOLDS };
   for (const k in t) if (Number.isFinite(thresholds?.[k])
@@ -127,13 +116,11 @@ export function measureFrameTimes(timestamps, thresholds = FPS_THRESHOLDS) {
       + `(${m.p95Fps.toFixed(1)} FPS), jank ${m.jankFrames} — ${verdict} `
       + `(pass needs avg >= ${t.passAvgFps} FPS and p95 <= ${t.passP95Ms} ms)` };
 }
-
-/** Checklist result for the FPS item, from real mea */
+// Checklist result for the FPS item, from real mea
 export function frameTimeResult(timestamps, thresholds) {
   const m = measureFrameTimes(timestamps, thresholds);
   return result('pilot-lowend-fps', m.status, m.detail);
 }
-
 function idbRequest(makeRequest) {
   return new Promise((resolve, reject) => {
     let req;
@@ -142,7 +129,6 @@ function idbRequest(makeRequest) {
     req.onerror = () => reject(req.error || new Error('IndexedDB request failed'));
   });
 }
-
 export async function runIdbCheck({ indexedDB: idb = globalThis.indexedDB } = {}) {
   if (!idb || typeof idb.open !== 'function') {
     return result('idb', UNTESTED, 'IndexedDB not available in this browser/context');
@@ -179,7 +165,6 @@ export async function runIdbCheck({ indexedDB: idb = globalThis.indexedDB } = {}
     try { db?.close?.(); } catch { /* closing is best-effort */ }
   }
 }
-
 export async function runServiceWorkerCheck({
   navigator: nav = globalThis.navigator, swUrl = 'sw.js',
 } = {}) {
@@ -198,7 +183,6 @@ export async function runServiceWorkerCheck({
     return result('sw', FAIL, String(e?.message ?? e));
   }
 }
-
 export async function runCacheCheck({
   caches: cacheStorage = globalThis.caches, expected = EXPECTED_CACHE_URLS,
 } = {}) {
@@ -222,7 +206,6 @@ export async function runCacheCheck({
     return result('cache', FAIL, String(e?.message ?? e));
   }
 }
-
 export function checkManifestIcons(manifest) {
   const icons = Array.isArray(manifest?.icons) ? manifest.icons : [];
   const has = (sizes, purpose) => icons.some((i) =>
@@ -238,7 +221,6 @@ export function checkManifestIcons(manifest) {
         missing.join(', '))
     : result('manifest', PASS, '192/512 PNG + maskable icons listed');
 }
-
 export async function runManifestCheck({ fetchFn = globalThis.fetch } = {}) {
   if (typeof fetchFn !== 'function') return result('manifest', UNTESTED, 'fetch unavailable');
   try {
@@ -249,8 +231,7 @@ export async function runManifestCheck({ fetchFn = globalThis.fetch } = {}) {
     return result('manifest', FAIL, String(e?.message ?? e));
   }
 }
-
-/** Run every auto check; manual checks come back UN */
+// Run every auto check; manual checks come back UN
 export async function runAutoChecks(env = {}) {
   const auto = await Promise.all([
     runIdbCheck(env), runServiceWorkerCheck(env),
@@ -260,12 +241,10 @@ export async function runAutoChecks(env = {}) {
     .map((c) => result(c.id, UNTESTED, 'manual step — not run yet'));
   return [...auto, ...manual];
 }
-
 if (typeof document !== 'undefined' && document.getElementById?.('verify-run')) {
   const list = document.getElementById('verify-list');
   const summary = document.getElementById('verify-summary');
   const state = new Map(CHECKS.map((c) => [c.id, result(c.id, UNTESTED, 'not run yet')]));
-
   const render = () => {
     list.textContent = '';
     for (const check of CHECKS) {
@@ -300,7 +279,6 @@ if (typeof document !== 'undefined' && document.getElementById?.('verify-run')) 
     summary.textContent = `कुल / Overall: ${overall} `
       + `(PASS ${counts.PASS} · FAIL ${counts.FAIL} · UNTESTED ${counts.UNTESTED})`;
   };
-
   const fpsBtn = document.getElementById('verify-fps-run');
   const fpsOut = document.getElementById('verify-fps-result');
   fpsBtn?.addEventListener('click', () => {
@@ -328,7 +306,6 @@ if (typeof document !== 'undefined' && document.getElementById?.('verify-run')) 
     };
     requestAnimationFrame(step);
   });
-
   document.getElementById('verify-run').addEventListener('click', async () => {
     summary.textContent = 'चल रहा है… / Running…';
     for (const r of await runAutoChecks()) {

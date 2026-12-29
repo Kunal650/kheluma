@@ -155,11 +155,13 @@ test('listener count sthir: QR wiring / touch bind / keyboard attach baar-baar',
     assert.equal(btns.reduce((n, b) => n + b.count(), 0), 0, 'unbind ke baad saaf');
   }
 
-  // Keyboard attach/detach 1000 cycle.
+  // Keyboard attach/detach 1000 cycle. Wave 53: keydown/keyup ke
+  // saath blur + visibilitychange watcher bhi judta hai (daba
+  // atka na rahe), isliye 4 — detach par chaaron saaf.
   const target = new CountingEl();
   for (let i = 0; i < 1000; i++) {
     const detach = attachKeyboard(target, createInputState());
-    assert.equal(target.count(), 2);
+    assert.equal(target.count(), 4);
     detach();
     assert.equal(target.count(), 0);
   }

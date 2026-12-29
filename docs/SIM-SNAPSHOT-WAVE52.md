@@ -1,5 +1,12 @@
 # Sim Snapshot Aur — Wave 52 Task 323
 
+> **Wave 53 sweep note:** upar "coordinator integrate karega"
+> integration se pehle ki haalat hai — Wave 52 integration ho
+> gaya hai, current board `docs/BOARD.md` par hai, aur yahan
+> likha sabse bada export naap `docs/PERF-GATE.md` ke Wave 52
+> re-naap se mel khata hai (pin nahi badhaya). Ye doc us samay
+> ka record hai. Real phone ab bhi UNTESTED hai.
+
 Wave 51 (`docs/SIM-INPUT-BOOLEAN-WAVE51.md`) mein `snapshotInput`
 aaya tha: har field sirf asal `true`, ek read, throw par `false`.
 Is wave mein snapshot ke aur kinare: snapshot ke baad input

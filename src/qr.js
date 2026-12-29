@@ -1,4 +1,3 @@
-
 const EC_PER_BLOCK_M = [
   -1, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28,
   26, 26, 26, 26, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28,
@@ -9,26 +8,22 @@ const NUM_BLOCKS_M = [
   17, 17, 18, 20, 21, 23, 25, 26, 28, 29, 31, 33, 35, 37, 38, 40, 43, 45,
   47, 49,
 ];
-
 export const QR_MAX_VERSION = 40;
-/** Max payload bytes in one QR at EC level M (versi */
+// Max payload bytes in one QR at EC level M (versi
 export const QR_MAX_PAYLOAD_BYTES = 2331;
-
-/** QR spec quiet zone: safed kinara, har taraf itne */
+// QR spec quiet zone: safed kinara, har taraf itne
 export const QR_QUIET_ZONE_MODULES = 4;
-/** Inline share QR cap (CSS px; styles.css width:mi */
+// Inline share QR cap (CSS px; styles.css width:mi
 export const QR_INLINE_MAX_PX = 560;
-/** Bada view chrome jagah (CSS px; styles.css wahi */
+// Bada view chrome jagah (CSS px; styles.css wahi
 export const QR_FULLSCREEN_CHROME_PX = 112;
-
-/** Ek module ke CSS px: displayPx/(size+quiet*2); g */
+// Ek module ke CSS px: displayPx/(size+quiet*2); g
 export function qrModulePx(displayPx, size) {
   if (!Number.isFinite(displayPx) || displayPx <= 0) return 0;
   if (!Number.isInteger(size) || size <= 0) return 0;
   return displayPx / (size + QR_QUIET_ZONE_MODULES * 2);
 }
-
-/** Chhoti screen QR size hisaab (styles.css): cap 560, */
+// Chhoti screen QR size hisaab (styles.css): cap 560,
 export function qrDisplayPlan({ size, containerWidth, viewportWidth, viewportHeight } = {}) {
   const inlinePx = Number.isFinite(containerWidth) && containerWidth > 0
     ? Math.min(containerWidth, QR_INLINE_MAX_PX)
@@ -48,7 +43,6 @@ export function qrDisplayPlan({ size, containerWidth, viewportWidth, viewportHei
     fullscreenModulePx: qrModulePx(fullscreenPx, size),
   };
 }
-
 function rawDataModules(version) {
   let result = (16 * version + 128) * version + 64;
   if (version >= 2) {
@@ -58,15 +52,13 @@ function rawDataModules(version) {
   }
   return result;
 }
-
 function dataCodewords(version) {
   return (
     Math.floor(rawDataModules(version) / 8) -
     EC_PER_BLOCK_M[version] * NUM_BLOCKS_M[version]
   );
 }
-
-/** Max payload bytes (byte mode, EC M) that fit in */
+// Max payload bytes (byte mode, EC M) that fit in
 export function qrCapacityBytes(version) {
   if (!Number.isInteger(version) || version < 1 || version > QR_MAX_VERSION) {
     return 0;
@@ -74,11 +66,9 @@ export function qrCapacityBytes(version) {
   const countBits = version <= 9 ? 8 : 16;
   return Math.floor((dataCodewords(version) * 8 - 4 - countBits) / 8);
 }
-
 function utf8Bytes(text) {
   return new TextEncoder().encode(text);
 }
-
 class BitBuffer {
   constructor() {
     this.bits = [];
@@ -97,7 +87,6 @@ class BitBuffer {
     return out;
   }
 }
-
 function buildDataCodewords(bytes, version) {
   const capacityBits = dataCodewords(version) * 8;
   const bb = new BitBuffer();
@@ -111,7 +100,6 @@ function buildDataCodewords(bytes, version) {
   }
   return bb.toBytes();
 }
-
 function gfMultiply(x, y) {
   let z = 0;
   for (let i = 7; i >= 0; i--) {
@@ -120,7 +108,6 @@ function gfMultiply(x, y) {
   }
   return z & 0xff;
 }
-
 function reedSolomonDivisor(degree) {
   const result = new Array(degree).fill(0);
   result[degree - 1] = 1;
@@ -134,7 +121,6 @@ function reedSolomonDivisor(degree) {
   }
   return result;
 }
-
 function reedSolomonRemainder(data, divisor) {
   const result = new Array(divisor.length).fill(0);
   for (const b of data) {
@@ -146,7 +132,6 @@ function reedSolomonRemainder(data, divisor) {
   }
   return result;
 }
-
 function addEccAndInterleave(data, version) {
   const numBlocks = NUM_BLOCKS_M[version];
   const eccLen = EC_PER_BLOCK_M[version];
@@ -174,7 +159,6 @@ function addEccAndInterleave(data, version) {
   }
   return result;
 }
-
 function alignmentPositions(version, size) {
   if (version === 1) return [];
   const num = Math.floor(version / 7) + 2;
@@ -188,7 +172,6 @@ function alignmentPositions(version, size) {
   for (let i = num - 1; i >= 1; i--, pos -= step) result[i] = pos;
   return result;
 }
-
 class QrMatrix {
   constructor(version) {
     this.version = version;
@@ -439,8 +422,7 @@ class QrMatrix {
     return result;
   }
 }
-
-/** Encode text (byte mode, EC M, smallest version): */
+// Encode text (byte mode, EC M, smallest version):
 export function encodeQR(text) {
   if (typeof text !== 'string' || text.length === 0) {
     return {
@@ -498,8 +480,7 @@ export function encodeQR(text) {
     payloadBytes: bytes.length,
   };
 }
-
-/** Standalone SVG (quiet zone samet). opts scale/border/dark/ */
+// Standalone SVG (quiet zone samet). opts scale/border/dark/
 export function qrToSVG(text, opts = {}) {
   const encoded = encodeQR(text);
   if (!encoded.ok) return encoded;
@@ -532,10 +513,8 @@ export function qrToSVG(text, opts = {}) {
     `<path d="${path}" fill="${dark}"/></svg>`;
   return { ...encoded, svg };
 }
-
 const wiredQrOverlays = new WeakSet();
-
-/** Bada QR view: tap/zoom fullscreen; band button/khaali tap/ */
+// Bada QR view: tap/zoom fullscreen; band button/khaali tap/
 export function wireShareQrZoom({ qrEl, zoomButton, overlay, closeButton, doc } = {}) {
   if (!zoomButton || !overlay) return null;
   const isOpen = () => overlay.hidden === false;

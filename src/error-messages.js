@@ -1,9 +1,6 @@
 // Kheluma error messages: status line par raw codes
-
 const msg = (hi, en, hinglish) => Object.freeze({ hi, en, hinglish });
-
 export const ERROR_MESSAGE_LANGS = Object.freeze(['hi', 'en', 'hinglish']);
-
 export const ERROR_MESSAGES = Object.freeze({
   BAD_GAME: msg('गेम की जानकारी पढ़ी नहीं जा रही — सही गेम फ़ाइल चुनो या नया गेम बनाओ।', 'The game could not be read — choose a valid game file or make a new game.', 'Game ki jaankari padhi nahi ja rahi — sahi game file chuno ya naya game banao.'),
   BAD_VERSION: msg('यह गेम किसी और ढंग से बना है — खेलुमा में बना गेम चुनो।', 'This game was made in a different format — choose a game made in Kheluma.', 'Ye game kisi aur dhang se bana hai — Kheluma me bana game chuno.'),
@@ -27,7 +24,6 @@ export const ERROR_MESSAGES = Object.freeze({
   TOO_MANY_RULES: msg('एक गेम में ज़्यादा से ज़्यादा 100 नियम रह सकते हैं — कुछ नियम हटाओ, फिर नया नियम जोड़ो।', 'A game can hold at most 100 rules — remove some rules, then add the new one.', 'Ek game me zyada se zyada 100 niyam reh sakte hain — kuch niyam hatao, phir naya niyam jodo.'),
   TOO_LARGE: msg('गेम बहुत बड़ा हो गया है — कुछ चीज़ें हटाकर उसे छोटा करो, फिर कोशिश करो।', 'The game is too big — remove some things to make it smaller, then try again.', 'Game bahut bada ho gaya hai — kuch cheezein hataakar use chhota karo, phir koshish karo.'),
   BAD_JSON: msg('फ़ाइल पढ़ी नहीं जा रही — खेलुमा से निकली सही गेम फ़ाइल चुनो।', 'The file could not be read — choose a valid game file exported from Kheluma.', 'File padhi nahi ja rahi — Kheluma se nikli sahi game file chuno.'),
-
   NOT_ARRAY: msg('नियमों की जानकारी गलत है — नियम हटाकर फिर बनाओ।', 'The rules could not be read — remove the rules and make them again.', 'Niyamon ki jaankari galat hai — niyam hataakar phir banao.'),
   BAD_RULE: msg('एक नियम गलत है — उसे हटाकर फिर बनाओ।', 'One rule is wrong — remove it and make it again.', 'Ek niyam galat hai — use hataakar phir banao.'),
   UNKNOWN_KEY: msg('नियम में एक अनजान हिस्सा है — वह हिस्सा हटाओ।', 'A rule has an unknown part — remove that part.', 'Niyam me ek anjaan hissa hai — woh hissa hatao.'),
@@ -48,7 +44,6 @@ export const ERROR_MESSAGES = Object.freeze({
   CYCLE: msg('नियम खुद में ही घूम रहा है — उसे हटाकर फिर बनाओ।', 'A rule loops back into itself — remove it and make it again.', 'Niyam khud me hi ghoom raha hai — use hataakar phir banao.'),
   FORBIDDEN_KEY: msg('नियम में मना किया गया हिस्सा है — वह हिस्सा हटाओ।', 'A rule has a banned part — remove that part.', 'Niyam me mana kiya gaya hissa hai — woh hissa hatao.'),
   UNKNOWN_TARGET: msg('नियम जिस चीज़ की ओर इशारा करता है वह नहीं मिली — सूची से सही चीज़ चुनो।', 'The rule points at something that is not in the game — choose the right thing from the list.', 'Niyam jis cheez ki ore ishaara karta hai woh nahi mili — list se sahi cheez chuno.'),
-
   SHARE_BAD_BASE: msg('शेयर लिंक बन नहीं पाया — पेज को फिर खोलकर कोशिश करो।', 'The share link could not be made — reload the page and try again.', 'Share link ban nahi paaya — page ko phir kholkar koshish karo.'),
   SHARE_TOO_LARGE: msg('गेम शेयर लिंक के लिए बहुत बड़ा है — लेवल छोटा करो या गेम फ़ाइल निकालकर भेजो।', 'The game is too big for a share link — make the level smaller or send the exported game file.', 'Game share link ke liye bahut bada hai — level chhota karo ya game file nikaalkar bhejo.'),
   SHARE_EMPTY: msg('लिंक में कोई गेम नहीं है — पूरा शेयर लिंक फिर से माँगो और खोलो।', 'This link carries no game — ask for the full share link and open that.', 'Link me koi game nahi hai — poora share link phir se maango aur kholo.'),
@@ -56,42 +51,34 @@ export const ERROR_MESSAGES = Object.freeze({
   SHARE_BAD_ENCODING: msg('लिंक बीच में टूट गया है — पूरा लिंक कॉपी करके फिर खोलो।', 'The link got broken on the way — copy the whole link and open it again.', 'Link beech me toot gaya hai — poora link copy karke phir kholo.'),
   SHARE_BAD_UTF8: msg('लिंक का गेम पढ़ा नहीं जा रहा — पूरा लिंक फिर से माँगो।', 'The game in this link could not be read — ask for the link again.', 'Link ka game padha nahi ja raha — poora link phir se maango.'),
   SHARE_CORRUPT: msg('लिंक खराब हो गया है — भेजने वाले से नया लिंक माँगो।', 'This link is damaged — ask the sender for a fresh link.', 'Link kharab ho gaya hai — bhejne wale se naya link maango.'),
-
   LANDING_BAD_INPUT: msg('यह लिंक ठीक नहीं है — खेलुमा का सही शेयर लिंक खोलो।', 'This link is not right — open a proper Kheluma share link.', 'Ye link theek nahi hai — Kheluma ka sahi share link kholo.'),
   LANDING_DUPLICATE_GAME: msg('लिंक में दो गेम या बहुत सारी चिपकी चीज़ें घुस गई हैं — एक गेम वाला साफ़ लिंक माँगो।', 'This link carries two games or too much pasted clutter — ask for a clean link with one game.', 'Link me do game ya bahut saari chipki cheezein ghus gayi hain — ek game wala saaf link maango.'),
   LANDING_NO_SHARED_GAME: msg('रीमिक्स के लिए पहले शेयर लिंक से आया गेम खोलो।', 'To remix, first open a game that came from a share link.', 'Remix ke liye pehle share link se aaya game kholo.'),
-
   QR_EMPTY: msg('QR बनाने के लिए लिंक खाली है — पहले शेयर लिंक बनाओ।', 'There is no link to make a QR from — make the share link first.', 'QR banane ke liye link khaali hai — pehle share link banao.'),
   QR_TOO_LARGE: msg('यह लिंक QR के लिए बहुत लंबा है — लिंक कॉपी करके भेजो या गेम फ़ाइल निकालकर भेजो।', 'This link is too long for a QR code — copy and send the link, or send the exported game file.', 'Ye link QR ke liye bahut lamba hai — link copy karke bhejo ya game file nikaalkar bhejo.'),
-
   EXPORT_TOO_LARGE: msg('HTML फ़ाइल बहुत बड़ी बन रही है — लेवल छोटा करो या गेम फ़ाइल निकालकर भेजो।', 'The HTML file would be too big — make the level smaller or send the exported game file.', 'HTML file bahut badi ban rahi hai — level chhota karo ya game file nikaalkar bhejo.'),
   EXPORT_MISSING_RUNTIME: msg('HTML फ़ाइल बन नहीं पाई — पेज को सर्वर से खोलकर फिर कोशिश करो, या गेम फ़ाइल निकाल लो।', 'The HTML file could not be built — open the page from a server and try again, or export the game file instead.', 'HTML file ban nahi paayi — page ko server se kholkar phir koshish karo, ya game file nikaal lo.'),
   EXPORT_UNSUPPORTED_SOURCE: msg('HTML फ़ाइल बन नहीं पाई — पेज को फिर खोलकर कोशिश करो, या गेम फ़ाइल निकाल लो।', 'The HTML file could not be built — reload the page and try again, or export the game file instead.', 'HTML file ban nahi paayi — page ko phir kholkar koshish karo, ya game file nikaal lo.'),
   EXPORT_CYCLE: msg('HTML फ़ाइल बन नहीं पाई — पेज को फिर खोलकर कोशिश करो, या गेम फ़ाइल निकाल लो।', 'The HTML file could not be built — reload the page and try again, or export the game file instead.', 'HTML file ban nahi paayi — page ko phir kholkar koshish karo, ya game file nikaal lo.'),
   EXPORT_EXTERNAL_REF: msg('HTML फ़ाइल इंटरनेट के बिना नहीं चलेगी, इसलिए रोकी गई — गेम फ़ाइल निकालकर भेजो।', 'The HTML file would need the internet, so it was stopped — send the exported game file instead.', 'HTML file internet ke bina nahi chalegi, isliye roki gayi — game file nikaalkar bhejo.'),
-
   QUOTA_EXCEEDED: msg('फ़ोन/ब्राउज़र में जगह भर गई है — कुछ पुराने गेम हटाओ, फिर सेव होगा।', 'Storage is full — delete some old games, then saving will work.', 'Phone/browser me jagah bhar gayi hai — kuch purane game hatao, phir save hoga.'),
   STORAGE_UNAVAILABLE: msg('सेव वाली जगह अभी खुल नहीं पाई — गेम खेलते रहो, थोड़ी देर में फिर कोशिश करो।', 'Storage could not be opened right now — keep playing and try again in a bit.', 'Save wali jagah abhi khul nahi paayi — khelte raho, thodi der me phir koshish karo.'),
   CORRUPT_PROJECT: msg('ये गेम खराब हो गया है और खुल नहीं पाया। बाकी गेम ठीक हैं — चाहो तो इसे हटा दो।', 'This game is damaged and could not be opened. Your other games are fine — you can delete this one.', 'Ye game kharab ho gaya hai aur khul nahi paaya. Baaki game theek hain — chaaho to ise hata do.'),
   PROJECT_LIMIT: msg('गेम की सीमा पूरी हो गई है — नया बनाने से पहले कोई पुराना गेम हटाओ।', 'Game limit reached — delete an old game before making a new one.', 'Game ki seema poori ho gayi hai — naya banane se pehle koi purana game hatao.'),
   INVALID_GAME: msg('गेम में कुछ गड़बड़ है, इसलिए सेव नहीं हुआ — जाँच (🔍) दबाकर देखो क्या ठीक करना है।', 'The game has a problem, so it was not saved — press the check (🔍) button to see what to fix.', 'Game me kuch gadbad hai, isliye save nahi hua — jaanch (🔍) dabakar dekho kya theek karna hai.'),
-
   UNKNOWN_TEMPLATE: msg('यह तैयार गेम नहीं मिला — सूची से दूसरा तैयार गेम चुनो।', 'That ready-made game was not found — choose another one from the list.', 'Ye taiyaar game nahi mila — list se doosra taiyaar game chuno.'),
   REMIX_VALIDATION_FAILED: msg('रीमिक्स बन नहीं पाया — दूसरा तैयार गेम चुनकर कोशिश करो।', 'The remix could not be made — try another ready-made game.', 'Remix ban nahi paaya — doosra taiyaar game chuno aur koshish karo.'),
 });
-
 const FALLBACK = msg(
   'कुछ गड़बड़ हो गई — एक बार फिर कोशिश करो।',
   'Something went wrong — try once more.',
   'Kuch gadbad ho gayi — ek baar phir koshish karo.'
 );
 const SAFE_CODE = /^[A-Z][A-Z0-9_]{1,63}$/;
-
 function normalizeLang(lang) {
   return lang === 'en' || lang === 'hinglish' ? lang : 'hi';
 }
-
-/** Error code ka message, chuni bhasha (galat=hi). */
+// Error code ka message, chuni bhasha (galat=hi).
 export function errorMessage(code, lang = 'hi') {
   const l = normalizeLang(lang);
   const key = typeof code === 'string' ? code.trim().toUpperCase() : '';
@@ -100,13 +87,11 @@ export function errorMessage(code, lang = 'hi') {
   }
   return SAFE_CODE.test(key) ? `${FALLBACK[l]} (${key})` : FALLBACK[l];
 }
-
-/** Status line ke liye ready: "⚠️ <samjhaya message */
+// Status line ke liye ready: "⚠️ <samjhaya message
 export function formatError(code, lang = 'hi') {
   return `⚠️ ${errorMessage(code, lang)}`;
 }
-
-/** Errors ek status line mein; duplicate code ek ba */
+// Errors ek status line mein; duplicate code ek ba
 export function formatErrors(errors, lang = 'hi') {
   const seen = new Set();
   const lines = [];
@@ -121,13 +106,11 @@ export function formatErrors(errors, lang = 'hi') {
   }
   return `⚠️ ${lines.length ? lines.join(' ') : errorMessage(null, lang)}`;
 }
-
 const RULES_NOTICE_ACTION = msg(
   'नियमों की सूची देखकर ज़रूरी नियम फिर बनाओ।',
   'Check the rules list and make any rules you still need again.',
   'Niyamon ki list dekhkar zaroori niyam phir banao.'
 );
-
 function rulesNoticeCounted(count, lang) {
   const one = count === 1;
   if (lang === 'en') {
@@ -142,8 +125,7 @@ function rulesNoticeCounted(count, lang) {
     ? `⚠️ 1 नियम नहीं आया — खराब, दोहरा या 100 की सीमा से बाहर का नियम छूट जाता है। ${RULES_NOTICE_ACTION.hi}`
     : `⚠️ ${count} नियम नहीं आए — खराब, दोहरे या 100 की सीमा से बाहर के नियम छूट जाते हैं। ${RULES_NOTICE_ACTION.hi}`;
 }
-
-/** Rule-loss notice ya null. */
+// Rule-loss notice ya null.
 export function formatRulesImportNotice(warnings, lang = 'hi') {
   const l = normalizeLang(lang);
   if (!Array.isArray(warnings)) return null;
@@ -176,10 +158,8 @@ export function formatRulesImportNotice(warnings, lang = 'hi') {
     'Kuch niyam nahi aaye — kharab, dohre ya 100 ki seema se bahar ke niyam chhoot jaate hain.'
   )[l]} ${RULES_NOTICE_ACTION[l]}`;
 }
-
 // Task 299: signboard kata/saaf/drop warning user k
 const SIGNBOARD_WARNING_PATH = /^entities\[(\d+)\]\.props\.(?:text|textHi|textEn)$/;
-
 function signboardNoticePart(kind, count, lang) {
   // count null = gin-ti pakki nahi (warnings list k
   const one = count === 1;
@@ -235,7 +215,6 @@ function signboardNoticePart(kind, count, lang) {
       ? '1 बोर्ड का संदेश शब्दों में नहीं था — वह हिस्सा हटा दिया गया है।'
       : `${n} बोर्डों के संदेश शब्दों में नहीं थे — वे हिस्से हटा दिए गए हैं।`;
 }
-
 // Gin-ti board (entity) ki hai, warning ki nahi; WA
 function signboardWarningBoards(warnings) {
   if (!Array.isArray(warnings)) return null;
@@ -252,7 +231,6 @@ function signboardWarningBoards(warnings) {
   }
   return { boards, listCut };
 }
-
 function signboardNotice(warnings, lang, partFn) {
   const found = signboardWarningBoards(warnings);
   if (!found) return null;
@@ -265,12 +243,10 @@ function signboardNotice(warnings, lang, partFn) {
   }
   return parts.length ? `⚠️ ${parts.join(' ')}` : null;
 }
-
-/** Warnings se signboard notice ya null. */
+// Warnings se signboard notice ya null.
 export function formatSignboardImportNotice(warnings, lang = 'hi') {
   return signboardNotice(warnings, normalizeLang(lang), signboardNoticePart);
 }
-
 // Task 301: export par kata/saaf/drop board. Import
 function signboardExportNoticePart(kind, count, lang) {
   const one = count === 1;
@@ -326,16 +302,13 @@ function signboardExportNoticePart(kind, count, lang) {
       ? '1 बोर्ड का संदेश शब्दों में नहीं था — वह हिस्सा फ़ाइल में नहीं गया।'
       : `${n} बोर्डों के संदेश शब्दों में नहीं थे — वे हिस्से फ़ाइल में नहीं गए।`;
 }
-
 /** Export warnings se signboard notice ya null; sirf safal
  * export par dikhao, warna "file me gaya" jhooth hoga. */
 export function formatSignboardExportNotice(warnings, lang = 'hi') {
   return signboardNotice(warnings, normalizeLang(lang),
     signboardExportNoticePart);
 }
-
-// Task 321: degraded export ka sach notice (teeno bhasha).
-// Input: warnings (EXPORT_DEGRADED_*) ya ['sfx','css'].
+// Task 321: degraded notice (3 bhasha); warnings/['sfx','css'].
 export function formatExportDegradedNotice(input, lang = 'hi') {
   if (!Array.isArray(input)) return null;
   const has = (n, c) => input.some((w) => w === n || w?.code === c);

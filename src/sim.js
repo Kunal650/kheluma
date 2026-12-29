@@ -1,4 +1,3 @@
-
 export const PHYSICS = Object.freeze({
   gravity: 1800, // px / s^2
   moveSpeed: 220, // px / s
@@ -9,7 +8,6 @@ export const PHYSICS = Object.freeze({
   maxFall: 900, // px / s terminal velocity
   fixedDt: 1 / 60, // s
 });
-
 const PLAYER_W = 24;
 const PLAYER_H = 28;
 const ENEMY_W = 28;
@@ -19,23 +17,19 @@ const RESPAWN_INVULN = 1; // s of enemy-contact invulnerability after respawn
 const STOMP_BOUNCE = 420; // px/s upward velocity after stomping an enemy
 const DOOR_REACH = 6; // px: how close the player must be for a key to open a door
 const FALL_MARGIN_TILES = 3;
-
 function deepCopy(value) {
   if (typeof structuredClone === 'function') return structuredClone(value);
   return JSON.parse(JSON.stringify(value));
 }
-
 function num(value, fallback) {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }
-
 // Wave50: band-flag ke kharab roop ('False'/' 0 '/'
 function isOffFlag(value) {
   if (value === false || value === 0) return true;
   return typeof value === 'string'
     && ['false', '0', 'off', 'no'].includes(value.trim().toLowerCase());
 }
-
 // Wave47: kharab tile coord (1e308/NaN) tile-loop h
 const MAX_TILE_COORD = 512;
 function tileCoord(value) {
@@ -126,7 +120,6 @@ function sanitizeState(state) {
     state.platforms.length = 2000;
   }
 }
-
 class OpenedDoorSet extends Set {
   constructor(iterable) {
     super(iterable);
@@ -151,19 +144,16 @@ class OpenedDoorSet extends Set {
     }
   }
 }
-
 function propsOf(entity) {
   return entity && entity.props && typeof entity.props === 'object' ? entity.props : {};
 }
-
 function tileSpawn(tileSize, tx, ty) {
   return {
     x: tx * tileSize + (tileSize - PLAYER_W) / 2,
     y: ty * tileSize + tileSize - PLAYER_H,
   };
 }
-
-/** Fresh sim state; game deep-copied. */
+// Fresh sim state; game deep-copied.
 export function createSim(game) {
   const entities = game && Array.isArray(game.entities) ? game.entities : [];
   const start = entities.find((e) => e && e.type === 'start');
@@ -172,7 +162,6 @@ export function createSim(game) {
     err.name = 'MissingStartError';
     throw err;
   }
-
   const copy = deepCopy(game);
   // Wave47: tileSize Infinity/1e308/'x' spawn ko In
   const rawTileSize = num(copy.tileSize, 32);
@@ -183,13 +172,11 @@ export function createSim(game) {
   const settings = copy.settings && typeof copy.settings === 'object' ? copy.settings : {};
   const livesSetting = Math.min(99, Math.floor(num(settings.lives, 3)));
   const timeLimitSec = Math.min(3600, Math.max(0, num(settings.timeLimitSec, 0)));
-
   const spawn = tileSpawn(tileSize, tileCoord(start.x), tileCoord(start.y));
   if (Array.isArray(copy.entities) && copy.entities.length > 2000) {
     copy.entities = copy.entities.slice(0, 2000);
   }
   const copyEntities = Array.isArray(copy.entities) ? copy.entities : [];
-
   const platforms = copyEntities
     .filter((e) => e && e.type === 'movingPlatform')
     .map((e) => {
@@ -214,7 +201,6 @@ export function createSim(game) {
         dy: 0,
       };
     });
-
   const enemies = copyEntities
     .filter((e) => e && e.type === 'enemy')
     .map((e) => {
@@ -245,7 +231,6 @@ export function createSim(game) {
         alive: true,
       };
     });
-
   return {
     tick: 0,
     game: copy,
@@ -293,7 +278,6 @@ export function createSim(game) {
     _prevBottom: spawn.y + PLAYER_H,
   };
 }
-
 function tileAt(state, tx, ty) {
   if (tx < 0 || ty < 0 || tx >= state.width || ty >= state.height) return 0;
   const solid = state.game && state.game.layers ? state.game.layers.solid : null;
@@ -301,11 +285,9 @@ function tileAt(state, tx, ty) {
   const tile = solid[ty * state.width + tx];
   return typeof tile === 'number' ? tile : 0;
 }
-
 function isSolid(tile) {
   return tile !== 0 && tile !== 2;
 }
-
 const tileIdx = (v) => Math.min(4096, Math.max(-4096, v));
 function boundedRange(state, x, y, w, h) {
   const ts = state.tileSize;
@@ -325,16 +307,13 @@ function overlappedTiles(state) {
   const p = state.player;
   return boundedRange(state, p.x, p.y, p.w, p.h);
 }
-
 function overlapsRect(p, x, y, w, h) {
   return p.x < x + w && p.x + p.w > x && p.y < y + h && p.y + p.h > y;
 }
-
 function overlapsEntity(state, e) {
   const ts = state.tileSize;
   return overlapsRect(state.player, e.x * ts, e.y * ts, ts, ts);
 }
-
 function doorRects(state) {
   const entities =
     state.game && Array.isArray(state.game.entities) ? state.game.entities : [];
@@ -375,7 +354,6 @@ function doorRects(state) {
   }
   return state._doorRects;
 }
-
 function checkDoorEntitiesChanged(state) {
   const entities =
     state.game && Array.isArray(state.game.entities) ? state.game.entities : [];
@@ -419,7 +397,6 @@ function checkDoorEntitiesChanged(state) {
     }
   }
 }
-
 function doorIndex(state) {
   const rects = doorRects(state);
   if (!state._doorIndex) {
@@ -456,7 +433,6 @@ function doorIndex(state) {
   }
   return state._doorIndex;
 }
-
 function refreshDoorClosedCounts(state) {
   const opened = state.openedDoors;
   const version =
@@ -484,7 +460,6 @@ function refreshDoorClosedCounts(state) {
   state._doorCountsRef = opened;
   state._doorCountsVersion = version;
 }
-
 function closedDoorsNear(state, x, y, w, h) {
   if (!Number.isFinite(x) || !Number.isFinite(y)) return []; // Wave47 hang-guard
   const byCell = doorIndex(state);
@@ -510,11 +485,9 @@ function closedDoorsNear(state, x, y, w, h) {
   }
   return out;
 }
-
 function rectTiles(state, x, y, w, h) {
   return boundedRange(state, x, y, w, h);
 }
-
 function clampRectX(state, x, y, w, h, dx) {
   if (dx === 0) return x;
   const ts = state.tileSize;
@@ -536,7 +509,6 @@ function clampRectX(state, x, y, w, h, dx) {
   if (!hit) return x;
   return dx > 0 ? edge - w : edge;
 }
-
 function clampRectY(state, x, y, w, h, dy, prevBottom) {
   if (dy === 0) return { y, landed: false };
   const ts = state.tileSize;
@@ -569,7 +541,6 @@ function clampRectY(state, x, y, w, h, dy, prevBottom) {
   if (!hit) return { y, landed: false };
   return falling ? { y: edge - h, landed: true } : { y: edge, landed: false };
 }
-
 function rectOverlapsSolid(state, x, y, w, h) {
   const { x0, x1, y0, y1 } = rectTiles(state, x, y, w, h);
   for (let ty = y0; ty <= y1; ty++) {
@@ -581,7 +552,6 @@ function rectOverlapsSolid(state, x, y, w, h) {
     (door) => x < door.x + door.w && x + w > door.x && y < door.y + door.h && y + h > door.y,
   );
 }
-
 function moveX(state, dt) {
   const p = state.player;
   if (p.vx === 0) return;
@@ -607,7 +577,6 @@ function moveX(state, dt) {
     p.vx = 0;
   }
 }
-
 function moveY(state, dt) {
   const p = state.player;
   const ts = state.tileSize;
@@ -619,7 +588,6 @@ function moveY(state, dt) {
   p.onGround = false;
   state._standingPlatformId = null;
   if (!wasFalling && !wasRising) return;
-
   const { x0, x1, y0, y1 } = overlappedTiles(state);
   let hit = false;
   let edge = wasFalling ? Infinity : -Infinity;
@@ -676,7 +644,6 @@ function moveY(state, dt) {
     p.vy = 0;
   }
 }
-
 function updatePlatforms(state, dt) {
   const p = state.player;
   const bound = 600 * state.tileSize;
@@ -728,7 +695,6 @@ function updatePlatforms(state, dt) {
     }
   }
 }
-
 function updateEnemies(state, dt) {
   const p = state.player;
   const playerCx = p.x + p.w / 2;
@@ -754,7 +720,6 @@ function updateEnemies(state, dt) {
     enemy.phase = clampNum(enemy.phase, -1e9, 1e9, 0);
     enemy.hp = Math.floor(clampNum(enemy.hp, 1, 3,
       enemy.variant === 'guardian' ? 3 : 1));
-
     if (enemy.variant === 'flyer') {
       enemy.phase = (enemy.phase || 0) + dt;
       if (enemy.speed > 0 && enemy.rangePx > 0) {
@@ -772,7 +737,6 @@ function updateEnemies(state, dt) {
       enemy.vy = 0;
       continue;
     }
-
     if (enemy.speed > 0) {
       const enemyCx = enemy.x + enemy.w / 2;
       const dx = playerCx - enemyCx;
@@ -799,7 +763,6 @@ function updateEnemies(state, dt) {
         }
       }
     }
-
     enemy.vy = Math.min((enemy.vy || 0) + PHYSICS.gravity * dt, PHYSICS.maxFall);
     const prevBottom = enemy.y + enemy.h;
     enemy.y += enemy.vy * dt;
@@ -807,24 +770,20 @@ function updateEnemies(state, dt) {
     enemy.y = resolved.y;
     enemy.onGround = resolved.landed;
     if (resolved.landed) enemy.vy = 0;
-
     if (enemy.y > (state.height + FALL_MARGIN_TILES) * state.tileSize) {
       enemy.alive = false;
     }
   }
 }
-
 function emit(state, type, id) {
   const event = { type };
   if (id !== undefined) event.id = id;
   state.events.push(event);
 }
-
 function overlappingHazard(state) {
   const entities = (state.game && state.game.entities) || [];
   return entities.some((e) => e && e.type === 'hazard' && overlapsEntity(state, e));
 }
-
 function hurt(state, reason, sourceId) {
   const p = state.player;
   state.lives -= 1;
@@ -852,7 +811,6 @@ function hurt(state, reason, sourceId) {
   emit(state, 'respawn', state.checkpointId ?? undefined);
   return true;
 }
-
 function insideIds(state, type) {
   const entities = (state.game && state.game.entities) || [];
   const ids = new Set();
@@ -861,7 +819,6 @@ function insideIds(state, type) {
   }
   return ids;
 }
-
 function processPendingDoorCloses(state) {
   if (!state._pendingDoorCloses || state._pendingDoorCloses.size === 0) return;
   const ts = state.tileSize;
@@ -878,7 +835,6 @@ function processPendingDoorCloses(state) {
     }
   }
 }
-
 function toggleSwitchTarget(state, targetId) {
   if (targetId === undefined || targetId === null) return;
   const entities = (state.game && state.game.entities) || [];
@@ -902,14 +858,11 @@ function toggleSwitchTarget(state, targetId) {
   const plat = state.platforms.find((pl) => pl.id === targetId);
   if (plat) plat.active = !plat.active;
 }
-
 function checkEntities(state) {
   const p = state.player;
   const ts = state.tileSize;
   const entities = (state.game && state.game.entities) || [];
-
   processPendingDoorCloses(state);
-
   for (const e of entities) {
     if (!e) continue;
     if (e.type === 'coin' && overlapsEntity(state, e)) {
@@ -971,7 +924,6 @@ function checkEntities(state) {
       }
     }
   }
-
   for (const e of entities) {
     if (e && e.type === 'goal' && overlapsEntity(state, e)) {
       state.won = true;
@@ -979,7 +931,6 @@ function checkEntities(state) {
       return;
     }
   }
-
   const bound = 600 * state.tileSize;
   for (const enemy of state.enemies) {
     if (!enemy.alive) continue;
@@ -1002,7 +953,6 @@ function checkEntities(state) {
     enemy.phase = clampNum(enemy.phase, -1e9, 1e9, 0);
     enemy.hp = Math.floor(clampNum(enemy.hp, 1, 3,
       enemy.variant === 'guardian' ? 3 : 1));
-
     if (!overlapsRect(p, enemy.x, enemy.y, enemy.w, enemy.h)) continue;
     const stomping = p.vy > 0 && state._prevBottom <= enemy.y + enemy.h / 2;
     if (stomping) {
@@ -1021,7 +971,6 @@ function checkEntities(state) {
       return;
     }
   }
-
   const hazard = entities.find(
     (e) => e && e.type === 'hazard' && overlapsEntity(state, e),
   );
@@ -1031,12 +980,10 @@ function checkEntities(state) {
     hurt(state, 'lives', hazard.id);
     return;
   }
-
   if (p.y > (state.height + FALL_MARGIN_TILES) * ts) {
     hurt(state, 'fall', undefined);
   }
 }
-
 function stepOnce(state, input, dt) {
   if (state.dead || state.won) return; // terminal states are frozen
   const p = state.player;
@@ -1044,18 +991,14 @@ function stepOnce(state, input, dt) {
   const left = !!(input && input.left === true);
   const right = !!(input && input.right === true);
   const jump = !!(input && input.jump === true);
-
   state.tick += 1;
   state.elapsed += dt;
   checkDoorEntitiesChanged(state);
-
   const jumpPressed = jump && !p.jumpHeld;
   const jumpReleased = !jump && p.jumpHeld;
   const wasGrounded = p.onGround;
-
   if (jumpPressed) p.buffer = PHYSICS.jumpBuffer;
   if (wasGrounded) p.coyote = PHYSICS.coyoteTime;
-
   let jumped = false;
   if (p.buffer > 0 && (wasGrounded || p.coyote > 0)) {
     p.vy = -PHYSICS.jumpVelocity;
@@ -1066,19 +1009,15 @@ function stepOnce(state, input, dt) {
   } else if (jumpReleased && p.vy < 0) {
     p.vy *= PHYSICS.jumpCutMultiplier; // variable jump height
   }
-
   const dir = (right ? 1 : 0) - (left ? 1 : 0);
   p.vx = dir * PHYSICS.moveSpeed;
   if (dir !== 0) p.facing = dir;
-
   p.vy = Math.min(p.vy + PHYSICS.gravity * dt, PHYSICS.maxFall);
-
   updatePlatforms(state, dt);
   moveX(state, dt);
   moveY(state, dt);
   updateEnemies(state, dt);
   checkEntities(state);
-
   if (state.timeLeft !== null && !state.won && !state.dead) {
     state.timeLeft -= dt;
     // Wave47: float residual maut 1 tick der karta
@@ -1089,17 +1028,13 @@ function stepOnce(state, input, dt) {
       emit(state, 'lose', undefined);
     }
   }
-
   if (!p.onGround && !wasGrounded) p.coyote = Math.max(0, p.coyote - dt);
   if (p.buffer > 0) p.buffer = Math.max(0, p.buffer - dt);
   if (p.invuln > 0) p.invuln = Math.max(0, p.invuln - dt);
   if (jumped) p.coyote = 0;
-
   p.jumpHeld = jump;
 }
-
-// Wave51: input ek baar snapshot — throwing getter/proxy frame
-// loop na tode (hang), beech-frame mutation disha na badle.
+// Wave51: input snapshot — getter/proxy/mutation frame na tode.
 function snapshotInput(input) {
   const read = (key) => {
     try {
@@ -1110,8 +1045,7 @@ function snapshotInput(input) {
   };
   return { left: read('left'), right: read('right'), jump: read('jump') };
 }
-
-/** Advance the simulation. `input` is { left, right */
+// Advance the simulation. `input` is { left, right
 export function stepSim(state, input, dt = PHYSICS.fixedDt) {
   state.events = [];
   sanitizeState(state); // Wave48
@@ -1128,8 +1062,7 @@ export function stepSim(state, input, dt = PHYSICS.fixedDt) {
   }
   return state;
 }
-
-/** Observable state ka deterministic hash. */
+// Observable state ka deterministic hash.
 export function simHash(state) {
   const p = state.player;
   const round = (v) => {
@@ -1162,7 +1095,6 @@ export function simHash(state) {
     enemies,
     platforms,
   ].join('|');
-
   let hash = 0x811c9dc5;
   for (let i = 0; i < raw.length; i++) {
     hash ^= raw.charCodeAt(i);
@@ -1170,7 +1102,6 @@ export function simHash(state) {
   }
   return (hash >>> 0).toString(16).padStart(8, '0');
 }
-
 export function hudText(state, defaults = {}) {
   const settings = (state && state.game && state.game.settings) || {};
   const hud = settings.hud && typeof settings.hud === 'object' ? settings.hud : {};
@@ -1189,7 +1120,6 @@ export function hudText(state, defaults = {}) {
   }
   return parts.join(' · ');
 }
-
 export function endTextFor(state, defaults = {}) {
   const settings = (state && state.game && state.game.settings) || {};
   const end = settings.endText && typeof settings.endText === 'object' ? settings.endText : {};

@@ -1,14 +1,11 @@
 // Kheluma apply-lang: static index.html text covera
-
 import { STRINGS, LANGS, normalizeLang } from './strings.js';
-
 const aria = (target, key) => ({ ...target, key, attr: 'aria-label' });
 // Task 171: text() visible, both() text+aria.
 const text = (target, key) => ({ ...target, key });
 const both = (target, key) => [text(target, key), aria(target, key)];
 const byId = (id) => ({ id });
 const bySel = (selector) => ({ selector });
-
 // Palette button index hi handle hai (id/data-type
 const PALETTE_KEYS = [
   'entityStart', 'entityCoin', 'entityKey', 'entityDoor',
@@ -16,7 +13,6 @@ const PALETTE_KEYS = [
   'entityFlyer', 'entityGuardian',
   'entityMovingPlatform', 'entitySignboard', 'entitySwitch',
 ];
-
 export const LANG_BINDINGS = Object.freeze([
   // Header / landing leftovers
   text(bySel('header h1'), 'title'),
@@ -25,11 +21,9 @@ export const LANG_BINDINGS = Object.freeze([
   text(byId('guide-link'), 'guideLink'),
   text(bySel('.pilot a[href="docs/PILOT-SCORECARD.md"]'), 'pilotScorecard'),
   aria(byId('first-visit'), 'firstVisitAria'),
-
   // Templates section
   aria(bySel('section.templates'), 'templatesAria'),
   aria(byId('template-list'), 'templateListAria'),
-
   // Editor toolbar: aria for state/dynamic buttons,
   aria(byId('mode'), 'modeAria'),
   aria(byId('lang'), 'language'),
@@ -49,7 +43,6 @@ export const LANG_BINDINGS = Object.freeze([
   ...both(byId('zoom-in'), 'zoomIn'),
   ...both(byId('zoom-out'), 'zoomOut'),
   ...both(byId('zoom-reset'), 'zoomReset'),
-
   // Tool / layer / tile button groups (data-* selec
   ...both(bySel('[data-tool="paint"]'), 'paint'),
   ...both(bySel('[data-tool="erase"]'), 'erase'),
@@ -63,18 +56,15 @@ export const LANG_BINDINGS = Object.freeze([
   ...both(bySel('[data-tile="1"]'), 'tileSolid'),
   ...both(bySel('[data-tile="2"]'), 'tileOneWay'),
   ...both(bySel('[data-tile="3"]'), 'tileDecor'),
-
   // Entity palette (generated buttons, index order
   aria(byId('palette'), 'paletteAria'),
   ...PALETTE_KEYS.flatMap((key, index) => [
     { selector: '#palette button', index, key },
     { selector: '#palette button', index, key, attr: 'title' },
   ]),
-
   // Canvas / touch
   aria(byId('game'), 'canvasLabel'),
   aria(byId('touch'), 'touchAria'),
-
   // Check/file toolbar aria (visible text already i
   aria(byId('validate'), 'validate'),
   aria(byId('export'), 'export'),
@@ -101,7 +91,6 @@ export const LANG_BINDINGS = Object.freeze([
   text(byId('share-card-copy-label'), 'shareCardCopyLabel'),
   aria(byId('share-card-copy'), 'shareCardCopyLabel'),
   aria(byId('projects'), 'myProjects'),
-
   // Rules section
   aria(bySel('section.rules'), 'rules'),
   text(bySel('.rules h2'), 'rulesHeading'),
@@ -109,7 +98,6 @@ export const LANG_BINDINGS = Object.freeze([
   aria(byId('rule-then'), 'toh'),
   aria(byId('rule-add'), 'ruleAdd'),
   aria(byId('rules-list'), 'rulesListAria'),
-
   // Pilot feedback section
   aria(bySel('section.feedback'), 'feedbackTitle'),
   text(bySel('.feedback h2'), 'feedbackTitle'),
@@ -123,13 +111,11 @@ export const LANG_BINDINGS = Object.freeze([
   text(bySel('#fb-return option[value="haan"]'), 'fbYes'),
   text(bySel('#fb-return option[value="na"]'), 'fbNo'),
   ...both(byId('feedback-copy'), 'feedbackCopy'),
-
   // Help text + footer anchors
   text(byId('help-text'), 'help'),
   text(bySel('footer a[href="docs/BOARD.md"]'), 'honestBoard'),
   text(bySel('footer a[href="docs/CREATOR-GUIDE.md"]'), 'guideLink'),
   text(bySel('footer a[href="docs/PERF-GATE.md"]'), 'perfGate'),
-
   // needsId: coordinator id/span jode tab; group ar
   { id: 'group-zoom', key: 'zoomGroupAria', attr: 'aria-label' },
   { id: 'group-tool', key: 'toolGroupAria', attr: 'aria-label' },
@@ -146,19 +132,16 @@ export const LANG_BINDINGS = Object.freeze([
   { id: 'fb-phone-label', key: 'fbPhone' },
   { id: 'fb-return-label', key: 'fbReturn' },
 ].map((b) => Object.freeze(b)));
-
-/** needsId bindings ke liye index.html additions. * */
+// needsId bindings ke liye index.html additions. *
 export const NEEDS_ID_SUGGESTIONS = Object.freeze([
   'id="group-zoom" on the zoom span.group, id="group-tool" on the tool span.group, id="group-layer" on the layer span.group, id="group-tile" on the tile span.group',
   'id="toolbar-editor" on the first div.toolbar, id="toolbar-file" on the second div.toolbar',
   'wrap "जब" in <span id="rule-when-label"> and "तो" in <span id="rule-then-label"> inside their <label> (textContent on the label would delete the <select>)',
   'wrap feedback label text in <span id="fb-easy-label">, <span id="fb-hard-label">, <span id="fb-phone-label">, <span id="fb-return-label"> inside their <label> (same reason: input/select inside)',
 ]);
-
 const escText = (v) => String(v)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-
-/** Descriptor HTML: English hissa lang="en" mein. * */
+// Descriptor HTML: English hissa lang="en" mein. *
 export function descriptorHTML(lang) {
   const code = normalizeLang(lang);
   const tagline = STRINGS[code]?.headerTagline ?? STRINGS.hi.headerTagline;
@@ -166,8 +149,7 @@ export function descriptorHTML(lang) {
   const tail = rest.length ? ` · ${escText(rest.join(' · '))}` : '';
   return `<span lang="en">${escText(head)}</span>${tail}`;
 }
-
-/** User text ka lang script se pehchano. */
+// User text ka lang script se pehchano.
 export function userTextLang(text, uiLang) {
   const t = String(text ?? '');
   const dev = (t.match(/[\u0900-\u097F]/g) || []).length;
@@ -177,8 +159,7 @@ export function userTextLang(text, uiLang) {
   if (lat > dev) return ui === 'en' ? 'en' : 'hi-Latn';
   return ui === 'hinglish' ? 'hi-Latn' : ui;
 }
-
-/** Bhasha option HTML: har option apna lang leta ha */
+// Bhasha option HTML: har option apna lang leta ha
 export function langOptionsHTML(lang) {
   const code = normalizeLang(lang);
   const table = STRINGS[code] ?? STRINGS.hi;
@@ -189,7 +170,6 @@ export function langOptionsHTML(lang) {
     return `<option value="${l.code}" lang="${attr}">${escText(label)}</option>`;
   }).join('');
 }
-
 function resolve(doc, binding) {
   try {
     if (binding.id) return doc.getElementById?.(binding.id) ?? null;
@@ -202,8 +182,7 @@ function resolve(doc, binding) {
     return null; // a selector the host DOM rejects must not break applyLang
   }
 }
-
-/** Bhasha har bound element par lagao. */
+// Bhasha har bound element par lagao.
 export function applyLangTo(doc, lang, bindings = LANG_BINDINGS) {
   const code = normalizeLang(lang);
   const table = STRINGS[code] ?? STRINGS.hi;

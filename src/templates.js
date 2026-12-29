@@ -1,14 +1,9 @@
 // Kheluma starter templates (Tasks 25-27, 95-97) —
-
 import { SCHEMA_VERSION, TILE_SIZE, TILE, MAX_NAME_CHARS, cleanGameName } from "./schema.js";
-
 const ent = (id, type, x, y, props) => ({ id, type, x, y, ...(props ? { props } : {}) });
 const tri = (hi, en, hinglish) => ({ hi, en, hinglish });
 const step = (minutes, hi, en, hinglish) => ({ hi, en, hinglish, minutes });
-
 const ESTIMATE_NOTE = tri("यह समय का अंदाज़ा है (लिखा हुआ अनुमान), नापा हुआ समय नहीं।", "Times are a written estimate, not measured.", "Ye samay ka andaaza hai (likha hua andaaza), naapa hua samay nahi.");
-
-
 function buildGame({ name, width, height, paint, entities, settings, rules }) {
   const size = width * height;
   const layers = {
@@ -36,15 +31,12 @@ function buildGame({ name, width, height, paint, entities, settings, rules }) {
     rules,
   };
 }
-
 const sign = (id, x, y, textHi, textEn) => ({
   id, type: "signboard", x, y, props: { textHi, textEn },
 });
 const coin = (id, x, y, value) => ({
   id, type: "coin", x, y, ...(value ? { props: { value } } : {}),
 });
-
-
 const monsoonGali = buildGame({
   name: "बारिश वाली गली",
   width: 36,
@@ -89,8 +81,6 @@ const monsoonGali = buildGame({
     { id: "rule-1", when: { event: "coinCollected", count: 5 }, then: { action: "addLife", n: 1 } },
   ],
 });
-
-
 const haveliEscape = buildGame({
   name: "हवेली से भागो",
   width: 40,
@@ -144,8 +134,6 @@ const haveliEscape = buildGame({
     { id: "rule-2", when: { event: "doorOpened", doorId: "door-1" }, then: { action: "addScore", n: 50 } },
   ],
 });
-
-
 const bazaarRun = buildGame({
   name: "बाज़ार सिक्का-दौड़",
   width: 44,
@@ -202,8 +190,6 @@ const bazaarRun = buildGame({
     },
   ],
 });
-
-
 const schoolChhat = buildGame({
   name: "स्कूल की छत",
   width: 38,
@@ -244,8 +230,6 @@ const schoolChhat = buildGame({
     { id: "rule-1", when: { event: "coinCollected", count: 4 }, then: { action: "addScore", n: 50 } },
   ],
 });
-
-
 const melaRaat = buildGame({
   name: "मेले की रात",
   width: 42,
@@ -300,8 +284,6 @@ const melaRaat = buildGame({
     { id: "rule-2", when: { event: "doorOpened", doorId: "door-1" }, then: { action: "addScore", n: 50 } },
   ],
 });
-
-
 const pahadiRasta = buildGame({
   name: "पहाड़ी रास्ता",
   width: 46,
@@ -362,8 +344,6 @@ const pahadiRasta = buildGame({
     },
   ],
 });
-
-
 function entry(base) {
   const total = base.tutorialSteps.reduce((sum, s) => sum + s.minutes, 0);
   return {
@@ -372,7 +352,6 @@ function entry(base) {
     tutorialEstimateNote: { ...ESTIMATE_NOTE },
   };
 }
-
 export const TEMPLATES = [
   entry({
     id: "monsoon-gali",
@@ -456,15 +435,12 @@ export const TEMPLATES = [
     game: pahadiRasta,
   }),
 ];
-
-/** Look up a template entry by id. Returns null whe */
+// Look up a template entry by id. Returns null whe
 export function getTemplate(id) {
   return TEMPLATES.find((t) => t.id === id) ?? null;
 }
-
 let remixCounter = 0;
-
-/** Template game deep copy, fresh remix id ke saath */
+// Template game deep copy, fresh remix id ke saath
 export function templateCopy(id, newId) {
   const template = getTemplate(id);
   if (!template) return null;
@@ -475,7 +451,6 @@ export function templateCopy(id, newId) {
     (cleanGameName(template.game.name, MAX_NAME_CHARS - [...suffix].length) || "मेरा गेम") + suffix;
   return copy;
 }
-
 export function templatePreview(tpl) {
   const settings = (tpl && tpl.game && tpl.game.settings) || {};
   return {

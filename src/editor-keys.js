@@ -1,28 +1,22 @@
-
 import { LAYERS, ENTITY_PALETTE } from './editor.js';
 import { tri } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
-
 export { LAYERS };
-
 export const BRUSHES = Object.freeze([
   Object.freeze({ tile: 1, labelHi: 'ईंट', labelEn: 'Brick', labelHinglish: 'Eent' }),
   Object.freeze({ tile: 2, labelHi: 'प्लेटफ़ॉर्म', labelEn: 'Platform', labelHinglish: 'Platform' }),
   Object.freeze({ tile: 3, labelHi: 'सजावट', labelEn: 'Decoration', labelHinglish: 'Sajawat' }),
 ]);
-
 export const LAYER_LABELS = Object.freeze({
   background: tri('पीछे', 'Background', 'Peeche'),
   solid: tri('ज़मीन', 'Ground', 'Zameen'),
   foreground: tri('आगे', 'Foreground', 'Aage'),
 });
-
 const ENTITY_HINGLISH = Object.freeze({
   start: 'Shuruaat', coin: 'Sikka', key: 'Chaabi', door: 'Darwaza',
   checkpoint: 'Checkpoint', goal: 'Manzil', hazard: 'Khatra',
   enemy: 'Dushman', flyer: 'Udne wala', guardian: 'Bada rakshak', movingPlatform: 'Chalta platform',
   signboard: 'Board', switch: 'Button',
 });
-
 export const ENTITY_CHOICES = Object.freeze(
   ENTITY_PALETTE.map((e) => Object.freeze({
     type: e.type,
@@ -32,12 +26,10 @@ export const ENTITY_CHOICES = Object.freeze(
     ...(e.props ? { props: Object.freeze({ ...e.props }) } : {}),
   })),
 );
-
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const wrap = (i, n) => ((i % n) + n) % n;
 const intOr = (v, fallback) => (Number.isInteger(v) ? v : fallback);
-
-/** Fresh keyboard-editor state (cursor 0,0, brick). */
+// Fresh keyboard-editor state (cursor 0,0, brick).
 export function createEditorKeysState(opts = {}) {
   if (!opts || typeof opts !== 'object') opts = {};
   const width = clamp(intOr(opts.width, 20), 1, 256);
@@ -53,22 +45,18 @@ export function createEditorKeysState(opts = {}) {
     entityIndex: wrap(intOr(opts.entityIndex, 0), ENTITY_CHOICES.length),
   };
 }
-
 function normalize(state) {
   return createEditorKeysState(state && typeof state === 'object' ? state : {});
 }
-
 export const currentBrush = (state) => BRUSHES[normalize(state).brushIndex];
 export const currentEntity = (state) => ENTITY_CHOICES[normalize(state).entityIndex];
-
 const layerLabel = (layer, lang) =>
   (LAYER_LABELS[layer] ?? LAYER_LABELS.solid)[lang] ?? LAYER_LABELS.solid.hi;
 const brushLabel = (brush, lang) =>
   lang === 'en' ? brush.labelEn : lang === 'hinglish' ? brush.labelHinglish : brush.labelHi;
 const entityLabel = (entity, lang) =>
   lang === 'en' ? entity.labelEn : lang === 'hinglish' ? entity.labelHinglish : entity.labelHi;
-
-/** Spoken name for the focus-visible cursor: 1-base */
+// Spoken name for the focus-visible cursor: 1-base
 export function cursorLabel(state) {
   const s = normalize(state);
   const brush = BRUSHES[s.brushIndex];
@@ -79,8 +67,7 @@ export function cursorLabel(state) {
     hinglish: `Cursor: column ${s.x + 1}, pankti ${s.y + 1}, parat ${layerLabel(s.layer, 'hinglish')}, brush ${brushLabel(brush, 'hinglish')}, cheez ${entityLabel(entity, 'hinglish')}`,
   };
 }
-
-/** Intent/cursor ki aria-live announcement. */
+// Intent/cursor ki aria-live announcement.
 export function announcementFor(state, intent = null) {
   const s = normalize(state);
   const brush = BRUSHES[s.brushIndex];
@@ -171,8 +158,7 @@ export function announcementFor(state, intent = null) {
   }
   return { ...text, ariaLive: 'polite' };
 }
-
-/** The ? help listing: one row per key group, all t */
+// The ? help listing: one row per key group, all t
 const keyRow = (keys, hi, en, hinglish) => Object.freeze({ keys, hi, en, hinglish });
 export const EDITOR_KEY_HELP = Object.freeze([
   keyRow("← ↑ ↓ → / W A S D", "कर्सर चलाओ", "Move the cursor", "Cursor chalao"),
@@ -189,13 +175,11 @@ export const EDITOR_KEY_HELP = Object.freeze([
   keyRow("Ctrl+Shift+Z / Ctrl+Y", "फिर से करो", "Redo", "Phir se karo"),
   keyRow("?", "यह मदद देखो", "Show this help", "Ye madad dekho"),
 ]);
-
-/** Help plain lines ek bhasha mein. */
+// Help plain lines ek bhasha mein.
 export function helpText(lang = 'hi') {
   const l = lang === 'en' || lang === 'hinglish' ? lang : 'hi';
   return EDITOR_KEY_HELP.map((row) => `${row.keys} — ${row[l]}`);
 }
-
 function normalizeKey(input) {
   if (typeof input === 'string') return { key: input, code: '', ctrl: false, shift: false, alt: false };
   if (!input || typeof input !== 'object') return null;
@@ -209,7 +193,6 @@ function normalizeKey(input) {
     composing: !!input.isComposing,
   };
 }
-
 function isFormControlKey(k) {
   if (k.composing || k.key === 'Process') return true;
   const el = k.target;
@@ -221,7 +204,6 @@ function isFormControlKey(k) {
       (tag === 'BUTTON' || tag === 'SUMMARY' || tag === 'A')) return true;
   return false;
 }
-
 const MOVE_KEYS = Object.freeze({
   ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1],
   a: [-1, 0], d: [1, 0], w: [0, -1], s: [0, 1],
@@ -229,8 +211,7 @@ const MOVE_KEYS = Object.freeze({
 const MOVE_CODES = Object.freeze({
   KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1],
 });
-
-/** Ek key press (pure): {state,intent,announcement} */
+// Ek key press (pure): {state,intent,announcement}
 export function handleEditorKey(state, input) {
   const s = normalize(state);
   const k = normalizeKey(input);
@@ -243,7 +224,6 @@ export function handleEditorKey(state, input) {
   if (!k || (!k.key && !k.code)) return none('no-key');
   if (isFormControlKey(k)) return none(k.composing || k.key === 'Process' ? 'composing' : 'form-control');
   if (k.alt) return none('alt-combo');
-
   const done = (next, intent) => ({
     state: next,
     intent,
@@ -251,7 +231,6 @@ export function handleEditorKey(state, input) {
     preventDefault: true,
   });
   const lower = k.key.length === 1 ? k.key.toLowerCase() : k.key;
-
   if (k.ctrl) {
     if (lower === 'z' || k.code === 'KeyZ') {
       return done(s, { type: k.shift ? 'redo' : 'undo' });
@@ -259,7 +238,6 @@ export function handleEditorKey(state, input) {
     if (lower === 'y' || k.code === 'KeyY') return done(s, { type: 'redo' });
     return none('ctrl-combo');
   }
-
   const delta = MOVE_KEYS[lower] ?? MOVE_KEYS[k.key] ?? MOVE_CODES[k.code];
   if (delta) {
     const x = clamp(s.x + delta[0], 0, s.width - 1);
@@ -276,7 +254,6 @@ export function handleEditorKey(state, input) {
       type: 'move', x, y: s.y, dx: x - s.x, dy: 0, moved: x !== s.x,
     });
   }
-
   if (k.key === 'Enter' || k.key === ' ' || k.key === 'Spacebar' || k.code === 'Space') {
     if (k.shift) {
       const choice = ENTITY_CHOICES[s.entityIndex];
@@ -302,14 +279,12 @@ export function handleEditorKey(state, input) {
       tile: BRUSHES[s.brushIndex].tile,
     });
   }
-
   const digit = /^[123]$/.test(k.key) ? Number(k.key)
     : /^Digit[123]$/.test(k.code) ? Number(k.code.slice(5)) : 0;
   if (digit) {
     const layer = LAYERS[digit - 1];
     return done({ ...s, layer }, { type: 'layer', layer, layerIndex: digit - 1 });
   }
-
   const bracket = k.code === 'BracketLeft' ? (k.shift ? '{' : '[')
     : k.code === 'BracketRight' ? (k.shift ? '}' : ']')
     : k.key === '[' || k.key === ']' || k.key === '{' || k.key === '}'
@@ -327,10 +302,8 @@ export function handleEditorKey(state, input) {
       type: 'entity', entityIndex, entityType: ENTITY_CHOICES[entityIndex].type,
     });
   }
-
   if (k.key === '?' || (k.shift && (k.key === '/' || k.code === 'Slash'))) {
     return done(s, { type: 'help', help: EDITOR_KEY_HELP });
   }
-
   return none('unknown-key');
 }

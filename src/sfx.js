@@ -1,9 +1,6 @@
-
 export const MUTE_STORAGE_KEY = 'kheluma.sfx.muted';
-
 export const MAX_VOLUME = 0.25;
 export const DEFAULT_VOLUME = 0.18;
-
 export const SOUND_RECIPES = Object.freeze({
   jump: Object.freeze([
     Object.freeze({ freq: 320, freqEnd: 720, at: 0, dur: 0.16, type: 'square', gain: 0.52 }),
@@ -49,9 +46,7 @@ export const SOUND_RECIPES = Object.freeze({
     Object.freeze({ freq: 300, freqEnd: 160, at: 0, dur: 0.14, type: 'triangle', gain: 0.70 }),
   ]),
 });
-
 export const SOUND_NAMES = Object.freeze(Object.keys(SOUND_RECIPES));
-
 export const EVENT_TO_SOUND = Object.freeze({
   coin: 'coin',
   key: 'key',
@@ -65,7 +60,6 @@ export const EVENT_TO_SOUND = Object.freeze({
   lose: 'lose',
   signboard: 'tap',
 });
-
 const loop = (labelHi, labelEn, labelHinglish, bpm, wave, notes, bass) => Object.freeze({
   labelHi, labelEn, labelHinglish, bpm, wave, notes: Object.freeze(notes), bass: Object.freeze(bass),
 });
@@ -90,17 +84,14 @@ export function loopDurationSec(loop) {
   const dur = beats * 60 / loop.bpm;
   return Number.isFinite(dur) ? dur : 0;
 }
-
 export function soundForEvent(eventType) {
   return Object.hasOwn(EVENT_TO_SOUND, eventType)
     ? EVENT_TO_SOUND[eventType] : null;
 }
-
 function defaultContextFactory() {
   const Ctor = globalThis.AudioContext || globalThis.webkitAudioContext;
   return typeof Ctor === 'function' ? new Ctor() : null;
 }
-
 function defaultStorage() {
   try {
     return globalThis.localStorage ?? null;
@@ -108,7 +99,6 @@ function defaultStorage() {
     return null;
   }
 }
-
 function storageAdapter(storage) {
   if (!storage) return null;
   if (typeof storage.getItem === 'function' && typeof storage.setItem === 'function') {
@@ -125,12 +115,10 @@ function storageAdapter(storage) {
   }
   return null;
 }
-
 function clampVolume(volume) {
   const v = typeof volume === 'number' && Number.isFinite(volume) ? volume : DEFAULT_VOLUME;
   return Math.min(MAX_VOLUME, Math.max(0, v));
 }
-
 export function createSfx(options = {}) {
   const opts = options && typeof options === 'object' ? options : {};
   const contextFactory = typeof opts.contextFactory === 'function'
@@ -138,7 +126,6 @@ export function createSfx(options = {}) {
     : defaultContextFactory;
   const store = storageAdapter('storage' in opts ? opts.storage : defaultStorage());
   const volume = clampVolume(opts.volume);
-
   let muted = false;
   try {
     const saved = store ? store.read() : null;
@@ -146,11 +133,9 @@ export function createSfx(options = {}) {
   } catch {
     muted = false; // unreadable storage: default to sound on
   }
-
   let ctx = null;
   let master = null;
   let contextFailed = false;
-
   function ensureContext() {
     if (ctx) return ctx;
     if (contextFailed) return null;
@@ -192,7 +177,6 @@ export function createSfx(options = {}) {
     }
     return ctx;
   }
-
   function resume() {
     try {
       if (ctx && ctx.state === 'suspended' && typeof ctx.resume === 'function') {
@@ -201,14 +185,12 @@ export function createSfx(options = {}) {
       }
     } catch { /* sound is best-effort */ }
   }
-
   function unlock() {
     if (muted) return false;
     const ready = ensureContext();
     if (ready) resume();
     return Boolean(ready);
   }
-
   function play(name) {
     const recipe = Object.hasOwn(SOUND_RECIPES, name) ? SOUND_RECIPES[name] : null;
     if (!recipe || muted) return false; // unknown name / muted: no nodes
@@ -255,7 +237,6 @@ export function createSfx(options = {}) {
       return false; // a broken audio stack must never break the game
     }
   }
-
   function setMuted(value) {
     muted = Boolean(value);
     try {
@@ -263,7 +244,6 @@ export function createSfx(options = {}) {
     } catch { /* persistence is best-effort; in-memory flag still set */ }
     return muted;
   }
-
   let musicGain = null;
   let musicTimer = null;
   let musicId = null;
@@ -339,7 +319,6 @@ export function createSfx(options = {}) {
     if (musicGain && musicGain.gain && musicId) musicGain.gain.value = musicVolume * 0.5;
     return musicVolume;
   }
-
   return {
     play,
     setMuted: (v) => { const m = setMuted(v); if (m) stopMusic(); return m; },

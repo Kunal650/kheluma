@@ -1,20 +1,15 @@
-// Touch controls (Tasks 4+6, 99 hinglish). Wave52: holder
-// registry input.js se saajha (keyboard+touch ek state par).
-import { setInputHeld } from './input.js';
-
+// Touch controls (Tasks 4+6, 99). Wave52: holder registry saajha.
+import { setInputHeld, watchBlurHidden } from './input.js';
 // labelHinglish spellings strings.js + exporter loc
 export const TOUCH_BUTTONS = [
   { action: "left", labelHi: "बायाँ", labelEn: "Left", labelHinglish: "Baayaan", symbol: "◀" },
   { action: "right", labelHi: "दायाँ", labelEn: "Right", labelHinglish: "Daayaan", symbol: "▶" },
   { action: "jump", labelHi: "कूदो", labelEn: "Jump", labelHinglish: "Koodo", symbol: "▲" },
 ];
-
-/** Minimum touch target size in CSS pixels (accessi */
+// Minimum touch target size in CSS pixels (accessi
 export const MIN_TARGET_PX = 48;
-
 const ACTIONS = new Set(TOUCH_BUTTONS.map((b) => b.action));
-
-/** On-screen controls HTML; lang hi default/fallbac */
+// On-screen controls HTML; lang hi default/fallbac
 export function touchControlsHTML(lang = "hi") {
   const g = lang === "en" ? "Game controls / खेल के बटन"
     : lang === "hinglish" ? "Khel ke button" : "खेल के बटन / Game controls";
@@ -25,12 +20,10 @@ export function touchControlsHTML(lang = "hi") {
   }).join("");
   return `<div class="touch-controls" role="group" aria-label="${g}">${b}</div>`;
 }
-
 function actionOf(el) {
   const action = el?.dataset?.touch || el?.getAttribute?.("data-touch");
   return ACTIONS.has(action) ? action : null;
 }
-
 function findTouchElements(root) {
   if (!root) return [];
   if (typeof root.querySelectorAll === "function") {
@@ -47,8 +40,7 @@ function findTouchElements(root) {
   walk(root);
   return found;
 }
-
-/** [data-touch] elements inputState se bandho. */
+// [data-touch] elements inputState se bandho.
 export function bindTouchButtons(root, inputState) {
   // Wave51: frozen/kharab state bind/press throw na kare.
   const state = inputState &&
@@ -66,17 +58,25 @@ export function bindTouchButtons(root, inputState) {
   for (const el of findTouchElements(root)) {
     const a = actionOf(el);
     if (!a || typeof el.addEventListener !== "function") continue;
-    // Wave52: har binding apna holder token — doosra button,
-    // keyboard, ya dobara bind kiya wahi element alag holder hai.
-    const token = {};
+    // Wave52/53: har binding+ungli ka holder; ek uthi, doosri band nahi.
+    const active = new Map();
     const press = (ev) => {
       ev?.preventDefault?.();
       try { el.setPointerCapture?.(ev?.pointerId); } catch { /* best-effort */ }
-      setInputHeld(state, a, token, true);
+      const id = ev?.pointerId ?? null;
+      if (!active.has(id)) active.set(id, {});
+      setInputHeld(state, a, active.get(id), true);
     };
     const release = (ev) => {
       ev?.preventDefault?.();
-      setInputHeld(state, a, token, false);
+      const id = ev?.pointerId ?? null;
+      let token = active.get(id);
+      // Bina-id release: ek ungli ho to wahi; anjaan be-asar.
+      if (!token && id === null && active.size === 1) {
+        token = [...active.values()][0];
+        active.clear();
+      } else active.delete(id);
+      if (token) setInputHeld(state, a, token, false);
     };
     const h = {
       pointerdown: press,
@@ -85,16 +85,31 @@ export function bindTouchButtons(root, inputState) {
       pointerleave: release,
     };
     for (const [t, fn] of Object.entries(h)) el.addEventListener(t, fn);
-    bindings.push([el, a, h, token]);
+    bindings.push([el, a, h, active]);
   }
+  // Wave53: hidden/blur par apne touch holder chhodo.
+  const releaseAll = () => {
+    for (const [, a, , active] of bindings) {
+      for (const token of active.values()) setInputHeld(state, a, token, false);
+      active.clear();
+    }
+  };
+  let doc = null, win = null;
+  try {
+    doc = root?.ownerDocument || root?.document || (root?.defaultView ? root : null);
+    win = doc?.defaultView;
+  } catch { /* doc na mile to sirf button event */ }
+  const unwatch = watchBlurHidden([win], doc, releaseAll);
   let bound = true;
   return function unbind() {
     if (!bound) return;
     bound = false;
-    for (const [el, a, h, token] of bindings) {
+    unwatch();
+    for (const [el, a, h, active] of bindings) {
       for (const [t, fn] of Object.entries(h)) el.removeEventListener?.(t, fn);
-      // Sirf apna holder chhodo; keyboard daba ho to daba rahe.
-      setInputHeld(state, a, token, false);
+      // Apne holder chhodo; keyboard daba rahe to rahe.
+      for (const token of active.values()) setInputHeld(state, a, token, false);
+      active.clear();
     }
     bindings.length = 0;
   };

@@ -1,8 +1,7 @@
 // Share card flow: naam se card image apne aap (dra
 import { thumbnailCard } from './thumbnail.js';
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
-
-/** Confirm messages per language, keyed by shareCar */
+// Confirm messages per language, keyed by shareCar
 export const SHARE_CARD_MESSAGES = triTable({
   native: ["✅ शेयर कार्ड भेज दिया — दोस्त को तस्वीर मिल जाएगी!", "✅ Share card sent — your friend will get the picture!", "✅ Share card bhej diya — dost ko tasveer mil jayegi!"],
   download: ["🖼 शेयर कार्ड उतर गया — लिंक के साथ भेजो!", "🖼 Share card downloaded — send it with your link!", "🖼 Share card utar gaya — link ke saath bhejo!"],
@@ -11,20 +10,16 @@ export const SHARE_CARD_MESSAGES = triTable({
   manual: ["📋 कार्ड तस्वीर और लिंक कॉपी नहीं हो पाए — नीचे वाले डिब्बे पर टैप करके पूरा लिंक चुनो, कॉपी करो और दोस्त को भेजो।", "📋 Could not copy the card or the link — tap the box below to select the whole link, copy it, and send it to your friend.", "📋 Card aur link copy nahi ho paye — neeche wale dabbe par tap karke poora link chuno, copy karo aur dost ko bhejo."],
   manualNoLink: ["📋 कार्ड तस्वीर नहीं भेज पाए — नीचे वाले बटन से उतारकर भेजो।", "📋 Could not send the card picture — download it with the button below and send it.", "📋 Card tasveer nahi bhej paye — neeche wale button se utaarkar bhejo."],
 });
-
 function cardLang(lang) {
   return lang === 'en' || lang === 'hinglish' ? lang : 'hi';
 }
-
-/** Share card taiyaar (thumbnail reuse); opts share */
+// Share card taiyaar (thumbnail reuse); opts share
 export function buildShareCard(game, opts = {}) {
   const card = thumbnailCard(game, { size: 'share', ...opts });
   return { ok: typeof card.dataUrl === 'string' && card.dataUrl.length > 0, ...card };
 }
-
 const MAX_CARD_DATA_URL_CHARS = 8 * 1024 * 1024;
-
-/** PNG dataUrl ko bytes mein badlo (File banane ke */
+// PNG dataUrl ko bytes mein badlo (File banane ke
 export function dataUrlToBytes(dataUrl) {
   try {
     if (typeof dataUrl !== 'string' || dataUrl.length > MAX_CARD_DATA_URL_CHARS) return null;
@@ -40,8 +35,7 @@ export function dataUrlToBytes(dataUrl) {
     return null;
   }
 }
-
-/** Card se PNG File banao (navigator.share ke liye) */
+// Card se PNG File banao (navigator.share ke liye)
 export function shareCardFile(card, { FileCtor } = {}) {
   try {
     const Ctor = typeof FileCtor === 'function' ? FileCtor : globalThis.File;
@@ -57,8 +51,7 @@ export function shareCardFile(card, { FileCtor } = {}) {
     return null;
   }
 }
-
-/** Card tasveer download karwao (anchor click). doc */
+// Card tasveer download karwao (anchor click). doc
 export function downloadShareCard(doc, card) {
   try {
     if (!doc || typeof doc.createElement !== 'function' || !card?.dataUrl) return false;
@@ -73,8 +66,7 @@ export function downloadShareCard(doc, card) {
     return false;
   }
 }
-
-/** Card bhejo: share(files) -> download -> link cop */
+// Card bhejo: share(files) -> download -> link cop
 export async function shareCardFlow(input = {}) {
   const opts = input && typeof input === 'object' ? input : {};
   const messages = SHARE_CARD_MESSAGES[cardLang(opts.lang)];
@@ -93,7 +85,6 @@ export async function shareCardFlow(input = {}) {
       typeof opts.text === 'string' ? opts.text : '',
       url,
     ].filter(Boolean);
-
     if (card?.dataUrl && nav && typeof nav.share === 'function') {
       const file = shareCardFile(card, { FileCtor: opts.FileCtor });
       if (file) {
@@ -117,7 +108,6 @@ export async function shareCardFlow(input = {}) {
         }
       }
     }
-
     if (card?.dataUrl && typeof opts.download === 'function') {
       try {
         if ((await opts.download(card)) !== false) return done('download');
@@ -125,7 +115,6 @@ export async function shareCardFlow(input = {}) {
         // Download fail = copy-link try karo, kabhi
       }
     }
-
     // Task 158: share+download fail to game link co
     if (url) {
       const clipboard = opts.clipboard !== undefined ? opts.clipboard : nav?.clipboard;

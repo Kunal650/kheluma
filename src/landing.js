@@ -9,13 +9,10 @@ import {
 } from './share.js';
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 import { cleanGameName } from './schema.js';
-
 export const LANDING_MODES = Object.freeze(['play', 'edit', 'invalid']);
 export const LANDING_LANGS = Object.freeze(['hi', 'en', 'hinglish']);
-
-/** Poore hash string ki hard cap, decode se pehle. */
+// Poore hash string ki hard cap, decode se pehle.
 export const LANDING_MAX_HASH_CHARS = MAX_SHARE_PAYLOAD_CHARS + 1024;
-
 export const LANDING_STRINGS = triTable({
   title: ["किसी ने तुम्हारे लिए गेम भेजा है!", "Someone shared a game with you!", "Kisi ne tumhare liye game bheja hai!"],
   subtitle: ["Kheluma: make 2D games in your browser", "Kheluma: make 2D games in your browser", "Kheluma: make 2D games in your browser"],
@@ -27,21 +24,17 @@ export const LANDING_STRINGS = triTable({
   invalidBody: ["लिंक अधूरा या खराब लगता है। भेजने वाले से पूरा लिंक फिर से माँगो।", "The link looks incomplete or damaged. Ask the sender for the full link again.", "Link adhoora ya kharab lagta hai. Bhejne wale se poora link phir se maango."],
   makeOwn: ["✏️ अपना गेम बनाओ", "✏️ Make your own game", "✏️ Apna game banao"],
 });
-
-/** Unknown/missing lang -> 'hi' (Hindi-first, never */
+// Unknown/missing lang -> 'hi' (Hindi-first, never
 export function normalizeLandingLang(lang) {
   return LANDING_LANGS.includes(lang) ? lang : 'hi';
 }
-
-/** Landing strings for `lang` (falls back to Hindi) */
+// Landing strings for `lang` (falls back to Hindi)
 export function landingStrings(lang) {
   return LANDING_STRINGS[normalizeLandingLang(lang)];
 }
-
 function landingError(code, message) {
   return { code, path: '', message };
 }
-
 function result({ mode, game = null, errors = [], warnings = [], lang, requestedMode = null }) {
   return {
     mode,
@@ -55,12 +48,10 @@ function result({ mode, game = null, errors = [], warnings = [], lang, requested
     editRequiresRemix: mode === 'play',
   };
 }
-
-/** Hash/URL/payload landing mode mein parse karo. * */
+// Hash/URL/payload landing mode mein parse karo. *
 export function parseLandingHash(hash, options = {}) {
   const opts = options && typeof options === 'object' ? options : {};
   const preferredLang = LANDING_LANGS.includes(opts.lang) ? opts.lang : null;
-
   if (hash === null || hash === undefined) {
     return result({ mode: 'edit', lang: preferredLang ?? 'hi' });
   }
@@ -71,7 +62,6 @@ export function parseLandingHash(hash, options = {}) {
       errors: [landingError('LANDING_BAD_INPUT', 'landing hash must be a string')],
     });
   }
-
   if (hash.length > LANDING_MAX_HASH_CHARS + 4096) {
     return result({
       mode: 'invalid',
@@ -84,13 +74,11 @@ export function parseLandingHash(hash, options = {}) {
       ],
     });
   }
-
   // Task 302: paste ki chhupi gadbad (zero-width, f
   const input = normalizeSharePaste(hash).trim();
   if (input === '' || input === '#') {
     return result({ mode: 'edit', lang: preferredLang ?? 'hi' });
   }
-
   if (input.length > LANDING_MAX_HASH_CHARS) {
     return result({
       mode: 'invalid',
@@ -103,7 +91,6 @@ export function parseLandingHash(hash, options = {}) {
       ],
     });
   }
-
   if (/^(?:javascript|data|vbscript):/i.test(input)) {
     return result({
       mode: 'invalid',
@@ -111,7 +98,6 @@ export function parseLandingHash(hash, options = {}) {
       errors: [landingError('LANDING_BAD_INPUT', 'landing hash must not be a script URL')],
     });
   }
-
   let fragment = input;
   const hashIndex = input.indexOf('#');
   if (hashIndex >= 0) fragment = input.slice(hashIndex + 1);
@@ -122,7 +108,6 @@ export function parseLandingHash(hash, options = {}) {
   if (fragment === '') {
     return result({ mode: 'edit', lang: preferredLang ?? 'hi' });
   }
-
   const params = new Map();
   let duplicateGame = false;
   for (const rawPart of fragment.split('&')) {
@@ -146,7 +131,6 @@ export function parseLandingHash(hash, options = {}) {
     if (key === 'g' && params.has('g')) duplicateGame = true;
     else if (!params.has(key)) params.set(key, value);
   }
-
   const hashLang = LANDING_LANGS.includes(params.get('lang'))
     ? params.get('lang')
     : null;
@@ -155,10 +139,8 @@ export function parseLandingHash(hash, options = {}) {
     params.get('mode') === 'play' || params.get('mode') === 'edit'
       ? params.get('mode')
       : null;
-
   // Task 302: vaakya mein do link chipke hon to bhi
   if (sharePasteMarkerCount(input) > 1) duplicateGame = true;
-
   if (duplicateGame) {
     // Task 312: do nishan hon to bhi faisla CRC kar
     const decoded = decodeShareHash(input);
@@ -179,7 +161,6 @@ export function parseLandingHash(hash, options = {}) {
       warnings: decoded.warnings,
     });
   }
-
   if (!params.has('g')) {
     // Task 302: link hash ke bahar chipka ho sakta
     const decoded = decodeShareHash(input);
@@ -203,7 +184,6 @@ export function parseLandingHash(hash, options = {}) {
     }
     return result({ mode: 'edit', lang, requestedMode });
   }
-
   const payload = params.get('g');
   if (payload === '') {
     return result({
@@ -213,7 +193,6 @@ export function parseLandingHash(hash, options = {}) {
       errors: [landingError('SHARE_EMPTY', 'share link carries no game payload')],
     });
   }
-
   const decoded = decodeShareHash(`#g=${payload}`);
   if (!decoded.ok) {
     return result({
@@ -224,7 +203,6 @@ export function parseLandingHash(hash, options = {}) {
       warnings: decoded.warnings,
     });
   }
-
   return result({
     mode: 'play',
     game: decoded.game,
@@ -233,7 +211,6 @@ export function parseLandingHash(hash, options = {}) {
     requestedMode,
   });
 }
-
 function isParsedLanding(value) {
   return (
     value !== null &&
@@ -243,8 +220,7 @@ function isParsedLanding(value) {
     'errors' in value
   );
 }
-
-/** Hash/parse -> UI faisla (pure data, caller rende */
+// Hash/parse -> UI faisla (pure data, caller rende
 export function landingDecision(hashOrParsed, options = {}) {
   const opts = options && typeof options === 'object' ? options : {};
   const parsed = isParsedLanding(hashOrParsed)
@@ -264,7 +240,6 @@ export function landingDecision(hashOrParsed, options = {}) {
     warnings: parsed.warnings ?? [],
     requestedMode: parsed.requestedMode ?? null,
   };
-
   if (parsed.mode === 'play') {
     return {
       ...base,
@@ -309,8 +284,7 @@ export function landingDecision(hashOrParsed, options = {}) {
     editVia: null,
   };
 }
-
-/** Shared game edit rasta: apni remix copy. */
+// Shared game edit rasta: apni remix copy.
 export function landingRemix(hashOrParsed, options = {}) {
   const opts = options && typeof options === 'object' ? options : {};
   const parsed = isParsedLanding(hashOrParsed)
@@ -341,10 +315,7 @@ export function landingRemix(hashOrParsed, options = {}) {
     errors: [],
   };
 }
-
-
 export const FIRST_VISIT_ACTIONS = Object.freeze(['template', 'play', 'remix']);
-
 const FIRST_VISIT_LABELS = Object.freeze({
   hi: Object.freeze([
     'तैयार गेम चुनो',
@@ -362,8 +333,7 @@ const FIRST_VISIT_LABELS = Object.freeze({
     '♻️ Remix karke apna banao',
   ]),
 });
-
-/** Pehli visit ke 3 steps lang mein (unknown -> Hin */
+// Pehli visit ke 3 steps lang mein (unknown -> Hin
 export function firstVisitSteps(lang) {
   const language = normalizeLandingLang(lang);
   return FIRST_VISIT_LABELS[language].map((label, i) => ({
@@ -373,7 +343,6 @@ export function firstVisitSteps(lang) {
     text: label,
   }));
 }
-
 function clearChildren(el) {
   try {
     if (typeof el.replaceChildren === 'function') {
@@ -391,8 +360,7 @@ function clearChildren(el) {
     el.textContent = '';
   } catch { /* best-effort; appending still works */ }
 }
-
-/** 3-tap first-visit path render karo. */
+// 3-tap first-visit path render karo.
 export function renderFirstVisit(el, lang, doc) {
   if (!el || typeof el !== 'object' || typeof el.appendChild !== 'function') {
     return false;

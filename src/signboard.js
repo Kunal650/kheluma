@@ -1,36 +1,27 @@
-
 import { tri, triTable } from './strings.js';
-
 export const MAX_SIGNBOARD_CHARS = 280;
-
 const DL = { hi: 'ठीक है', en: 'OK', hinglish: 'Theek hai' };
 const AL = { hi: 'बोर्ड का संदेश', en: 'Signboard message', hinglish: 'Board ka sandesh' };
-
 function normalizeLang(lang) {
   return lang === 'en' ? 'en' : 'hi';
 }
-
 function scriptLang(t, u) {
   const c = (r) => (t.match(r) || []).length, d = c(/[\u0900-\u097F]/g), l = c(/[A-Za-z]/g);
   return d > l ? 'hi' : l > d || u !== 'hi' ? (u === 'en' ? 'en' : 'hi-Latn') : 'hi';
 }
-
-/** HTML ke liye text escape karo. */
+// HTML ke liye text escape karo.
 export function escapeHTML(v) {
   const m = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
   return String(v ?? '').replace(/[&<>"']/g, (c) => m[c]);
 }
-
-/** Task 291: akela (lone) surrogate hatao, sahi pai */
+// Task 291: akela (lone) surrogate hatao, sahi pai
 export function stripLoneSurrogates(text) {
   return typeof text === 'string'
     ? text.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\uD800-\uDFFF]/g,
       (m) => (m.length === 2 ? m : ''))
     : '';
 }
-
 let graphemeSegmenter = null;
-
 function clampGraphemes(text, maxLength) {
   if (text.length <= maxLength) return text;
   let segments = null;
@@ -48,8 +39,7 @@ function clampGraphemes(text, maxLength) {
   }
   return out.replace(/[\uD800-\uDBFF]$/, '');
 }
-
-/** Display safai sach (Task 299): {text,truncated,c */
+// Display safai sach (Task 299): {text,truncated,c
 export function cleanSignboardTextInfo(value) {
   if (typeof value !== 'string') return { text: '', truncated: false, cleaned: false };
   const c = stripLoneSurrogates(value).replace(/\r\n?/g, '\n').replace(/\t/g, ' ')
@@ -59,11 +49,9 @@ export function cleanSignboardTextInfo(value) {
     ? clampGraphemes(c, MAX_SIGNBOARD_CHARS).trimEnd() : c;
   return { text, truncated, cleaned: text !== value };
 }
-
 export function cleanSignboardText(value) {
   return cleanSignboardTextInfo(value).text;
 }
-
 function pickText(e, raw) {
   const lang = normalizeLang(raw);
   const p = e && typeof e === 'object' && e.props && typeof e.props === 'object' ? e.props : {};
@@ -73,40 +61,33 @@ function pickText(e, raw) {
   }
   return { text: '', lang };
 }
-
-/** Text for a signboard entity in the selected lang */
+// Text for a signboard entity in the selected lang
 export function signboardText(entity, lang = 'hi') {
   return pickText(entity, lang).text;
 }
-
-/** Display card {id,text,lang} ya null. */
+// Display card {id,text,lang} ya null.
 export function createTextCard(entity, lang = 'hi') {
   const picked = pickText(entity, lang);
   if (!picked.text) return null;
   const id = entity && typeof entity.id === 'string' && entity.id ? entity.id : null;
   return { id, text: picked.text, lang: picked.lang };
 }
-
-
-/** Dialogue shuru; khaali card drop. */
+// Dialogue shuru; khaali card drop.
 export function createDialogue(cards) {
   const usable = (Array.isArray(cards) ? cards : []).filter(
     (card) => card && typeof card.text === 'string' && card.text.trim(),
   );
   return { cards: usable, index: 0, done: usable.length === 0 };
 }
-
-/** The card currently on screen, or null when the d */
+// The card currently on screen, or null when the d
 export function currentCard(dialogue) {
   if (!dialogue || dialogue.done) return null;
   return dialogue.cards[dialogue.index] ?? null;
 }
-
 export function isDialogueActive(dialogue) {
   return currentCard(dialogue) !== null;
 }
-
-/** Dismiss/advance: move to the next card. */
+// Dismiss/advance: move to the next card.
 export function advanceDialogue(dialogue) {
   if (!dialogue || dialogue.done || !Array.isArray(dialogue.cards)) {
     const empty = dialogue && Array.isArray(dialogue.cards)
@@ -121,9 +102,7 @@ export function advanceDialogue(dialogue) {
     done,
   };
 }
-
-
-/** Card HTML: text escaped; hinglish label Roman (T */
+// Card HTML: text escaped; hinglish label Roman (T
 export function signboardCardHTML(card, lang) {
   if (!card || typeof card.text !== 'string' || !card.text.trim()) return '';
   const raw = lang ?? card.lang;
@@ -135,15 +114,11 @@ export function signboardCardHTML(card, lang) {
   const id = card.id ? ` data-signboard-id="${escapeHTML(card.id)}"` : '';
   return `<div class="signboard-card" role="dialog" aria-label="${AL[u]}"${id}><p class="signboard-text" lang="${tl}">${body}</p><button type="button" class="signboard-dismiss" data-action="dismiss-signboard">${DL[u]}</button></div>`;
 }
-
-
-/** Naye board sandesh ki max lambai. */
+// Naye board sandesh ki max lambai.
 export const MAX_SIGNBOARD_TEXT_CHARS = 120;
-
-/** prompt() ke liye sawaal, teeno bhashaon mein. */
+// prompt() ke liye sawaal, teeno bhashaon mein.
 export const SIGNBOARD_LABELS = tri('बोर्ड पर क्या लिखना है?', 'What should the board say?', 'Board par kya likhna hai?');
-
-/** Board text saaf karo: control chars aur < > hata */
+// Board text saaf karo: control chars aur < > hata
 function writeCleaned(value) {
   return stripLoneSurrogates(value)
     .replace(/[\u0000-\u001F\u007F-\u009F\uFEFF]/g, ' ')
@@ -151,13 +126,11 @@ function writeCleaned(value) {
     .replace(/\s+/g, ' ')
     .trim();
 }
-
 function clampWriteText(cleaned) {
   if (cleaned.length <= MAX_SIGNBOARD_TEXT_CHARS) return cleaned;
   return clampGraphemes(cleaned, MAX_SIGNBOARD_TEXT_CHARS).trimEnd();
 }
-
-/** Likhne ki safai sach (Task 299): {text,truncated */
+// Likhne ki safai sach (Task 299): {text,truncated
 function writeInfo(value) {
   const cleanedText = writeCleaned(value);
   return {
@@ -166,13 +139,11 @@ function writeInfo(value) {
     cleaned: cleanedText !== value.replace(/\s+/g, ' ').trim(),
   };
 }
-
 export function sanitizeSignboardText(value) {
   if (typeof value !== 'string') return '';
   return clampWriteText(writeCleaned(value));
 }
-
-/** Board text jaancho: {ok,text,truncated,errors}. */
+// Board text jaancho: {ok,text,truncated,errors}.
 export function validateSignboardText(value) {
   if (typeof value !== 'string') {
     return {
@@ -209,9 +180,7 @@ export function validateSignboardText(value) {
   }
   return { ok: true, text, truncated, cleaned, errors: [] };
 }
-
-/** Entity ke board par `text` likho (saaf karke, 12 */
-
+// Entity ke board par `text` likho (saaf karke, 12
 export function setSignboardText(entity, text) {
   if (!entity || typeof entity !== 'object' || Array.isArray(entity)) {
     return {
@@ -249,14 +218,11 @@ export function setSignboardText(entity, text) {
     truncated: info.truncated, cleaned: info.cleaned, errors: [],
   };
 }
-
-/** Board sandesh har bhasha mein; purana textHi/textEn bhi */
+// Board sandesh har bhasha mein; purana textHi/textEn bhi
 export function getSignboardText(entity, lang = 'hi') {
   return signboardText(entity, lang === 'en' ? 'en' : 'hi');
 }
-
-
-/** Board badalne ke label teeno bhasha mein: prompt */
+// Board badalne ke label teeno bhasha mein: prompt
 function editPromptHi(oldText) {
   const old = cleanSignboardText(oldText);
   return old
@@ -287,8 +253,7 @@ export const SIGNBOARD_EDIT_LABELS = triTable({
   cleaned: ["⚠️ संदेश साफ़ करके रखा गया है — कुछ निशान हट गए हैं।", "⚠️ The message was cleaned before saving — some symbols were removed.", "⚠️ Sandesh saaf karke rakha gaya hai — kuch nishaan hat gaye hain."],
   cleanedEmpty: ["⚠️ बोर्ड खाली रहा — लिखे में सिर्फ़ ऐसे निशान थे जो हट गए।", "⚠️ The board stayed blank — what you wrote was only symbols that got removed.", "⚠️ Board khaali raha — likhe me sirf aise nishaan the jo hat gaye."],
 });
-
-/** Likhne ke result ({text,truncated,cleaned}) se w */
+// Likhne ke result ({text,truncated,cleaned}) se w
 export function signboardWriteWarning(result, lang = 'hi') {
   if (!result || typeof result !== 'object') return null;
   const labels = SIGNBOARD_EDIT_LABELS[lang] ?? SIGNBOARD_EDIT_LABELS.hi;
@@ -300,8 +265,7 @@ export function signboardWriteWarning(result, lang = 'hi') {
   if (!parts.length) return null;
   return parts.map((p, i) => (i ? p.replace(/^⚠️ /, '') : p)).join(' ');
 }
-
-/** Tile par board: signboard type, sabse upar wala. */
+// Tile par board: signboard type, sabse upar wala.
 export function findSignboardAt(game, tx, ty) {
   if (!game || typeof game !== 'object' || !Array.isArray(game.entities)) return null;
   if (!Number.isInteger(tx) || !Number.isInteger(ty) || tx < 0 || ty < 0) return null;
@@ -319,7 +283,6 @@ export function findSignboardAt(game, tx, ty) {
   }
   return null;
 }
-
 /* Tile (tx, ty) wale board ka sandesh badlo. Board mile to live entity */
 export function editSignboardText(game, tx, ty, text) {
   const board = findSignboardAt(game, tx, ty);

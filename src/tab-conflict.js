@@ -2,7 +2,6 @@
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 import { storageOps } from './storage.js'; // Task 171: shared adapter picker
 import { cleanGameName, truncateGameName } from './schema.js'; // Task 199 naam safai
-
 export const TAB_CONFLICT_CHANNEL = "kheluma-tab-conflict-v1";
 export const TAB_PRESENCE_KEY = "kheluma-tab-presence-v1";
 export const TAB_HEARTBEAT_MS = 2500;

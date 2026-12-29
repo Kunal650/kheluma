@@ -1,18 +1,14 @@
 // Kheluma template remix one-tap start: startRemix(
-
 import { TEMPLATES, getTemplate, templateCopy } from "./templates.js";
 import { validateLevel } from "./validator.js";
 import { MAX_NAME_CHARS, cleanGameName } from "./schema.js";
 import { tri, triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
-
 export const REMIX_SUFFIX = tri(" (मेरा वर्शन)", " (Remix)", " (mera version)");
-
 export const REMIX_LABELS = triTable({
   remixThis: ["रीमिक्स करो — अपनी कॉपी बनाओ", "Remix — make your own copy", "Remix karo — apni copy banao"],
   aria: [(name) => `${name} का रीमिक्स शुरू करो — अपनी कॉपी बनाओ`, (name) => `Start a remix of ${name} — make your own copy`, (name) => `${name} ka remix shuru karo — apni copy banao`],
 });
-
-/** Wave 42 Task 274: 1 nayi validator error par "er */
+// Wave 42 Task 274: 1 nayi validator error par "er
 export function remixValidatorErrorMessage(templateId, newErrors) {
   const codes = (Array.isArray(newErrors) ? newErrors : [])
     .map((x) => x?.code).join(", ");
@@ -20,7 +16,6 @@ export function remixValidatorErrorMessage(templateId, newErrors) {
     ? "error" : "errors";
   return `startRemix: remix of ${templateId} introduced validator ${noun}: ${codes}`;
 }
-
 function unknownTemplateError(templateId) {
   const e = new Error(
     `startRemix: unknown template id ${JSON.stringify(templateId ?? null)} ` +
@@ -31,8 +26,7 @@ function unknownTemplateError(templateId) {
   e.templateId = templateId ?? null;
   return e;
 }
-
-/** Remix starter metadata (hi/en/hinglish), fresh o */
+// Remix starter metadata (hi/en/hinglish), fresh o
 export function listRemixStarters() {
   return TEMPLATES.map((t) => ({
     id: t.id,
@@ -53,17 +47,14 @@ export function listRemixStarters() {
     },
   }));
 }
-
-/** True when `templateId` names a remixable templat */
+// True when `templateId` names a remixable templat
 export function isRemixStarter(templateId) {
   return getTemplate(templateId) !== null;
 }
-
-/** One-tap remix: deep copy, fresh local id. */
+// One-tap remix: deep copy, fresh local id.
 export function startRemix(templateId, { lang = "hi", idGen, newId, validate = true } = {}) {
   const template = getTemplate(templateId);
   if (!template) throw unknownTemplateError(templateId);
-
   const chosenId =
     typeof newId === "string" && newId
       ? newId
@@ -76,14 +67,12 @@ export function startRemix(templateId, { lang = "hi", idGen, newId, validate = t
     // idGen handed back something unusable / the te
     game.id = `${templateId}-remix-${Date.now().toString(36)}`;
   }
-
   const suffix = REMIX_SUFFIX[lang] ?? REMIX_SUFFIX.hi;
   // Grapheme-safe budget (Task 194): suffix poora,
   const baseName =
     cleanGameName(template.game.name, MAX_NAME_CHARS - [...suffix].length) || "मेरा गेम";
   game.name = baseName + suffix;
   game.author = "";
-
   if (validate) {
     const before = new Set(validateLevel(template.game).errors.map((e) => e.code));
     const after = validateLevel(game);

@@ -30,8 +30,7 @@ import { createDraftRecovery, draftRecoveryLabels } from './draft-recovery.js';
 import { renderShareNotice } from './share-notice.js';
 import { createTabConflict, applyTabConflictWarning } from './tab-conflict.js';
 import { createWinSharePrompt, offerWinSharePrompt, dismissWinSharePrompt, noteWinShareShared, winShareText, renderWinSharePrompt } from './win-share-prompt.js';
-
-/** Demo level: monsoon gali. */
+// Demo level: monsoon gali.
 export function createDemoGame() {
   const game = createEmptyGame({ name: 'बारिश वाली गली', width: 32, height: 14 });
   const W = game.width;
@@ -65,12 +64,10 @@ export function createDemoGame() {
   ];
   return game;
 }
-
 const EVENT_TO_RULE = {
   coin: 'coinCollected', key: 'keyCollected', doorOpen: 'doorOpened',
   switch: 'switchPressed', checkpoint: 'checkpointReached', enemyStomp: 'enemyStomped',
 };
-
 export function boot(doc = document) {
   const el = (id) => doc.getElementById(id);
   const view = doc.defaultView;
@@ -114,12 +111,10 @@ export function boot(doc = document) {
   // Task 292: adoptGame saaf karta hai, ghoshna peh
   let sharedGame = null;
   let lastShareCard = null;
-
   el('touch').innerHTML = touchControlsHTML(lang);
   // Task 292: unbind bina daba touch input atka reh
   let unbindTouch = bindTouchButtons(el('touch'), input);
   attachKeyboard(view || doc, input);
-
   const status = el('status');
   const setLiveText = (node, text) => {
     const value = text ?? ''; // Task 237: undefined "undefined" na sunaye
@@ -146,7 +141,7 @@ export function boot(doc = document) {
   function renderExportSignboardNotice() {
     const node = el('export-notice');
     if (!node) return;
-    // Task 321: board + degraded dono sach ek notice mein.
+    // Task 321: board+degraded sach ek notice mein.
     const text = exportSignboardWarnings
       ? [formatSignboardExportNotice(exportSignboardWarnings, lang),
         formatExportDegradedNotice(exportSignboardWarnings, lang)]
@@ -166,7 +161,6 @@ export function boot(doc = document) {
   const remixBtn = el('remix'); // Task 292: adoptGame chhupata hai
   const winShareEl = el('win-share'); // Task 292: adoptGame chhupata hai
   const viewport = { w: canvas.width, h: canvas.height };
-
   const store = createProjectStore();
   const saveStatus = el('save-status');
   const projectSelect = el('projects');
@@ -394,7 +388,6 @@ export function boot(doc = document) {
     } else { syncProjectSelect(); refreshProjects(); } // corrupt/gayab: select asal game par laute
   });
   refreshProjects();
-
   function syncSessionGame() { session.game = JSON.parse(JSON.stringify(editor.game)); }
   function hud() {
     const sim = session.sim;
@@ -457,7 +450,6 @@ export function boot(doc = document) {
   el('zoom-in')?.addEventListener('click', () => zoomButton(zoomIn(zoom, null, zoomBounds())));
   el('zoom-out')?.addEventListener('click', () => zoomButton(zoomOut(zoom, null, zoomBounds())));
   el('zoom-reset')?.addEventListener('click', () => zoomButton(resetZoom()));
-
   let openCard = null;
   function wireCardDismiss() {
     const dismiss = cardEl.querySelector('[data-dismiss], [data-action="dismiss-signboard"]');
@@ -530,7 +522,6 @@ export function boot(doc = document) {
   cardEl?.addEventListener('keydown', (ev) => {
     if (ev.key === 'Escape' && cardOpen) { ev.preventDefault(); hideCard(); }
   });
-
   function handleSimEvents() {
     const sim = session.sim;
     for (const ev of sim.events || []) {
@@ -581,7 +572,6 @@ export function boot(doc = document) {
     }
     if (sim.pendingSound) { sfx.play(sim.pendingSound); sim.pendingSound = null; }
   }
-
   function enterPlayMode() {
     syncSessionGame();
     const check = validateGame(session.game);
@@ -617,7 +607,6 @@ export function boot(doc = document) {
   };
   undoBtn?.addEventListener('click', () => { if (historyTopUsable(editor.undoStack)) exitPlayForEdit(); if (undo(editor)) { queueAutosave(); syncWave9Controls(); } syncKeysToGame(); syncRuleParamEntities(); syncHistoryButtons(); draw(); });
   redoBtn?.addEventListener('click', () => { if (historyTopUsable(editor.redoStack)) exitPlayForEdit(); if (redo(editor)) { queueAutosave(); syncWave9Controls(); } syncKeysToGame(); syncRuleParamEntities(); syncHistoryButtons(); draw(); });
-
   const validateBtn = doc.getElementById('validate');
   let validateRunning = false;
   validateBtn?.addEventListener('click', async () => {
@@ -659,7 +648,6 @@ export function boot(doc = document) {
       validateBtn.textContent = S.validate;
     }
   });
-
   el('export')?.addEventListener('click', () => {
     exportSeq += 1; // Task 306: pending HTML export ab stale hai
     try {
@@ -710,7 +698,6 @@ export function boot(doc = document) {
     pendingStatus = notices.length ? notices.join(' ') : null;
     draw();
   });
-
   const whenSelect = el('rule-when');
   const thenSelect = el('rule-then');
   const rulesList = el('rules-list');
@@ -792,7 +779,6 @@ export function boot(doc = document) {
     if (r.ok) { renderRules(); updateRulePreview(); queueAutosave(); pendingStatus = ruleDeleteLabels(lang).removed; draw(); }
     else setStatus(formatErrors(r.errors, lang));
   });
-
   const paletteEl = el('palette');
   const paletteHint = el('palette-hint');
   function applyPalette() {
@@ -825,7 +811,6 @@ export function boot(doc = document) {
     syncPan();
   });
   function panOff() { if (isPanMode(panMode)) { panMode = setPanMode(panMode, false); syncPan(); } }
-
   doc.querySelectorAll('[data-tool]').forEach((b) => b.addEventListener('click', () => {
     tool = b.dataset.tool;
     doc.querySelectorAll('[data-tool]').forEach((x) => {
@@ -1019,7 +1004,6 @@ export function boot(doc = document) {
     pointers.clear(); pinch = null;
     painting = false; panning = false; lastTile = null;
   });
-
   el('new-game')?.addEventListener('click', async () => {
     const L = NEW_GAME_LABELS[lang] ?? NEW_GAME_LABELS.hi;
     if (!view?.confirm(L.confirmNewGame)) return;
@@ -1039,7 +1023,6 @@ export function boot(doc = document) {
     if (r.ok) { queueAutosave(); refreshProjects(); pendingStatus = L.renamed; hideShareCard(); draw(); }
     else setStatus(r.errors?.[0]?.code === 'EMPTY_NAME' ? L.emptyName : L.renameFailed);
   });
-
   const langSelect = doc.getElementById('lang');
   let lastAppliedLang = null;
   let updatePrompt = null; // Task 241: khula update banner bhasha le
@@ -1124,7 +1107,6 @@ export function boot(doc = document) {
       applyLang();
     });
   }
-
   function syncWave9Controls() {
     const st = editor.game.settings || {};
     const themeSel = el('theme-select');
@@ -1196,7 +1178,6 @@ export function boot(doc = document) {
       queueAutosave(); draw();
     }
   });
-
   const muteBtn = doc.getElementById('mute');
   function syncMute() {
     if (!muteBtn) return;
@@ -1207,7 +1188,6 @@ export function boot(doc = document) {
     sfx.setMuted(!sfx.isMuted()); syncMute();
     if (!sfx.isMuted()) sfx.play('tap');
   });
-
   registerServiceWorker().then((reg) => {
     if (!reg.ok || !view) return;
     const banner = el('update-banner');
@@ -1246,7 +1226,6 @@ export function boot(doc = document) {
     });
     installBtn.addEventListener('click', () => install.promptInstall());
   }
-
   async function renderTemplates() {
     const list = el('template-list');
     if (!list) return;
@@ -1386,7 +1365,6 @@ export function boot(doc = document) {
       }).catch(() => { /* static help-text index.html mein hai hi */ });
     }
   }
-
   let shareCardModule = null;
   function hideShareCard() {
     lastShareCard = null;
@@ -1560,11 +1538,7 @@ export function boot(doc = document) {
     queueAutosave(); // Task 292: indicator/tab-conflict sach bole
     draw();
   });
-
-  // Task 316: safal module alag-alag cache (ek fail ho
-  // to retry sirf bacha hua maange), do click ek hi load,
-  // sfx/css optional — fail par degraded export, agle
-  // export par self-heal ki koshish.
+  // Task 316: module alag cache; do click ek load; fail=degraded.
   const runtimeCache = { css: null, jsModules: {} };
   let runtimePromise = null;
   function loadRuntimeSources(requiredModules) {
@@ -1614,7 +1588,7 @@ export function boot(doc = document) {
       const { buildExportHtml, EXPORT_REQUIRED_MODULES } = await import('./exporter.js'); // Task 131: lazy
       const sources = await loadRuntimeSources(EXPORT_REQUIRED_MODULES);
       const out = buildExportHtml(gameAtClick, sources, { lang: langAtClick });
-      // Task 321: zehreela optional cache khaali — self-heal.
+      // Task 321: zehreela cache khaali — self-heal.
       for (const w of out.warnings) {
         if (w.code === 'EXPORT_DEGRADED_SFX' &&
             runtimeCache.jsModules.sfx === sources.jsModules.sfx) {
@@ -1622,6 +1596,15 @@ export function boot(doc = document) {
         }
         if (w.code === 'EXPORT_DEGRADED_CSS' &&
             runtimeCache.css === sources.css) runtimeCache.css = null;
+      }
+      // Task 326: fail source cache se khaali (identity).
+      for (const name of out.badSources ?? []) {
+        if (name === 'css') {
+          if (runtimeCache.css === sources.css) runtimeCache.css = null;
+        } else if (name in sources.jsModules &&
+            runtimeCache.jsModules[name] === sources.jsModules[name]) {
+          delete runtimeCache.jsModules[name];
+        }
       }
       if (!out.ok) {
         if (stale()) return; // Task 306: naye click/adopt ko na kuchlo
@@ -1644,7 +1627,6 @@ export function boot(doc = document) {
       setStatus(formatError('EXPORT_MISSING_RUNTIME', lang));
     }
   });
-
   const cbBtn = el('cb-toggle');
   function syncCb() {
     const on = doc.body?.classList.contains(CB_SAFE_CLASS);
@@ -1656,7 +1638,6 @@ export function boot(doc = document) {
     try { view?.localStorage?.setItem(CB_SAFE_STORAGE_KEY, on ? '1' : '0'); } catch { /* ignore */ }
     syncCb();
   });
-
   el('first-visit')?.addEventListener('click', (ev) => {
     const action = ev.target?.closest?.('button[data-action]')?.dataset.action;
     if (action === 'template') el('template-list')?.scrollIntoView({ block: 'center' });
@@ -1669,7 +1650,6 @@ export function boot(doc = document) {
     }
   });
   applyLang(); syncCb(); syncHistoryButtons();
-
   // Task 292: share-link hashchange par bhi khule (
   function openShareLanding(landing) {
     const decision = landingDecision(landing);
@@ -1753,7 +1733,6 @@ export function boot(doc = document) {
   view?.addEventListener('hashchange', () => {
     openShareLanding(parseLandingHash(view?.location?.hash || '', { lang }));
   });
-
   canvas.addEventListener('keydown', (ev) => {
     if (session.mode !== 'edit') return;
     const r = handleEditorKey(keysState, ev);
@@ -1790,7 +1769,6 @@ export function boot(doc = document) {
     else if (r.announcement) pendingStatus = r.announcement[lang] ?? r.announcement.hi ?? '';
     draw();
   });
-
   el('feedback-copy')?.addEventListener('click', async () => {
     const rating = Number(doc.querySelector('input[name="fb-rating"]:checked')?.value || 0);
     const input = {
@@ -1811,7 +1789,6 @@ export function boot(doc = document) {
     try { await view.navigator.clipboard.writeText(summary); setLiveText(out, S.copied); }
     catch { setLiveText(out, summary); }
   });
-
   let last = performance.now(); let acc = 0;
   function frame(now) {
     // Wave47: delta 0.1s cap; negative/NaN acc khar
@@ -1847,5 +1824,4 @@ export function boot(doc = document) {
   requestAnimationFrame(frame);
   return { editor, session, input, store };
 }
-
 if (typeof document !== 'undefined' && document.getElementById('game')) boot();

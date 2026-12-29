@@ -1,14 +1,11 @@
 // Kheluma draft recovery (crash ke baad adhura kaam
-
 import { validateGame, MAX_JSON_BYTES } from "./schema.js";
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 import { storageOps, MAX_PROJECT_ID_CHARS } from './storage.js'; // Task 171: shared adapter picker
-
 export const DRAFT_STORAGE_KEY = "kheluma-draft-v1";
 export const SESSION_FLAG_KEY = "kheluma-session-flag-v1";
-/** Heartbeat kitni der mein flag ka timestamp taaza */
+// Heartbeat kitni der mein flag ka timestamp taaza
 export const HEARTBEAT_MS = 5000;
-
 export const DRAFT_RECOVERY_LABELS = triTable({
   message: [(name) =>
       `पिछली बार खेलुमा अचानक बंद हो गया था। तुम्हारा अधूरा काम “${name}” बचा है — वापस लाओगे?`, (name) =>
@@ -20,17 +17,14 @@ export const DRAFT_RECOVERY_LABELS = triTable({
   discarded: ["ठीक है, अधूरा काम छोड़ दिया।", "Okay, the unfinished work was left behind.", "Theek hai, adhoora kaam chhod diya."],
   aria: ["अधूरा काम वापस लाना है या छोड़ना है", "Bring back your unfinished work or leave it", "Adhoora kaam wapas laana hai ya chhodna hai"],
 });
-
 export function draftRecoveryLabels(lang = "hi") {
   return DRAFT_RECOVERY_LABELS[lang] ?? DRAFT_RECOVERY_LABELS.hi;
 }
-
 function saneMs(value) {
   return typeof value === "number" && Number.isFinite(value) && value >= 0
     ? value
     : null;
 }
-
 function parseJSON(raw, maxChars = MAX_JSON_BYTES) {
   // Task 195: planted vishaal record parse se pehle
   if (typeof raw !== "string" || raw.length === 0 || raw.length > maxChars) return null;
@@ -43,8 +37,7 @@ function parseJSON(raw, maxChars = MAX_JSON_BYTES) {
     return null;
   }
 }
-
-/** Stored session flag padho. Sahi flag: */
+// Stored session flag padho. Sahi flag:
 export function parseSessionFlag(raw) {
   const flag = parseJSON(raw, 4096);
   if (!flag || (flag.state !== "open" && flag.state !== "clean")) return null;
@@ -56,8 +49,7 @@ export function parseSessionFlag(raw) {
     endedAt: saneMs(flag.endedAt),
   };
 }
-
-/** Stored draft padho: { game, savedAt, projectId } */
+// Stored draft padho: { game, savedAt, projectId }
 export function parseDraft(raw) {
   const draft = parseJSON(raw);
   if (!draft || !validateGame(draft.game).ok) return null;
@@ -73,15 +65,13 @@ export function parseDraft(raw) {
         : null,
   };
 }
-
-/** Banner faisla: flag open/missing + draft -> bann */
+// Banner faisla: flag open/missing + draft -> bann
 export function decideRecovery({ flag = null, draft = null } = {}) {
   if (flag?.state === "clean") return { showBanner: false, reason: "clean-exit" };
   if (!draft) return { showBanner: false, reason: "no-draft" };
   if (flag?.state === "open") return { showBanner: true, reason: "crash-draft" };
   return { showBanner: true, reason: "unknown-exit-draft" };
 }
-
 function adaptStorage(storage) {
   const noop = { get: () => null, set: () => false, remove: () => {} };
   const ops = storageOps(storage);
@@ -112,7 +102,6 @@ function adaptStorage(storage) {
     },
   };
 }
-
 let sessionCounter = 0;
 function defaultSessionId(nowMs) {
   sessionCounter += 1;
@@ -120,8 +109,7 @@ function defaultSessionId(nowMs) {
     .toString(36)
     .slice(2, 10)}`;
 }
-
-/** Page-session recovery: begin pichla jaanch, open */
+// Page-session recovery: begin pichla jaanch, open
 export function createDraftRecovery({
   storage,
   now = () => Date.now(),
@@ -146,7 +134,6 @@ export function createDraftRecovery({
   let timer = null;
   let active = false; // begin() ho chuka, saaf exit nahi hua (bfcache resume)
   let candidate = { showBanner: false, reason: "not-started", draft: null };
-
   function writeFlag(state) {
     const t = nowMs();
     return store.set(
@@ -160,24 +147,21 @@ export function createDraftRecovery({
       }),
     );
   }
-
   function stopHeartbeat() {
     if (timer !== null) {
       clearIntervalFn(timer);
       timer = null;
     }
   }
-
   const recovery = {
     get sessionId() {
       return ownSessionId;
     },
-    /** begin() ka faisla: { showBanner, reason, dra */
+    // begin() ka faisla: { showBanner, reason, dra
     get candidate() {
       return candidate;
     },
-
-    /** Pichla session jaancho, is session open+hear */
+    // Pichla session jaancho, is session open+hear
     begin() {
       // bfcache se wapas par begin() dobara: wahi s
       if (active) {
@@ -212,16 +196,14 @@ export function createDraftRecovery({
       }
       return candidate;
     },
-
-    /** Heartbeat: flag timestamp taaza, sirf apna f */
+    // Heartbeat: flag timestamp taaza, sirf apna f
     heartbeat() {
       const current = parseSessionFlag(store.get(SESSION_FLAG_KEY));
       if (current && current.sessionId !== ownSessionId) return false;
       if (current?.state === "clean") return false;
       return writeFlag("open");
     },
-
-    /** Har edit par draft ki local copy (valid+cap */
+    // Har edit par draft ki local copy (valid+cap
     noteDraft(game, { projectId = null } = {}) {
       // Banner faisla baaki ho to naya edit crash d
       if (candidate.showBanner) return false;
@@ -243,24 +225,20 @@ export function createDraftRecovery({
       if (!ok) store.remove(DRAFT_STORAGE_KEY);
       return ok;
     },
-
-    /** Abhi stored draft (sahi ho to), warna null. */
+    // Abhi stored draft (sahi ho to), warna null.
     readDraft() {
       return parseDraft(store.get(DRAFT_STORAGE_KEY));
     },
-
-    /** "वापस लाओ": draft ab session ka, noteDraft l */
+    // "वापस लाओ": draft ab session ka, noteDraft l
     acceptDraft() {
       candidate = { showBanner: false, reason: "restored", draft: null };
     },
-
-    /** "Chhod do": draft hatao, save nahi chhuta. * */
+    // "Chhod do": draft hatao, save nahi chhuta. *
     discardDraft() {
       store.remove(DRAFT_STORAGE_KEY);
       candidate = { showBanner: false, reason: "discarded", draft: null };
     },
-
-    /** Saaf band nishan (pagehide); unsaved ho to n */
+    // Saaf band nishan (pagehide); unsaved ho to n
     markCleanExit({ hasUnsaved = false } = {}) {
       stopHeartbeat();
       // Unsaved ho to session "active" rehta hai (b
@@ -272,12 +250,10 @@ export function createDraftRecovery({
       active = false;
       return writeFlag("clean");
     },
-
-    /** Heartbeat roko (flag jaisa hai waisa rehta h */
+    // Heartbeat roko (flag jaisa hai waisa rehta h
     stop() {
       stopHeartbeat();
     },
   };
-
   return recovery;
 }
