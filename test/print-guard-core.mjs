@@ -89,6 +89,29 @@
 // peeche wala meta ghoshna. Namespace ab poore
 // element stack se tay hota hai. Detail:
 // docs/PRINT-CDATA-WAVE47.md.
+// Wave 48 Task 304 mein namespace ke aur kinare band
+// hue: MathML text integration point ke andar
+// mglyph/malignmark MathML tatva hain (HTML nahi —
+// unke andar CDATA asal hai, link/style nakli
+// shield hai), foreign end tag integration/special
+// foreign tatva ke peeche bhi apne tatva ko band
+// karta hai (</g> desc ke peeche, </math> mtext ke
+// peeche — purana guard ignore karke CDATA bogus
+// maan kar nakli shield PASS deta tha), template/
+// noscript ke andar ka end tag bahar ka tatva band
+// nahi karta (purana guard stack bigaad kar crash
+// bhi karta tha), svg ke andar ka <html> foreign
+// tatva hai, integration ke andar body/head/html/
+// caption/td/tr aadi token tatva bante hi nahi,
+// SVG style ke andar foreign select/template ke
+// peeche </style> asal ant hai (special sirf asal
+// namespace se hai), style ke andar integration ke
+// neeche nested foreign se breakout style band
+// nahi karta, select ke andar svg/math token
+// ignore hai aur input/textarea select band karta
+// hai, aur svg/math tatva ka apna color
+// presentation attribute bhi jaancha jaata hai.
+// Detail: docs/PRINT-NAMESPACE-WAVE48.md.
 import {
   readFileSync, readdirSync, mkdtempSync, mkdirSync,
   writeFileSync, rmSync,
@@ -2513,11 +2536,12 @@ const P_CLOSER_TAGS = new Set([
   'listing', 'main', 'menu', 'nav', 'ol', 'p', 'pre',
   'section', 'summary', 'table', 'ul', 'xmp',
 ]);
+const MATH_TEXT_TAGS = new Set(['mi', 'mo', 'mn', 'ms', 'mtext']);
 function isIntegrationPoint(ns, name, attrs) {
   return (ns === 'svg' &&
       ['foreignobject', 'desc', 'title'].includes(name)) ||
     (ns === 'math' &&
-      (['mi', 'mo', 'mn', 'ms', 'mtext'].includes(name) ||
+      (MATH_TEXT_TAGS.has(name) ||
        (name === 'annotation-xml' &&
         ['text/html', 'application/xhtml+xml'].includes(
           (attrs.get('encoding') || '').toLowerCase()
@@ -2532,51 +2556,133 @@ const stackTop = (stack) => stack[stack.length - 1];
 const inForeignStack = (stack) => !!stackTop(stack)?.foreign;
 const foreignAncestor = (stack) =>
   stack.some((e) => e.foreign || e.integration);
-function popForeignEntries(stack) {
-  while (stack.length && stackTop(stack).foreign) stack.pop();
+// Special category namespace se hai (Wave 48): HTML
+// select/style/template special hai, par SVG ke
+// andar ka select/style/template aam foreign tatva
+// hai — uske peeche </style> asal ant hai, purana
+// guard naam dekh kar ignore karke uske baad wale
+// kaale text ko nakli shield asal maan leta tha.
+// MathML mein sirf mi/mo/mn/ms/mtext/annotation-xml
+// aur SVG mein sirf foreignObject/desc/title
+// special hain; math ka desc/title aur svg ka
+// mtext/mi special nahi hai.
+function isSpecialEntry(entry) {
+  if (!entry) return false;
+  if (entry.elNs === 'math') {
+    return MATH_TEXT_TAGS.has(entry.name) ||
+      entry.name === 'annotation-xml';
+  }
+  if (entry.elNs === 'svg') {
+    return ['foreignobject', 'desc', 'title']
+      .includes(entry.name);
+  }
+  return SPECIAL_TAGS.has(entry.name);
+}
+function popForeignEntries(stack, floor = 0) {
+  while (stack.length > floor && stackTop(stack).foreign) {
+    stack.pop();
+  }
 }
 // End tag se stack band karo; band hua to true.
-// Any-other end tag special tatva ke peeche ignore
-// hai (desc>div mein </desc>, desc>p mein </desc>,
-// style>desc mein </style>); scope wala end tag
-// integration/select/table seema ke paar nahi jaata.
-function popForEndTag(stack, name) {
+// floor template/noscript seema hai: uske andar ka
+// end tag bahar ka tatva band nahi kar sakta (Wave
+// 48; purana guard bahar ka desc/div pop karke
+// snapshot restore par stack mein khaali jagah
+// chhod deta tha aur crash karta tha).
+//
+// Current node foreign/integration ho to foreign
+// end-tag niyam hai: neeche jaate hue pehle milaan
+// wala tatva band hota hai, chahe beech mein
+// integration/special foreign tatva ho (svg>g>desc
+// mein </g>, svg>math>mtext mein </math> — Wave 48;
+// purana guard special dekh kar ignore karta tha,
+// CDATA bogus comment maan kar nakli shield PASS
+// deta tha, jabki asal mein wapas foreign jagah
+// mein CDATA asal hai aur shield chhupa hai).
+// Beech mein HTML tatva aa jaaye to HTML niyam
+// lagta hai (desc>div mein </svg> ignore hai).
+// Current node HTML ho to bhi HTML niyam hai:
+// any-other end tag special tatva ke peeche ignore
+// hai (desc>div mein </desc>), scope wala end tag
+// integration/HTML select/template/table seema ke
+// paar nahi jaata — foreign select/template/td
+// seema nahi hai (Wave 48; purana guard naam dekh
+// kar rokta tha, meta CDATA ke andar chhup jaata
+// tha). svg ke andar ka <html> foreign tatva hai,
+// uska </html> band karta hai; HTML html/head/body
+// end tag stack nahi giraata. </h2> khule h1 ko
+// band karta hai, </form> sirf form tatva hataata
+// hai, andar ka div khula rehta hai.
+function popForEndTag(stack, name, floor = 0) {
+  if (stack.length <= floor) return false;
+  const top = stackTop(stack);
+  if (top.elNs !== 'html') {
+    for (let idx = stack.length - 1; idx >= floor; idx--) {
+      const entry = stack[idx];
+      if (entry.name === name) {
+        stack.length = idx;
+        return true;
+      }
+      if (entry.elNs === 'html') break;
+      if (idx === floor) return false;
+    }
+  }
   if (['html', 'head', 'body'].includes(name)) return false;
-  for (let idx = stack.length - 1; idx >= 0; idx--) {
+  const isHeading = /^h[1-6]$/.test(name);
+  for (let idx = stack.length - 1; idx >= floor; idx--) {
     const entry = stack[idx];
-    if (entry.name !== name) {
-      if (!SPECIFIC_END_TAGS.has(name) &&
-          SPECIAL_TAGS.has(entry.name)) return false;
+    const matches = isHeading
+      ? entry.elNs === 'html' && /^h[1-6]$/.test(entry.name)
+      : entry.name === name;
+    if (!matches) {
+      if (!SPECIFIC_END_TAGS.has(name) && !isHeading &&
+          isSpecialEntry(entry)) return false;
       continue;
     }
     const above = stack.slice(idx + 1);
-    if (SPECIFIC_END_TAGS.has(name)) {
+    if (SPECIFIC_END_TAGS.has(name) || isHeading) {
       const blocked = above.some((e) => e.integration ||
-        ['select', 'template', 'object', 'marquee', 'applet']
-          .includes(e.name) ||
-        (e.name === 'table' && name !== 'table') ||
-        (['td', 'th', 'caption'].includes(e.name) &&
-         !['table', 'tr', 'thead', 'tbody', 'tfoot', 'td', 'th']
-           .includes(name)));
+        (e.elNs === 'html' &&
+          (['select', 'template', 'object', 'marquee',
+            'applet', 'caption'].includes(e.name) ||
+           (e.name === 'table' && name !== 'table') ||
+           (['td', 'th'].includes(e.name) &&
+            !['table', 'tr', 'thead', 'tbody', 'tfoot',
+              'td', 'th'].includes(name)) ||
+           (name === 'p' && e.name === 'button') ||
+           (name === 'li' && ['ol', 'ul'].includes(e.name)))));
       if (blocked) return false;
-    } else if (above.some((e) => SPECIAL_TAGS.has(e.name))) {
+    } else if (above.some((e) => isSpecialEntry(e))) {
       return false;
     }
-    stack.length = idx;
+    if (name === 'form' && entry.elNs === 'html') {
+      // </form> sirf form hataata hai; andar khula
+      // div desc ke andar khula rehta hai.
+      stack.splice(idx, 1);
+    } else {
+      stack.length = idx;
+    }
     return true;
   }
   return false;
 }
 // HTML jagah mein start tag se implied band hone wale
 // tatva (p ke andar div aaye to p band hai — warna
-// purana p </desc> ko hamesha rokta rahega).
-function applyImpliedCloses(stack, name) {
+// purana p </desc> ko hamesha rokta rahega). Template
+// seema (floor) ke paar implied band nahi hota:
+// template ke andar ka div bahar ka p band nahi
+// karta (Wave 48).
+function applyImpliedCloses(stack, name, floor = 0) {
   const closeIfOpen = (names, scopeStops = []) => {
-    for (let idx = stack.length - 1; idx >= 0; idx--) {
+    for (let idx = stack.length - 1; idx >= floor; idx--) {
       const e = stack[idx];
-      if (names.includes(e.name)) { stack.length = idx; return; }
+      if (e.elNs === 'html' && names.includes(e.name)) {
+        stack.length = idx;
+        return;
+      }
       if (e.integration || e.foreign ||
-          scopeStops.includes(e.name)) return;
+          (e.elNs === 'html' &&
+           scopeStops.includes(e.name))) return;
     }
   };
   if (P_CLOSER_TAGS.has(name)) {
@@ -2609,19 +2715,40 @@ function applyImpliedCloses(stack, name) {
   }
   if (name === 'a') closeIfOpen(['a']);
   if (name === 'button') closeIfOpen(['button']);
-  if (name === 'form') closeIfOpen(['form']);
 }
 // Start tag ka namespace stack entry. Breakout,
 // raw-text, template/noscript aur select-depth
 // bulane wala pehle sambhaalta hai; ye sirf stack hai.
 // Foreign self-closing khaali hai, HTML self-closing
 // slash ignore hota hai (tatva khula rehta hai).
-function pushStackEntry(stack, tag) {
+// Entry mein elNs tatva ka apna namespace hai
+// (integration tatva foreign namespace ka hai,
+// uske bachche HTML hain) aur mathText MathML text
+// integration point ki pehchaan hai: uske andar
+// mglyph/malignmark MathML tatva hain, baaki start
+// tag HTML hain (Wave 48; purana guard mglyph ko
+// HTML maan kar uske andar CDATA bogus comment aur
+// link asal shield maan leta tha). Annotation-xml
+// HTML integration point hai, wahan mglyph HTML hai.
+// HTML jagah mein body/head/html token tatva nahi
+// banata (attribute asal body/html par judte hain),
+// caption/colgroup/tbody/td/tr aadi table ke bina
+// ignore hote hain, frame frameset ke bina ignore
+// hai, doosra form ignore hai aur <image> img
+// (void) banta hai — purana guard inhe stack mein
+// rakh kar </desc>/</mtext> ko hamesha rok deta tha
+// aur CDATA bogus maan kar nakli shield PASS deta
+// tha, jabki asal mein integration band hokar
+// CDATA asal hai aur shield chhupa hai (Wave 48).
+// Template ke andar caption/tr/td aadi tatva bante
+// hain, isliye inTemplate par woh rok nahi hai.
+function pushStackEntry(stack, tag, opts = {}) {
+  const floor = opts.floor || 0;
   if (tag.name === 'svg' || tag.name === 'math') {
     if (!tag.selfClosing) {
       stack.push({
         name: tag.name, foreign: true, ns: tag.name,
-        integration: false,
+        elNs: tag.name, integration: false, mathText: false,
       });
     }
     return;
@@ -2632,21 +2759,53 @@ function pushStackEntry(stack, tag) {
     if (isIntegrationPoint(top.ns, tag.name, tag.attrs)) {
       stack.push({
         name: tag.name, foreign: false, ns: null,
-        integration: true,
+        elNs: top.ns, integration: true,
+        mathText: top.ns === 'math' &&
+          MATH_TEXT_TAGS.has(tag.name),
       });
     } else {
       stack.push({
         name: tag.name, foreign: true, ns: top.ns,
-        integration: false,
+        elNs: top.ns, integration: false, mathText: false,
       });
     }
     return;
   }
-  applyImpliedCloses(stack, tag.name);
+  if (top?.mathText &&
+      (tag.name === 'mglyph' || tag.name === 'malignmark')) {
+    if (!tag.selfClosing) {
+      stack.push({
+        name: tag.name, foreign: true, ns: 'math',
+        elNs: 'math', integration: false, mathText: false,
+      });
+    }
+    return;
+  }
+  applyImpliedCloses(stack, tag.name, floor);
+  if (['html', 'head', 'body', 'image'].includes(tag.name)) {
+    return;
+  }
+  if (!opts.inTemplate &&
+      ['caption', 'colgroup', 'tbody', 'td', 'tfoot',
+       'th', 'thead', 'tr'].includes(tag.name) &&
+      !stack.slice(floor).some((e) =>
+        e.elNs === 'html' && e.name === 'table')) {
+    return;
+  }
+  if (tag.name === 'frame' &&
+      !stack.slice(floor).some((e) =>
+        e.elNs === 'html' && e.name === 'frameset')) {
+    return;
+  }
+  if (tag.name === 'form' && !opts.inTemplate &&
+      stack.slice(floor).some((e) =>
+        e.elNs === 'html' && e.name === 'form')) {
+    return;
+  }
   if (!VOID_TAGS.has(tag.name)) {
     stack.push({
       name: tag.name, foreign: false, ns: null,
-      integration: false,
+      elNs: 'html', integration: false, mathText: false,
     });
   }
 }
@@ -2677,6 +2836,16 @@ function metaScanEncoding(bytes) {
   // nahi, doosri ko maanta hai, uske liye wahi pehli
   // hai. Purana guard sirf pehli yaad rakhta tha.
   const ambiguous = [];
+  // Template/noscript seema (Wave 48): andar ka end
+  // tag/breakout/implied band bahar ka tatva nahi
+  // gira sakta; mglyph aur foreign end tag ka niyam
+  // yahan bhi wahi hai jo element scan mein hai —
+  // mglyph ke andar CDATA asal hai, </g> desc ke
+  // peeche band karke CDATA asal kar deta hai.
+  const floorOf = () => Math.max(
+    templateStack[templateStack.length - 1] || 0,
+    noscriptStack[noscriptStack.length - 1] || 0
+  );
   const finish = (encoding) => ({
     encoding,
     ambiguous: ambiguous.find((a) => a !== encoding) || null,
@@ -2745,7 +2914,7 @@ function metaScanEncoding(bytes) {
       } else if (tag.name === 'noscript' && noscriptStack.length) {
         stack.length = noscriptStack.pop();
       } else {
-        popForEndTag(stack, tag.name);
+        popForEndTag(stack, tag.name, floorOf());
       }
       continue;
     }
@@ -2834,9 +3003,12 @@ function metaScanEncoding(bytes) {
       inHeadPhase = false;
     }
     if (top?.foreign && isBreakoutTag(tag)) {
-      popForeignEntries(stack);
+      popForeignEntries(stack, floorOf());
     }
-    pushStackEntry(stack, tag);
+    pushStackEntry(stack, tag, {
+      floor: floorOf(),
+      inTemplate: templateStack.length > 0,
+    });
   }
   if (ambiguous.length) {
     return { encoding: ambiguous[0], ambiguous: ambiguous[0] };
@@ -3018,7 +3190,8 @@ function fragmentText(html) {
 }
 function foreignStyleParse(html, start) {
   const stack = [{
-    name: 'style', foreign: true, ns: 'svg', integration: false,
+    name: 'style', foreign: true, ns: 'svg', elNs: 'svg',
+    integration: false, mathText: false,
   }];
   const templateStack = [];
   let selectDepth = 0;
@@ -3032,6 +3205,8 @@ function foreignStyleParse(html, start) {
   };
   const done = (closeIndex, breakoutIndex = -1) =>
     ({ content, closeIndex, breakoutIndex, nested });
+  const floorOf = () =>
+    templateStack[templateStack.length - 1] || 0;
   while (i < html.length) {
     const lt = html.indexOf('<', i);
     if (lt === -1) {
@@ -3091,27 +3266,36 @@ function foreignStyleParse(html, start) {
         stack.length = templateStack.pop();
         continue;
       }
-      if (tag.name === 'select' && selectDepth > 0) {
+      if (tag.name === 'select' && selectDepth > 0 &&
+          !templateStack.length) {
         selectDepth--;
-        popForEndTag(stack, 'select');
+        popForEndTag(stack, 'select', floorOf());
         continue;
       }
-      if (tag.name === 'style' && !templateStack.length) {
-        const idx = stack.map((e) => e.name).lastIndexOf('style');
-        if (idx > 0) {
-          // Bachcha style (math style aadi) band karo.
-          popForEndTag(stack, 'style');
-          continue;
-        }
-        // Outer style ka ant tabhi hai jab beech mein
-        // special/integration tatva na ho (desc ke
-        // andar ka </style> ignore hai).
-        if (stack.slice(1).some((e) => SPECIAL_TAGS.has(e.name))) {
-          continue;
-        }
-        return done(tagStart);
+      if (selectDepth > 0 && !templateStack.length) {
+        // Select ke andar baaki end tag ignore hain
+        // (</desc>/</style> bhi) — style/desc khula
+        // rehta hai, CDATA bogus hi rehta hai.
+        continue;
       }
-      popForEndTag(stack, tag.name);
+      if (tag.name === 'style') {
+        // </style> foreign end-tag niyam se hai (Wave
+        // 48): current node desc/mtext/select/template
+        // jaisa foreign/integration tatva ho to woh
+        // style ko band kar deta hai — uske baad wala
+        // kaala text CSS nahi hai, nakli shield hai
+        // (purana guard special naam dekh kar ignore
+        // karke kaale text ko shield maan leta tha).
+        // Beech mein HTML tatva ho (desc>div/span) to
+        // </style> ignore hai, style aage chalta hai
+        // aur safed text asal leak hai. Bachcha style
+        // (math style) band ho to outer style chalta
+        // rehta hai; template seema ke paar band nahi.
+        popForEndTag(stack, 'style', floorOf());
+        if (!stack.length) return done(tagStart);
+        continue;
+      }
+      popForEndTag(stack, tag.name, floorOf());
       continue;
     }
     if (top.foreign && isBreakoutTag(tag)) {
@@ -3119,17 +3303,66 @@ function foreignStyleParse(html, start) {
         // HTML template ke andar ka breakout sirf
         // template ke foreign frame giraata hai,
         // outer style nahi.
-        const floor = templateStack[templateStack.length - 1];
-        while (stack.length > floor && stackTop(stack).foreign) {
-          stack.pop();
+        popForeignEntries(stack, floorOf());
+        pushStackEntry(stack, tag, {
+          floor: floorOf(), inTemplate: true,
+        });
+        continue;
+      }
+      if (stack.slice(1).some((e) => e.integration)) {
+        // Integration ke neeche nested foreign se
+        // breakout (style>desc>svg>p, style>mtext>
+        // mglyph>p) sirf nested foreign giraata hai;
+        // p integration ke andar banta hai aur style
+        // chalta rehta hai — baad wala kaala text
+        // asal shield hai (Wave 48; purana guard
+        // style wahi band maan leta tha). Embed jaisa
+        // nested document alag se jaancha jaata hai.
+        popForeignEntries(stack, floorOf());
+        if (tag.name === 'embed' && tag.attrs.has('src')) {
+          nested.push({ ...tag, foreign: false, ns: null });
         }
-        pushStackEntry(stack, tag);
+        pushStackEntry(stack, tag, { floor: floorOf() });
         continue;
       }
       return done(tagStart, tagStart);
     }
+    if (selectDepth > 0 && !top.foreign &&
+        !templateStack.length) {
+      // Select ke andar ke token (Wave 48): svg/math/
+      // style/link/title/noscript/div aadi ignore
+      // hain — unka text style ka descendant hai par
+      // tatva nahi banta, isliye select>svg ke andar
+      // CDATA bogus comment hai aur kaala rule nakli
+      // shield hai (purana guard svg frame bana kar
+      // CDATA asal maan leta tha). Script/template
+      // chalte hain, input/keygen/textarea select
+      // band karke asal tatva bante hain (uske baad
+      // wala link asal shield hai), select ke andar
+      // select band karne wala token hai.
+      if (tag.name === 'select') {
+        selectDepth--;
+        popForEndTag(stack, 'select', floorOf());
+        continue;
+      }
+      if (['input', 'keygen', 'textarea'].includes(tag.name)) {
+        selectDepth = 0;
+        popForEndTag(stack, 'select', floorOf());
+      } else if (tag.name !== 'script' &&
+                 tag.name !== 'template') {
+        continue;
+      }
+    }
     if (tag.name === 'template' && !top.foreign) {
       // HTML template ka text descendant nahi hai.
+      // Shadowrootmode template nested tatva ke roop
+      // mein jaancha jaata hai (fail-closed).
+      if (!templateStack.length &&
+          ['open', 'closed'].includes(
+            (tag.attrs.get('shadowrootmode') || '')
+              .toLowerCase())) {
+        nested.push({ ...tag, foreign: false, ns: null });
+      }
       templateStack.push(stack.length);
       continue;
     }
@@ -3139,7 +3372,11 @@ function foreignStyleParse(html, start) {
     }
     if (!top.foreign && !templateStack.length &&
         selectDepth === 0 &&
-        (tag.name === 'link' || tag.name === 'base')) {
+        (tag.name === 'link' || tag.name === 'base' ||
+         (tag.name === 'iframe' &&
+          (tag.attrs.has('srcdoc') || tag.attrs.has('src'))) ||
+         (tag.name === 'object' && tag.attrs.has('data')) ||
+         (tag.name === 'embed' && tag.attrs.has('src')))) {
       nested.push({ ...tag, foreign: false, ns: null });
     }
     if (tag.name === 'noscript' && !top.foreign &&
@@ -3175,7 +3412,12 @@ function foreignStyleParse(html, start) {
           nested.push(...inner.nested);
         }
         if (inner.breakoutIndex !== -1) {
-          if (templateStack.length) {
+          if (templateStack.length ||
+              stack.slice(1).some((e) => e.integration)) {
+            // Nested style ka breakout integration/
+            // template seema par rukta hai; outer
+            // style chalta rehta hai, breakout token
+            // yahan dobara padha jaata hai (Wave 48).
             i = inner.breakoutIndex;
             continue;
           }
@@ -3207,10 +3449,13 @@ function foreignStyleParse(html, start) {
       continue;
     }
     if (tag.name === 'select' && !top.foreign &&
-        !templateStack.length) {
+        !templateStack.length && selectDepth === 0) {
       selectDepth++;
     }
-    pushStackEntry(stack, tag);
+    pushStackEntry(stack, tag, {
+      floor: floorOf(),
+      inTemplate: templateStack.length > 0,
+    });
   }
   return done(-1);
 }
@@ -3236,6 +3481,8 @@ function scanHtmlElements(html) {
   const inForeign = () => inForeignStack(stack);
   const currentNs = () =>
     inForeign() ? stackTop(stack).ns : null;
+  const floorOf = () =>
+    templateStack[templateStack.length - 1] || 0;
   while (i < html.length) {
     const lt = html.indexOf('<', i);
     if (lt === -1) break;
@@ -3276,13 +3523,16 @@ function scanHtmlElements(html) {
         stack.length = templateStack.pop();
       } else if (inSelect && tag.name === 'select') {
         selectDepth = Math.max(0, selectDepth - 1);
-        popForEndTag(stack, 'select');
+        popForEndTag(stack, 'select', floorOf());
       } else if (!inSelect) {
-        // Integration ke andar khule special tatva ke
-        // peeche </desc>/</mtext> ignore hai (Wave 47):
-        // CDATA bogus comment hi rehta hai, uske baad
-        // wala safed style asal leak hai.
-        popForEndTag(stack, tag.name);
+        // Integration ke andar khule HTML special
+        // tatva ke peeche </desc>/</mtext> ignore hai
+        // (Wave 47), par foreign end tag integration
+        // ke peeche bhi band karta hai (Wave 48:
+        // svg>g>desc mein </g>), aur template ke
+        // andar ka end tag bahar ka tatva band nahi
+        // karta (floor).
+        popForEndTag(stack, tag.name, floorOf());
       }
       continue;
     }
@@ -3299,13 +3549,13 @@ function scanHtmlElements(html) {
       if (tag.name === 'select') {
         // Select ke andar select = band karne wala token.
         selectDepth = Math.max(0, selectDepth - 1);
-        popForEndTag(stack, 'select');
+        popForEndTag(stack, 'select', floorOf());
         continue;
       }
       if (!inForeign() &&
           ['input', 'keygen', 'textarea'].includes(tag.name)) {
         selectDepth = 0;
-        popForEndTag(stack, 'select');
+        popForEndTag(stack, 'select', floorOf());
         // Aage aam niyam se asal tatva banta hai.
       } else if (inForeign() ||
           (tag.name !== 'script' && tag.name !== 'template')) {
@@ -3409,7 +3659,7 @@ function scanHtmlElements(html) {
         // banta hai — use aam niyam se dobara padho
         // taaki uske baad ka CDATA bogus comment aur
         // link asal ho.
-        popForeignEntries(stack);
+        popForeignEntries(stack, floorOf());
         i = breakoutIndex;
         continue;
       }
@@ -3425,17 +3675,36 @@ function scanHtmlElements(html) {
     // (tatva inert hai, par CDATA ka roop namespace
     // se tay hota hai).
     if (inForeign() && isBreakoutTag(tag)) {
-      popForeignEntries(stack);
+      popForeignEntries(stack, floorOf());
     }
     if (!inert) {
-      elements.push({ ...tag, foreign: inForeign(), ns: currentNs() });
+      // svg/math tatva khud foreign hai aur mtext ke
+      // andar mglyph/malignmark MathML hai (Wave 48):
+      // unka apna color presentation attribute bhi
+      // jaancha jaata hai — purana guard svg color=
+      // "#fff" dekh hi nahi paata tha kyunki tatva
+      // parent ke namespace se ginna jaata tha.
+      const topEntry = stackTop(stack);
+      const mglyph = !!topEntry?.mathText &&
+        (tag.name === 'mglyph' || tag.name === 'malignmark');
+      const effectiveForeign = inForeign() || mglyph ||
+        tag.name === 'svg' || tag.name === 'math';
+      const effectiveNs =
+        (tag.name === 'svg' || tag.name === 'math')
+          ? tag.name
+          : mglyph && !inForeign() ? 'math' : currentNs();
+      elements.push({
+        ...tag, foreign: effectiveForeign, ns: effectiveNs,
+      });
     }
     if (tag.name === 'select' && !inForeign() && !inert) {
       // HTML select (self-closing bhi) select mode
       // kholta hai; foreign select aam tatva hai.
       selectDepth++;
     }
-    pushStackEntry(stack, tag);
+    pushStackEntry(stack, tag, {
+      floor: floorOf(), inTemplate: inert,
+    });
   }
   return elements;
 }

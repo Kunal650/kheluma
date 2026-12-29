@@ -133,7 +133,7 @@ export function gameNameProblem(name) {
 }
 /** Entity ids are `<type>-N` in the editor; 128 is generous headroom. */
 export const MAX_ENTITY_ID_CHARS = 128;
-/** Reported validation errors ki cap. Truncation-marker code abhi nahi: naya code pehle validator.js… (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Reported validation errors ki cap. Truncation-marker code abhi nahi: naya code pehle validator.js… */
 export const MAX_VALIDATION_ERRORS = 100;
 const MAX_ERROR_TEXT_CHARS = 256;
 
@@ -149,7 +149,7 @@ function isPlainObject(v) {
   return typeof v === "object" && v !== null && !Array.isArray(v);
 }
 
-/** Game schema v1 ke khilaf validate karo: {ok, errors:[{code, path,message}]}, (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Game schema v1 ke khilaf validate karo: {ok, errors:[{code, path,message}]}, */
 export function validateGame(game) {
   try {
     return validateGameInner(game);
@@ -374,9 +374,7 @@ function validateGameInner(game) {
   return { ok: errors.length === 0, errors };
 }
 
-/**
- * Create a minimal valid game: solid floor row, one start, one goal.
- */
+/** Create a minimal valid game: solid floor row, one start, one goal. */
 export function createEmptyGame(options = {}) {
   const opts = options && typeof options === "object" ? options : {};
   let name, width, height;
@@ -414,10 +412,7 @@ export function serializeGame(game) {
   return JSON.stringify(game);
 }
 
-/**
- * Parse game JSON text. Enforces the size cap BEFORE parsing.
- * Returns { ok, game, errors }.
- */
+/** Parse game JSON text. Enforces the size cap BEFORE parsing. */
 export function parseGame(text) {
   if (typeof text !== "string") {
     return { ok: false, game: null, errors: [err("BAD_JSON", "", "input must be a string")] };

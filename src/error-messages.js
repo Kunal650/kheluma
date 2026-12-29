@@ -1,5 +1,4 @@
 // Kheluma error messages: status line par raw codes
-// ("START_COUNT, BAD_PARAM") pehle creator ko kuch nahi
 
 const msg = (hi, en, hinglish) => Object.freeze({ hi, en, hinglish });
 
@@ -92,7 +91,7 @@ function normalizeLang(lang) {
   return lang === 'en' || lang === 'hinglish' ? lang : 'hi';
 }
 
-/** Ek error code ka samjhaya message, chuni bhasha mein (galat/khaali lang = Hindi). (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Ek error code ka samjhaya message, chuni bhasha mein (galat/khaali lang = Hindi). */
 export function errorMessage(code, lang = 'hi') {
   const l = normalizeLang(lang);
   const key = typeof code === 'string' ? code.trim().toUpperCase() : '';
@@ -107,7 +106,7 @@ export function formatError(code, lang = 'hi') {
   return `⚠️ ${errorMessage(code, lang)}`;
 }
 
-/** Errors list ([{code}] ya code strings) ek status line mein: duplicate code ek baar, messages jude hue. (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Errors list ([{code}] ya code strings) ek status line mein: duplicate code ek baar, messages jude hue. */
 export function formatErrors(errors, lang = 'hi') {
   const seen = new Set();
   const lines = [];
@@ -144,7 +143,7 @@ function rulesNoticeCounted(count, lang) {
     : `⚠️ ${count} नियम नहीं आए — खराब, दोहरे या 100 की सीमा से बाहर के नियम छूट जाते हैं। ${RULES_NOTICE_ACTION.hi}`;
 }
 
-/** Import warnings se rule-loss notice, ya null jab koi rule nahi chhoota. (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Import warnings se rule-loss notice, ya null jab koi rule nahi chhoota. */
 export function formatRulesImportNotice(warnings, lang = 'hi') {
   const l = normalizeLang(lang);
   if (!Array.isArray(warnings)) return null;
@@ -153,7 +152,6 @@ export function formatRulesImportNotice(warnings, lang = 'hi') {
       (w.code === 'TRUNCATED' && w.path === 'rules')));
   if (!loss.length) return null;
   // Wave 36 Task 244: sankhya tabhi bolo jab woh khud se
-  // virodh na kare. Asal producer (transfer.js) count sirf
   const counted = loss.filter((w) =>
     Number.isSafeInteger(w.count) && w.count > 0 &&
     (w.code === 'TRUNCATED' ||
@@ -179,12 +177,11 @@ export function formatRulesImportNotice(warnings, lang = 'hi') {
   )[l]} ${RULES_NOTICE_ACTION[l]}`;
 }
 
-// Task 299: signboard kata/saaf/drop warning. Pehle import/share warnings sirf andar ke English code the — user ko kuch dikhta hi… (Wave 47 comment shrink; poori jaankari docs/ mein)
+// Task 299: signboard kata/saaf/drop warning. Pehle import/share warnings sirf andar ke English code the — user ko kuch dikhta hi…
 const SIGNBOARD_WARNING_PATH = /^entities\[(\d+)\]\.props\.(?:text|textHi|textEn)$/;
 
 function signboardNoticePart(kind, count, lang) {
   // count null = gin-ti pakki nahi (warnings list kati thi),
-  // tab sankhya invent nahi hoti, "kuch board" bola jaata hai.
   const one = count === 1;
   const n = count === null ? null : String(count);
   if (kind === 'truncated') {
@@ -239,9 +236,10 @@ function signboardNoticePart(kind, count, lang) {
       : `${n} बोर्डों के संदेश शब्दों में नहीं थे — वे हिस्से हटा दिए गए हैं।`;
 }
 
-/** Import/share warnings se signboard notice, ya null jab koi board kata/saaf/drop nahi hua. (Wave 47 comment shrink; poori jaankari docs/ mein) */
-export function formatSignboardImportNotice(warnings, lang = 'hi') {
-  const l = normalizeLang(lang);
+// Gin-ti alag board (entity) ki hai — ek board ke text+textHi
+// dono katein ya do TRUNCATED aayein, board ek hi gina jaata
+// hai. WARNINGS_TRUNCATED ho to gin-ti pakki nahi (count null).
+function signboardWarningBoards(warnings) {
   if (!Array.isArray(warnings)) return null;
   const boards = { truncated: new Set(), cleaned: new Set(), dropped: new Set() };
   let listCut = false;
@@ -254,11 +252,85 @@ export function formatSignboardImportNotice(warnings, lang = 'hi') {
     else if (w.code === 'STRING_CLEANED') boards.cleaned.add(m[1]);
     else if (w.code === 'DROPPED_VALUE') boards.dropped.add(m[1]);
   }
+  return { boards, listCut };
+}
+
+function signboardNotice(warnings, lang, partFn) {
+  const found = signboardWarningBoards(warnings);
+  if (!found) return null;
   const parts = [];
   for (const kind of ['truncated', 'cleaned', 'dropped']) {
-    if (boards[kind].size) {
-      parts.push(signboardNoticePart(kind, listCut ? null : boards[kind].size, l));
+    if (found.boards[kind].size) {
+      parts.push(partFn(kind,
+        found.listCut ? null : found.boards[kind].size, lang));
     }
   }
   return parts.length ? `⚠️ ${parts.join(' ')}` : null;
+}
+
+/** Import/share warnings se signboard notice, ya null jab koi board kata/saaf/drop nahi hua. */
+export function formatSignboardImportNotice(warnings, lang = 'hi') {
+  return signboardNotice(warnings, normalizeLang(lang), signboardNoticePart);
+}
+
+// Task 301: export par kata/saaf/drop board. Import wali boli
+function signboardExportNoticePart(kind, count, lang) {
+  const one = count === 1;
+  const n = count === null ? null : String(count);
+  if (kind === 'truncated') {
+    if (lang === 'en') return count === null
+      ? "Some boards' messages were too long — in the exported file they were cut at the 280-character limit, so their ends are not in the file."
+      : one
+        ? "1 board's message was too long — in the exported file it was cut at the 280-character limit, so the end is not in the file."
+        : `${n} boards' messages were too long — in the exported file they were cut at the 280-character limit, so their ends are not in the file.`;
+    if (lang === 'hinglish') return count === null
+      ? 'Kuch boardon ke sandesh bahut lambe the — nikli file me 280 akshar ki seema par kaatkar gaye hain, aakhiri hisse file me nahi hain.'
+      : one
+        ? '1 board ka sandesh bahut lamba tha — nikli file me 280 akshar ki seema par kaatkar gaya hai, aakhiri hissa file me nahi hai.'
+        : `${n} boardon ke sandesh bahut lambe the — nikli file me 280 akshar ki seema par kaatkar gaye hain, aakhiri hisse file me nahi hain.`;
+    return count === null
+      ? 'कुछ बोर्डों के संदेश बहुत लंबे थे — निकली फ़ाइल में 280 अक्षर की सीमा पर काटकर गए हैं, आख़िरी हिस्से फ़ाइल में नहीं हैं।'
+      : one
+        ? '1 बोर्ड का संदेश बहुत लंबा था — निकली फ़ाइल में 280 अक्षर की सीमा पर काटकर गया है, आख़िरी हिस्सा फ़ाइल में नहीं है।'
+        : `${n} बोर्डों के संदेश बहुत लंबे थे — निकली फ़ाइल में 280 अक्षर की सीमा पर काटकर गए हैं, आख़िरी हिस्से फ़ाइल में नहीं हैं।`;
+  }
+  if (kind === 'cleaned') {
+    if (lang === 'en') return count === null
+      ? "Some boards' messages were cleaned for the exported file — some symbols or extra space were removed."
+      : one
+        ? "1 board's message was cleaned for the exported file — some symbols or extra space were removed."
+        : `${n} boards' messages were cleaned for the exported file — some symbols or extra space were removed.`;
+    if (lang === 'hinglish') return count === null
+      ? 'Kuch boardon ke sandesh saaf karke file me gaye hain — kuch nishaan ya faaltu jagah hat gayi hai.'
+      : one
+        ? '1 board ka sandesh saaf karke file me gaya hai — kuch nishaan ya faaltu jagah hat gayi hai.'
+        : `${n} boardon ke sandesh saaf karke file me gaye hain — kuch nishaan ya faaltu jagah hat gayi hai.`;
+    return count === null
+      ? 'कुछ बोर्डों के संदेश साफ़ करके फ़ाइल में गए हैं — कुछ निशान या फ़ालतू जगह हट गई है।'
+      : one
+        ? '1 बोर्ड का संदेश साफ़ करके फ़ाइल में गया है — कुछ निशान या फ़ालतू जगह हट गई है।'
+        : `${n} बोर्डों के संदेश साफ़ करके फ़ाइल में गए हैं — कुछ निशान या फ़ालतू जगह हट गई है।`;
+  }
+  // dropped: sandesh shabdon mein nahi tha, file mein nahi gaya
+  if (lang === 'en') return count === null
+    ? "Some boards' messages were not text — those parts are not in the exported file."
+    : one
+      ? "1 board's message was not text — that part is not in the exported file."
+      : `${n} boards' messages were not text — those parts are not in the exported file.`;
+  if (lang === 'hinglish') return count === null
+    ? 'Kuch boardon ke sandesh shabdon me nahi the — woh hisse file me nahi gaye.'
+    : one
+      ? '1 board ka sandesh shabdon me nahi tha — woh hissa file me nahi gaya.'
+      : `${n} boardon ke sandesh shabdon me nahi the — woh hisse file me nahi gaye.`;
+  return count === null
+    ? 'कुछ बोर्डों के संदेश शब्दों में नहीं थे — वे हिस्से फ़ाइल में नहीं गए।'
+    : one
+      ? '1 बोर्ड का संदेश शब्दों में नहीं था — वह हिस्सा फ़ाइल में नहीं गया।'
+      : `${n} बोर्डों के संदेश शब्दों में नहीं थे — वे हिस्से फ़ाइल में नहीं गए।`;
+}
+
+/** Export (JSON/HTML) warnings se signboard notice, ya null jab koi board kata/saaf/drop nahi hua. Sirf safal export par dikhao — file bani hi na ho to "file me gaya" jhooth hoga. */
+export function formatSignboardExportNotice(warnings, lang = 'hi') {
+  return signboardNotice(warnings, normalizeLang(lang),
+    signboardExportNoticePart);
 }

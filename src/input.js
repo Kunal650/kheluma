@@ -21,7 +21,7 @@ export function keyToAction(code) {
   return Object.prototype.hasOwnProperty.call(KEY_MAP, code) ? KEY_MAP[code] : null;
 }
 
-/** Wave 23 Task 180 (a11y): form control par game keys chhodo — pehle text dabbe mein a/d/w/space type nahi hota… (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Wave 23 Task 180 (a11y): form control par game keys chhodo — pehle text dabbe mein a/d/w/space type nahi hota… */
 export function isFormControlKeyEvent(event) {
   const el = event && event.target;
   if (!el || typeof el !== 'object') return false;
@@ -33,7 +33,7 @@ export function isFormControlKeyEvent(event) {
   return false;
 }
 
-/** Attach keydown/keyup listeners to `target` (window, document, or any EventTarget), (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Attach keydown/keyup listeners to `target` (window, document, or any EventTarget), */
 export function attachKeyboard(target, state) {
   if (!target || typeof target.addEventListener !== 'function' ||
       typeof target.removeEventListener !== 'function') {
@@ -60,10 +60,7 @@ export function attachKeyboard(target, state) {
   };
 }
 
-/**
- * Replay a scripted input sequence deterministically: one {left,right,jump}
- * entry per fixed tick. Returns { hash, state }.
- */
+/** Replay a scripted input sequence deterministically: one {left,right,jump} */
 export function replayInputs(game, inputScript) {
   if (!Array.isArray(inputScript)) {
     throw new TypeError('replayInputs: inputScript must be an array');

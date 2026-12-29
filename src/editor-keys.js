@@ -37,7 +37,7 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const wrap = (i, n) => ((i % n) + n) % n;
 const intOr = (v, fallback) => (Number.isInteger(v) ? v : fallback);
 
-/** Fresh keyboard-editor state. Defaults: cursor at (0,0) on the solid layer, first brush (brick), (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Fresh keyboard-editor state. Defaults: cursor at (0,0) on the solid layer, first brush (brick), */
 export function createEditorKeysState(opts = {}) {
   if (!opts || typeof opts !== 'object') opts = {};
   const width = clamp(intOr(opts.width, 20), 1, 256);
@@ -68,11 +68,7 @@ const brushLabel = (brush, lang) =>
 const entityLabel = (entity, lang) =>
   lang === 'en' ? entity.labelEn : lang === 'hinglish' ? entity.labelHinglish : entity.labelHi;
 
-/**
- * Spoken name for the focus-visible cursor: 1-based column/row (how a
- * person counts), layer, brush and selected entity, per language.
- * Use as the cursor element's aria-label.
- */
+/** Spoken name for the focus-visible cursor: 1-based column/row (how a */
 export function cursorLabel(state) {
   const s = normalize(state);
   const brush = BRUSHES[s.brushIndex];
@@ -84,7 +80,7 @@ export function cursorLabel(state) {
   };
 }
 
-/** aria-live announcement for an intent (or, with no intent, for the cursor itself). (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** aria-live announcement for an intent (or, with no intent, for the cursor itself). */
 export function announcementFor(state, intent = null) {
   const s = normalize(state);
   const brush = BRUSHES[s.brushIndex];
@@ -234,7 +230,7 @@ const MOVE_CODES = Object.freeze({
   KeyA: [-1, 0], KeyD: [1, 0], KeyW: [0, -1], KeyS: [0, 1],
 });
 
-/** Handle one key press. Pure: the input state is never mutated. Returns { state, intent, announcement, (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Handle one key press. Pure: the input state is never mutated. Returns { state, intent, announcement, */
 export function handleEditorKey(state, input) {
   const s = normalize(state);
   const k = normalizeKey(input);

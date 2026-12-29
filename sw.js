@@ -1,17 +1,9 @@
 // Kheluma service worker (PWA offline). Versioned cache: har
-// app-shell badlav par CACHE_VERSION bump karo taaki purane cache
-// activate par saaf hon. Shell cache-first, baaki same-origin GET
-// network fallback + runtime cache. Bahari URL nahi: sab precache
-// same-origin relative hai.
-// Update: install skipWaiting NAHI karta — naya worker page ke
-// update prompt accept + SKIP_WAITING (neeche) ya saare tab band
-// hone ka intezaar karta hai. Pehla install khud activate hota hai.
 
-const CACHE_VERSION = 'v49'; // v49: Wave 47 (Tasks 296-300) board 297
+const CACHE_VERSION = 'v50'; // v50: Wave 48 (Tasks 301-305) board 302
 const CACHE_NAME = `kheluma-cache-${CACHE_VERSION}`;
 
-// App shell. MUST cover index, styles, manifest, icon and every src/*.js
-// (enforced by test/pwa.test.js against the files on disk).
+// App shell. MUST cover index, styles, manifest, icon and every src/*.js */
 const PRECACHE_URLS = [
   './',
   './index.html',
@@ -83,7 +75,6 @@ const PRECACHE_URLS = [
 
 self.addEventListener('install', (event) => {
   // No skipWaiting here (Task 48): updates wait for the user's prompt
-  // answer instead of swapping the app mid-session.
   event.waitUntil(
     caches.open(CACHE_NAME)
       .then((cache) => cache.addAll(PRECACHE_URLS)),
@@ -91,8 +82,6 @@ self.addEventListener('install', (event) => {
 });
 
 // Page accepted the update prompt (src/pwa.js buildSkipWaitingMessage).
-// Task 195: sirf apne scope ke page ka sandesh maano — same-origin
-// doosra project bhi registration pakad kar update zabardasti na kare.
 const SCOPE_PATH = new URL('./', self.location.href).pathname;
 self.addEventListener('message', (event) => {
   const src = event.source && event.source.url ? new URL(event.source.url) : null;
@@ -127,7 +116,6 @@ self.addEventListener('fetch', (event) => {
       return fetch(request)
         .then((response) => {
           // Task 195: runtime cache sirf apne scope ki chhoti text/
-          // icon files — bina hadd badi/binary file quota na khaye.
           const cacheable = response && response.ok &&
             url.pathname.startsWith(SCOPE_PATH) &&
             /\.(?:html|css|js|md|json|webmanifest|svg|png|srt|txt)$/i.test(url.pathname) &&

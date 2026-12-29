@@ -1,4 +1,4 @@
-// Kheluma edit/play session, no deps. Session edit-mode game ka malik hai (source of truth): play mein deep copy se FRESH sim banta… (Wave 47 comment shrink; poori jaankari docs/ mein)
+// Kheluma edit/play session, no deps. Session edit-mode game ka malik hai (source of truth): play mein deep copy se FRESH sim banta…
 
 let defaultCreateSim = null;
 let defaultStepSim = null;
@@ -22,7 +22,7 @@ function deepCopy(value) {
   return JSON.parse(JSON.stringify(value));
 }
 
-/** Edit mode session game ki deep copy par. simFactory function (createSim) ya {createSim,stepSim} object; (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Edit mode session game ki deep copy par. simFactory function (createSim) ya {createSim,stepSim} object; */
 export function createSession(game, simFactory, stepFn) {
   if (game === null || typeof game !== 'object' || Array.isArray(game)) {
     throw new TypeError('createSession: game must be an object');
@@ -47,11 +47,7 @@ export function createSession(game, simFactory, stepFn) {
   };
 }
 
-/**
- * Enter play mode with a fresh sim built from a deep copy of the edit
- * game. Calling it while already playing restarts play from scratch.
- * Returns the session.
- */
+/** Enter play mode with a fresh sim built from a deep copy of the edit */
 export function enterPlay(session) {
   if (typeof session._createSim !== 'function') {
     throw new Error(
@@ -63,10 +59,7 @@ export function enterPlay(session) {
   return session;
 }
 
-/**
- * Return to edit mode: sim discarded, edit game exactly as it was before
- * play (never mutated by play). Returns the session.
- */
+/** Return to edit mode: sim discarded, edit game exactly as it was before */
 export function exitToEdit(session) {
   session.mode = 'edit';
   session.sim = null;
@@ -78,7 +71,7 @@ export function toggleMode(session) {
   return session.mode === 'play' ? exitToEdit(session) : enterPlay(session);
 }
 
-/** Advance the sim one step. No-op in edit mode (returns null). In play, returns the current sim state. (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Advance the sim one step. No-op in edit mode (returns null). In play, returns the current sim state. */
 export function stepSession(session, input = {}, dt = 1 / 60) {
   if (session.mode !== 'play' || session.sim === null) return null;
   let result;

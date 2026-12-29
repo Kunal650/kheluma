@@ -8,7 +8,7 @@ export const RULE_SOUNDS = ['jump', 'coin', 'door', 'win', 'lose', 'tap'];
 
 let graphemeSegmenter = null;
 
-/** Task 281: maxLength UTF-16 units mein grapheme-safe kaat — poora grapheme fit ho tabhi bache (ZWJ… (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Task 281: maxLength UTF-16 units mein grapheme-safe kaat — poora grapheme fit ho tabhi bache (ZWJ… */
 export function truncateGraphemes(text, maxLength) {
   if (typeof text !== 'string') return '';
   const max = Number.isInteger(maxLength) && maxLength > 0 ? maxLength : 0;
@@ -228,7 +228,7 @@ function validateParams(holder, entry, kindKey, path, errors) {
   }
 }
 
-/** game.rules validate karo: {ok, errors:[{code,path,message}]}, throw kabhi nahi. (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** game.rules validate karo: {ok, errors:[{code,path,message}]}, throw kabhi nahi. */
 export function validateRules(rules) {
   const errors = [];
   if (!Array.isArray(rules)) {
@@ -299,7 +299,7 @@ export function setThen(draft, action, params = {}) {
   return { ...base, then: { action, ...(isPlainObject(params) ? params : {}) } };
 }
 
-/** Turn a draft into a storable rule. Returns { ok, rule, errors } — rule is null when the draft is incomplete… (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Turn a draft into a storable rule. Returns { ok, rule, errors } — rule is null when the draft is incomplete… */
 export function draftToRule(draft, id) {
   const errors = [];
   if (!isPlainObject(draft) || !isPlainObject(draft.when)) {
@@ -319,7 +319,7 @@ export function draftToRule(draft, id) {
   return { ok: true, rule, errors: [] };
 }
 
-/** Maujooda rules se na takraane wala naya id (`rule-N`). Wave 33 Task 229: app pehle `rule-(length+1)` deta tha… (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Maujooda rules se na takraane wala naya id (`rule-N`). Wave 33 Task 229: app pehle `rule-(length+1)` deta tha… */
 export function nextRuleId(rules) {
   const taken = new Set();
   if (Array.isArray(rules)) {
@@ -345,7 +345,7 @@ function entryFor(kind, id) {
   return null;
 }
 
-/** Ek event/action ki param definitions (copies). kind 'when'|'event' ya 'then'|'action'; (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Ek event/action ki param definitions (copies). kind 'when'|'event' ya 'then'|'action'; */
 export function ruleParamDefs(kind, id) {
   const found = entryFor(kind, id);
   if (!found) return [];
@@ -370,9 +370,7 @@ function hasTargetContext(context) {
     (isPlainObject(context) && isPlainObject(context.targets));
 }
 
-/** targetType ('door'|'switch'|'checkpoint') ke choices
- * [{value,label}]; context entities/game/{entities}/{targets}
- * ho sakta hai. Invalid/duplicate ids drop. */
+/** targetType ('door'|'switch'|'checkpoint') ke choices */
 export function ruleTargetChoices(targetType, context) {
   const choices = [];
   const seen = new Set();
@@ -398,9 +396,7 @@ export function ruleTargetChoices(targetType, context) {
   return choices;
 }
 
-/** Storable default params (khaali optional gayab). Required
- * target pehle matching entity par default; entity na ho to
- * omitted, draftToRule missing report karta hai. */
+/** Storable default params (khaali optional gayab). Required */
 export function defaultRuleParams(kind, id, context) {
   const params = {};
   for (const param of ruleParamDefs(kind, id)) {
@@ -417,7 +413,7 @@ export function defaultRuleParams(kind, id, context) {
   return params;
 }
 
-/* Coerce raw form values (strings from inputs, or numbers) into (Wave 25 comment shrink; poori jaankari docs/ mein) */
+/* Coerce raw form values (strings from inputs, or numbers) into */
 export function coerceRuleParams(kind, id, raw = {}, context) {
   const found = entryFor(kind, id);
   if (!found) {
@@ -506,7 +502,7 @@ export function coerceRuleParams(kind, id, raw = {}, context) {
   return { ok: errors.length === 0, params, errors, clamped };
 }
 
-/** Strict validation of already-typed params (no clamping): out-of-range values error instead of adjusting. (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Strict validation of already-typed params (no clamping): out-of-range values error instead of adjusting. */
 export function validateRuleParams(kind, id, params, context) {
   const found = entryFor(kind, id);
   if (!found) {
@@ -535,9 +531,7 @@ export function validateRuleParams(kind, id, params, context) {
   return { ok: errors.length === 0, errors };
 }
 
-/** Raw form values draft ke ek side par lagao (immutable):
- * {ok,draft,errors,clamped,sentence}; error par asal draft
- * unchanged, sentence Jab/Agar/Toh preview (lang default hi). */
+/** Raw form values draft ke ek side par lagao (immutable): */
 export function updateRuleDraftParams(draft, side, raw, context) {
   const lang = isPlainObject(context) ? context.lang : undefined;
   const base = isPlainObject(draft) ? draft : createRuleDraft();
@@ -571,9 +565,7 @@ export function setThenParams(draft, raw, context) {
   return updateRuleDraftParams(draft, 'then', raw, context);
 }
 
-/** Form controls se raw values plain object mein: dataset.
- * ruleParam + value wale elements, {name,value} objects, ya
- * pehle se plain params object — teeno chalte hain. */
+/** Form controls se raw values plain object mein: dataset. */
 export function collectRuleParams(inputs) {
   const raw = {};
   if (!inputs) return raw;
@@ -602,7 +594,7 @@ const FORM_TEXT = {
   emptyEveryTime: tri('खाली = हर बार', 'empty = every time', 'khaali = har baar'),
 };
 
-/** Ek side ke param form ka escaped HTML (inline handler nahi). options… (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Ek side ke param form ka escaped HTML (inline handler nahi). options… */
 export function ruleParamFormHTML(kind, id, options = {}) {
   const found = entryFor(kind, id);
   if (!found || found.entry.params.length === 0) return '';
@@ -733,7 +725,7 @@ function sentenceParts(rule, lang) {
   return { jab: `जब ${whenPhrase}`, agar, toh: `तो ${thenPhrase}` };
 }
 
-/** Plain-text Jab/Agar/Toh sentence, e.g. hi: 'जब सिक्का मिले तो दरवाज़ा खुले (door-1)'. (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Plain-text Jab/Agar/Toh sentence, e.g. hi: 'जब सिक्का मिले तो दरवाज़ा खुले (door-1)'. */
 export function ruleSentence(rule, lang = 'hi') {
   const parts = sentenceParts(rule, lang);
   if (!parts) return '';
@@ -917,7 +909,7 @@ function applyAction(rule, simState) {
   return applied;
 }
 
-/* Build an interpreter for a rule set. (Wave 25 comment shrink; poori jaankari docs/ mein) */
+/* Build an interpreter for a rule set. */
 export function createRuleEngine(rules) {
   const check = validateRules(rules);
   const safeRules = check.ok ? JSON.parse(JSON.stringify(rules)) : [];

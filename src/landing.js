@@ -2,6 +2,9 @@
 import {
   decodeShareHash,
   remixCopy,
+  normalizeSharePaste,
+  sharePasteMarkerCount,
+  hasSharePasteMarker,
   MAX_SHARE_PAYLOAD_CHARS,
 } from './share.js';
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
@@ -10,9 +13,7 @@ import { cleanGameName } from './schema.js';
 export const LANDING_MODES = Object.freeze(['play', 'edit', 'invalid']);
 export const LANDING_LANGS = Object.freeze(['hi', 'en', 'hinglish']);
 
-/** Poore hash string ki hard cap, decode se pehle. Payload cap
- * share.js ki hai; yahan '#g=' + chhote params ki jagah extra.
- * Zyada lamba SHARE_TOO_LARGE se reject. */
+/** Poore hash string ki hard cap, decode se pehle. Payload cap */
 export const LANDING_MAX_HASH_CHARS = MAX_SHARE_PAYLOAD_CHARS + 1024;
 
 export const LANDING_STRINGS = triTable({
@@ -55,7 +56,7 @@ function result({ mode, game = null, errors = [], warnings = [], lang, requested
   };
 }
 
-/** Location hash (poora URL, 'g=g1....' ya bare payload bhi) ko landing mode mein parse karo. (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Location hash (poora URL, 'g=g1....' ya bare payload bhi) ko landing mode mein parse karo. */
 export function parseLandingHash(hash, options = {}) {
   const opts = options && typeof options === 'object' ? options : {};
   const preferredLang = LANDING_LANGS.includes(opts.lang) ? opts.lang : null;
@@ -84,7 +85,8 @@ export function parseLandingHash(hash, options = {}) {
     });
   }
 
-  const input = hash.trim();
+  // Task 302: paste ki chhupi gadbad (zero-width, fullwidth,
+  const input = normalizeSharePaste(hash).trim();
   if (input === '' || input === '#') {
     return result({ mode: 'edit', lang: preferredLang ?? 'hi' });
   }
@@ -113,7 +115,8 @@ export function parseLandingHash(hash, options = {}) {
   let fragment = input;
   const hashIndex = input.indexOf('#');
   if (hashIndex >= 0) fragment = input.slice(hashIndex + 1);
-  else if (/^[a-z][a-z0-9+.-]*:\/\//i.test(input)) {
+  else if (/^[a-z][a-z0-9+.-]*:\/\//i.test(input) && !hasSharePasteMarker(input)) {
+    // Bina fragment wala aam URL editor hai; par '?g=' ya
     return result({ mode: 'edit', lang: preferredLang ?? 'hi' });
   }
   if (fragment === '') {
@@ -122,7 +125,8 @@ export function parseLandingHash(hash, options = {}) {
 
   const params = new Map();
   let duplicateGame = false;
-  for (const part of fragment.split('&')) {
+  for (const rawPart of fragment.split('&')) {
+    const part = rawPart.trim();
     if (part === '') continue;
     const eq = part.indexOf('=');
     if (eq < 0) {
@@ -130,15 +134,14 @@ export function parseLandingHash(hash, options = {}) {
         if (!params.has('mode')) params.set('mode', part);
       } else if (/^g\d+\./i.test(part) || /^g1$/i.test(part) || /^g$/i.test(part)) {
         // Task 296: bare '#g' bhi share-jaisa hai — chupchaap edit
-        // kholne ke bajaye khaali payload bolkar invalid ho.
         if (params.has('g')) duplicateGame = true;
         else params.set('g', /^g$/i.test(part) ? '' : part);
       }
       continue;
     }
     // Task 296: 'G='/'LANG=' haath se type kiye key bhi chalein.
-    const key = part.slice(0, eq).toLowerCase();
-    const value = part.slice(eq + 1);
+    const key = part.slice(0, eq).trim().toLowerCase();
+    const value = part.slice(eq + 1).trim();
     if (!/^[a-z][a-z0-9_-]*$/i.test(key)) continue; // ignore junk keys
     if (key === 'g' && params.has('g')) duplicateGame = true;
     else if (!params.has(key)) params.set(key, value);
@@ -153,6 +156,9 @@ export function parseLandingHash(hash, options = {}) {
       ? params.get('mode')
       : null;
 
+  // Task 302: vaakya mein do link chipke hon to bhi andaza
+  if (sharePasteMarkerCount(input) > 1) duplicateGame = true;
+
   if (duplicateGame) {
     return result({
       mode: 'invalid',
@@ -165,6 +171,26 @@ export function parseLandingHash(hash, options = {}) {
   }
 
   if (!params.has('g')) {
+    // Task 302: link hash ke bahar chipka ho sakta hai — chat
+    const decoded = decodeShareHash(input);
+    if (decoded.ok) {
+      return result({
+        mode: 'play',
+        game: decoded.game,
+        warnings: decoded.warnings,
+        lang,
+        requestedMode,
+      });
+    }
+    if (hasSharePasteMarker(input)) {
+      return result({
+        mode: 'invalid',
+        lang,
+        requestedMode,
+        errors: decoded.errors,
+        warnings: decoded.warnings,
+      });
+    }
     return result({ mode: 'edit', lang, requestedMode });
   }
 
@@ -208,7 +234,7 @@ function isParsedLanding(value) {
   );
 }
 
-/** Hash/parse result ko UI faisle mein badlo (pure data, caller render kare): play = screen 'play', autoPlay, (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Hash/parse result ko UI faisle mein badlo (pure data, caller render kare): play = screen 'play', autoPlay, */
 export function landingDecision(hashOrParsed, options = {}) {
   const opts = options && typeof options === 'object' ? options : {};
   const parsed = isParsedLanding(hashOrParsed)
@@ -274,7 +300,7 @@ export function landingDecision(hashOrParsed, options = {}) {
   };
 }
 
-/** Shared game ka ekmatra edit rasta: visitor ki apni remix copy (fresh id + suffix, (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Shared game ka ekmatra edit rasta: visitor ki apni remix copy (fresh id + suffix, */
 export function landingRemix(hashOrParsed, options = {}) {
   const opts = options && typeof options === 'object' ? options : {};
   const parsed = isParsedLanding(hashOrParsed)
@@ -327,8 +353,7 @@ const FIRST_VISIT_LABELS = Object.freeze({
   ]),
 });
 
-/** Pehli visit ke 3 steps lang mein (unknown -> Hindi), fresh
- * objects har baar: template -> play -> remix. */
+/** Pehli visit ke 3 steps lang mein (unknown -> Hindi), fresh */
 export function firstVisitSteps(lang) {
   const language = normalizeLandingLang(lang);
   return FIRST_VISIT_LABELS[language].map((label, i) => ({
@@ -357,7 +382,7 @@ function clearChildren(el) {
   } catch { /* best-effort; appending still works */ }
 }
 
-/** 3-tap first-visit path el mein render karo (doc optional, test mein fake do). (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** 3-tap first-visit path el mein render karo (doc optional, test mein fake do). */
 export function renderFirstVisit(el, lang, doc) {
   if (!el || typeof el !== 'object' || typeof el.appendChild !== 'function') {
     return false;

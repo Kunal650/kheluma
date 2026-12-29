@@ -1,5 +1,4 @@
 // Kheluma PWA helpers, no deps. registerServiceWorker guarded
-// (feature-detect + https/localhost), throw kabhi nahi.
 
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
@@ -11,11 +10,7 @@ export function isSecurePwaContext(loc) {
   return LOCAL_HOSTS.has(loc.hostname);
 }
 
-/**
- * Register sw.js. Resolves (never rejects) to one of:
- *   { ok: true, registration }
- *   { ok: false, reason: 'unsupported' | 'insecure' | 'error', error? }
- */
+/** Register sw.js. Resolves (never rejects) to one of: */
 export async function registerServiceWorker(options = {}) {
   const nav = options.navigator ?? globalThis.navigator;
   const loc = options.location ?? globalThis.location;
@@ -36,7 +31,7 @@ export async function registerServiceWorker(options = {}) {
   }
 }
 
-/** Install prompt pakdo: canInstall(), promptInstall() -> {ok:true,outcome} | {ok:false,reason}, dispose(). (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Install prompt pakdo: canInstall(), promptInstall() -> {ok:true,outcome} | {ok:false,reason}, dispose(). */
 export function createInstallPrompt(target = globalThis, { onChange } = {}) {
   let deferred = null;
   const notify = () => { try { onChange?.(deferred !== null); } catch { /* UI callback must not break capture */ } };
@@ -78,7 +73,6 @@ export function createInstallPrompt(target = globalThis, { onChange } = {}) {
 export const captureInstallPrompt = createInstallPrompt;
 
 // Update prompt flow: pure pieces pehle (strings, detection,
-// state machine, message, reload guard), phir createUpdatePrompt
 
 export const UPDATE_PROMPT_STRINGS = triTable({
   title: ["नया अपडेट तैयार है", "Update ready", "Naya update taiyaar hai"],
@@ -96,7 +90,6 @@ export function getUpdatePromptStrings(lang) {
 }
 
 // Message the page posts to the waiting worker; sw.js listens for
-// exactly this shape and calls self.skipWaiting(). Fresh object every
 export const SKIP_WAITING_MESSAGE = Object.freeze({ type: 'SKIP_WAITING' });
 export function buildSkipWaitingMessage() {
   return { type: SKIP_WAITING_MESSAGE.type };
@@ -106,9 +99,7 @@ export function isSkipWaitingMessage(message) {
     && message.type === SKIP_WAITING_MESSAGE.type;
 }
 
-/** Waiting worker asal UPDATE hai? Controller na ho to woh first
- * install hai, prompt nahi hona chahiye. {hasUpdate,worker,
- * reason}, throw kabhi nahi. */
+/** Waiting worker asal UPDATE hai? Controller na ho to woh first */
 export function detectWaitingWorker(registration, controller) {
   if (!registration || typeof registration !== 'object') {
     return { hasUpdate: false, worker: null, reason: 'no-registration' };
@@ -122,7 +113,6 @@ export function detectWaitingWorker(registration, controller) {
 }
 
 // Prompt state machine: idle -> update-available ->
-// dismissed/accepted. Dismissed naye update par phir aa sakta
 export const UPDATE_STATES = Object.freeze(
   ['idle', 'update-available', 'dismissed', 'accepted']);
 export const initialUpdateState = () => ({ status: 'idle' });
@@ -143,7 +133,7 @@ export function transitionUpdateState(state, event) {
   return next ? { status: next } : (state?.status === from ? state : { status: from });
 }
 
-/** controllerchange par reload-at-most-once guard (reload loop kamzor phone par brick jaisa lagta hai). (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** controllerchange par reload-at-most-once guard (reload loop kamzor phone par brick jaisa lagta hai). */
 export function createReloadOnceGuard(reloadFn) {
   let reloaded = false;
   return {
@@ -169,7 +159,7 @@ export function requestSkipWaiting(worker) {
   }
 }
 
-/** Update prompt registration se jodo: check()/watch()/accept()/ dismiss()/state()/strings()/dispose(). (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Update prompt registration se jodo: check()/watch()/accept()/ dismiss()/state()/strings()/dispose(). */
 export function createUpdatePrompt(options = {}) {
   const registration = options.registration ?? null;
   const container = options.serviceWorker
@@ -199,7 +189,6 @@ export function createUpdatePrompt(options = {}) {
 
   const onControllerChange = () => {
     // Only an accepted update reloads; the first-install claim (or a
-    // dismissed update activating on next visit) must not yank the page.
     if (state.status === 'accepted') guard.tryReload();
   };
   const onUpdateFound = () => {
@@ -220,7 +209,7 @@ export function createUpdatePrompt(options = {}) {
   return {
     state: () => ({ ...state }),
     strings,
-    /** Task 241: khula update banner bhasha badalne par nayi bhasha mein. (Wave 47 comment shrink; poori jaankari docs/ mein) */
+    /** Task 241: khula update banner bhasha badalne par nayi bhasha mein. */
     setLang(next) {
       if (next === currentLang) return strings();
       currentLang = next;

@@ -19,9 +19,11 @@
 //     CDATA bogus comment hai — wahan ka kaala rule
 //     CSS text nahi hai, shield nakli tha. Style ke
 //     andar breakout tag (style>p) style band kar
-//     deta hai, integration ke peeche ka </style>
-//     ignore hai (style aage chalta hai, safed leak
-//     asal hai), style text mein entity decode hoti
+//     deta hai, integration ke andar HTML tatva ke
+//     peeche </style> ignore hai (style aage chalta
+//     hai, safed leak asal hai; sirf integration ke
+//     peeche wala </style> Wave 48 mein asal ant
+//     saabit hua), style text mein entity decode hoti
 //     hai (CDATA mein nahi), HTML template ka text
 //     descendant nahi hai, aur integration ke andar
 //     ka asal link/base/noscript jaancha jaata hai.
@@ -175,10 +177,18 @@ test('Wave 47 SVG style breakout aur nakli ant: style band/ignore asal niyam se 
       '<svg><style media="print"><p><![CDATA[.x{color:#000}]]>' +
       '</p></style></svg><p class="x">hi</p>'
     )).violations.length >= 1, 'breakout ke baad shield nakli hai');
-    // Integration ke peeche </style> ignore hai —
-    // style aage chalta hai, safed text asal leak hai.
+    // Integration ke andar HTML tatva ke peeche
+    // </style> ignore hai — style aage chalta hai,
+    // safed text asal leak hai. (Wave 48 sudhaar:
+    // sirf desc ke peeche </style> foreign end-tag
+    // niyam se style band kar deta hai, safed text
+    // CSS nahi hai; uska nakli-shield roop Wave 48
+    // test mein hai.)
+    assert.deepEqual(run(page('',
+      '<svg><style><desc></style>.x{color:#fff}</desc></style></svg>' +
+      '<p class="x">hi</p>'
+    )).violations, [], 'desc ke peeche </style> asal ant hai');
     for (const body of [
-      '<svg><style><desc></style>.x{color:#fff}</desc></style></svg>',
       '<svg><style><desc><div></style>.x{color:#fff}</div></desc></style></svg>',
       '<svg><style><desc><style>.y{color:#000}</style>' +
         '.x{color:#fff}</desc></style></svg>',

@@ -1,5 +1,4 @@
 // Kheluma first-run onboarding tour: pure DOM-free core — steps +
-// state machine + seen-flag (injected storage) + escaped HTML
 
 import { tri, triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 import { storageOps } from './storage.js'; // Task 171: shared adapter picker
@@ -8,7 +7,6 @@ export const ONBOARDING_SEEN_KEY = "kheluma-onboarding-seen-v1";
 export const ONBOARDING_LANGS = ["hi", "en", "hinglish"];
 
 // Targets are element ids in index.html (verified by test). Order follows
-// the pilot flow: welcome -> pick a template -> play/edit -> canvas ->
 const tourStep = (id, target, title, body) => Object.freeze({ id, target, title, body });
 export const ONBOARDING_STEPS = Object.freeze([
   tourStep("welcome", "#landing-title",
@@ -55,7 +53,7 @@ export function escapeHtml(value) {
     .replace(/'/g, "&#39;");
 }
 
-/** Detect prefers-reduced-motion through an injected matchMedia-shaped function (window.matchMedia in the… (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Detect prefers-reduced-motion through an injected matchMedia-shaped function (window.matchMedia in the… */
 export function prefersReducedMotion(matchMediaFn) {
   try {
     if (typeof matchMediaFn !== "function") return false;
@@ -73,7 +71,7 @@ function adaptStorage(storage) {
   return !ops || (!ops.get && !ops.set) ? null : ops;
 }
 
-/** First-run tour banao. Options {storage, lang='hi', reducedMotion=false, steps, seenKey}. (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** First-run tour banao. Options {storage, lang='hi', reducedMotion=false, steps, seenKey}. */
 export function createOnboarding({
   storage,
   lang = "hi",
@@ -129,7 +127,7 @@ export function createOnboarding({
       return Boolean(reducedMotion);
     },
 
-    /** Task 241: khula tour bhasha badalne par nayi bhasha mein. Step/status/seen wahi rehte hain, (Wave 47 comment shrink; poori jaankari docs/ mein) */
+    /** Task 241: khula tour bhasha badalne par nayi bhasha mein. Step/status/seen wahi rehte hain, */
     setLang(next) {
       language = normalizeOnboardingLang(next);
       labels = ONBOARDING_LABELS[language];
@@ -152,10 +150,7 @@ export function createOnboarding({
       return status === "idle" && !tour.hasSeen();
     },
 
-    /**
-     * Begin (or restart) the tour. Returns false without changing state
-     * when already seen and not forced. Returns true when active.
-     */
+    /** Begin (or restart) the tour. Returns false without changing state */
     start({ force = false } = {}) {
       if (!force && tour.hasSeen()) return false;
       status = "active";
@@ -250,9 +245,7 @@ export function createOnboarding({
   return tour;
 }
 
-/** Step view model ko overlay HTML string mein render karo:
- * saara text escaped, buttons par data-action, aria-labels
- * localised, reduced motion data attribute + class se. */
+/** Step view model ko overlay HTML string mein render karo: */
 export function renderOnboardingHTML(view, lang = "hi") {
   if (!view || typeof view !== "object") return "";
   const language = normalizeOnboardingLang(lang);
@@ -283,7 +276,6 @@ export function renderOnboardingHTML(view, lang = "hi") {
 }
 
 // Tour target highlight: har step render ke baad
-// highlightTourTarget(document, tour.current()), skip/finish/hide
 
 export const TOUR_HIGHLIGHT_CLASS = "tour-highlight";
 
@@ -316,11 +308,7 @@ function removeClass(el, name) {
   } catch { /* ignore */ }
 }
 
-/**
- * Remove `.tour-highlight` from every element that carries it.
- * Returns how many elements were cleared (0 when there is no usable
- * document). Never throws.
- */
+/** Remove `.tour-highlight` from every element that carries it. */
 export function clearTourHighlight(doc) {
   if (!doc || typeof doc !== "object") return 0;
   let found = [];
@@ -345,7 +333,7 @@ export function clearTourHighlight(doc) {
   return cleared;
 }
 
-/** Step se target selector: step/view model {target:"#id"}, bare selector/id string, (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Step se target selector: step/view model {target:"#id"}, bare selector/id string, */
 function tourTargetSelector(step) {
   if (typeof step === "string") return step.trim() || null;
   if (!step || typeof step !== "object") return null;
@@ -391,7 +379,7 @@ function findTourTarget(doc, step) {
   return bySelector(selector);
 }
 
-/** Current step target highlight karo: purana highlight saaf, target par class + centre scroll (reduced-motion… (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Current step target highlight karo: purana highlight saaf, target par class + centre scroll (reduced-motion… */
 export function highlightTourTarget(doc, step, options = {}) {
   if (!doc || typeof doc !== "object") return false;
   const opts = options && typeof options === "object" ? options : {};

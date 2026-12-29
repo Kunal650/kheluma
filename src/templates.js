@@ -1,6 +1,4 @@
 // Kheluma starter templates (Tasks 25-27, 95-97) — six complete,
-// valid, completable games to play/remix. Vanilla JS, no DOM.
-// Entry: {id, name:{hi,en,hinglish}, description:{...},
 
 import { SCHEMA_VERSION, TILE_SIZE, TILE, MAX_NAME_CHARS, cleanGameName } from "./schema.js";
 
@@ -466,7 +464,7 @@ export function getTemplate(id) {
 
 let remixCounter = 0;
 
-/** Deep copy of a template's game for remixing, stamped with a fresh id (`<templateId>-remix-<n>`) and a remix… (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Deep copy of a template's game for remixing, stamped with a fresh id (`<templateId>-remix-<n>`) and a remix… */
 export function templateCopy(id, newId) {
   const template = getTemplate(id);
   if (!template) return null;

@@ -12,9 +12,7 @@ export const REMIX_LABELS = triTable({
   aria: [(name) => `${name} का रीमिक्स शुरू करो — अपनी कॉपी बनाओ`, (name) => `Start a remix of ${name} — make your own copy`, (name) => `${name} ka remix shuru karo — apni copy banao`],
 });
 
-/** Wave 42 Task 274: 1 nayi validator error par "error", 2+ par
- * purana "errors" roop byte-barkarar. Sankhya nahi jodi — code
- * list hi sach hai, count invent nahi hota. */
+/** Wave 42 Task 274: 1 nayi validator error par "error", 2+ par */
 export function remixValidatorErrorMessage(templateId, newErrors) {
   const codes = (Array.isArray(newErrors) ? newErrors : [])
     .map((x) => x?.code).join(", ");
@@ -62,7 +60,7 @@ export function isRemixStarter(templateId) {
   return getTemplate(templateId) !== null;
 }
 
-/** One-tap remix: deep-copied game, fresh local id (idGen/newId injectable), (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** One-tap remix: deep-copied game, fresh local id (idGen/newId injectable), */
 export function startRemix(templateId, { lang = "hi", idGen, newId, validate = true } = {}) {
   const template = getTemplate(templateId);
   if (!template) throw unknownTemplateError(templateId);

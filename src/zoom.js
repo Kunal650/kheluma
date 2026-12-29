@@ -1,5 +1,4 @@
 // Kheluma editor zoom + playtest toggle. Pure module, no DOM/deps;
-// coordinator (app.js) buttons/pinch/drag wire karta hai, yahan
 
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
@@ -23,16 +22,13 @@ function finite(v, fallback) {
   return Number.isFinite(v) ? v : fallback;
 }
 
-/** Clamp a scale into [ZOOM_MIN, ZOOM_MAX]; NaN/non-number -> ZOOM_MIN. (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Clamp a scale into [ZOOM_MIN, ZOOM_MAX]; NaN/non-number -> ZOOM_MIN. */
 export function clampScale(scale) {
   if (typeof scale !== 'number' || Number.isNaN(scale)) return ZOOM_MIN;
   return Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, scale));
 }
 
-/**
- * New zoom state. Default { scale:1, panX:0, panY:0 } (poora level).
- * Optional init is sanitised: scale clamped 1..3, pan NaN -> 0.
- */
+/** New zoom state. Default { scale:1, panX:0, panY:0 } (poora level). */
 export function createZoom(init = {}) {
   const z = init && typeof init === 'object' ? init : {};
   return {
@@ -47,7 +43,6 @@ function sanitize(zoom) {
 }
 
 // bounds = { levelW, levelH, viewW, viewH } (sab pixels; view = canvas
-// internal size). Valid ho tabhi clamp lagta hai.
 function applyBounds(zoom, bounds) {
   if (!bounds || typeof bounds !== 'object') return zoom;
   const { levelW, levelH, viewW, viewH } = bounds;
@@ -55,7 +50,7 @@ function applyBounds(zoom, bounds) {
   return clampPan(zoom, levelW, levelH, viewW, viewH);
 }
 
-/** Pan ko level ke andar rakho: panX in [0, levelW - viewW/scale]. (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Pan ko level ke andar rakho: panX in [0, levelW - viewW/scale]. */
 export function clampPan(zoom, levelW, levelH, viewW, viewH) {
   const z = sanitize(zoom);
   const maxX = Math.max(0, finite(levelW, 0) - finite(viewW, 0) / z.scale);
@@ -84,11 +79,10 @@ export function zoomViewport(zoom, viewW, viewH) {
   return visibleWorldSize(zoom, viewW, viewH);
 }
 
-/** Scale badlo (clamp 1..3), center screen par wahi rakho. center canvas-internal px mein; (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Scale badlo (clamp 1..3), center screen par wahi rakho. center canvas-internal px mein; */
 export function setScale(zoom, scale, center = null, bounds = null) {
   const z = sanitize(zoom);
   // Task 221: Infinity scale clamp hokar ZOOM_MAX (upar dekho);
-  // NaN/non-number par hi current scale rehta hai.
   const next = typeof scale === 'number' && !Number.isNaN(scale)
     ? clampScale(scale) : z.scale;
   let cx = center && Number.isFinite(center.x) ? center.x : null;
@@ -126,10 +120,7 @@ export function resetZoom() {
   return createZoom();
 }
 
-/**
- * Pan ko world pixels mein khiskao (dx,dy judte hain). bounds do to clamp.
- * Drag ke liye panByScreen zyada sahi hai (ungli ke saath content chale).
- */
+/** Pan ko world pixels mein khiskao (dx,dy judte hain). bounds do to clamp. */
 export function panBy(zoom, dx, dy, bounds = null) {
   const z = sanitize(zoom);
   return applyBounds({
@@ -139,14 +130,13 @@ export function panBy(zoom, dx, dy, bounds = null) {
   }, bounds);
 }
 
-/** Ungli/mouse drag (canvas-internal px) se pan: content ungli ke saath chalta hai, (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Ungli/mouse drag (canvas-internal px) se pan: content ungli ke saath chalta hai, */
 export function panByScreen(zoom, dxScreen, dyScreen, bounds = null) {
   const z = sanitize(zoom);
   return panBy(z, -finite(dxScreen, 0) / z.scale, -finite(dyScreen, 0) / z.scale, bounds);
 }
 
 // View (canvas-internal) pixel size kai shape mein aa sakta hai; sab
-// ko {w,h} banao: {w,h} | {levelW,levelH} | {width,height,tileSize?}.
 function normalizeView(view) {
   if (!view || typeof view !== 'object') return null;
   let w = view.w ?? view.levelW;
@@ -175,7 +165,7 @@ function pointXY(p) {
   return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
 }
 
-/** Client point -> world pixels. point {x,y}|{clientX,clientY}, rect canvas bounding rect, (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Client point -> world pixels. point {x,y}|{clientX,clientY}, rect canvas bounding rect, */
 export function screenToWorld(zoom, point, rect, view) {
   const p = pointXY(point);
   const lv = normalizeView(view);
@@ -200,9 +190,7 @@ export function worldToScreen(zoom, world, rect, view) {
   };
 }
 
-/** Client point ke neeche wala tile {x,y}. Level ke bahar ke
- * tile bhi waise hi milte hain (paintTile bounds check karta hai);
- * galat rect/view/point par null. */
+/** Client point ke neeche wala tile {x,y}. Level ke bahar ke */
 export function tileAtScreen(zoom, point, rect, view, tileSize = 32) {
   const w = screenToWorld(zoom, point, rect, view);
   if (!w) return null;
@@ -226,7 +214,7 @@ export function pinchCenter(p1, p2) {
   return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
 }
 
-/** Pinch ratio = currentDistance / startDistance. Ungliyan phailao to >1 (zoom in), sikodo to <1 (zoom out). (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Pinch ratio = currentDistance / startDistance. Ungliyan phailao to >1 (zoom in), sikodo to <1 (zoom out). */
 export function pinchRatio(startDistance, currentDistance) {
   if (typeof startDistance !== 'number' || Number.isNaN(startDistance)
       || startDistance <= 0) return 1;
@@ -236,7 +224,7 @@ export function pinchRatio(startDistance, currentDistance) {
   return currentDistance / startDistance;
 }
 
-/** Pinch lagao: scale = startScale x ratio (clamp 1..3), center (canvas px) sthir. (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Pinch lagao: scale = startScale x ratio (clamp 1..3), center (canvas px) sthir. */
 export function applyPinch(zoom, startScale, ratio, center = null, bounds = null) {
   const base = Number.isFinite(startScale) ? startScale : sanitize(zoom).scale;
   const r = typeof ratio === 'number' && !Number.isNaN(ratio) && ratio >= 0
@@ -244,8 +232,7 @@ export function applyPinch(zoom, startScale, ratio, center = null, bounds = null
   return setScale(zoom, base * r, center, bounds);
 }
 
-/** Ek tile screen (CSS px) par kitni badi: 360px/32 tile par 1x
- * = 11.25px, 3x = 33.75px. Galat input par 0. */
+/** Ek tile screen (CSS px) par kitni badi: 360px/32 tile par 1x */
 export function tileScreenSize(canvasCssWidth, tilesAcross, scale = 1) {
   if (!Number.isFinite(canvasCssWidth) || canvasCssWidth <= 0) return 0;
   if (!Number.isFinite(tilesAcross) || tilesAcross <= 0) return 0;
@@ -253,7 +240,6 @@ export function tileScreenSize(canvasCssWidth, tilesAcross, scale = 1) {
 }
 
 // Playtest one-tap toggle (edit <-> play): ek button, edit mein
-// "▶ खेलकर देखो", play mein "✏️ वापस बनाओ". Touch controls sirf
 
 export const PLAYTEST_LABELS = triTable({
   play: ["▶ खेलकर देखो", "▶ Try playing", "▶ Khelkar dekho"],
@@ -280,10 +266,7 @@ export function nextPlaytestMode(mode) {
   return normalizeMode(mode) === 'edit' ? 'play' : 'edit';
 }
 
-/**
- * One-tap toggle: state {mode} lo, naya state {mode} do (input mutate
- * nahi hota). edit -> play -> edit, har tap par ulta.
- */
+/** One-tap toggle: state {mode} lo, naya state {mode} do (input mutate */
 export function togglePlaytest(state) {
   return { mode: nextPlaytestMode(modeOf(state)) };
 }
@@ -296,8 +279,7 @@ export function isEditMode(stateOrMode) {
   return modeOf(stateOrMode) === 'edit';
 }
 
-/** Button label jo tap karne se HOGA uske hisaab se. state
- * {mode} ya mode string; galat lang -> Hindi. */
+/** Button label jo tap karne se HOGA uske hisaab se. state */
 export function playtestLabel(stateOrMode, lang = 'hi') {
   const labels = PLAYTEST_LABELS[lang] || PLAYTEST_LABELS.hi;
   return modeOf(stateOrMode) === 'edit' ? labels.play : labels.edit;

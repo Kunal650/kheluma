@@ -35,7 +35,7 @@ export function normalizePaletteLang(lang) {
   return lang === 'en' || lang === 'hinglish' ? lang : 'hi';
 }
 
-/** Tool value ko known id mein normalise karo, ya null. Sirf asal strings — friendly toString wale… (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Tool value ko known id mein normalise karo, ya null. Sirf asal strings — friendly toString wale… */
 export function normalizeTool(tool) {
   if (typeof tool !== 'string') return null;
   const id = tool.trim().toLowerCase();
@@ -47,12 +47,12 @@ export function isKnownTool(tool) {
   return normalizeTool(tool) !== null;
 }
 
-/** Palette dikhe? Sirf 'entity' par true. Unknown/hostile par false jaanboojh kar: tooti state mein 11 button… (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Palette dikhe? Sirf 'entity' par true. Unknown/hostile par false jaanboojh kar: tooti state mein 11 button… */
 export function shouldShowPalette(tool) {
   return normalizeTool(tool) === ENTITY_TOOL;
 }
 
-/** Coordinator ke liye poora faisla: paletteVisibility(tool, lang) ->… (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Coordinator ke liye poora faisla: paletteVisibility(tool, lang) ->… */
 export function paletteVisibility(tool, lang = 'hi') {
   const l = normalizePaletteLang(lang);
   const id = normalizeTool(tool);
@@ -70,7 +70,7 @@ export function paletteVisibility(tool, lang = 'hi') {
   };
 }
 
-/** Toolbar tools in display order with labels, for any coordinator UI that needs the order/labels without… (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Toolbar tools in display order with labels, for any coordinator UI that needs the order/labels without… */
 export function toolOrder(lang = 'hi') {
   const l = normalizePaletteLang(lang);
   return TOOL_IDS.map((id) => ({

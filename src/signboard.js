@@ -21,9 +21,7 @@ export function escapeHTML(v) {
   return String(v ?? '').replace(/[&<>"']/g, (c) => m[c]);
 }
 
-/** Task 291: akela (lone) surrogate hatao, sahi pair bache.
- * Import/share se aaya stored text aisa ho sakta hai; display/
- * likhne par \uFFFD wala toota akshar na dikhe, na store ho. */
+/** Task 291: akela (lone) surrogate hatao, sahi pair bache. */
 export function stripLoneSurrogates(text) {
   return typeof text === 'string'
     ? text.replace(/[\uD800-\uDBFF][\uDC00-\uDFFF]|[\uD800-\uDFFF]/g,
@@ -51,7 +49,7 @@ function clampGraphemes(text, maxLength) {
   return out.replace(/[\uD800-\uDBFF]$/, '');
 }
 
-/** Display safai ka poora sach (Task 299): {text,truncated, cleaned} — truncated sirf jab saaf roop cap se lamba… (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Display safai ka poora sach (Task 299): {text,truncated, cleaned} — truncated sirf jab saaf roop cap se lamba… */
 export function cleanSignboardTextInfo(value) {
   if (typeof value !== 'string') return { text: '', truncated: false, cleaned: false };
   const c = stripLoneSurrogates(value).replace(/\r\n?/g, '\n').replace(/\t/g, ' ')
@@ -76,15 +74,12 @@ function pickText(e, raw) {
   return { text: '', lang };
 }
 
-/**
- * Text for a signboard entity in the selected language ('hi' default),
- * falling back hi -> en -> props.text -> ''. Capped and control-stripped.
- */
+/** Text for a signboard entity in the selected language ('hi' default), */
 export function signboardText(entity, lang = 'hi') {
   return pickText(entity, lang).text;
 }
 
-/** Build a display card { id, text, lang } for an entity, or null when the board has no usable text. (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Build a display card { id, text, lang } for an entity, or null when the board has no usable text. */
 export function createTextCard(entity, lang = 'hi') {
   const picked = pickText(entity, lang);
   if (!picked.text) return null;
@@ -93,10 +88,7 @@ export function createTextCard(entity, lang = 'hi') {
 }
 
 
-/**
- * Start a dialogue from an array of cards (null/empty cards are dropped).
- * Returns { cards, index, done }. An empty dialogue is done immediately.
- */
+/** Start a dialogue from an array of cards (null/empty cards are dropped). */
 export function createDialogue(cards) {
   const usable = (Array.isArray(cards) ? cards : []).filter(
     (card) => card && typeof card.text === 'string' && card.text.trim(),
@@ -114,11 +106,7 @@ export function isDialogueActive(dialogue) {
   return currentCard(dialogue) !== null;
 }
 
-/**
- * Dismiss/advance: move to the next card.
- * Returns { dialogue: nextState, done } — when done is true the caller
- * resumes the game. Advancing a finished dialogue stays done.
- */
+/** Dismiss/advance: move to the next card. */
 export function advanceDialogue(dialogue) {
   if (!dialogue || dialogue.done || !Array.isArray(dialogue.cards)) {
     const empty = dialogue && Array.isArray(dialogue.cards)
@@ -155,9 +143,7 @@ export const MAX_SIGNBOARD_TEXT_CHARS = 120;
 /** prompt() ke liye sawaal, teeno bhashaon mein. */
 export const SIGNBOARD_LABELS = tri('बोर्ड पर क्या लिखना है?', 'What should the board say?', 'Board par kya likhna hai?');
 
-/** Board text saaf karo: control chars aur < > hatao, zyada
- * space ek, trim, 120 akshar cap. Non-string par ''. Markup
- * kabhi HTML nahi banta (render par escapeHTML doosri parat). */
+/** Board text saaf karo: control chars aur < > hatao, zyada */
 function writeCleaned(value) {
   return stripLoneSurrogates(value)
     .replace(/[\u0000-\u001F\u007F-\u009F\uFEFF]/g, ' ')
@@ -171,7 +157,7 @@ function clampWriteText(cleaned) {
   return clampGraphemes(cleaned, MAX_SIGNBOARD_TEXT_CHARS).trimEnd();
 }
 
-/** Likhne ki safai ka sach (Task 299): {text,truncated,cleaned}. cleaned sirf jab nishaan asal mein hatein (<>, (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Likhne ki safai ka sach (Task 299): {text,truncated,cleaned}. cleaned sirf jab nishaan asal mein hatein (<>, */
 function writeInfo(value) {
   const cleanedText = writeCleaned(value);
   return {
@@ -186,7 +172,7 @@ export function sanitizeSignboardText(value) {
   return clampWriteText(writeCleaned(value));
 }
 
-/** Board text bina badle jaancho: {ok,text,truncated,errors} — text saaf roop, truncated jab 120 se zyada kata, (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Board text bina badle jaancho: {ok,text,truncated,errors} — text saaf roop, truncated jab 120 se zyada kata, */
 export function validateSignboardText(value) {
   if (typeof value !== 'string') {
     return {
@@ -224,7 +210,7 @@ export function validateSignboardText(value) {
   return { ok: true, text, truncated, cleaned, errors: [] };
 }
 
-/** Entity ke board par `text` likho (saaf karke, 120 akshar tak). (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Entity ke board par `text` likho (saaf karke, 120 akshar tak). */
 
 export function setSignboardText(entity, text) {
   if (!entity || typeof entity !== 'object' || Array.isArray(entity)) {
@@ -272,42 +258,39 @@ export function getSignboardText(entity, lang = 'hi') {
 }
 
 
-/** Board badalne ke label teeno bhasha mein: prompt(puranaText)
- * sawaal banata hai (caller purana text prompt default mein bhi
- * de), button/hint, done/cleared, notFound. */
+/** Board badalne ke label teeno bhasha mein: prompt(puranaText) */
+function editPromptHi(oldText) {
+  const old = cleanSignboardText(oldText);
+  return old
+    ? `बोर्ड का संदेश बदलो\nअभी लिखा है: “${old}”\nनया संदेश लिखो (खाली छोड़ोगे तो संदेश मिट जाएगा):`
+    : 'बोर्ड का संदेश बदलो\nअभी बोर्ड खाली है। संदेश लिखो:';
+}
+function editPromptEn(oldText) {
+  const old = cleanSignboardText(oldText);
+  return old
+    ? `Change the board message\nIt says now: “${old}”\nWrite the new message (leave empty to erase it):`
+    : 'Change the board message\nThe board is empty right now. Write a message:';
+}
+function editPromptHinglish(oldText) {
+  const old = cleanSignboardText(oldText);
+  return old
+    ? `Board ka sandesh badlo\nAbhi likha hai: “${old}”\nNaya sandesh likho (khaali chhodoge to sandesh mit jayega):`
+    : 'Board ka sandesh badlo\nAbhi board khaali hai. Sandesh likho:';
+}
 export const SIGNBOARD_EDIT_LABELS = triTable({
-  prompt: [(oldText) => {
-      const old = cleanSignboardText(oldText);
-      return old
-        ? `बोर्ड का संदेश बदलो\nअभी लिखा है: “${old}”\nनया संदेश लिखो (खाली छोड़ोगे तो संदेश मिट जाएगा):`
-        : 'बोर्ड का संदेश बदलो\nअभी बोर्ड खाली है। संदेश लिखो:';
-    }, (oldText) => {
-      const old = cleanSignboardText(oldText);
-      return old
-        ? `Change the board message\nIt says now: “${old}”\nWrite the new message (leave empty to erase it):`
-        : 'Change the board message\nThe board is empty right now. Write a message:';
-    }, (oldText) => {
-      const old = cleanSignboardText(oldText);
-      return old
-        ? `Board ka sandesh badlo\nAbhi likha hai: “${old}”\nNaya sandesh likho (khaali chhodoge to sandesh mit jayega):`
-        : 'Board ka sandesh badlo\nAbhi board khaali hai. Sandesh likho:';
-    }],
+  prompt: [editPromptHi, editPromptEn, editPromptHinglish],
   button: ["बोर्ड का संदेश बदलो", "Change the board message", "Board ka sandesh badlo"],
   hint: ["बोर्ड चुनकर रखे हुए बोर्ड पर टैप करो — उसका संदेश बदल जाएगा", "Pick the signboard, then tap a placed board to change its message", "Board chuno, phir rakhe hue board par tap karo — uska sandesh badal jayega"],
   done: ["✅ हो गया — बोर्ड का संदेश बदल गया!", "✅ Done — the board message has changed!", "✅ Ho gaya — board ka sandesh badal gaya!"],
   cleared: ["✅ हो गया — बोर्ड का संदेश मिट गया।", "✅ Done — the board message is erased.", "✅ Ho gaya — board ka sandesh mit gaya."],
   notFound: ["यहाँ कोई बोर्ड नहीं है — पहले बोर्ड रखो, फिर संदेश बदलो।", "There is no board here — place a signboard first, then change its message.", "Yahan koi board nahi hai — pehle board rakho, phir sandesh badlo."],
   // Task 299: kata/saaf sandesh ki warning. 120 seema sach hai;
-  // kitna kata ye sankhya nahi boli jaati (grapheme kinare par
-  // rakha hissa 120 se chhota bhi reh sakta hai).
   truncated: ["⚠️ संदेश बहुत लंबा था — 120 अक्षर की सीमा पर काटकर रखा गया है, आख़िरी हिस्सा बोर्ड पर नहीं है।", "⚠️ The message was too long — it was cut at the 120-character limit, so the end is not on the board.", "⚠️ Sandesh bahut lamba tha — 120 akshar ki seema par kaatkar rakha gaya hai, aakhiri hissa board par nahi hai."],
   cleaned: ["⚠️ संदेश साफ़ करके रखा गया है — कुछ निशान हट गए हैं।", "⚠️ The message was cleaned before saving — some symbols were removed.", "⚠️ Sandesh saaf karke rakha gaya hai — kuch nishaan hat gaye hain."],
   cleanedEmpty: ["⚠️ बोर्ड खाली रहा — लिखे में सिर्फ़ ऐसे निशान थे जो हट गए।", "⚠️ The board stayed blank — what you wrote was only symbols that got removed.", "⚠️ Board khaali raha — likhe me sirf aise nishaan the jo hat gaye."],
 });
 
-/** Likhne ke result ({text,truncated,cleaned}) se warning line
- * teeno bhasha mein, ya null jab kuch kata/saaf nahi hua.
- * Hostile/galat result par null, throw kabhi nahi. */
+/** Likhne ke result ({text,truncated,cleaned}) se warning line */
 export function signboardWriteWarning(result, lang = 'hi') {
   if (!result || typeof result !== 'object') return null;
   const labels = SIGNBOARD_EDIT_LABELS[lang] ?? SIGNBOARD_EDIT_LABELS.hi;
@@ -320,7 +303,7 @@ export function signboardWriteWarning(result, lang = 'hi') {
   return parts.map((p, i) => (i ? p.replace(/^⚠️ /, '') : p)).join(' ');
 }
 
-/** Tile (tx,ty) par rakha board: sirf type 'signboard', kai hon to sabse upar wala. (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Tile (tx,ty) par rakha board: sirf type 'signboard', kai hon to sabse upar wala. */
 export function findSignboardAt(game, tx, ty) {
   if (!game || typeof game !== 'object' || !Array.isArray(game.entities)) return null;
   if (!Number.isInteger(tx) || !Number.isInteger(ty) || tx < 0 || ty < 0) return null;
@@ -339,7 +322,7 @@ export function findSignboardAt(game, tx, ty) {
   return null;
 }
 
-/* Tile (tx, ty) wale board ka sandesh badlo. Board mile to live entity (Wave 25 comment shrink; poori jaankari docs/ mein) */
+/* Tile (tx, ty) wale board ka sandesh badlo. Board mile to live entity */
 export function editSignboardText(game, tx, ty, text) {
   const board = findSignboardAt(game, tx, ty);
   if (!board) {

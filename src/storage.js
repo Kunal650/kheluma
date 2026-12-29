@@ -3,9 +3,7 @@
 import { validateGame, gameNameProblem, MAX_NAME_CHARS } from './schema.js';
 import { tri } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
-/** Shared storage-adapter picker: localStorage-shaped ya
- * Map-shaped store se raw {get,set,remove} ops (koi null ho sakta
- * hai), non-object par null. Fallback semantics caller ki. */
+/** Shared storage-adapter picker: localStorage-shaped ya */
 export function storageOps(storage) {
   if (!storage || typeof storage !== 'object') return null;
   const pick = (...names) => {
@@ -77,9 +75,7 @@ function namedError(code, message, extra = {}) {
   return e;
 }
 
-/** IndexedDB/platform failure ko named storage error banao
- * (Hindi message): quota ka alag code, baaki STORAGE_UNAVAILABLE,
- * asal error .cause par. */
+/** IndexedDB/platform failure ko named storage error banao */
 function wrapStorageError(e) {
   if (e && e.name === 'KhelumaStorageError') return e;
   const code =
@@ -100,9 +96,7 @@ function saneUpdatedAt(value) {
     && value >= 0 && value <= 8.64e15 ? value : 0;
 }
 
-/** Ek stored record classify karo: game schema-valid ho to valid
- * (metadata game se recover), warna corrupt {ok:false,id,
- * updatedAt} — storage key jeet-ti hai. Throw kabhi nahi. */
+/** Ek stored record classify karo: game schema-valid ho to valid */
 function classifyRecord(record, key) {
   const fallbackId = usableProjectId(key) ?? usableProjectId(record?.id);
   try {
@@ -134,7 +128,7 @@ function defaultIdGen(nowMs) {
   return `p-${nowMs.toString(36)}-${idCounter.toString(36)}-${rand}`;
 }
 
-/* Create a project store. (Wave 25 comment shrink; poori jaankari docs/ mein) */
+/* Create a project store. */
 export function createProjectStore({
   indexedDB: idbOption,
   dbName = DEFAULT_DB_NAME,
@@ -203,7 +197,7 @@ export function createProjectStore({
     return dbPromise;
   }
 
-  /* Run one IndexedDB request. `makeRequest(db)` returns (Wave 25 comment shrink; poori jaankari docs/ mein) */
+  /* Run one IndexedDB request. `makeRequest(db)` returns */
   async function idbRequest(makeRequest, isRetry = false) {
     const db = await openDb();
     try {
@@ -349,7 +343,7 @@ export function createProjectStore({
       return backend;
     },
 
-    /** Game save karo: bina id naya project, id ke saath update (corrupt id par save = repair). (Wave 47 comment shrink; poori jaankari docs/ mein) */
+    /** Game save karo: bina id naya project, id ke saath update (corrupt id par save = repair). */
     async saveProject(game, { id } = {}) {
       const { ok, errors } = validateGame(game);
       if (!ok) {
@@ -385,7 +379,7 @@ export function createProjectStore({
       return { id: record.id, name: record.name, updatedAt: record.updatedAt };
     },
 
-    /** [{id,name,updatedAt}] newest first. Corrupt records {id,name:CORRUPT_PROJECT_NAME,updatedAt,corrupt:true}… (Wave 47 comment shrink; poori jaankari docs/ mein) */
+    /** [{id,name,updatedAt}] newest first. Corrupt records {id,name:CORRUPT_PROJECT_NAME,updatedAt,corrupt:true}… */
     async listProjects() {
       const entries = await allEntries();
       const list = [];
@@ -403,7 +397,7 @@ export function createProjectStore({
       );
     },
 
-    /** Stored game ki deep copy, ya null (project nahi ya record corrupt — app current game par rehta hai, (Wave 47 comment shrink; poori jaankari docs/ mein) */
+    /** Stored game ki deep copy, ya null (project nahi ya record corrupt — app current game par rehta hai, */
     async loadProject(id) {
       if (!usableProjectId(id)) return null;
       const { exists, record } = await getEntry(id);
@@ -412,7 +406,7 @@ export function createProjectStore({
       return c.ok ? deepCopy(c.game) : null;
     },
 
-    /** Rename (game ka naam + updatedAt bhi, list mein upar). {id,name,updatedAt} ya null (project nahi). (Wave 47 comment shrink; poori jaankari docs/ mein) */
+    /** Rename (game ka naam + updatedAt bhi, list mein upar). {id,name,updatedAt} ya null (project nahi). */
     async renameProject(id, name) {
       if (gameNameProblem(name) !== null) {
         throw namedError(
@@ -437,10 +431,7 @@ export function createProjectStore({
       return { id: repaired.id, name: repaired.name, updatedAt: repaired.updatedAt };
     },
 
-    /**
-     * Delete a project. Returns true if one was deleted — including
-     * corrupt records, so the user can clean them up.
-     */
+    /** Delete a project. Returns true if one was deleted — including */
     async deleteProject(id) {
       if (!usableProjectId(id)) return false;
       const { exists } = await getEntry(id);
@@ -458,7 +449,7 @@ export function createProjectStore({
   return store;
 }
 
-/* Debounced autosaver around a project store. (Wave 25 comment shrink; poori jaankari docs/ mein) */
+/* Debounced autosaver around a project store. */
 export function createAutosaver(
   store,
   {
@@ -493,10 +484,7 @@ export function createAutosaver(
     get id() {
       return projectId;
     },
-    /**
-     * Last save failure (named storage error with .hi message), or
-     * null after a successful save. The edit stays pending meanwhile.
-     */
+    /** Last save failure (named storage error with .hi message), or */
     get lastError() {
       return lastError;
     },
@@ -515,7 +503,7 @@ export function createAutosaver(
       }, delayMs);
     },
 
-    /** Pending game abhi save karo: saveProject result, ya null (kuch pending nahi). (Wave 47 comment shrink; poori jaankari docs/ mein) */
+    /** Pending game abhi save karo: saveProject result, ya null (kuch pending nahi). */
     async flush() {
       clearTimer();
       if (inFlight) {
@@ -554,9 +542,7 @@ export function createAutosaver(
       return inFlight;
     },
 
-    /** Naya game adopt: purani id chhodo (warna autosave purana
-     * project overwrite kare), epoch badhao (chalti purani save
-     * nayi identity na bigaade), purana lastError saaf. */
+    /** Naya game adopt: purani id chhodo (warna autosave purana */
     reset(newId = null) {
       clearTimer(); pendingGame = null;
       projectId = usableProjectId(newId); lastError = null; epoch += 1;

@@ -10,10 +10,7 @@ export const PAN_LABELS = triTable({
   hintOff: ["✏️ बनाना चालू — एक उँगली से रंग लगेगा", "✏️ Editing on — drag with one finger to paint", "✏️ Banana chalu — ek ungli se rang lagega"],
 });
 
-/**
- * Label for a pan UI key ('toggle' | 'hintOn' | 'hintOff');
- * unknown lang/key falls back to Hindi (zoomLabel jaisa hi pattern).
- */
+/** Label for a pan UI key ('toggle' | 'hintOn' | 'hintOff'); */
 export function panLabel(lang, key) {
   return (PAN_LABELS[lang] || PAN_LABELS.hi)[key] ?? PAN_LABELS.hi[key] ?? '';
 }
@@ -30,11 +27,7 @@ function normalizeOn(state) {
   return false;
 }
 
-/**
- * Naya pan-mode state. Default OFF — paint hi default rahega, toggle
- * dabane par hi pan chalu hoga. Optional init (boolean/state) sanitise
- * hota hai; galat init -> OFF.
- */
+/** Naya pan-mode state. Default OFF — paint hi default rahega, toggle */
 export function createPanMode(init = false) {
   return { on: normalizeOn(init) };
 }
@@ -44,16 +37,12 @@ export function isPanMode(state) {
   return normalizeOn(state);
 }
 
-/**
- * Toggle ek tap mein: off -> on -> off. Naya state object return hota
- * hai, input mutate nahi hota. Galat state OFF maana jaata hai, isliye
- * toggle use ON karega.
- */
+/** Toggle ek tap mein: off -> on -> off. Naya state object return hota */
 export function togglePanMode(state) {
   return { on: !normalizeOn(state) };
 }
 
-/** Pan mode seedha set karo (jaise tool/tile chunne par coordinator OFF kar de, (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Pan mode seedha set karo (jaise tool/tile chunne par coordinator OFF kar de, */
 export function setPanMode(state, on) {
   void state; // purana state sirf signature ki safai ke liye; naya banta hai
   return { on: on === true };
@@ -64,12 +53,12 @@ export function panHint(state, lang = 'hi') {
   return panLabel(lang, isPanMode(state) ? 'hintOn' : 'hintOff');
 }
 
-/** Ek ungli drag se pan: naya zoom state. Delta CANVAS-INTERNAL px mein (coordinator client delta pehle badle:… (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Ek ungli drag se pan: naya zoom state. Delta CANVAS-INTERNAL px mein (coordinator client delta pehle badle:… */
 export function panBy(zoom, dxScreenPx, dyScreenPx, bounds = null) {
   return panByScreen(zoom, dxScreenPx, dyScreenPx, bounds);
 }
 
-/** Pointer faisla: count>=2 'pinch' (pan mode kuch bhi ho), 1 ungli + ON 'pan', 1 ungli + OFF 'paint', (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Pointer faisla: count>=2 'pinch' (pan mode kuch bhi ho), 1 ungli + ON 'pan', 1 ungli + OFF 'paint', */
 export function pointerAction(panState, pointerCount) {
   if (!Number.isInteger(pointerCount) || pointerCount <= 0) return 'ignore';
   if (pointerCount >= 2) return 'pinch';

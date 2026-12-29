@@ -79,7 +79,8 @@ export const MUSIC_LOOPS = Object.freeze({
 });
 export const MUSIC_LOOP_IDS = Object.freeze(Object.keys(MUSIC_LOOPS));
 export function midiToFreq(midi) {
-  return Number.isFinite(midi) ? 440 * Math.pow(2, (midi - 69) / 12) : 440;
+  const m = Number.isFinite(midi) ? Math.min(127, Math.max(0, midi)) : 69;
+  return 440 * Math.pow(2, (m - 69) / 12);
 }
 export function loopDurationSec(loop) {
   if (!loop || !Array.isArray(loop.notes)
@@ -91,7 +92,8 @@ export function loopDurationSec(loop) {
 }
 
 export function soundForEvent(eventType) {
-  return EVENT_TO_SOUND[eventType] ?? null;
+  return Object.hasOwn(EVENT_TO_SOUND, eventType)
+    ? EVENT_TO_SOUND[eventType] : null;
 }
 
 function defaultContextFactory() {
@@ -208,7 +210,7 @@ export function createSfx(options = {}) {
   }
 
   function play(name) {
-    const recipe = SOUND_RECIPES[name];
+    const recipe = Object.hasOwn(SOUND_RECIPES, name) ? SOUND_RECIPES[name] : null;
     if (!recipe || muted) return false; // unknown name / muted: no nodes
     const context = ensureContext();
     if (!context) return false;
@@ -301,7 +303,7 @@ export function createSfx(options = {}) {
     playLine(loop.bass, 'triangle', 0.22);
   }
   function startMusic(id, vol) {
-    const loop = MUSIC_LOOPS[id];
+    const loop = Object.hasOwn(MUSIC_LOOPS, id) ? MUSIC_LOOPS[id] : null;
     if (!loop || muted) return false;
     if (typeof vol === 'number' && Number.isFinite(vol)) {
       musicVolume = Math.min(1, Math.max(0, vol));

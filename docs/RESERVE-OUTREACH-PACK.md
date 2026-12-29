@@ -5,7 +5,7 @@
 > Kheluma: make 2D games in your browser
 > खेलुमा — ब्राउज़र में 2D गेम बनाओ
 
-Board: **Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 297/100,000 PASS**
+Board: **Users 0 · Revenue ₹0 · Cost ₹0 · Ledger 302/100,000 PASS**
 
 **Status: DOCS ONLY. Kuch bheja nahi gaya, koi outreach/account/post
 nahi hua.** Ye pack sirf reserve targets ke ready drafts hai, taaki

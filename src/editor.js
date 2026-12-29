@@ -36,7 +36,7 @@ function isPlainObject(v) {
   return v !== null && typeof v === 'object' && !Array.isArray(v);
 }
 
-/** Editor game ki deep copy par banta hai; caller ka game kabhi mutate nahi. (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Editor game ki deep copy par banta hai; caller ka game kabhi mutate nahi. */
 export function createEditor(game) {
   if (!isPlainObject(game)) throw new TypeError('createEditor: game must be an object');
   const copy = deepCopy(game);
@@ -84,10 +84,7 @@ export function getTile(editor, layer, x, y) {
   return editor.game.layers[layer][y * editor.game.width + x];
 }
 
-/**
- * Paint one tile. Returns true if changed, false for a no-op
- * (out of bounds, bad layer/tile, or already that tile).
- */
+/** Paint one tile. Returns true if changed, false for a no-op */
 export function paintTile(editor, layer, x, y, tile) {
   const { game } = editor;
   if (!validLayer(layer) || !validTile(tile) || !inBounds(game, x, y)) return false;
@@ -104,7 +101,7 @@ export function eraseTile(editor, layer, x, y) {
   return paintTile(editor, layer, x, y, 0);
 }
 
-/** Drag line ke saare tile (Bresenham, dono sire samet): tez drag mein pointermove har tile par nahi aata, (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Drag line ke saare tile (Bresenham, dono sire samet): tez drag mein pointermove har tile par nahi aata, */
 export function tileLine(x0, y0, x1, y1) {
   if (![x0, y0, x1, y1].every(Number.isInteger)) return [];
   const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0);
@@ -121,7 +118,7 @@ export function tileLine(x0, y0, x1, y1) {
   }
 }
 
-/** tileLine map ke aas-paas clip karke (Liang-Barsky, ek tile margin): drag kinare se bahut bahar jaaye to bhi… (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** tileLine map ke aas-paas clip karke (Liang-Barsky, ek tile margin): drag kinare se bahut bahar jaaye to bhi… */
 export function tileLineInBounds(x0, y0, x1, y1, width, height) {
   if (![x0, y0, x1, y1, width, height].every(Number.isInteger)
     || width <= 0 || height <= 0) return [];
@@ -140,9 +137,7 @@ export function tileLineInBounds(x0, y0, x1, y1, width, height) {
     Math.round(x0 + dx * t1), Math.round(y0 + dy * t1));
 }
 
-/** (x,y) wale same-value region ko 4-connected flood fill karo.
- * Map se bahar/different value par kabhi nahi, har cell ek baar.
- * Changed count milta hai (no-op par 0). */
+/** (x,y) wale same-value region ko 4-connected flood fill karo. */
 export function fillTiles(editor, layer, x, y, tile) {
   const { game } = editor;
   if (!validLayer(layer) || !validTile(tile) || !inBounds(game, x, y)) return 0;
@@ -206,7 +201,7 @@ function nextEntityId(game, type) {
   return candidate;
 }
 
-/** Entity tile (x,y) par rakho: placed copy, ya null (unknown type/bahar/bad props). (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Entity tile (x,y) par rakho: placed copy, ya null (unknown type/bahar/bad props). */
 export function placeEntity(editor, type, x, y, props) {
   const { game } = editor;
   if (!ENTITY_TYPES.includes(type) || !inBounds(game, x, y)) return null;
@@ -280,7 +275,6 @@ function removeStoredEntities(game, stored) {
 }
 
 // Re-insert at recorded indices (ascending = original order), deep
-// copies; skip ids already present as often as stored.
 function insertStoredEntities(game, stored) {
   if (!Array.isArray(game.entities)) game.entities = [];
   for (const item of [...stored].sort((a, b) => a.index - b.index)) {
@@ -329,14 +323,12 @@ function applyEntry(editor, entry, direction) {
 }
 
 // Undo/redo step: diff entries move between stacks; legacy whole-
-// game snapshot entries keep old behaviour; junk stays, reports false.
 export function clearHistory(editor) {
   editor.undoStack.length = 0; editor.redoStack.length = 0;
 }
 function stepHistory(editor, from, to, direction) {
   const entry = from[from.length - 1];
   // Game wholesale badal gaya ho (import/load) to purani history
-  // saaf — undo purana game wapas laakar naya nahi mitayega.
   if (entry?.game && entry.game !== editor.game) { clearHistory(editor); return false; }
   if (isPlainObject(entry) && 'tile fill entities resize setting'.split(' ').includes(entry.kind)) {
     from.pop(); applyEntry(editor, entry, direction); to.push(entry); return true;
@@ -357,11 +349,7 @@ export function redo(editor) {
   return stepHistory(editor, editor.redoStack, editor.undoStack, 'redo');
 }
 
-/**
- * Canonical JSON string: object keys sorted recursively, array order kept.
- * Two games with equal content stringify identically regardless of the
- * key order they were built with.
- */
+/** Canonical JSON string: object keys sorted recursively, array order kept. */
 export function canonicalStringify(value) {
   if (value === null || typeof value !== 'object') return JSON.stringify(value);
   if (Array.isArray(value)) return `[${value.map(canonicalStringify).join(',')}]`;
@@ -369,7 +357,7 @@ export function canonicalStringify(value) {
   return `{${keys.map((k) => `${JSON.stringify(k)}:${canonicalStringify(value[k])}`).join(',')}}`;
 }
 
-/** Stable content hash of a game (an editor may also be passed; its game is hashed). (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Stable content hash of a game (an editor may also be passed; its game is hashed). */
 export function gameHash(game) {
   const target =
     isPlainObject(game) && isPlainObject(game.game) && Array.isArray(game.undoStack)
@@ -397,7 +385,6 @@ export function exportJSON(editor) {
 }
 
 // Wave 9 Task 103: level size options. Resize preserves overlapping
-// tiles; entities outside the new bounds are dropped (reported count),
 export const LEVEL_SIZES = [ // [id, labelHi, labelEn, labelHinglish, width, height]
   ["chhota", "छोटा", "Small", "Chhota", 20, 12],
   ["beech", "बीच वाला", "Medium", "Beech wala", 32, 14],
@@ -421,7 +408,6 @@ export function resizeGame(editor, sizeId) {
       }
     }
     // New floor row when growing taller / wider bottom stays solid-ish:
-    // fill bottom row solid where empty so resized maps are playable.
     for (let x = 0; x < size.width; x++) {
       const idx = (size.height - 1) * size.width + x;
       if (next[idx] === 0) next[idx] = 1;
@@ -443,7 +429,6 @@ export function resizeGame(editor, sizeId) {
 }
 
 // Wave 9 Tasks 101/102/108/109: settings setters with undo. Invalid
-// ids/values are refused (schema is the contract).
 export function setGameSetting(editor, key, value) {
   const { game } = editor;
   if (key === 'theme' && !THEME_IDS.includes(value)) return false;

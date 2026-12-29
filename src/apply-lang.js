@@ -160,7 +160,7 @@ export const NEEDS_ID_SUGGESTIONS = Object.freeze([
 const escText = (v) => String(v)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-/** Header descriptor ka HTML: English hissa hamesha lang="en" span mein, (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Header descriptor ka HTML: English hissa hamesha lang="en" span mein, */
 export function descriptorHTML(lang) {
   const code = normalizeLang(lang);
   const tagline = STRINGS[code]?.headerTagline ?? STRINGS.hi.headerTagline;
@@ -169,7 +169,7 @@ export function descriptorHTML(lang) {
   return `<span lang="en">${escText(head)}</span>${tail}`;
 }
 
-/** User ke likhe text (game naam aadi) ka lang script se: Devanagari zyada to hi, (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** User ke likhe text (game naam aadi) ka lang script se: Devanagari zyada to hi, */
 export function userTextLang(text, uiLang) {
   const t = String(text ?? '');
   const dev = (t.match(/[\u0900-\u097F]/g) || []).length;
@@ -180,7 +180,7 @@ export function userTextLang(text, uiLang) {
   return ui === 'hinglish' ? 'hi-Latn' : ui;
 }
 
-/** Bhasha-select ke option HTML: har option apna lang khud leta hai (हिन्दी = hi, English = en, (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Bhasha-select ke option HTML: har option apna lang khud leta hai (हिन्दी = hi, English = en, */
 export function langOptionsHTML(lang) {
   const code = normalizeLang(lang);
   const table = STRINGS[code] ?? STRINGS.hi;
@@ -205,7 +205,7 @@ function resolve(doc, binding) {
   }
 }
 
-/** Ek bhasha har bound static element par lagao. Asal ya fake DOM dono; (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Ek bhasha har bound static element par lagao. Asal ya fake DOM dono; */
 export function applyLangTo(doc, lang, bindings = LANG_BINDINGS) {
   const code = normalizeLang(lang);
   const table = STRINGS[code] ?? STRINGS.hi;

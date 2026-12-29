@@ -1,5 +1,4 @@
 // Kheluma tutorial levels: 3 chhote guided level order mein —
-// 1 chalna/koodna, 2 coin + key-door, 3 enemy + switch/platform.
 
 import { SCHEMA_VERSION, TILE_SIZE, TILE } from "./schema.js";
 
@@ -54,7 +53,6 @@ const pehlaKadam = buildGame({
     row("solid", 0, width - 1, 11, 6);
     for (let x = 0; x < width; x += 6) rect("background", x, 6, 4, 5, 6);
     // One gentle step up (stand y=9); landing runway x=10..14 keeps the
-    // first jump unpunished before the puddle at x=15.
     set("solid", 8, 10, 5);
   },
   entities: [
@@ -95,7 +93,6 @@ const chaabiDarwaaza = buildGame({
     // Small step with a bonus coin (stand y=9), same jump as Level 1.
     set("solid", 8, 10, 4);
     // The wall: full height, only the door tile (x=20,y=10) opens,
-    // and only with the key — there is no way around or over.
     rect("solid", 20, 0, 1, 10, 5);
   },
   entities: [
@@ -107,7 +104,6 @@ const chaabiDarwaaza = buildGame({
     coin("coin-2", 6, 10),
     coin("coin-3", 8, 9),
     // Key on the main route, well before the door, so a running player
-    // cannot jump clean over it and soft-lock at the wall.
     ent("key-1", "key", 12, 10, { keyId: "tutorial" }),
     sign("sign-2", 14, 10,
       "चाबी मिल गई? अब दरवाज़े के पास जाओ, वह खुद खुल जाएगा।",
@@ -164,7 +160,6 @@ const pehredaarButton = buildGame({
       "यह बटन दबाओ (उस पर चलो) — चलता प्लेटफ़ॉर्म चल पड़ेगा!",
       "Press this switch (walk over it) — the moving platform will start!"),
     // Switch starts platform-1 (it begins stopped). The ground route
-    // stays open underneath, so the level finishes without riding it.
     ent("switch-1", "switch", 17, 10, { targetId: "platform-1" }),
     ent("platform-1", "movingPlatform", 19, 8, { axis: "x", distance: 3, speed: 50, wTiles: 3, active: false }),
     coin("coin-3", 20, 7),
@@ -232,6 +227,5 @@ export function tutorialLevels() {
   return JSON.parse(JSON.stringify(LEVELS));
 }
 
-/** Tutorial ids play order mein (definition tutorial-progress.js
- * mein, lazy-load ke liye; yahan re-export purane path ke liye). */
+/** Tutorial ids play order mein (definition tutorial-progress.js */
 export { TUTORIAL_LEVEL_IDS } from './tutorial-progress.js';

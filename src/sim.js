@@ -29,13 +29,54 @@ function num(value, fallback) {
   return typeof value === 'number' && Number.isFinite(value) ? value : fallback;
 }
 
-// Wave47: kharab tile coord (1e308/NaN) px mein Infinity/NaN ban kar tile-loop ko hang kar deta tha (Infinity par tx++ kabhi aage… (Wave 47 comment shrink; poori jaankari docs/ mein)
+// Wave47: kharab tile coord (1e308/NaN) px mein Infinity/NaN ban kar tile-loop ko hang kar deta tha (Infinity par tx++ kabhi aage…
 const MAX_TILE_COORD = 512;
 function tileCoord(value) {
   return Math.min(MAX_TILE_COORD, Math.max(-MAX_TILE_COORD, num(value, 0)));
 }
 function mapDim(value) {
   return Math.min(256, Math.max(0, Math.floor(num(value, 0))));
+}
+// Wave48: kharab velocity/size/state seema par (docs/SIM-COORD-SEEMA-WAVE48.md)
+const clampNum = (v, lo, hi, fb) => Math.min(hi, Math.max(lo, num(v, fb)));
+function sanitizeState(state) {
+  const rawTs = num(state.tileSize, 32);
+  state.tileSize = rawTs > 0 ? clampNum(rawTs, 8, 256, 32) : 32;
+  state.width = mapDim(state.width);
+  state.height = mapDim(state.height);
+  const bound = 600 * state.tileSize;
+  for (const pt of [state.spawn, state.respawnPoint]) {
+    if (pt && typeof pt === 'object') {
+      pt.x = clampNum(pt.x, -bound, bound, 0);
+      pt.y = clampNum(pt.y, -bound, bound, 0);
+    }
+  }
+  const p = state.player;
+  p.x = clampNum(p.x, -bound, bound, state.spawn?.x ?? 0);
+  p.y = clampNum(p.y, -bound, bound, state.spawn?.y ?? 0);
+  p.w = clampNum(p.w, 1, 256, PLAYER_W);
+  p.h = clampNum(p.h, 1, 256, PLAYER_H);
+  p.vx = clampNum(p.vx, -PHYSICS.maxFall, PHYSICS.maxFall, 0);
+  p.vy = clampNum(p.vy, -PHYSICS.maxFall, PHYSICS.maxFall, 0);
+  p.coyote = clampNum(p.coyote, 0, 1, 0);
+  p.buffer = clampNum(p.buffer, 0, 1, 0);
+  p.invuln = clampNum(p.invuln, 0, 10, 0);
+  p.facing = p.facing < 0 ? -1 : 1;
+  state.tick = Math.floor(clampNum(state.tick, 0, 1e9, 0));
+  state.elapsed = clampNum(state.elapsed, 0, 1e9, 0);
+  state.respawnCount = Math.floor(clampNum(state.respawnCount, 0, 1e9, 0));
+  state.lives = Math.floor(clampNum(state.lives, 0, 99999, 3));
+  state.score = clampNum(state.score, 0, 1e12, 0);
+  if (state.timeLeft !== null) {
+    state.timeLeft = Number.isFinite(state.timeLeft)
+      ? clampNum(state.timeLeft, 0, 3600, 0) : null;
+  }
+  if (Array.isArray(state.enemies) && state.enemies.length > 2000) {
+    state.enemies.length = 2000;
+  }
+  if (Array.isArray(state.platforms) && state.platforms.length > 2000) {
+    state.platforms.length = 2000;
+  }
 }
 
 class OpenedDoorSet extends Set {
@@ -74,7 +115,7 @@ function tileSpawn(tileSize, tx, ty) {
   };
 }
 
-/** Create a fresh simulation state from a Game JSON v1 object. The game data is deep-copied, (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Create a fresh simulation state from a Game JSON v1 object. The game data is deep-copied, */
 export function createSim(game) {
   const entities = game && Array.isArray(game.entities) ? game.entities : [];
   const start = entities.find((e) => e && e.type === 'start');
@@ -86,8 +127,6 @@ export function createSim(game) {
 
   const copy = deepCopy(game);
   // Wave47: tileSize Infinity/1e308/'x' spawn ko Infinity/NaN karta
-  // tha, width/height Infinity fall-death band kar deta tha. Schema
-  // tileSize 32, size 4..256 hai; kharab maan seema/default par.
   const rawTileSize = num(copy.tileSize, 32);
   const tileSize = rawTileSize > 0
     ? Math.min(256, Math.max(8, rawTileSize)) : 32;
@@ -98,6 +137,9 @@ export function createSim(game) {
   const timeLimitSec = Math.min(3600, Math.max(0, num(settings.timeLimitSec, 0)));
 
   const spawn = tileSpawn(tileSize, tileCoord(start.x), tileCoord(start.y));
+  if (Array.isArray(copy.entities) && copy.entities.length > 2000) {
+    copy.entities = copy.entities.slice(0, 2000);
+  }
   const copyEntities = Array.isArray(copy.entities) ? copy.entities : [];
 
   const platforms = copyEntities
@@ -215,19 +257,24 @@ function isSolid(tile) {
   return tile !== 0 && tile !== 2;
 }
 
-function overlappedTiles(state) {
-  const p = state.player;
+const tileIdx = (v) => Math.min(4096, Math.max(-4096, v));
+function boundedRange(state, x, y, w, h) {
   const ts = state.tileSize;
-  // Wave47: kharab state (x/y Infinity) par loop hang na kare.
-  if (!Number.isFinite(p.x) || !Number.isFinite(p.y)) {
+  if (!Number.isFinite(x) || !Number.isFinite(y)) {
     return { x0: 0, x1: -1, y0: 0, y1: -1 };
   }
+  const x0 = tileIdx(Math.floor(x / ts));
+  const y0 = tileIdx(Math.floor(y / ts));
   return {
-    x0: Math.floor(p.x / ts),
-    x1: Math.floor((p.x + p.w - EPS) / ts),
-    y0: Math.floor(p.y / ts),
-    y1: Math.floor((p.y + p.h - EPS) / ts),
+    x0,
+    x1: Math.min(tileIdx(Math.floor((x + num(w, 0) - EPS) / ts)), x0 + 63),
+    y0,
+    y1: Math.min(tileIdx(Math.floor((y + num(h, 0) - EPS) / ts)), y0 + 63),
   };
+}
+function overlappedTiles(state) {
+  const p = state.player;
+  return boundedRange(state, p.x, p.y, p.w, p.h);
 }
 
 function overlapsRect(p, x, y, w, h) {
@@ -395,12 +442,14 @@ function closedDoorsNear(state, x, y, w, h) {
   if (byCell.size === 0) return [];
   refreshDoorClosedCounts(state);
   const ts = state.tileSize;
-  const x1 = Math.floor((x + w) / ts);
-  const y1 = Math.floor((y + h) / ts);
+  const x0 = tileIdx(Math.floor(x / ts));
+  const y0 = tileIdx(Math.floor(y / ts));
+  const x1 = Math.min(tileIdx(Math.floor((x + num(w, 0)) / ts)), x0 + 63);
+  const y1 = Math.min(tileIdx(Math.floor((y + num(h, 0)) / ts)), y0 + 63);
   const out = [];
   const seq = (state._doorQuerySeq = (state._doorQuerySeq || 0) + 1);
-  for (let ty = Math.floor(y / ts); ty <= y1; ty++) {
-    for (let tx = Math.floor(x / ts); tx <= x1; tx++) {
+  for (let ty = y0; ty <= y1; ty++) {
+    for (let tx = x0; tx <= x1; tx++) {
       const cell = byCell.get(tx * 8192 + ty);
       if (!cell) continue;
       for (const door of cell) {
@@ -414,16 +463,7 @@ function closedDoorsNear(state, x, y, w, h) {
 }
 
 function rectTiles(state, x, y, w, h) {
-  const ts = state.tileSize;
-  if (!Number.isFinite(x) || !Number.isFinite(y)) {
-    return { x0: 0, x1: -1, y0: 0, y1: -1 }; // Wave47 hang-guard
-  }
-  return {
-    x0: Math.floor(x / ts),
-    x1: Math.floor((x + w - EPS) / ts),
-    y0: Math.floor(y / ts),
-    y1: Math.floor((y + h - EPS) / ts),
-  };
+  return boundedRange(state, x, y, w, h);
 }
 
 function clampRectX(state, x, y, w, h, dx) {
@@ -590,7 +630,23 @@ function moveY(state, dt) {
 
 function updatePlatforms(state, dt) {
   const p = state.player;
+  const bound = 600 * state.tileSize;
   for (const plat of state.platforms) {
+    plat.originX = clampNum(plat.originX, -bound, bound, 0);
+    plat.originY = clampNum(plat.originY, -bound, bound, 0);
+    plat.distancePx = clampNum(plat.distancePx, 0, 256 * state.tileSize, 2 * state.tileSize);
+    plat.speed = clampNum(plat.speed, 0, 400, 60);
+    plat.offset = clampNum(plat.offset, 0, plat.distancePx, 0);
+    plat.dir = plat.dir < 0 ? -1 : 1;
+    plat.axis = plat.axis === 'y' ? 'y' : 'x';
+    plat.w = clampNum(plat.w, state.tileSize, 256 * state.tileSize, 3 * state.tileSize);
+    plat.h = clampNum(plat.h, 1, 256, state.tileSize);
+    if (!Number.isFinite(plat.x) || Math.abs(plat.x) > bound) {
+      plat.x = plat.originX + (plat.axis === 'x' ? plat.offset : 0);
+    }
+    if (!Number.isFinite(plat.y) || Math.abs(plat.y) > bound) {
+      plat.y = plat.originY + (plat.axis === 'y' ? plat.offset : 0);
+    }
     const oldX = plat.x;
     const oldY = plat.y;
     if (plat.active && plat.distancePx > 0 && plat.speed > 0) {
@@ -627,8 +683,28 @@ function updatePlatforms(state, dt) {
 function updateEnemies(state, dt) {
   const p = state.player;
   const playerCx = p.x + p.w / 2;
+  const bound = 600 * state.tileSize;
   for (const enemy of state.enemies) {
     if (!enemy.alive) continue;
+    enemy.variant = enemy.variant === 'flyer' || enemy.variant === 'guardian'
+      ? enemy.variant : 'normal';
+    enemy.behaviour = enemy.behaviour === 'chase' ? 'chase' : 'patrol';
+    enemy.originX = clampNum(enemy.originX, -bound, bound, 0);
+    enemy.originY = clampNum(enemy.originY, -bound, bound, 0);
+    enemy.x = clampNum(enemy.x, -bound, bound, enemy.originX);
+    enemy.y = clampNum(enemy.y, -bound, bound, enemy.originY);
+    enemy.w = clampNum(enemy.w, 1, 256, enemy.variant === 'guardian' ? 44 : ENEMY_W);
+    enemy.h = clampNum(enemy.h, 1, 256, enemy.variant === 'guardian' ? 44 : ENEMY_H);
+    enemy.speed = clampNum(enemy.speed, 0,
+      enemy.variant === 'guardian' ? 40 : 400,
+      enemy.variant === 'guardian' ? 35 : enemy.variant === 'flyer' ? 70 : 60);
+    enemy.rangePx = clampNum(enemy.rangePx, 0, 256 * state.tileSize,
+      (enemy.variant === 'flyer' ? 4 : 3) * state.tileSize);
+    enemy.dir = enemy.dir < 0 ? -1 : 1;
+    enemy.vy = clampNum(enemy.vy, -PHYSICS.maxFall, PHYSICS.maxFall, 0);
+    enemy.phase = clampNum(enemy.phase, -1e9, 1e9, 0);
+    enemy.hp = Math.floor(clampNum(enemy.hp, 1, 3,
+      enemy.variant === 'guardian' ? 3 : 1));
 
     if (enemy.variant === 'flyer') {
       enemy.phase = (enemy.phase || 0) + dt;
@@ -855,8 +931,28 @@ function checkEntities(state) {
     }
   }
 
+  const bound = 600 * state.tileSize;
   for (const enemy of state.enemies) {
     if (!enemy.alive) continue;
+    enemy.variant = enemy.variant === 'flyer' || enemy.variant === 'guardian'
+      ? enemy.variant : 'normal';
+    enemy.behaviour = enemy.behaviour === 'chase' ? 'chase' : 'patrol';
+    enemy.originX = clampNum(enemy.originX, -bound, bound, 0);
+    enemy.originY = clampNum(enemy.originY, -bound, bound, 0);
+    enemy.x = clampNum(enemy.x, -bound, bound, enemy.originX);
+    enemy.y = clampNum(enemy.y, -bound, bound, enemy.originY);
+    enemy.w = clampNum(enemy.w, 1, 256, enemy.variant === 'guardian' ? 44 : ENEMY_W);
+    enemy.h = clampNum(enemy.h, 1, 256, enemy.variant === 'guardian' ? 44 : ENEMY_H);
+    enemy.speed = clampNum(enemy.speed, 0,
+      enemy.variant === 'guardian' ? 40 : 400,
+      enemy.variant === 'guardian' ? 35 : enemy.variant === 'flyer' ? 70 : 60);
+    enemy.rangePx = clampNum(enemy.rangePx, 0, 256 * state.tileSize,
+      (enemy.variant === 'flyer' ? 4 : 3) * state.tileSize);
+    enemy.dir = enemy.dir < 0 ? -1 : 1;
+    enemy.vy = clampNum(enemy.vy, -PHYSICS.maxFall, PHYSICS.maxFall, 0);
+    enemy.phase = clampNum(enemy.phase, -1e9, 1e9, 0);
+    enemy.hp = Math.floor(clampNum(enemy.hp, 1, 3,
+      enemy.variant === 'guardian' ? 3 : 1));
 
     if (!overlapsRect(p, enemy.x, enemy.y, enemy.w, enemy.h)) continue;
     const stomping = p.vy > 0 && state._prevBottom <= enemy.y + enemy.h / 2;
@@ -952,9 +1048,10 @@ function stepOnce(state, input, dt) {
   p.jumpHeld = jump;
 }
 
-/** Advance the simulation. `input` is { left, right, jump } booleans, (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Advance the simulation. `input` is { left, right, jump } booleans, */
 export function stepSim(state, input, dt = PHYSICS.fixedDt) {
   state.events = [];
+  sanitizeState(state); // Wave48
   if (!Number.isFinite(dt) || dt <= 0) return state;
   let remaining = Math.min(dt, 60); // Wave46: huge dt hang na kare
   while (remaining > EPS) {
@@ -968,7 +1065,7 @@ export function stepSim(state, input, dt = PHYSICS.fixedDt) {
   return state;
 }
 
-/** Deterministic string hash of the observable state: tick, rounded player position/velocity, score, (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Deterministic string hash of the observable state: tick, rounded player position/velocity, score, */
 export function simHash(state) {
   const p = state.player;
   const round = (v) => {

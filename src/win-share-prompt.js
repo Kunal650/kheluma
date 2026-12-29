@@ -1,4 +1,4 @@
-// Kheluma win share prompt — Wave 25 Task 189. Jeet par EK baar Hindi-first prompt, [दोस्तों को भेजो] [बाद में]. (Wave 47 comment shrink; poori jaankari docs/ mein)
+// Kheluma win share prompt — Wave 25 Task 189. Jeet par EK baar Hindi-first prompt, [दोस्तों को भेजो] [बाद में].
 import { triTable } from './strings.js'; // [hi, en, hinglish] rows
 import { cleanGameName } from './schema.js';
 
@@ -14,7 +14,7 @@ export const normalizeWinShareLang = (lang) =>
   lang === 'en' || lang === 'hinglish' ? lang : 'hi';
 export const winShareLabels = (lang) => WIN_SHARE_LABELS[normalizeWinShareLang(lang)];
 
-/** shareFlow() ka `text` — jeet ki khabar, inaam ka vaada nahi. gameName ho to naam ke saath (Task 194:… (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** shareFlow() ka `text` — jeet ki khabar, inaam ka vaada nahi. gameName ho to naam ke saath (Task 194:… */
 export function winShareText(lang, gameName) {
   const name = cleanGameName(gameName);
   return (name ? {
@@ -32,7 +32,7 @@ export function winShareText(lang, gameName) {
 export const createWinSharePrompt = () => ({ shown: false, dismissed: false, shared: false });
 const isState = (s) => !!s && typeof s === 'object' && !Array.isArray(s);
 
-/** Frame loop se har frame bulao: dikhana ho to { lang, title, share, later, (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Frame loop se har frame bulao: dikhana ho to { lang, title, share, later, */
 export function offerWinSharePrompt(state, sim, lang) {
   try {
     if (!isState(state) || state.shown || state.dismissed || state.shared) return null;
@@ -53,7 +53,7 @@ export function noteWinShareShared(state) {
   catch { return false; }
 }
 
-/** Host `el` mein render (purana content badal kar). Button pehle host chhupata hai, (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Host `el` mein render (purana content badal kar). Button pehle host chhupata hai, */
 export function renderWinSharePrompt(el, { lang, onShare, onLater } = {}, doc) {
   try {
     if (!el || typeof el !== 'object' || typeof el.appendChild !== 'function') return false;

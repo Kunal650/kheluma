@@ -1,5 +1,4 @@
 // Kheluma pilot feedback form logic — Wave 3 Task 50.
-//
 
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
@@ -46,8 +45,7 @@ export function feedbackLabels(lang) {
   return FEEDBACK_LABELS[normalizeFeedbackLang(lang)];
 }
 
-/** HTML text/attribute ke liye escape — user-typed feedback
- * page mein wapas jaane se pehle isse guzre. null/undefined -> ''. */
+/** HTML text/attribute ke liye escape — user-typed feedback */
 export function escapeHtml(value) {
   if (value === null || value === undefined) return '';
   return String(value)
@@ -77,7 +75,7 @@ function normalizeReturnAgain(value) {
   return undefined;
 }
 
-/** Raw feedback validate karo: rating zaroori whole number 1-5 (string reject), (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Raw feedback validate karo: rating zaroori whole number 1-5 (string reject), */
 export function validateFeedback(input, lang = DEFAULT_FEEDBACK_LANG) {
   const labels = feedbackLabels(lang);
   const errors = [];
@@ -150,7 +148,7 @@ function invalidError(errors) {
   return err;
 }
 
-/** Copy-to-clipboard plain-text summary (Hindi labels default). Invalid input par KhelumaFeedbackError throw —… (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Copy-to-clipboard plain-text summary (Hindi labels default). Invalid input par KhelumaFeedbackError throw —… */
 export function buildFeedbackSummary(input, lang = DEFAULT_FEEDBACK_LANG) {
   const labels = feedbackLabels(lang);
   const { ok, errors, value } = validateFeedback(input, lang);
@@ -198,8 +196,7 @@ function adapterOps(storage) {
   return null;
 }
 
-/** Valid feedback storage se save karo: {saved, reason?}.
- * Invalid par throw. nowIso test ke liye injectable. */
+/** Valid feedback storage se save karo: {saved, reason?}. */
 export function saveFeedback(input, storage = null, nowIso = null) {
   const { ok, errors, value } = validateFeedback(input);
   if (!ok) throw invalidError(errors);
@@ -214,8 +211,7 @@ export function saveFeedback(input, storage = null, nowIso = null) {
   return { saved: true, key: FEEDBACK_STORAGE_KEY };
 }
 
-/** Saved feedback load karo, ya null (adapter nahi / kuch save
- * nahi / record kharab) — kharab record aadha trust kabhi nahi. */
+/** Saved feedback load karo, ya null (adapter nahi / kuch save */
 export function loadFeedback(storage = null) {
   const ops = adapterOps(storage);
   if (!ops) return null;

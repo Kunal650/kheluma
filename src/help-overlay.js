@@ -1,5 +1,4 @@
 // Kheluma editor help overlay: pure data + helpers, no DOM —
-// coordinator allHelp(lang)/helpFor(toolId,lang) se render karta
 
 import { normalizeLang , tri } from './strings.js';
 
@@ -19,7 +18,6 @@ export const HELP_GROUPS = Object.freeze({
 });
 
 // Compact authoring form: E(id, group, hi, en, hinglish) where each
-// language is [name, what, how]. Expanded + frozen below.
 const E = (id, group, hi, en, hinglish) => ({ id, group, hi, en, hinglish });
 
 const RAW = [
@@ -228,7 +226,6 @@ export const HELP_TOOLS = Object.freeze(HELP_ENTRIES.map((e) => e.id));
 const BY_ID = new Map(HELP_ENTRIES.map((e) => [e.id, e]));
 
 // Raw dataset values from index.html that map onto canonical ids, so
-// the coordinator can pass b.dataset.layer / b.dataset.tile as-is.
 export const HELP_ALIASES = Object.freeze({
   background: 'layer-background',
   solid: 'layer-solid',
@@ -267,9 +264,7 @@ export const HELP_FALLBACK = Object.freeze({
   }),
 });
 
-/** Ek tool ki help ek bhasha mein: fresh {id,requestedId,group,
- * lang,name,what,how,known}, throw kabhi nahi; unknown tool par
- * known:false fallback, unknown lang Hindi. */
+/** Ek tool ki help ek bhasha mein: fresh {id,requestedId,group, */
 export function helpFor(toolId, lang = 'hi') {
   const l = normalizeHelpLang(lang);
   const requestedId = typeof toolId === 'string' || typeof toolId === 'number'
@@ -300,15 +295,13 @@ export function allHelpGrouped(lang = 'hi') {
     .filter((section) => section.items.length > 0);
 }
 
-/** Diye ids mein se kin ki help entry nahi (aliases covered);
- * non-array par saare ids wapas. */
+/** Diye ids mein se kin ki help entry nahi (aliases covered); */
 export function missingHelp(toolIds) {
   if (!Array.isArray(toolIds)) return [...HELP_TOOLS];
   return toolIds.filter((id) => !hasHelp(id)).map((id) => String(id));
 }
 
-/** Help table completeness: problems [{id,lang,field}] list,
- * khaali jab har entry ke group + teeno bhasha name/what/how hon. */
+/** Help table completeness: problems [{id,lang,field}] list, */
 export function validateHelp(entries = HELP_ENTRIES) {
   const list = Array.isArray(entries)
     ? entries

@@ -37,8 +37,15 @@ export const THEMES = {
 };
 export function themeFor(game) {
   const id = game && game.settings && game.settings.theme;
-  return THEMES[id] ? { id, ...THEMES[id] } : { id: "gali", ...THEMES.gali };
+  return Object.hasOwn(THEMES, id)
+    ? { id, ...THEMES[id] } : { id: "gali", ...THEMES.gali };
 }
+const clampNum = (v, lo, hi, fb) =>
+  Math.min(hi, Math.max(lo, typeof v === "number" && Number.isFinite(v) ? v : fb));
+const tileSizeOf = (v) => {
+  const ts = typeof v === "number" && Number.isFinite(v) ? v : 32;
+  return ts > 0 ? clampNum(ts, 8, 256, 32) : 32;
+};
 
 function drawThemeBackdrop(ctx, theme, vw, vh, bgOffset) {
   const base = vh * 0.82;
@@ -111,25 +118,22 @@ function playerPixels(player, tileSize) {
   const h = Number.isFinite(p.h) && p.h > 0 ? p.h : 28;
   const scale = w <= 2 && h <= 2 ? tileSize : 1;
   return {
-    x: (p.x || 0) * scale,
-    y: (p.y || 0) * scale,
-    w: w * scale,
-    h: h * scale,
+    x: (Number.isFinite(p.x) ? p.x : 0) * scale,
+    y: (Number.isFinite(p.y) ? p.y : 0) * scale,
+    w: Math.min(512, w * scale),
+    h: Math.min(512, h * scale),
     facing: p.facing === "left" || p.facing === -1 ? -1 : 1,
   };
 }
 
-/**
- * Camera top-left (pixels), centred on the player and clamped to the map.
- * A map smaller than the viewport pins the camera to 0 (never negative).
- */
+/** Camera top-left (pixels), centred on the player and clamped to the map. */
 export function cameraFor(player, viewport, game) {
-  const tileSize = game?.tileSize || 32;
+  const tileSize = tileSizeOf(game?.tileSize);
   const p = playerPixels(player, tileSize);
-  const vw = viewport?.w || 0;
-  const vh = viewport?.h || 0;
-  const mapW = (game?.width || 0) * tileSize;
-  const mapH = (game?.height || 0) * tileSize;
+  const vw = clampNum(viewport?.w, 0, 16384, 0);
+  const vh = clampNum(viewport?.h, 0, 16384, 0);
+  const mapW = clampNum(game?.width, 0, 256, 0) * tileSize;
+  const mapH = clampNum(game?.height, 0, 256, 0) * tileSize;
   const clamp = (v, max) => Math.min(Math.max(v, 0), Math.max(0, max));
   return {
     x: clamp(p.x + p.w / 2 - vw / 2, mapW - vw),
@@ -137,14 +141,12 @@ export function cameraFor(player, viewport, game) {
   };
 }
 
-/**
- * Inclusive-exclusive tile range visible for a camera + viewport,
- * clamped to the map. Only tiles in this range are ever drawn.
- */
+/** Inclusive-exclusive tile range visible for a camera + viewport, */
 export function visibleTileRange(camera, viewport, tileSize, game) {
-  const ts = Number.isFinite(tileSize) && tileSize > 0 ? tileSize
+  const rawTs = Number.isFinite(tileSize) && tileSize > 0 ? tileSize
     : Number.isFinite(game?.tileSize) && game.tileSize > 0 ? game.tileSize : 32;
-  const dim = (v) => Number.isFinite(v) && v > 0 ? Math.floor(v) : 0;
+  const ts = clampNum(rawTs, 1, 256, 32);
+  const dim = (v) => Number.isFinite(v) && v > 0 ? Math.min(256, Math.floor(v)) : 0;
   const w = dim(game?.width), h = dim(game?.height);
   const cx = Number.isFinite(camera?.x) ? camera.x : 0;
   const cy = Number.isFinite(camera?.y) ? camera.y : 0;
@@ -343,14 +345,16 @@ function drawPlayer(ctx, simState, camera, tileSize) {
   circle(ctx, "#222222", eyeX + p.facing * 2, eyeY, Math.max(1.5, p.w * 0.08));
 }
 
-/** Ek frame draw karo: {tilesDrawn,tilesCulled,entitiesDrawn} —
- * drawn + culled = kul non-empty tiles. opts {edit,camera,
- * freshStats}. */
+/** Ek frame draw karo: {tilesDrawn,tilesCulled,entitiesDrawn} — */
 export function drawGame(ctx, game, simState, viewport, opts = {}) {
-  const tileSize = game?.tileSize || 32;
-  const vw = viewport?.w || 0;
-  const vh = viewport?.h || 0;
-  const camera = opts.camera || cameraFor(simState?.player, viewport, game);
+  const tileSize = tileSizeOf(game?.tileSize);
+  const vw = clampNum(viewport?.w, 0, 8192, 0);
+  const vh = clampNum(viewport?.h, 0, 8192, 0);
+  const rawCamera = opts.camera || cameraFor(simState?.player, viewport, game);
+  const camera = {
+    x: clampNum(rawCamera?.x, -1e6, 1e6, 0),
+    y: clampNum(rawCamera?.y, -1e6, 1e6, 0),
+  };
   const layers = game?.layers || {};
   let tilesDrawn = 0;
 
@@ -418,6 +422,7 @@ export function drawGame(ctx, game, simState, viewport, opts = {}) {
     if (rt && entity.type === "enemy" && rt.alive === false) continue;
     const ex = (rt ? rt.x : entity.x * tileSize) - camera.x;
     const ey = (rt ? rt.y : entity.y * tileSize) - camera.y;
+    if (!Number.isFinite(ex) || !Number.isFinite(ey)) continue;
     const span = entity.type === "movingPlatform" ? Math.min(256, Math.max(1, Number.isFinite(entity.props?.wTiles) ? entity.props.wTiles : 3)) * tileSize : tileSize;
     if (ex + span < -tileSize || ex > vw + tileSize || ey + tileSize < -tileSize || ey > vh + tileSize) {
       continue;

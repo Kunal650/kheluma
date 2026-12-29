@@ -23,8 +23,8 @@ import {
   EXPORT_REQUIRED_MODULES,
 } from '../src/exporter.js';
 
-/** Shrunk-export budget: largest template Wave 47 mein 108,140 B (105.6 KiB). */
-const SHRUNK_BUDGET_BYTES = 106 * 1024; // Wave 46 pin 104 KiB tha; Wave 47 Task 296-299 share-landing/sim-dt/signboard-warning runtime se largest (pahadi-rasta) 108,140 B (105.6 KiB), demo 106,053 B (103.6 KiB); comment condense export nahi ghataata (minify comments pehle hi hataata hai), dead-code shrink pehle se hai — pin consciously 104->106 KiB, 160 KiB gate se ab bhi ~54 KiB neeche
+/** Shrunk-export budget: largest template Wave 48 mein 108,489 B (105.9 KiB). */
+const SHRUNK_BUDGET_BYTES = 106 * 1024; // Wave 47 pin 106 KiB tha; Wave 48 Task 301-305 sim/renderer/sfx seema code se demo 111,147 B, largest (pahadi-rasta) 113,234 B ho gaya tha — pin nahi badhaya, asal DCE shrink kiya (editor SIGNBOARD_EDIT_LABELS table pure-data restructure se giri, import-marking fixpoint se simHash/tri gire, minify ';}' gira): demo 106,402 B (103.9 KiB), largest 108,489 B (105.9 KiB), pin se sirf 55 B neeche, 160 KiB gate se ~54 KiB neeche. Agli growth yahan consciously fail karegi
 /** Sanity floor: an export missing its runtime would be far smaller. */
 const EXPORT_FLOOR_BYTES = 50 * 1024;
 

@@ -175,7 +175,7 @@ function stripBackendName(text) {
     .trim();
 }
 
-/* Indicator for one autosave state. (Wave 25 comment shrink; poori jaankari docs/ mein) */
+/* Indicator for one autosave state. */
 export function autosaveIndicator(state, lang = 'hi', options = {}) {
   const l = normalizeIndicatorLang(lang);
   const status = normalizeSaveState(state);
@@ -218,7 +218,7 @@ export function autosaveIndicator(state, lang = 'hi', options = {}) {
 
 // ---- Debounced indicator controller ---------------------------------------
 
-/* Anti-flicker debounce around autosaveIndicator. (Wave 25 comment shrink; poori jaankari docs/ mein) */
+/* Anti-flicker debounce around autosaveIndicator. */
 export function createAutosaveIndicator(onChange, delay = 300, options = {}) {
   if (typeof onChange !== 'function') {
     throw new TypeError('createAutosaveIndicator: onChange must be a function');
@@ -400,7 +400,7 @@ function applyButton(button, state) {
   return true;
 }
 
-/** Write undo/redo disabled+label onto the toolbar buttons. applyHistoryButtons({ undo: undoBtn, (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Write undo/redo disabled+label onto the toolbar buttons. applyHistoryButtons({ undo: undoBtn, */
 export function applyHistoryButtons(buttons, history, lang = 'hi') {
   const states = historyButtonStates(history, lang);
   if (buttons && typeof buttons === 'object') {
@@ -410,9 +410,7 @@ export function applyHistoryButtons(buttons, history, lang = 'hi') {
   return states;
 }
 
-/** Indicator #save-status par likho: textContent, data-status,
- * idle par hidden. State string/object/ready indicator chalega.
- * Indicator milta hai, element na ho to null. */
+/** Indicator #save-status par likho: textContent, data-status, */
 export function applySaveIndicator(element, state, lang = 'hi', options = {}) {
   if (!element || typeof element !== 'object') return null;
   const indicator =

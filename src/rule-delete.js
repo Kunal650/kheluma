@@ -29,7 +29,6 @@ function isPlainObject(value) {
 }
 
 // game + index ki jaanch. { rules } ya { errors } deta hai; kabhi throw nahi
-// (hostile getter bhi caller ke try/catch mein pakda jaata hai).
 function checkGameAndIndex(game, index) {
   if (!isPlainObject(game)) {
     return { errors: [err('BAD_GAME', 'game', 'game must be an object with a rules array')] };
@@ -45,7 +44,6 @@ function checkGameAndIndex(game, index) {
     return {
       errors: [err('INDEX_OUT_OF_RANGE', 'index',
         // Wave 43 Task 279: khaali rules par "0..-1" jhoothi range
-        // nahi; 1+ par purana range roop byte-barkarar.
         rules.length === 0
           ? `index ${index} is outside: there are no rules`
           : `index ${index} is outside 0..${rules.length - 1}`)],
@@ -54,7 +52,7 @@ function checkGameAndIndex(game, index) {
   return { rules };
 }
 
-/** game.rules[index] hatao: baaki order bana rehta hai, nayi array lagti hai (purani achhooti). (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** game.rules[index] hatao: baaki order bana rehta hai, nayi array lagti hai (purani achhooti). */
 export function removeRule(game, index) {
   try {
     const check = checkGameAndIndex(game, index);
@@ -71,7 +69,7 @@ export function removeRule(game, index) {
   }
 }
 
-/** game.rules[index] newRule se badlo, validation ke saath. Id na ho to purana bana rehta hai; (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** game.rules[index] newRule se badlo, validation ke saath. Id na ho to purana bana rehta hai; */
 export function replaceRule(game, index, newRule) {
   try {
     const check = checkGameAndIndex(game, index);
@@ -81,7 +79,6 @@ export function replaceRule(game, index, newRule) {
     }
     const replaced = check.rules[index];
     // Spread hostile keys (__proto__ waghera) ko own property banakar
-    // laata hai, jise validateRules FORBIDDEN_KEY se pakad leta hai.
     const candidate = { ...newRule };
     if (candidate.id === undefined && isPlainObject(replaced)) {
       candidate.id = replaced.id;
@@ -106,7 +103,6 @@ export function replaceRule(game, index, newRule) {
       };
     }
     // Validated rule ki copy store karo: baad mein caller ke object ko
-    // badalne se game ka rule chupke se na badle.
     const stored = JSON.parse(JSON.stringify(candidate));
     const next = check.rules.map((rule, i) => (i === index ? stored : rule));
     game.rules = next;
@@ -122,7 +118,7 @@ export function replaceRule(game, index, newRule) {
 const SAFE_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const MAX_SUMMARY_CHARS = 320;
 
-/** List ke liye ek-line summary (sentence rules.js ruleSentence se, reuse). (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** List ke liye ek-line summary (sentence rules.js ruleSentence se, reuse). */
 export function ruleSummary(rule, lang = 'hi') {
   const labels = ruleDeleteLabels(lang);
   try {
@@ -130,8 +126,6 @@ export function ruleSummary(rule, lang = 'hi') {
     if (sentence) {
       const oneLine = sentence.replace(/\s+/g, ' ').trim();
       // Task 281: 319 wali kaat grapheme-safe — seema par ZWJ
-      // family/flag/skin-tone/conjunct/combining aadha na kate
-      // (pehle lone surrogate tak bach jaata tha).
       return oneLine.length > MAX_SUMMARY_CHARS
         ? `${truncateGraphemes(oneLine, MAX_SUMMARY_CHARS - 1).trimEnd()}…`
         : oneLine;

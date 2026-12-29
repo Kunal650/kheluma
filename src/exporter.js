@@ -1,12 +1,10 @@
 // Kheluma single-file HTML export: buildExportHtml(game, sources)
-// -> ONE .html jo offline chalta hai; player lang hi/en/hinglish,
 import { validateGame } from './schema.js';
 import { sanitizeGame, gameFilename } from './transfer.js';
 import { escapeHTML } from './signboard.js';
 
 export const EXPORT_MAX_BYTES = 2 * 1024 * 1024;
-/** Runtime source (css + jsModules) ki hard cap — isse bada
- * input Kheluma runtime nahi, exporter hang nahi hona chahiye. */
+/** Runtime source (css + jsModules) ki hard cap — isse bada */
 export const EXPORT_MAX_RUNTIME_CHARS = 8 * 1024 * 1024;
 
 /** Languages the exported player UI can speak. Hindi is the fallback. */
@@ -109,10 +107,7 @@ function parseBindings(text) {
     });
 }
 
-/**
- * Transform one ES module source into registry-IIFE body code.
- * Returns { code, deps, exports } or { error }.
- */
+/** Transform one ES module source into registry-IIFE body code. */
 function transformModule(name, source) {
   const lines = source.split('\n');
   const out = [];
@@ -131,39 +126,46 @@ function transformModule(name, source) {
   for (let i = 0; i < lines.length; i++) {
     let line = lines[i];
 
-    if (/^\s*import\s*\{/.test(line) && !IMPORT_FROM_RE.test(line)) {
-      const start = i;
-      while (i < lines.length && !IMPORT_FROM_RE.test(lines[i])) i++;
-      if (i >= lines.length) return unsupported('unterminated import');
-      line = lines.slice(start, i + 1).join(' ');
+    if (line.includes('import')) {
+      if (/^\s*import\s*\{/.test(line) && !IMPORT_FROM_RE.test(line)) {
+        const start = i;
+        while (i < lines.length && !IMPORT_FROM_RE.test(lines[i])) i++;
+        if (i >= lines.length) return unsupported('unterminated import');
+        line = lines.slice(start, i + 1).join(' ');
+      }
+
+      const importFrom = line.match(IMPORT_FROM_RE);
+      if (importFrom) {
+        const [, bindings, , specifier] = importFrom;
+        const dep = normalizeModuleName(specifier);
+        deps.push(dep);
+        const trimmed = bindings.trim();
+        if (trimmed.startsWith('*')) return unsupported('namespace import');
+        if (!trimmed.startsWith('{')) return unsupported('default import');
+        const parsed = parseBindings(trimmed);
+        for (const { first, second } of parsed) {
+          imports.push({ dep, exported: first, local: second });
+        }
+        const pairs = parsed.map(({ first, second }) =>
+          first === second ? first : `${first}: ${second}`
+        );
+        if (pairs.length) {
+          out.push(`const { ${pairs.join(', ')} } = __kheluma_modules[${JSON.stringify(dep)}];`);
+        }
+        continue;
+      }
+      const sideEffect = line.match(IMPORT_SIDE_EFFECT_RE);
+      if (sideEffect) {
+        deps.push(normalizeModuleName(sideEffect[2]));
+        continue;
+      }
+      if (/^\s*import[\s({]/.test(line)) return unsupported('import form');
     }
 
-    const importFrom = line.match(IMPORT_FROM_RE);
-    if (importFrom) {
-      const [, bindings, , specifier] = importFrom;
-      const dep = normalizeModuleName(specifier);
-      deps.push(dep);
-      const trimmed = bindings.trim();
-      if (trimmed.startsWith('*')) return unsupported('namespace import');
-      if (!trimmed.startsWith('{')) return unsupported('default import');
-      for (const { first, second } of parseBindings(trimmed)) {
-        imports.push({ dep, exported: first, local: second });
-      }
-      const pairs = parseBindings(trimmed).map(({ first, second }) =>
-        first === second ? first : `${first}: ${second}`
-      );
-      if (pairs.length) {
-        out.push(`const { ${pairs.join(', ')} } = __kheluma_modules[${JSON.stringify(dep)}];`);
-      }
+    if (!line.includes('export')) {
+      out.push(line);
       continue;
     }
-    const sideEffect = line.match(IMPORT_SIDE_EFFECT_RE);
-    if (sideEffect) {
-      deps.push(normalizeModuleName(sideEffect[2]));
-      continue;
-    }
-    if (/^\s*import[\s({]/.test(line)) return unsupported('import form');
-
     if (/^\s*export\s+default\b/.test(line)) return unsupported('default export');
     const exportList = line.match(EXPORT_LIST_RE);
     if (exportList) {
@@ -202,12 +204,19 @@ function transformModule(name, source) {
   if (/\bimport\s*\(/.test(body)) return unsupported('dynamic import()');
   let depth = 0;
   for (const line of body.split('\n')) {
-    if (depth === 0 && /(^|[=(:,]\s*)await\s/.test(line.trim())) {
+    if (depth === 0 && line.includes('await') &&
+        /(^|[=(:,]\s*)await\s/.test(line.trim())) {
       return unsupported('top-level await');
     }
-    for (const ch of line) {
-      if (ch === '{') depth++;
-      else if (ch === '}') depth = Math.max(0, depth - 1);
+    for (let p = 0; p < line.length;) {
+      const open = line.indexOf('{', p);
+      const close = line.indexOf('}', p);
+      if (open === -1 && close === -1) break;
+      if (close === -1 || (open !== -1 && open < close)) {
+        depth++; p = open + 1;
+      } else {
+        depth = Math.max(0, depth - 1); p = close + 1;
+      }
     }
   }
 
@@ -282,8 +291,7 @@ function escapeJsonForScript(json) {
     .replace(/\u2029/g, '\\u2029');
 }
 
-/** Inlined source mein script/style breakout neutralise karo;
- * '<\/script' ka matlab wahi '</script' hai, behaviour same. */
+/** Inlined source mein script/style breakout neutralise karo; */
 function escapeInlineJs(source) {
   return source.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--');
 }
@@ -302,8 +310,9 @@ const NEWLINE_AFTER_KEYWORD = new Set([
   'with', 'static', 'get', 'set', 'of',
 ]);
 const WORD_CHAR_RE = /[A-Za-z0-9_$]/;
+// Sticky: slice(i) match har number par string flatten karwata tha.
 const NUMBER_RE =
-  /^(?:0[xX][0-9a-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+|(?:[0-9][0-9_]*)?(?:\.[0-9_]*)?(?:[eE][+-]?[0-9_]+)?|\.[0-9_]+(?:[eE][+-]?[0-9_]+)?)n?/;
+  /(?:0[xX][0-9a-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+|(?:[0-9][0-9_]*)?(?:\.[0-9_]*)?(?:[eE][+-]?[0-9_]+)?|\.[0-9_]+(?:[eE][+-]?[0-9_]+)?)n?/y;
 const PUNCT3 = ['...', '===', '!==', '**=', '<<=', '>>=', '&&=', '||=', '??=', '>>>'];
 const PUNCT2 = [
   '=>', '==', '!=', '<=', '>=', '&&', '||', '??', '?.', '++', '--',
@@ -436,7 +445,7 @@ function minifySeparator(prev, tok) {
   return '\n';
 }
 
-function tokenizeJs(source) {
+function tokenizeJsUncached(source) {
   const src = String(source);
   const tokens = [];
   const braceStack = []; // 'block' | 'object' per open '{'
@@ -535,7 +544,8 @@ function tokenizeJs(source) {
     }
     if ((code >= 48 && code <= 57) ||
         (c === '.' && src[i + 1] >= '0' && src[i + 1] <= '9')) {
-      const text = src.slice(i).match(NUMBER_RE)[0];
+      NUMBER_RE.lastIndex = i;
+      const text = NUMBER_RE.exec(src)[0];
       push(text, 'number');
       i += text.length;
       continue;
@@ -555,19 +565,39 @@ function tokenizeJs(source) {
   return tokens;
 }
 
+// DCE ek hi source baar-baar tokenize karta tha (551/export).
+// Tokens mutate nahi hote — memoize, bandha cache.
+const tokenCache = new Map();
+let tokenCacheChars = 0;
+function tokenizeJs(source) {
+  const src = String(source);
+  let tokens = tokenCache.get(src);
+  if (tokens) return tokens;
+  tokens = tokenizeJsUncached(src);
+  if (tokenCacheChars + src.length > 2 * 1024 * 1024) {
+    tokenCache.clear();
+    tokenCacheChars = 0;
+  }
+  tokenCache.set(src, tokens);
+  tokenCacheChars += src.length;
+  return tokens;
+}
+
 function minifyJs(source) {
   const tokens = tokenizeJs(source);
   let out = '';
+  let prev = null;
   for (let k = 0; k < tokens.length; k++) {
-    if (k > 0) out += minifySeparator(tokens[k - 1], tokens[k]);
+    // ';' seedha '}' se pehle khaali statement hai — hatao (Wave 48
+    if (tokens[k].text === ';' && tokens[k + 1]?.text === '}') continue;
+    if (prev) out += minifySeparator(prev, tokens[k]);
     out += tokens[k].text;
+    prev = tokens[k];
   }
   return out;
 }
 
-/** Conservative CSS minifier: comments/extra whitespace out,
- * strings + url(...) verbatim, calc ke + / - aur @media '(' se
- * pehle ka space barkarar. */
+/** Conservative CSS minifier: comments/extra whitespace out, */
 function minifyCss(source) {
   const src = String(source);
   let out = '';
@@ -620,7 +650,6 @@ function minifyCss(source) {
 }
 
 // Export runtime shrink (docs/EXPORT-RUNTIME-SHRINK-WAVE30.md):
-// (1) player jo declaration-only module kabhi nahi pahunchta woh
 const PLAYER_STRING_KEYS = ['score', 'won', 'restart', 'sound'];
 const DEPTH_DELTA = { '{': [1, 0, 0], '}': [-1, 0, 0], '(': [0, 1, 0],
   ')': [0, -1, 0], '[': [0, 0, 1], ']': [0, 0, -1] };
@@ -701,28 +730,31 @@ function blankLiterals(src, replacer) {
       ? replacer(t.kind, t.text) : t.text).join(' ');
 }
 
-function tplExprText(text) {
-  let out = ' '; let i = 1;
-  while (i < text.length - 1) {
-    if (text[i] === '\\') { i += 2; continue; }
-    if (text[i] === '$' && text[i + 1] === '{') {
-      const exprEnd = scanJsTemplateExpr(text, i + 2);
-      out += refText(text.slice(i + 2, exprEnd - 1)) + ' ';
-      i = exprEnd; continue;
-    }
-    i++;
-  }
-  return out;
-}
-
 // Actual references only: comments/string/regex blanked, ${...} kept.
-function refText(src) {
-  return blankLiterals(src, (kind, text) =>
-    kind === 'template' ? tplExprText(text) : '0');
+const WORD_MATCH_RE = /[A-Za-z_$][\w$]*/g;
+function refWordCounts(src, counts = new Map()) {
+  for (const t of tokenizeJs(src)) {
+    if (t.kind === 'word' || t.kind === 'number') {
+      for (const w of t.text.match(WORD_MATCH_RE) || []) {
+        counts.set(w, (counts.get(w) || 0) + 1);
+      }
+    } else if (t.kind === 'template') {
+      const text = t.text;
+      for (let i = 1; i < text.length - 1; i++) {
+        if (text[i] === '\\') i++;
+        else if (text[i] === '$' && text[i + 1] === '{') {
+          const end = scanJsTemplateExpr(text, i + 2);
+          refWordCounts(text.slice(i + 2, end - 1), counts);
+          i = end - 1;
+        }
+      }
+    }
+  }
+  return counts;
 }
+const refWords = (src) => new Set(refWordCounts(src).keys());
 
 // Droppable, no observable effect? Data/function values only: no
-// calls except tri/triTable/freeze, no new/await/yield/delete,
 function pureVarDecl(src, decl) {
   const text = blankLiterals(src.slice(decl.start, decl.end),
     (kind) => (kind === 'template' ? '`0`' : '0'));
@@ -736,7 +768,9 @@ function pureVarDecl(src, decl) {
   if (/[A-Za-z_$][\w$]*\s*`/.test(text)) return false; // tagged template
   const eqs = text.match(/(?<![=!<>+\-*/%&|^])=(?![=>])/g);
   if (!eqs || eqs.length !== 1) return false;
-  for (const call of text.matchAll(/([A-Za-z_$][\w$]*)\s*\(/g)) {
+  // Object.keys(dataTable) bhi pure hai (MUSIC_LOOP_IDS jaisa id
+  const scan = text.replace(/\bObject\s*\.\s*keys\s*\(/g, 'freeze(');
+  for (const call of scan.matchAll(/([A-Za-z_$][\w$]*)\s*\(/g)) {
     if (!/^(tri|triTable|freeze|if|for|while|switch|catch|function|return|typeof|new|delete|void|in|of|instanceof|else|do|async|await|yield)$/.test(call[1])) {
       return false;
     }
@@ -744,38 +778,47 @@ function pureVarDecl(src, decl) {
   return true;
 }
 
-const wordSet = (text) => new Set(text.match(/[A-Za-z_$][\w$]*/g) || []);
+// Spans ek pass mein hatao (overlap: purana descending tareeka).
+function removeSpans(code, spans) {
+  const parts = [];
+  let pos = 0;
+  for (const d of [...spans].sort((a, b) => a.start - b.start)) {
+    if (d.start < pos) { // overlap: purana descending tareeka
+      let cur = code;
+      for (const x of [...spans].sort((a, b) => b.start - a.start)) {
+        cur = cur.slice(0, x.start) + cur.slice(x.end);
+      }
+      return cur;
+    }
+    parts.push(code.slice(pos, d.start));
+    pos = d.end;
+  }
+  parts.push(code.slice(pos));
+  return parts.join('');
+}
 
 // Drop declarations unreachable from roots.
 function dropDeadDecls(code, keepNames) {
   const { decls } = topDecls(code);
   if (!decls.length) return code;
   const byName = new Map(decls.map((d) => [d.name, d]));
-  let outside = code;
-  for (const d of [...decls].sort((a, b) => b.start - a.start)) {
-    outside = outside.slice(0, d.start) + outside.slice(d.end);
-  }
+  const outside = removeSpans(code, decls);
   const live = new Set(); const queue = [];
   const mark = (name) => {
     if (byName.has(name) && !live.has(name)) { live.add(name); queue.push(name); }
   };
   for (const name of keepNames) mark(name);
-  for (const name of wordSet(refText(outside))) mark(name);
+  for (const name of refWords(outside)) mark(name);
   for (const d of decls) {
     if (d.kind === 'class' || (d.kind === 'var' && !pureVarDecl(code, d))) {
       mark(d.name);
     }
   }
-  while (queue.length) {
-    const d = byName.get(queue.shift());
-    for (const name of wordSet(refText(code.slice(d.start, d.end)))) mark(name);
+  for (let head = 0; head < queue.length; head++) {
+    const d = byName.get(queue[head]);
+    for (const name of refWords(code.slice(d.start, d.end))) mark(name);
   }
-  let current = code;
-  for (const d of decls.filter((x) => !live.has(x.name))
-      .sort((a, b) => b.start - a.start)) {
-    current = current.slice(0, d.start) + current.slice(d.end);
-  }
-  return current;
+  return removeSpans(code, decls.filter((x) => !live.has(x.name)));
 }
 
 const IMPORT_LINE_RE = /^const \{([^}]*)\} = __kheluma_modules\[("[^"]*")\];$/;
@@ -783,16 +826,39 @@ const IMPORT_LINE_RE = /^const \{([^}]*)\} = __kheluma_modules\[("[^"]*")\];$/;
 function pruneImports(code, keepNames) {
   const lines = code.split('\n');
   let inHeader = true;
-  const out = [];
-  for (const line of lines) {
+  const importAt = new Map();
+  lines.forEach((line, idx) => {
     const match = inHeader ? line.match(IMPORT_LINE_RE) : null;
     if (inHeader && !match && line.trim() !== '' &&
         !/^\s*(\/\/|\/\*|\*)/.test(line)) inHeader = false;
+    if (match) importAt.set(idx, match);
+  });
+  // Har import line par poora module dobara tokenize hota tha.
+  // Line ek hi baar + header mein block comment na ho to rest ke
+  // shabd = kul − line ginti; warna purana tareeka. Natija wahi.
+  let counts = null;
+  if (importAt.size) {
+    const seen = new Map();
+    for (const l of lines) seen.set(l, (seen.get(l) || 0) + 1);
+    const head = lines.slice(0, Math.max(...importAt.keys()) + 1);
+    if ([...importAt.keys()].every((i) => seen.get(lines[i]) === 1) &&
+        !head.some((l) => l.includes('/*'))) counts = refWordCounts(code);
+  }
+  const out = [];
+  for (const [idx, line] of lines.entries()) {
+    const match = importAt.get(idx);
     if (!match) { out.push(line); continue; }
-    const restWords = wordSet(refText(lines.filter((l) => l !== line).join('\n')));
+    let restHas;
+    if (counts) {
+      const own = refWordCounts(line);
+      restHas = (local) => (counts.get(local) || 0) > (own.get(local) || 0);
+    } else {
+      const rest = refWords(lines.filter((l) => l !== line).join('\n'));
+      restHas = (local) => rest.has(local);
+    }
     const kept = match[1].split(',').map((x) => x.trim()).filter((binding) => {
       const local = binding.split(':').pop().trim();
-      return binding && (keepNames.has(local) || restWords.has(local));
+      return binding && (keepNames.has(local) || restHas(local));
     });
     if (kept.length) {
       out.push(`const { ${kept.join(', ')} } = __kheluma_modules[${match[2]}];`);
@@ -804,11 +870,8 @@ function pruneImports(code, keepNames) {
 function pureModule(code) {
   const { decls, failed } = topDecls(code);
   if (failed) return false;
-  let rest = code;
-  for (const d of [...decls].sort((a, b) => b.start - a.start)) {
-    rest = rest.slice(0, d.start) + rest.slice(d.end);
-  }
-  rest = rest.split('\n').filter((l) => !IMPORT_LINE_RE.test(l)).join('\n');
+  const rest = removeSpans(code, decls)
+    .split('\n').filter((l) => !IMPORT_LINE_RE.test(l)).join('\n');
   return minifyJs(rest).replace(/;/g, '').trim() === '';
 }
 
@@ -849,9 +912,10 @@ function shrinkRuntime(transformed) {
     }
   };
   const drain = () => {
-    while (queue.length) {
-      for (const dep of transformed.get(queue.shift()).deps) enqueue(dep);
+    for (let head = 0; head < queue.length; head++) {
+      for (const dep of transformed.get(queue[head]).deps) enqueue(dep);
     }
+    queue.length = 0;
   };
   for (const name of refs.keys()) enqueue(name);
   drain();
@@ -863,20 +927,72 @@ function shrinkRuntime(transformed) {
   const usedExports = new Map();
   const markUsed = (mod, exported) => {
     if (!usedExports.has(mod)) usedExports.set(mod, new Set());
+    const before = usedExports.get(mod).size;
     usedExports.get(mod).add(exported);
+    return usedExports.get(mod).size > before;
   };
   for (const [mod, names] of refs) {
     for (const exported of names) markUsed(mod, exported);
   }
+  // Wave 48 DCE: import tabhi used hai jab dead-decl hatne ke baad
+  const keepNamesFor = (name) => {
+    const mod = transformed.get(name);
+    const keepNames = new Set();
+    for (const exported of usedExports.get(name) || []) {
+      const local = mod.exportMap.get(exported);
+      if (local) keepNames.add(local);
+    }
+    return keepNames;
+  };
+  const prunedCache = new Map();
+  const prunedFor = (name) => {
+    const key = `${name}|${[...(usedExports.get(name) || [])].sort().join(',')}`;
+    if (!prunedCache.has(key)) {
+      const keepNames = keepNamesFor(name);
+      prunedCache.set(key, pruneImports(
+        dropDeadDecls(transformed.get(name).code, keepNames), keepNames));
+    }
+    return prunedCache.get(key);
+  };
+  const wordsCache = new Map();
+  const wordsFor = (name) => {
+    const code = prunedFor(name);
+    if (!wordsCache.has(code)) wordsCache.set(code, refWords(
+      code.split('\n').filter((l) => !IMPORT_LINE_RE.test(l)).join('\n')));
+    return wordsCache.get(code);
+  };
+  const scannedAt = new Map();
+  let changed = true;
+  while (changed) {
+    changed = false;
+    for (const name of inlined) {
+      const usedSize = (usedExports.get(name) || new Set()).size;
+      if (scannedAt.get(name) === usedSize) continue;
+      scannedAt.set(name, usedSize);
+      const mod = transformed.get(name);
+      const words = wordsFor(name);
+      const keepNames = keepNamesFor(name);
+      for (const imp of mod.imports) {
+        if (inlined.has(imp.dep) &&
+            (words.has(imp.local) || keepNames.has(imp.local)) &&
+            markUsed(imp.dep, imp.exported)) changed = true;
+      }
+      for (const re of mod.reExports) {
+        if (inlined.has(re.dep) &&
+            (usedExports.get(name) || new Set()).has(re.as) &&
+            markUsed(re.dep, re.exported)) changed = true;
+      }
+    }
+  }
   const stringsImports = new Set();
   for (const name of inlined) {
+    if (name === 'strings') continue;
     const mod = transformed.get(name);
-    for (const imp of [...mod.imports, ...mod.reExports]) {
-      if (inlined.has(imp.dep)) markUsed(imp.dep, imp.exported);
-    }
-    if (name !== 'strings') {
-      for (const imp of mod.imports) {
-        if (imp.dep === 'strings') stringsImports.add(imp.exported);
+    const words = wordsFor(name);
+    for (const imp of mod.imports) {
+      if (imp.dep === 'strings' &&
+          (words.has(imp.local) || keepNamesFor(name).has(imp.local))) {
+        stringsImports.add(imp.exported);
       }
     }
   }
@@ -886,14 +1002,12 @@ function shrinkRuntime(transformed) {
   for (const name of inlined) {
     const mod = transformed.get(name);
     const used = usedExports.get(name) || new Set();
-    const keepNames = new Set();
-    for (const exported of used) {
-      const local = mod.exportMap.get(exported);
-      if (local) keepNames.add(local);
-    }
-    let code = mod.code;
-    if (name === 'strings' && canSlimStrings) code = slimStrings(code);
-    code = pruneImports(dropDeadDecls(code, keepNames), keepNames);
+    const keepNames = keepNamesFor(name);
+    // Fixpoint wala pruned code hi final hai (strings slim ke
+    // alawa) — dobara dropDeadDecls chalana export dheema karta tha.
+    let code = name === 'strings' && canSlimStrings
+      ? pruneImports(dropDeadDecls(slimStrings(mod.code), keepNames), keepNames)
+      : prunedFor(name);
     const exportEntries = [];
     for (const [exported, local] of mod.exportMap) {
       if (!used.has(exported)) continue;
@@ -1201,6 +1315,81 @@ const FALLBACK_CSS = [
 const EXPORT_CSS = '.export-bar{display:flex;gap:6px;align-items:center;margin:6px 0}'
   + ':focus-visible{outline:3px solid #1c6b3c;outline-offset:2px}';
 
+// Runtime bundle sirf sources par nirbhar hai, game/lang par
+// nahi — aakhri bundle cache, hit sirf wahi strings (===) par.
+function buildRuntimeBundle(provided, css) {
+  const transformed = new Map();
+  for (const [name, source] of provided) {
+    const result = transformModule(name, source);
+    if (result.error) return { errors: [result.error], externalRequests: 0 };
+    transformed.set(name, result);
+  }
+  const unresolved = [];
+  for (const [name, result] of transformed) {
+    for (const dep of result.deps) {
+      if (!transformed.has(dep)) unresolved.push(`${name} -> ${dep}`);
+    }
+  }
+  if (unresolved.length) {
+    return { externalRequests: 0, errors: [err('EXPORT_MISSING_RUNTIME',
+      `unresolved ${unresolved.length} ` +
+        `import${unresolved.length === 1 ? '' : 's'}: ${unresolved.join(', ')}`)] };
+  }
+  const ordered = orderModules(transformed);
+  if (!ordered) {
+    return { externalRequests: 0,
+      errors: [err('EXPORT_CYCLE', 'runtime modules have an import cycle')] };
+  }
+
+  const findings = [];
+  scanExternal(css, 'css', findings);
+  for (const name of ordered) scanExternal(provided.get(name), `module "${name}"`, findings);
+  if (findings.length) {
+    return { externalRequests: findings.length, errors: [err(
+      'EXPORT_EXTERNAL_REF',
+      `export would load ${findings.length} external ` +
+        `resource${findings.length === 1 ? '' : 's'}: ${findings.join('; ')}`)] };
+  }
+  const urlWarnings = [];
+  for (const name of ordered) {
+    if (/https?:\/\//.test(provided.get(name))) urlWarnings.push({
+      code: 'EXTERNAL_URL_TEXT', path: name,
+      message: `module "${name}" contains a URL in text/comments (loads nothing)`,
+    });
+  }
+  if (/https?:\/\//.test(css)) urlWarnings.push({
+    code: 'EXTERNAL_URL_TEXT', path: 'css',
+    message: 'css contains a URL in text/comments (loads nothing)',
+  });
+
+  // Sirf player-reachable inline karo; external-ref/URL scans
+  // phir bhi har provided module par chalte hain.
+  const shrunk = shrinkRuntime(transformed);
+  const moduleCode = ordered.filter((name) => shrunk.has(name))
+    .map((name) => {
+      const { code, exportEntries } = shrunk.get(name);
+      return `__kheluma_modules[${JSON.stringify(name)}]=(()=>{"use strict";` +
+        escapeInlineJs(minifyJs(code)) +
+        `\nreturn{${exportEntries.join(',')}};})();`;
+    }).join('\n');
+  return { moduleCode, urlWarnings,
+    styleCss: escapeInlineCss(minifyCss(css)),
+    bootstrapCode: escapeInlineJs(minifyJs(khelumaExportBootstrap.toString())) };
+}
+
+let bundleCache = null;
+function runtimeBundle(provided, css) {
+  const entries = [...provided.entries()];
+  const hit = bundleCache && bundleCache.css === css &&
+    bundleCache.entries.length === entries.length &&
+    bundleCache.entries.every(([n, src], i) =>
+      n === entries[i][0] && src === entries[i][1]);
+  if (!hit) {
+    bundleCache = { css, entries, bundle: buildRuntimeBundle(provided, css) };
+  }
+  return bundleCache.bundle;
+}
+
 // Wave 44/45: 1024 KB nahi, kharab maan par 0 B; asal roop wahi.
 export function formatKb(bytes) {
   const n = Number.isFinite(bytes) && bytes > 0 ? bytes : 0;
@@ -1219,7 +1408,7 @@ export function exportFilename(game) {
   return gameFilename(name).replace(/\.json$/, '.html');
 }
 
-/** Single-file playable HTML export banao. buildExportHtml(game, {css, jsModules:{name:source}}, (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Single-file playable HTML export banao. buildExportHtml(game, {css, jsModules:{name:source}}, */
 export function buildExportHtml(game, runtimeSources = {}, options = {}) {
   const filename = exportFilename(game);
   const opts = typeof options === 'string' ? { lang: options }
@@ -1282,81 +1471,15 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
     );
   }
 
-  const transformed = new Map();
-  for (const [name, source] of provided) {
-    const result = transformModule(name, source);
-    if (result.error) return fail([result.error], warnings);
-    transformed.set(name, result);
-  }
-  const unresolved = [];
-  for (const [name, result] of transformed) {
-    for (const dep of result.deps) {
-      if (!transformed.has(dep)) unresolved.push(`${name} -> ${dep}`);
-    }
-  }
-  if (unresolved.length) {
-    return fail(
-      [err('EXPORT_MISSING_RUNTIME',
-        `unresolved ${unresolved.length} ` +
-          `import${unresolved.length === 1 ? '' : 's'}: ${unresolved.join(', ')}`)],
-      warnings
-    );
-  }
-  const ordered = orderModules(transformed);
-  if (!ordered) {
-    return fail([err('EXPORT_CYCLE', 'runtime modules have an import cycle')], warnings);
-  }
-
   const css =
     typeof sources.css === 'string' && sources.css.trim() ? sources.css : FALLBACK_CSS;
-
-  const findings = [];
-  scanExternal(css, 'css', findings);
-  for (const name of ordered) scanExternal(provided.get(name), `module "${name}"`, findings);
-  if (findings.length) {
-    return fail(
-      [
-        err(
-          'EXPORT_EXTERNAL_REF',
-          `export would load ${findings.length} external ` +
-            `resource${findings.length === 1 ? '' : 's'}: ${findings.join('; ')}`
-        ),
-      ],
-      warnings,
-      findings.length
-    );
+  const bundle = runtimeBundle(provided, css);
+  if (bundle.errors) {
+    return fail(bundle.errors.map((e) => ({ ...e })), warnings,
+      bundle.externalRequests);
   }
-  for (const name of ordered) {
-    if (/https?:\/\//.test(provided.get(name))) {
-      warnings.push({
-        code: 'EXTERNAL_URL_TEXT',
-        path: name,
-        message: `module "${name}" contains a URL in text/comments (loads nothing)`,
-      });
-    }
-  }
-  if (/https?:\/\//.test(css)) {
-    warnings.push({
-      code: 'EXTERNAL_URL_TEXT',
-      path: 'css',
-      message: 'css contains a URL in text/comments (loads nothing)',
-    });
-  }
-
-  // Sirf player-reachable inline karo; external-ref/URL scans
-  // phir bhi har provided module par chalte hain.
-  const shrunk = shrinkRuntime(transformed);
-  const moduleCode = ordered
-    .filter((name) => shrunk.has(name))
-    .map((name) => {
-      const { code, exportEntries } = shrunk.get(name);
-      return (
-        `__kheluma_modules[${JSON.stringify(name)}]=(()=>{"use strict";` +
-        escapeInlineJs(minifyJs(code)) +
-        `\nreturn{${exportEntries.join(',')}};})();`
-      );
-    })
-    .join('\n');
+  warnings.push(...bundle.urlWarnings.map((w) => ({ ...w })));
+  const moduleCode = bundle.moduleCode;
 
   const gameJson = escapeJsonForScript(JSON.stringify(clean));
   const title = escapeHTML(clean.name);
@@ -1365,7 +1488,7 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
     `const __KHELUMA_GAME__ = ${gameJson};`,
     'const __kheluma_modules={};',
     moduleCode,
-    `(${escapeInlineJs(minifyJs(khelumaExportBootstrap.toString()))})(${JSON.stringify(lang)});`,
+    `(${bundle.bootstrapCode})(${JSON.stringify(lang)});`,
   ].join('\n');
 
   const html = [
@@ -1377,7 +1500,7 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<title>${title} — ${escapeHTML(ui.titleBrand)}</title>`,
     `<meta name="description" content="${escapeHTML(ui.meta)}">`,
-    `<style>${escapeInlineCss(minifyCss(css))}${EXPORT_CSS}</style>`,
+    `<style>${bundle.styleCss}${EXPORT_CSS}</style>`,
     '</head>',
     '<body>',
     '<header>',

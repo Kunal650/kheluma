@@ -3,7 +3,7 @@
 
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
-/** Jin types ki aakhri copy hatana roka jaata hai: schema ko exactly ek 'start' chahiye, (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Jin types ki aakhri copy hatana roka jaata hai: schema ko exactly ek 'start' chahiye, */
 export const PROTECTED_ENTITY_TYPES = Object.freeze(['start', 'goal']);
 
 /** Erase-tap ke baad status mein dikhane wali lines, teeno bhashaon mein. */
@@ -37,7 +37,7 @@ function deepCopy(value) {
   }
 }
 
-/** Tile (tx,ty) par entity ya null: kai hon to sabse upar wali (array mein sabse baad wali — jo dikhta hai wahi… (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Tile (tx,ty) par entity ya null: kai hon to sabse upar wali (array mein sabse baad wali — jo dikhta hai wahi… */
 export function entityAt(game, tx, ty) {
   const entities = entitiesOf(game);
   if (!entities || !validTileCoord(tx, ty)) return null;
@@ -48,11 +48,7 @@ export function entityAt(game, tx, ty) {
   return null;
 }
 
-/**
- * Entity hatana roka jaayega ya nahi, aur kyun.
- * Return: 'last-start' | 'last-goal' | null (null = hat sakti hai).
- * Sirf tab rokte hain jab ye us type ki AAKHRI copy ho.
- */
+/** Entity hatana roka jaayega ya nahi, aur kyun. */
 export function protectedReason(game, entity) {
   const entities = entitiesOf(game);
   if (!entities || !isPlainObject(entity)) return null;
@@ -64,7 +60,7 @@ export function protectedReason(game, entity) {
   return count <= 1 ? `last-${entity.type}` : null;
 }
 
-/** Ek erase-tap ka faisla (game mutate NAHI hota). Niyam: pehle entity, na ho to tile. (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Ek erase-tap ka faisla (game mutate NAHI hota). Niyam: pehle entity, na ho to tile. */
 export function eraseAt(game, tx, ty) {
   if (!entitiesOf(game) || !validTileCoord(tx, ty)) return { removed: null };
   const entity = entityAt(game, tx, ty);
@@ -74,11 +70,7 @@ export function eraseAt(game, tx, ty) {
   return { removed: 'entity', entity };
 }
 
-/**
- * eraseAt() ke result ke liye status line, chuni bhasha mein
- * ('hi' default; ajnabee lang par bhi hi). Coordinator chahe to
- * ERASE_LABELS seedha bhi use kar sakta hai.
- */
+/** eraseAt() ke result ke liye status line, chuni bhasha mein */
 export function eraseLabel(result, lang) {
   const labels = ERASE_LABELS[lang] ?? ERASE_LABELS.hi;
   if (!isPlainObject(result)) return labels.nothing;

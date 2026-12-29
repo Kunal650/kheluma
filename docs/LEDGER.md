@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 297 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 302 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-29. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -724,3 +724,15 @@ Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/dow
 | 300 | Docs stale sweep + guard | PASS | guard header ke stale 287/2488 fix + header number constants se bandhe, Wave 44/45 ke 6 doc supersede note, SHARE table total label sach (demo samet), LOAD/PERF cap + share lambai + gross math guard sakht, mutation proof; docs/DOCS-STALE-SWEEP-WAVE47.md |
 
 Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **297 / 100,000 PASS**. Coordinator: board 292→297 har surface, shell comment condense (code lines identical) total 864.2 KiB headroom 55.8 KiB cap nahi badhaya initial 614.2 KiB, export pin consciously 104→106 KiB (demo 103.6 KiB, largest pahadi-rasta 108,140 B 105.6 KiB, 160 KiB gate se ~54 KiB neeche; comment condense export nahi ghataata kyunki minify comments pehle hi hataata hai), load gzip budget drift par 216→214 KiB re-tighten (measured 183,278 B), tests 2642/2642 boss re-run repo mein.
+
+## Wave 48 — export signboard warning/share paste saaf/sim coord seema/print namespace/retrospective (Tasks 301-305 PASS)
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 301 | Export signboard warning + fix | PASS | test/export-signboard-warning-wave48.test.mjs 7 tests; export warnings return hote the par app phenk deta tha (JSON par status hi nahi, HTML par sirf size) — ab sthir export-notice aria-live teeno bhasha, kata/saaf/drop alag, seema boli jaati hai sankhya invent nahi, export file ke andar warning text nahi; docs/EXPORT-SIGNBOARD-WARNING-WAVE48.md, real phone/screen-reader UNTESTED |
+| 302 | Share paste saaf aur + fix | PASS | test/share-paste-saaf-wave48.test.mjs 10 tests; chat vaakya/wrapper/zero-width/URL-encoded/fullwidth mein chipka sahi link khulta hai, har roop CRC+schema jaanch se hi khulta hai, kata/badla/caps-ulta link kabhi nahi khulta, do link par Hindi wajah; docs/SHARE-PASTE-SAAF-WAVE48.md, real phone UNTESTED |
+| 303 | Sim coord seema aur + fix | PASS | test/sim-coord-seema-wave48.test.mjs 8 tests; velocity/entity w-h/invuln/lives/timer/score/enemy/platform/camera/theme kharab maan hang/god-mode/amar/jhoothi jeet dete the — sab seema/default par, 180-tick hash 32c708e1 pehle/baad wahi, door hash pins barkarar; docs/SIM-COORD-SEEMA-WAVE48.md, real phone UNTESTED |
+| 304 | Print namespace aur + guard fix | PASS | test/print-namespace-wave48.test.mjs 11 tests; mglyph/foreign end tag/template-noscript seema/integration ignore token/style nested/svg-math color/meta namespace chhed synthetic saabit karke band, mutation proof asal poster.html, asal page leak koi nahi screen roop untouched; asal print UNTESTED |
+| 305 | Wave 46-47 retrospective | PASS | docs/RETROSPECTIVE-WAVE46-47.md ledger 287→297 sach, gate 0/10, deferred 104/106/107 barkarar, Captain650 sign-off pending sach, UNTESTED list; 12 tests |
+
+Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **302 / 100,000 PASS**. Coordinator: board 297→302 har surface, shell comment condense headroom 50.1 KiB cap nahi badhaya total 869.9 KiB initial 617.1 KiB, export DCE shrink se pin nahi badhaya (demo 103.9 KiB, largest pahadi-rasta 108,489 B 105.9 KiB pin 106 KiB se 55 B neeche, dense 127.6 KiB budget 128 KiB ke andar, 160 KiB gate se ~54 KiB neeche), load gzip budget drift par 214→212 KiB re-tighten, tests 2690/2690 boss re-run repo mein.

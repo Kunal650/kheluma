@@ -1,6 +1,4 @@
 // Kheluma tab conflict — Wave 16 Task 144 (do tab, ek hi game).
-//
-// Wahi project do tab mein khula ho to dono ka autosave (storage.js) ek
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 import { storageOps } from './storage.js'; // Task 171: shared adapter picker
 import { cleanGameName, truncateGameName } from './schema.js'; // Task 199 naam safai
@@ -38,13 +36,9 @@ export function tabConflictLabels(lang = "hi") {
 }
 export function tabConflictWarning(lang = "hi", gameName = null) {
   // textContent hai (XSS nahi), par bidi/control + cap ki safai.
-  // Task 199: schema wali safai + grapheme-safe kaat — pehle code
-  // point gin kar kaatne se family/flag emoji aadha dikh jaata tha.
   let name = null;
   if (typeof gameName === "string") {
     // Cap bada rakho taaki "kata hai" pata chale aur … lage; asal
-    // kaat neeche grapheme-safe hoti hai (cleanGameName khud 4096
-    // units se aage nahi padhta, vishaal naam par bhi bounded hai).
     const clean = cleanGameName(gameName, 4096);
     if (clean) {
       name =

@@ -1,4 +1,4 @@
-// Kheluma share card flow: share par game naam se card image apne aap banti hai (drawing thumbnail.js ki, duplicate canvas nahi). (Wave 47 comment shrink; poori jaankari docs/ mein)
+// Kheluma share card flow: share par game naam se card image apne aap banti hai (drawing thumbnail.js ki, duplicate canvas nahi).
 import { thumbnailCard } from './thumbnail.js';
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
 
@@ -16,7 +16,7 @@ function cardLang(lang) {
   return lang === 'en' || lang === 'hinglish' ? lang : 'hi';
 }
 
-/** Share card taiyaar karo (thumbnail.js reuse). opts {shareUrl, size='share', title, createCanvas}. (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Share card taiyaar karo (thumbnail.js reuse). opts {shareUrl, size='share', title, createCanvas}. */
 export function buildShareCard(game, opts = {}) {
   const card = thumbnailCard(game, { size: 'share', ...opts });
   return { ok: typeof card.dataUrl === 'string' && card.dataUrl.length > 0, ...card };
@@ -24,10 +24,7 @@ export function buildShareCard(game, opts = {}) {
 
 const MAX_CARD_DATA_URL_CHARS = 8 * 1024 * 1024;
 
-/**
- * PNG dataUrl ko bytes mein badlo (File banane ke liye). Galat
- * prefix, kharab base64 ya vishaal input par null — kabhi throw nahi.
- */
+/** PNG dataUrl ko bytes mein badlo (File banane ke liye). Galat */
 export function dataUrlToBytes(dataUrl) {
   try {
     if (typeof dataUrl !== 'string' || dataUrl.length > MAX_CARD_DATA_URL_CHARS) return null;
@@ -44,10 +41,7 @@ export function dataUrlToBytes(dataUrl) {
   }
 }
 
-/**
- * Card se PNG File banao (navigator.share ke liye). File constructor
- * injectable hai test ke liye; na mile / card kharab ho to null.
- */
+/** Card se PNG File banao (navigator.share ke liye). File constructor */
 export function shareCardFile(card, { FileCtor } = {}) {
   try {
     const Ctor = typeof FileCtor === 'function' ? FileCtor : globalThis.File;
@@ -64,10 +58,7 @@ export function shareCardFile(card, { FileCtor } = {}) {
   }
 }
 
-/**
- * Card tasveer download karwao (anchor click). doc injectable hai.
- * Returns true/false, kabhi throw nahi.
- */
+/** Card tasveer download karwao (anchor click). doc injectable hai. */
 export function downloadShareCard(doc, card) {
   try {
     if (!doc || typeof doc.createElement !== 'function' || !card?.dataUrl) return false;
@@ -83,7 +74,7 @@ export function downloadShareCard(doc, card) {
   }
 }
 
-/** Card sabse aasan tareeke se bhejo: 1) navigator.share({files}) 2) download 3) game link clipboard copy 4)… (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Card sabse aasan tareeke se bhejo: 1) navigator.share({files}) 2) download 3) game link clipboard copy 4)… */
 export async function shareCardFlow(input = {}) {
   const opts = input && typeof input === 'object' ? input : {};
   const messages = SHARE_CARD_MESSAGES[cardLang(opts.lang)];

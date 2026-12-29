@@ -184,6 +184,9 @@ test('dense bada export size fits budget (not just the 2 MiB product cap)', (t) 
   // Measured 2026-12-28: 170,858 B raw (166.9 KiB), 44,866 B gzip.
   // Wave 30 Task 211 export runtime shrink (editor-only code no
   // longer inlined): 115,595 B raw (112.9 KiB), 28,874 B gzip.
+  // Wave 48: seema code se 135,379 B ho gaya tha — budget nahi
+  // badhaya, DCE shrink (export-shrink pin comment) se 130,634 B
+  // raw (127.6 KiB), 32,237 B gzip; budget se 438 B neeche.
   // Budget re-tightened to ~+13% raw / ~+17% gzip; see
   // docs/EXPORT-RUNTIME-SHRINK-WAVE30.md.
   const RAW_BUDGET = 128 * 1024;

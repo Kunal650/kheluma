@@ -192,10 +192,11 @@ test('bug: copy-paste mein bigda sahi link phir bhi khule', () => {
     assert.equal(p.mode, 'play', h.slice(0, 40));
     assert.equal(p.game.name, 'Copy Wala', h.slice(0, 40));
   }
-  // Safai sirf alphabet ke bahar ki hai: ';'/'?' wala hissa game
-  // ka hissa nahi ban sakta, woh ab bhi invalid hai.
+  // Task 302 mein badla: ';'/'?' ke baad ka param hissa game
+  // ka hissa nahi banta, '&utm=' ki tarah alag ho jaata hai —
+  // payload CRC se jaancha jaata hai, isliye khulna surakshit.
   for (const h of [hash + ';lang=en', hash + '?x=1']) {
-    assert.equal(parseLandingHash(h, { lang: 'hi' }).mode, 'invalid', h.slice(-12));
+    assert.equal(parseLandingHash(h, { lang: 'hi' }).mode, 'play', h.slice(-12));
   }
 });
 
@@ -426,7 +427,7 @@ test('draft banner baaki ho to share boot + remix draft na mitaaye', async () =>
 
 test('source pin: safai, boot message, unsaved rok', () => {
   assert.match(shareSrc, /function cleanPayload\(payload\)/);
-  assert.match(shareSrc, /%\(20\|0a\|0d\|09\|2d\|5f\|2e\)/);
+  assert.match(shareSrc, /function normalizeSharePaste\(input\)/); // Task 302
   assert.match(appSrc, /pendingStatus = pendingStatus \? `\$\{pendingStatus\} \$\{msg\}` : msg;/);
   assert.match(appSrc, /if \(autosaver\.lastError\) \{/);
   assert.match(appSrc, /if \(autosaveInFlight > 0\) \{/);

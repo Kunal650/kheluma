@@ -101,8 +101,17 @@ test('share zip-bomb frames rejected from header / overrun / bad offset', () => 
   // Trailing garbage after a valid link breaks the CRC/length checks.
   const good = encodeShareLink(base());
   assert.equal(decodeShareHash(good.hash + 'AAAA').ok, false);
-  // Percent-encoded payload is not base64url.
-  assert.equal(decodeShareHash('#g=g1.%41%41').errors[0].code, 'SHARE_BAD_ENCODING');
+  // Wave 48 Task 302: paste safai percent-code kholti hai jo
+  // payload alphabet bante hain (%41 = 'A'), isliye '%41%41' ab
+  // 'AA' bankar frame/CRC jaanch par SHARE_CORRUPT deta hai,
+  // pehle wala SHARE_BAD_ENCODING nahi. Surakshit hai: khula
+  // payload bhi poori base64 + frame + CRC + schema jaanch se
+  // guzarta hai — kata/badla payload kabhi nahi khulta (poora
+  // percent-encoded sahi link khulta hai, ek akshar badla to
+  // SHARE_CORRUPT; %3C jaisa gair-alphabet code ab bhi reject).
+  assert.equal(decodeShareHash('#g=g1.%41%41').ok, false);
+  assert.equal(decodeShareHash('#g=g1.%41%41').errors[0].code, 'SHARE_CORRUPT');
+  assert.equal(decodeShareHash('#g=g1.%3C%3C').errors[0].code, 'SHARE_BAD_ENCODING');
 });
 
 // ------------------------------------------------- prototype pollution

@@ -1,5 +1,4 @@
 // Kheluma draft recovery (crash ke baad adhura kaam wapas).
-// Dikkat: autosave IndexedDB mein hai, par page dobara khulne par
 
 import { validateGame, MAX_JSON_BYTES } from "./schema.js";
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
@@ -45,11 +44,7 @@ function parseJSON(raw, maxChars = MAX_JSON_BYTES) {
   }
 }
 
-/**
- * Stored session flag padho. Sahi flag:
- * { state:"open"|"clean", sessionId, startedAt, heartbeatAt, endedAt }.
- * Kharab/missing ho to null — kabhi throw nahi karta.
- */
+/** Stored session flag padho. Sahi flag: */
 export function parseSessionFlag(raw) {
   const flag = parseJSON(raw, 4096);
   if (!flag || (flag.state !== "open" && flag.state !== "clean")) return null;
@@ -62,11 +57,7 @@ export function parseSessionFlag(raw) {
   };
 }
 
-/**
- * Stored draft padho: { game, savedAt, projectId } ya null.
- * Game schema se jaancha jaata hai — kharab draft banner mein kabhi
- * nahi aata aur editor mein kabhi nahi ghusta.
- */
+/** Stored draft padho: { game, savedAt, projectId } ya null. */
 export function parseDraft(raw) {
   const draft = parseJSON(raw);
   if (!draft || !validateGame(draft.game).ok) return null;
@@ -74,7 +65,6 @@ export function parseDraft(raw) {
     game: draft.game,
     savedAt: saneMs(draft.savedAt),
     // Wave 26 Task 192: bahut lambi projectId wala draft restore par
-    // BAD_ID se pending-forever ho jaata tha; aisi id chhodkar draft
     projectId:
       typeof draft.projectId === "string" &&
       draft.projectId.length > 0 &&
@@ -84,7 +74,7 @@ export function parseDraft(raw) {
   };
 }
 
-/** Banner faisla (shudh flag logic): flag "open"/missing + sahi draft -> banner; flag "clean" -> kabhi nahi; (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Banner faisla (shudh flag logic): flag "open"/missing + sahi draft -> banner; flag "clean" -> kabhi nahi; */
 export function decideRecovery({ flag = null, draft = null } = {}) {
   if (flag?.state === "clean") return { showBanner: false, reason: "clean-exit" };
   if (!draft) return { showBanner: false, reason: "no-draft" };
@@ -131,7 +121,7 @@ function defaultSessionId(nowMs) {
     .slice(2, 10)}`;
 }
 
-/** Ek page-session ki recovery: begin() pichla session jaanchkar is session ko "open" mark karta hai; (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Ek page-session ki recovery: begin() pichla session jaanchkar is session ko "open" mark karta hai; */
 export function createDraftRecovery({
   storage,
   now = () => Date.now(),
@@ -187,10 +177,9 @@ export function createDraftRecovery({
       return candidate;
     },
 
-    /** Pichla session jaancho, is session "open" mark + heartbeat. Banner na ho to purana/kharab draft hata do; (Wave 47 comment shrink; poori jaankari docs/ mein) */
+    /** Pichla session jaancho, is session "open" mark + heartbeat. Banner na ho to purana/kharab draft hata do; */
     begin() {
       // bfcache se wapas par begin() dobara: wahi session, pichla
-      // faisla waisa hi rakho, sirf heartbeat/flag taaza karo —
       if (active) {
         recovery.heartbeat();
         stopHeartbeat();
@@ -224,7 +213,7 @@ export function createDraftRecovery({
       return candidate;
     },
 
-    /** Heartbeat: flag ka timestamp taaza karo — par sirf tab jab flag abhi bhi is session ka ho (doosre tab ne le… (Wave 47 comment shrink; poori jaankari docs/ mein) */
+    /** Heartbeat: flag ka timestamp taaza karo — par sirf tab jab flag abhi bhi is session ka ho (doosre tab ne le… */
     heartbeat() {
       const current = parseSessionFlag(store.get(SESSION_FLAG_KEY));
       if (current && current.sessionId !== ownSessionId) return false;
@@ -232,10 +221,9 @@ export function createDraftRecovery({
       return writeFlag("open");
     },
 
-    /** Har edit par draft ki synchronous local copy. Game schema-valid aur size-cap ke andar ho tabhi likha jaata… (Wave 47 comment shrink; poori jaankari docs/ mein) */
+    /** Har edit par draft ki synchronous local copy. Game schema-valid aur size-cap ke andar ho tabhi likha jaata… */
     noteDraft(game, { projectId = null } = {}) {
       // Banner faisla baaki ho to naya edit crash draft overwrite
-      // na kare (pehle "wapas lao/chhod do" chune) — warna ek paint
       if (candidate.showBanner) return false;
       if (!validateGame(game).ok) return false;
       let text;
@@ -252,7 +240,6 @@ export function createDraftRecovery({
       if (text.length > MAX_JSON_BYTES) { store.remove(DRAFT_STORAGE_KEY); return false; }
       const ok = store.set(DRAFT_STORAGE_KEY, text);
       // Wave 25 Task 187: quota full par purana stale draft banner
-      // mein "adhura kaam" bankar aata tha — likhna fail to hatao.
       if (!ok) store.remove(DRAFT_STORAGE_KEY);
       return ok;
     },
@@ -262,7 +249,7 @@ export function createDraftRecovery({
       return parseDraft(store.get(DRAFT_STORAGE_KEY));
     },
 
-    /** "वापस लाओ" chuna gaya: banner-faisla khatam, draft ab is session ka hai — noteDraft phir likh sakta hai. (Wave 47 comment shrink; poori jaankari docs/ mein) */
+    /** "वापस लाओ" chuna gaya: banner-faisla khatam, draft ab is session ka hai — noteDraft phir likh sakta hai. */
     acceptDraft() {
       candidate = { showBanner: false, reason: "restored", draft: null };
     },
@@ -273,11 +260,10 @@ export function createDraftRecovery({
       candidate = { showBanner: false, reason: "discarded", draft: null };
     },
 
-    /** Saaf band hone ka nishan (pagehide). Kuch unsaved ho to nishan NAHI lagta aur false milta hai — agle open par… (Wave 47 comment shrink; poori jaankari docs/ mein) */
+    /** Saaf band hone ka nishan (pagehide). Kuch unsaved ho to nishan NAHI lagta aur false milta hai — agle open par… */
     markCleanExit({ hasUnsaved = false } = {}) {
       stopHeartbeat();
       // Unsaved ho to session "active" rehta hai (bfcache wapas
-      // par wahi candidate); saaf exit par active khatam.
       if (hasUnsaved) return false;
       const current = parseSessionFlag(store.get(SESSION_FLAG_KEY));
       if (current && current.sessionId !== ownSessionId && current.state === "open") {

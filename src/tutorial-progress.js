@@ -1,8 +1,6 @@
 // Kheluma tutorial completion tracking — sirf local.
-// 3 guided levels mein se kaun se poore hue, isi device/browser
 
 // Ids yahin hain taaki ye module lazy tutorial-levels.js ko boot
-// par static import se na kheenche (test deep-equal guard).
 export const TUTORIAL_LEVEL_IDS = Object.freeze([
   'tutorial-1-pehla-kadam', 'tutorial-2-chaabi-darwaaza',
   'tutorial-3-pehredaar-button',
@@ -17,7 +15,6 @@ export const TUTORIAL_PROGRESS_VERSION = 1;
 export const TUTORIAL_PROGRESS_LABELS = triTable({
   done: ["✓ पूरा हुआ", "✓ Completed", "✓ Poora hua"],
   // Wave 39 Task 259: done=1 par ekvachan kriya (पूरा हुआ /
-  // poora hua); 0 aur 2+ par purana bahuvachan roop waisa hi.
   progress: [(done, total) =>
       `📖 सीखो गाइड: ${done}/${total} ${done === 1 ? 'पूरा हुआ' : 'पूरे हुए'} — ये निशान सिर्फ़ इसी फ़ोन/ब्राउज़र में रहता है, कहीं भेजा नहीं जाता।`, (done, total) =>
       `📖 Tutorial progress: ${done}/${total} completed — this mark stays only on this phone/browser and is never sent anywhere.`, (done, total) =>
@@ -38,9 +35,7 @@ function adaptStorage(storage) {
   return !ops || (!ops.get && !ops.set) ? null : ops;
 }
 
-/** Tutorial-progress tracker banao. Options {storage, levelIds,
- * key}: storage localStorage ya Map shaped, na do to memory-only;
- * levelIds play order mein, baaki id ignore/drop. */
+/** Tutorial-progress tracker banao. Options {storage, levelIds, */
 export function createTutorialProgress({
   storage,
   levelIds = TUTORIAL_LEVEL_IDS,
@@ -56,7 +51,6 @@ export function createTutorialProgress({
   const known = new Set(ids);
   const store = adaptStorage(storage);
   // True while writes actually land in storage; flips false when a
-  // write fails (privacy mode/quota) so callers can be honest that
   let persisted = Boolean(store?.set);
   let completed = new Set();
 
@@ -130,7 +124,7 @@ export function createTutorialProgress({
         completed: done,
       };
     },
-    /** Ek level poora mark karke local save karo: {ok,newlyCompleted,completed,persisted}. (Wave 47 comment shrink; poori jaankari docs/ mein) */
+    /** Ek level poora mark karke local save karo: {ok,newlyCompleted,completed,persisted}. */
     markComplete(id) {
       if (!known.has(id)) {
         return {
@@ -142,10 +136,8 @@ export function createTutorialProgress({
         };
       }
       // newlyCompleted = new to this tracker (so the UI re-renders the
-      // ✓ even if another tab recorded the same finish first).
       const newlyCompleted = !completed.has(id);
       // Merge whatever another tab saved since we loaded, so its ✓
-      // is not clobbered by this tab's older in-memory set.
       const stored = readStored();
       if (stored) for (const other of stored) completed.add(other);
       completed.add(id);
@@ -159,7 +151,7 @@ export function createTutorialProgress({
         persisted,
       };
     },
-    /** Saare ✓ bhool jao (sirf is module ki key; games/projects achhoote). (Wave 47 comment shrink; poori jaankari docs/ mein) */
+    /** Saare ✓ bhool jao (sirf is module ki key; games/projects achhoote). */
     reset() {
       completed = new Set();
       let cleared = false;

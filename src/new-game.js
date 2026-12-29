@@ -1,5 +1,4 @@
 // Kheluma naya khaali game + naam badalna. Pure logic, no DOM;
-// sirf schema constants (version/tileSize schema se alag na hon).
 
 import { SCHEMA_VERSION, TILE_SIZE, TILE, cleanGameName } from "./schema.js";
 import { triTable } from './strings.js'; // Task 171: compact [hi, en, hinglish] rows
@@ -10,22 +9,17 @@ export const MAX_GAME_NAME_CHARS = 60;
 /** Khaali/na-diya gaya naam ho to ye Hindi default naam lagta hai. */
 export const DEFAULT_GAME_NAME = "मेरा नया गेम";
 
-/**
- * Blank level ka size: 32x14 tile = canvas (1024x448) ke barabar, taaki
- * phone par poora khaali level ek screen mein dikhe (audit F3).
- */
+/** Blank level ka size: 32x14 tile = canvas (1024x448) ke barabar, taaki */
 export const BLANK_GAME_WIDTH = 32;
 export const BLANK_GAME_HEIGHT = 14;
 
 // Entity id ki schema cap (schema.js MAX_ENTITY_ID_CHARS) jaisi hi seema
-// game id par bhi rakhi hai, taaki storage/project id hamesha chhota rahe.
 const MAX_GAME_ID_CHARS = 128;
 
 // Game id se control/zero-width/bidi hatao (id mein ZWJ/ZWNJ ki
-// jagah nahi). Naam safai schema cleanGameName karta hai — wahan
 const INVISIBLE_CHARS = /[\u0000-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g;
 
-/** Naam saaf karo: string hi chalegi, control/chhupe nishan hatein, zyada jagah ek space, trim, (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Naam saaf karo: string hi chalegi, control/chhupe nishan hatein, zyada jagah ek space, trim, */
 export function sanitizeGameName(name) {
   return cleanGameName(name, MAX_GAME_NAME_CHARS);
 }
@@ -33,7 +27,6 @@ export function sanitizeGameName(name) {
 let idCounter = 0;
 
 // Unique-ish id: samay + counter + chhota random hissa. Counter ki wajah se
-// ek hi millisecond mein bane do game ki id bhi alag hogi. Test ko is par
 function freshGameId() {
   idCounter += 1;
   const rand = Math.floor(Math.random() * 0xffffff).toString(36);
@@ -45,7 +38,7 @@ function sanitizeGameId(id) {
   return id.replace(INVISIBLE_CHARS, "").trim().slice(0, MAX_GAME_ID_CHARS);
 }
 
-/** Naya khaali, turant khelne layak game: neeche solid floor, baayein start, daayein goal — validateGame PASS, (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Naya khaali, turant khelne layak game: neeche solid floor, baayein start, daayein goal — validateGame PASS, */
 export function createBlankGame(name, options = {}) {
   const width = BLANK_GAME_WIDTH;
   const height = BLANK_GAME_HEIGHT;
@@ -86,7 +79,6 @@ export function createBlankGame(name, options = {}) {
 
 function renameError(code, message, labelKey) {
   // message (English, developer ke liye) ke saath creator ko dikhane
-  // wali hi/en/hinglish line bhi — NEW_GAME_LABELS se, ek hi jagah.
   return {
     code,
     message,
@@ -96,7 +88,7 @@ function renameError(code, message, labelKey) {
   };
 }
 
-/** Game ka naam badlo (usi object par). {ok,name,errors}: ok par name sanitise kiya naya naam; (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** Game ka naam badlo (usi object par). {ok,name,errors}: ok par name sanitise kiya naya naam; */
 export function renameGame(game, name) {
   let oldName = "";
   try {
@@ -137,7 +129,7 @@ export function renameGame(game, name) {
   return { ok: true, name: clean, errors: [] };
 }
 
-/** UI labels hi/en/hinglish. confirmNewGame mein "purana game safe rahega" jaanboojh kar NAHI — woh coordinator… (Wave 47 comment shrink; poori jaankari docs/ mein) */
+/** UI labels hi/en/hinglish. confirmNewGame mein "purana game safe rahega" jaanboojh kar NAHI — woh coordinator… */
 export const NEW_GAME_LABELS = triTable({
   newGameButton: ["➕ नया गेम", "➕ New game", "➕ Naya game"],
   namePrompt: ["नए गेम का नाम लिखो", "Write a name for your new game", "Naye game ka naam likho"],
