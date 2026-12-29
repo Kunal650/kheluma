@@ -28,8 +28,7 @@ export function qrModulePx(displayPx, size) {
   return displayPx / (size + QR_QUIET_ZONE_MODULES * 2);
 }
 
-/** Chhoti screen QR size hisaab (styles.css): cap 560,
- * fullscreen min(vw,vh-chrome); galat input=0. Scan UNTESTED. */
+/** Chhoti screen QR size hisaab (styles.css): cap 560, */
 export function qrDisplayPlan({ size, containerWidth, viewportWidth, viewportHeight } = {}) {
   const inlinePx = Number.isFinite(containerWidth) && containerWidth > 0
     ? Math.min(containerWidth, QR_INLINE_MAX_PX)
@@ -441,8 +440,7 @@ class QrMatrix {
   }
 }
 
-/** Encode text (byte mode, EC M, smallest version):
- * {ok,version,size,mask,modules} ya {ok:false,error}. Truncate nahi. */
+/** Encode text (byte mode, EC M, smallest version): */
 export function encodeQR(text) {
   if (typeof text !== 'string' || text.length === 0) {
     return {
@@ -501,8 +499,7 @@ export function encodeQR(text) {
   };
 }
 
-/** Standalone SVG (quiet zone samet). opts scale/border/dark/
- * light/label/decorative. Colours verbatim — trusted literals hi. */
+/** Standalone SVG (quiet zone samet). opts scale/border/dark/ */
 export function qrToSVG(text, opts = {}) {
   const encoded = encodeQR(text);
   if (!encoded.ok) return encoded;
@@ -538,8 +535,7 @@ export function qrToSVG(text, opts = {}) {
 
 const wiredQrOverlays = new WeakSet();
 
-/** Bada QR view: tap/zoom fullscreen; band button/khaali tap/
- * Escape band; focus sambhala. Na mile to null. {open,close,isOpen}. */
+/** Bada QR view: tap/zoom fullscreen; band button/khaali tap/ */
 export function wireShareQrZoom({ qrEl, zoomButton, overlay, closeButton, doc } = {}) {
   if (!zoomButton || !overlay) return null;
   const isOpen = () => overlay.hidden === false;

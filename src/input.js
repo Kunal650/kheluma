@@ -18,6 +18,8 @@ const KEY_MAP = Object.freeze({
 
 /** KeyboardEvent.code -> action ya null. */
 export function keyToAction(code) {
+  // Wave51: non-string code (null-proto object samet) throw na
+  if (typeof code !== 'string') return null;
   return Object.prototype.hasOwnProperty.call(KEY_MAP, code) ? KEY_MAP[code] : null;
 }
 
@@ -39,16 +41,22 @@ export function attachKeyboard(target, state) {
       typeof target.removeEventListener !== 'function') {
     throw new TypeError('attachKeyboard: target must be an EventTarget');
   }
+  // Wave51: frozen/kharab state handler throw na kare.
+  const st = state && (typeof state === 'object' || typeof state === 'function')
+    ? state : createInputState();
+  const set = (action, value) => {
+    try { st[action] = value; } catch { /* frozen state: chup */ }
+  };
   const onKeyDown = (event) => {
     const action = keyToAction(event && event.code);
     if (!action || isFormControlKeyEvent(event)) return;
     if (typeof event.preventDefault === 'function') event.preventDefault();
-    state[action] = true;
+    set(action, true);
   };
   const onKeyUp = (event) => {
     const action = keyToAction(event && event.code);
     if (!action) return;
-    state[action] = false; // focus badla ho tab bhi key atke nahi
+    set(action, false); // focus badla ho tab bhi key atke nahi
     if (isFormControlKeyEvent(event)) return;
     if (typeof event.preventDefault === 'function') event.preventDefault();
   };

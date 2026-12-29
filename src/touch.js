@@ -48,19 +48,29 @@ function findTouchElements(root) {
 
 /** [data-touch] elements inputState se bandho. */
 export function bindTouchButtons(root, inputState) {
-  const state = inputState || {};
-  for (const a of ACTIONS) if (typeof state[a] !== "boolean") state[a] = false;
+  // Wave51: frozen/kharab state bind/press throw na kare.
+  const state = inputState &&
+    (typeof inputState === "object" || typeof inputState === "function")
+    ? inputState : {};
+  const set = (a, value) => {
+    try { state[a] = value; } catch { /* frozen state: chup */ }
+  };
+  for (const a of ACTIONS) {
+    let current;
+    try { current = state[a]; } catch { current = undefined; }
+    if (typeof current !== "boolean") set(a, false);
+  }
   const holders = { left: new Set(), right: new Set(), jump: new Set() };
   const bindings = [];
   const press = (a, el, ev) => {
     ev?.preventDefault?.();
     try { el.setPointerCapture?.(ev?.pointerId); } catch { /* best-effort */ }
-    holders[a].add(el); state[a] = true;
+    holders[a].add(el); set(a, true);
   };
   const release = (a, el, ev) => {
     ev?.preventDefault?.();
     holders[a].delete(el);
-    if (!holders[a].size) state[a] = false;
+    if (!holders[a].size) set(a, false);
   };
   for (const el of findTouchElements(root)) {
     const a = actionOf(el);
@@ -81,7 +91,7 @@ export function bindTouchButtons(root, inputState) {
     for (const [el, a, h] of bindings) {
       for (const [t, fn] of Object.entries(h)) el.removeEventListener?.(t, fn);
       holders[a].delete(el);
-      if (!holders[a].size) state[a] = false;
+      if (!holders[a].size) set(a, false);
     }
     bindings.length = 0;
   };

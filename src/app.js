@@ -1558,23 +1558,48 @@ export function boot(doc = document) {
     draw();
   });
 
-  let runtimeCache = null;
-  async function loadRuntimeSources(requiredModules) {
-    if (runtimeCache) return runtimeCache;
-    // Task 311: 404/khaali runtime text module ban
-    const fetchText = async (url, needText) => {
-      const res = await fetch(url);
-      if (res && res.ok === false) throw new Error(`runtime ${res.status}`);
-      const text = await res.text();
-      if (needText && !text) throw new Error('runtime empty');
-      return text;
-    };
-    const jsModules = {};
-    for (const name of [...requiredModules, 'sfx']) {
-      jsModules[name] = await fetchText(`src/${name}.js`, true);
-    }
-    runtimeCache = { css: await fetchText('styles.css', false), jsModules };
-    return runtimeCache;
+  // Task 316: safal module alag-alag cache (ek fail ho
+  // to retry sirf bacha hua maange), do click ek hi load,
+  // sfx/css optional — fail par degraded export, agle
+  // export par self-heal ki koshish.
+  const runtimeCache = { css: null, jsModules: {} };
+  let runtimePromise = null;
+  function loadRuntimeSources(requiredModules) {
+    if (runtimePromise) return runtimePromise;
+    runtimePromise = (async () => {
+      const fetchText = async (url) => {
+        const res = await fetch(url, {
+          signal: globalThis.AbortSignal?.timeout?.(30000),
+        });
+        if (res && res.ok === false) throw new Error(`runtime ${res.status}`);
+        // Task 316: 200 HTML/JSON error page module nahi.
+        const type = res?.headers?.get?.('content-type') || '';
+        if (/text\/html|application\/json/i.test(type)) {
+          throw new Error('runtime type');
+        }
+        const text = await res.text();
+        const head = typeof text === 'string' ? text.trimStart() : '';
+        if (!head || head.startsWith('<')) throw new Error('runtime empty');
+        return text;
+      };
+      for (const name of requiredModules) {
+        if (!(name in runtimeCache.jsModules)) {
+          runtimeCache.jsModules[name] = await fetchText(`src/${name}.js`);
+        }
+      }
+      if (!('sfx' in runtimeCache.jsModules)) {
+        try {
+          runtimeCache.jsModules.sfx = await fetchText('src/sfx.js');
+        } catch { /* awaaz bina export chale */ }
+      }
+      if (runtimeCache.css === null) {
+        try { runtimeCache.css = await fetchText('styles.css'); }
+        catch { /* fallback css exporter mein hai */ }
+      }
+      return { css: runtimeCache.css ?? '',
+        jsModules: { ...runtimeCache.jsModules } };
+    })().finally(() => { runtimePromise = null; });
+    return runtimePromise;
   }
   el('export-html')?.addEventListener('click', async () => {
     exportSeq += 1; // Task 306: aakhiri click ka sach screen par

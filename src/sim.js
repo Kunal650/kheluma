@@ -1098,17 +1098,31 @@ function stepOnce(state, input, dt) {
   p.jumpHeld = jump;
 }
 
+// Wave51: input ek baar snapshot — throwing getter/proxy frame
+// loop na tode (hang), beech-frame mutation disha na badle.
+function snapshotInput(input) {
+  const read = (key) => {
+    try {
+      return !!(input && input[key] === true);
+    } catch {
+      return false;
+    }
+  };
+  return { left: read('left'), right: read('right'), jump: read('jump') };
+}
+
 /** Advance the simulation. `input` is { left, right */
 export function stepSim(state, input, dt = PHYSICS.fixedDt) {
   state.events = [];
   sanitizeState(state); // Wave48
   if (!Number.isFinite(dt) || dt <= 0) return state;
+  const snap = snapshotInput(input);
   let remaining = Math.min(dt, 60); // Wave46: huge dt hang na kare
   while (remaining > EPS) {
     const h = remaining >= PHYSICS.fixedDt - 1e-9
       ? PHYSICS.fixedDt
       : remaining;
-    stepOnce(state, input, h);
+    stepOnce(state, snap, h);
     remaining -= h;
     if (state.dead || state.won) break;
   }

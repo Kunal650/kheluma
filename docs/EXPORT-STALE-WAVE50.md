@@ -1,5 +1,12 @@
 # Export Stale Kinare — Wave 50 Task 311
 
+> **Wave 51 sweep note:** neeche test hisse mein likha
+> "poora suite green ka daava nahi hai — coordinator integrate
+> par chalaye" aur backup-reminder fail integration se pehle ki haalat
+> hai — Wave 50 integration ho gaya; current size naap
+> `docs/PERF-GATE.md` ke Wave 50 re-naap mein hai. Ye doc us samay ka record hai. Real
+> phone/screen-reader ab bhi UNTESTED hai.
+
 Wave 49 Task 306 ne `exportSeq` token se der wale HTML
 export ka stale completion fix kiya tha
 (`docs/EXPORT-NOTICE-WAVE49.md`). Ye task uske aage ke

@@ -1,6 +1,6 @@
 # LEDGER — 100,000 Agents
 
-**Board: 312 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
+**Board: 317 / 100,000 PASS · Users 0 · Revenue ₹0 · Cost ₹0**
 Updated: 2026-12-29. Idea locked: Browser Game Maker (Kheluma working name — Captain650 PASS name+pricing with conditions: descriptor "Kheluma: make 2D games in your browser", never play-and-earn positioning, final trademark/domain/handle checks before public lock, currency-labelled gross math, free sample pack + clear pack licence). Repo live public 2026-12-28: github.com/Kunal650/kheluma (Tasks 1-10 pushed; Tasks 11-20 built locally, boss syncs + pushes after review).
 
 ## Counting rules
@@ -760,3 +760,15 @@ Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/dow
 | 315 | Wave 48-49 retrospective | PASS | docs/RETROSPECTIVE-WAVE48-49.md ledger 297→307 sach, gate 0/10, deferred 104/106/107 barkarar, Captain650 sign-off pending sach, UNTESTED list; 12 tests |
 
 Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download/clipboard UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **312 / 100,000 PASS**. Coordinator: board 307→312 har surface, shell comment condense headroom 52.2 KiB cap nahi badhaya total 867.8 KiB initial 616.0 KiB gzip-sum 193.5 KiB, export pin 106 KiB nahi badhaya (demo 102,782 B 100.4 KiB, largest pahadi-rasta 104,869 B 102.4 KiB pin se 3,675 B neeche, 160 KiB gate se ~58 KiB neeche), load raw 595,979 B gzip 178,905 B, tests 2791/2791 boss re-run repo mein.
+
+## Wave 51 — export runtime fail/share do-link/sim input boolean/print annotation/docs stale sweep (Tasks 316-320 PASS)
+
+| # | Task | Verdict | Evidence |
+|---|---|---|---|
+| 316 | Export runtime fail aur + fix | PASS | test/export-runtime-fail-wave51.test.mjs 17 tests; 200 HTML/whitespace/partial module par tooti file "safal" download hoti thi (content-type/body/export-naam jaanch, CSP seema doc mein sach), optional sfx/css fail par poora export fail hota tha (ab degraded + self-heal refetch), ek module fail par sab dobara fetch/do click do load (per-module cache + ek in-flight + 30s timeout); docs/EXPORT-RUNTIME-FAIL-WAVE51.md, real phone UNTESTED |
+| 317 | Share do-link aur + fix | PASS | test/share-do-link-wave51.test.mjs 10 tests; encoded/QP doosra link aur Roman-chipka bare doosra link chhupa tha, king=g1. nishan match kha jaata tha, budget sab roop milakar 8 — sab fix, do-link faisla CRC se, kata/badla kabhi nahi khulta; docs/SHARE-DO-LINK-WAVE51.md, real phone UNTESTED |
+| 318 | Sim input boolean aur + fix | PASS | test/sim-input-boolean-wave51.test.mjs 9 tests; throwing/mutating getter input hang/disha-badal, keyboard/touch frozen-kharab state throw — snapshotInput + write guard fix, hash 32c708e1 barkarar; docs/SIM-INPUT-BOOLEAN-WAVE51.md, real phone UNTESTED |
+| 319 | Print annotation aur + guard fix | PASS | test/print-annotation-wave51.test.mjs 6 tests; integration point ke andar basefont/bgsound/isindex/frameset guard stack rok kar nakli shield asal maan leta tha — synthetic saabit karke band, mutation proof asal poster.html, asal page leak koi nahi screen roop untouched; asal print UNTESTED |
+| 320 | Docs stale sweep | PASS | test/docs-stale-sweep-wave51.test.mjs 5 tests; Wave 49/50 chhah docs par supersede note, LOAD duplicate hisaab + sim.js byte + PERF export byte hisaab guard bandhe, mutation proof; docs/DOCS-STALE-SWEEP-WAVE51.md |
+
+Honest limits: real phone/screen-reader/speaker UNTESTED, asal QR scan/print/download/clipboard UNTESTED, pilot gate 0/10, users 0, revenue ₹0, cost ₹0. Ledger **317 / 100,000 PASS**. Coordinator: board 312→317 har surface, shell comment condense headroom 51.6 KiB cap nahi badhaya total 868.4 KiB initial 617.8 KiB gzip-sum 193.9 KiB, export pin 106 KiB nahi badhaya (demo 103,347 B 100.9 KiB, largest pahadi-rasta 105,506 B 103.0 KiB pin se 3,038 B neeche, 160 KiB gate se ~57 KiB neeche), load raw 597,846 B gzip 179,314 B, tests 2838/2838 boss re-run repo mein.

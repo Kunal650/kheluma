@@ -1,5 +1,14 @@
 # Share Paste Aur Roop — Wave 49 (Task 307)
 
+> **Wave 51 sweep note:** neeche seema (separator run 64,
+> bullet-skip jod 64) aur "do link ek saath nahi khulte" wala
+> duplicate pin Wave 50 Task 312 mein badla
+> (`docs/SHARE-PASTE-WAVE50.md`) — ek hi sahi game CRC se sabit
+> ho to khulta hai, do alag sahi ab bhi duplicate wajah dete
+> hain; jod budget ab payload lambai ke hisaab se hai.
+> Kata/badla kabhi nahi khulta, woh barkaraar hai. Ye doc us
+> samay ka record hai. Real phone/browser ab bhi UNTESTED hai.
+
 Wave 48 (`docs/SHARE-PASTE-SAAF-WAVE48.md`, Task 302) ne vaakya
 mein chipka link, wrapper, aakhir ke nishan, chhupe nishan,
 URL-encoded roop aur scheme/`#` roop saaf kiye the. Is task

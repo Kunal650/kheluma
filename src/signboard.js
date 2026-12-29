@@ -250,8 +250,7 @@ export function setSignboardText(entity, text) {
   };
 }
 
-/** Board sandesh har bhasha mein; purana textHi/textEn bhi
- * yahin se, 280 display cap ke saath. */
+/** Board sandesh har bhasha mein; purana textHi/textEn bhi */
 export function getSignboardText(entity, lang = 'hi') {
   return signboardText(entity, lang === 'en' ? 'en' : 'hi');
 }

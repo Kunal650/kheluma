@@ -1,5 +1,17 @@
 # Export Notice Kinare — Wave 49 Task 306
 
+> **Wave 51 sweep note:** neeche test hisse mein likha
+> `export-shrink` budget pin fail (haveli-escape 109122 B >
+> pin 108544 B) aur "poora suite nahi chalaya" integration se
+> pehle ki haalat hai — Wave 49/50 integration par export
+> shrink se demo/largest pin ke andar aaya (pin nahi badhaya);
+> current naap `docs/PERF-GATE.md` ke Wave 50 re-naap mein hai.
+> Async stale kinare (404/khaali runtime, undo, bhasha pending
+> ke dauraan) Wave 50 Task 311 mein aage band hue
+> (`docs/EXPORT-STALE-WAVE50.md`); reference-snapshot seema ab
+> bhi waisi hai. Ye doc us samay ka record hai. Real
+> phone/screen-reader ab bhi UNTESTED hai.
+
 Wave 48 Task 301 ne export (JSON/HTML) signboard warning
 sthir `#export-notice` (role=status, aria-live=polite) mein
 dikhayi thi. Ye task usi notice ke kinare jaanchta hai:

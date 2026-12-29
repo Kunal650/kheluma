@@ -632,7 +632,6 @@ export function encodeShareLink(game, baseUrl = '') {
     typeof baseUrl !== 'string' ||
     baseUrl.length > MAX_BASE_URL_CHARS ||
     /[\s\u0000-\u001f\u007f]/.test(baseUrl) ||
-    // Task 195: javascript:/data:/protocol-relative
     /^(?:[a-z][a-z0-9+.-]*:)?\/\//i.test(baseUrl) &&
       !/^(?:https?|file):\/\//i.test(baseUrl) ||
     /^[a-z][a-z0-9+.-]*:/i.test(baseUrl) &&
@@ -672,7 +671,6 @@ export function encodeShareLink(game, baseUrl = '') {
 /** Paste ki chhupi gadbad saaf karo (Task 302/307): */
 const INVISIBLE_RE =
   /[\u0000-\u0008\u000e-\u001f\u007f-\u0084\u0086-\u009f\u00ad\u034f\u061c\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufe00-\ufe0f\ufeff\u{E0000}-\u{E007F}\u{E0100}-\u{E01EF}]/gu;
-// Task 307: HTML named entity jo link ke nishan ban
 const NAMED_ENTITIES = {
   num: '#', equals: '=', period: '.', sol: '/', colon: ':', semi: ';',
   comma: ',', hyphen: '-', lowbar: '_', plus: '+', ast: '*', excl: '!',
@@ -689,17 +687,14 @@ function asciiEntity(code, whole) {
 export function normalizeSharePaste(input) {
   if (typeof input !== 'string') return '';
   return input
-    // Terminal copy: OSC8 mein asal URL (aaspas spa
     .replace(/\u001b\]8;;([^\u0007\u001b]*)(?:\u0007|\u001b\\)/g, ' $1 ')
     .replace(/\u001b\][^\u0007\u001b]*(?:\u0007|\u001b\\)/g, ' ')
     .replace(/\u001b\[[0-9;]*[A-Za-z]/g, '')
-    // Keycap emoji poora emoji hai, chipka ank nahi
     .replace(/[0-9#*]\ufe0f?\u20e3/g, '')
     .replace(INVISIBLE_RE, '')
     .replace(/[\uff01-\uff5e]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
     .replace(/\u3000/g, ' ')
     .replace(/\u3002/g, '.')
-    // Task 307: HTML numeric entity + JSON/JS escap
     .replace(/&#(\d{1,7});/g, (m, dec) => asciiEntity(Number(dec), m))
     .replace(/&#x([0-9a-f]{1,6});/gi, (m, hex) => asciiEntity(parseInt(hex, 16), m))
     .replace(/\\u([0-9a-f]{4})/gi, (m, hex) => asciiEntity(parseInt(hex, 16), m))
@@ -724,7 +719,6 @@ function cleanPayload(payload) {
     });
   }
   s = s.replace(/\s+/g, '').replace(/\+/g, '-').replace(/\//g, '_');
-  // 'g1.' ka separator dot na kate — khaali payload
   if (/^g1\./i.test(s)) {
     return s.slice(0, 3) + s.slice(3).replace(/[^A-Za-z0-9\-_=]+$/, '');
   }
@@ -750,7 +744,10 @@ function findShareMarkers(s) {
   let m;
   while ((m = re.exec(s)) !== null) {
     const before = m.index > 0 ? s[m.index - 1] : '';
-    if (/[A-Za-z0-9]/.test(before)) continue;
+    if (/[A-Za-z0-9]/.test(before)) {
+      re.lastIndex = m.index + 1;
+      continue;
+    }
     markers.push(m.index + m[0].length);
   }
   return markers;
@@ -771,7 +768,6 @@ function qpDecode(s) {
 function sharePasteText(input) {
   let s = normalizeSharePaste(input);
   if (findShareMarkers(s).length === 0) {
-    // Nishan chhupa ho to parat kholo: URL-encoded,
     for (const decoded of [
       structuralPercentDecode(s),
       qpDecode(s),
@@ -786,10 +782,51 @@ function sharePasteText(input) {
   return s;
 }
 
+/** Roman shabd se chipke bare nishan (khelog1....): akele */
+function bareGluedMarkers(s, markerEnds) {
+  const ends = new Set(markerEnds);
+  const bare = [];
+  const re = /g[1\u0967١]\s*[.:]\s*/gi;
+  let m;
+  while ((m = re.exec(s)) !== null) {
+    const end = m.index + m[0].length;
+    if (ends.has(end)) continue;
+    if (!/[A-Za-z]{2,}$/.test(s.slice(Math.max(0, m.index - 32), m.index))) {
+      continue;
+    }
+    bare.push(end);
+  }
+  return bare;
+}
+
+function shareCandidates(s) {
+  const markers = findShareMarkers(s);
+  const bare = bareGluedMarkers(s, markers);
+  return { markers, bare, total: markers.length + bare.length };
+}
+
+/** Ek parat khule roop: URL-encoded / quoted-printable. */
+function shareVariantTexts(s) {
+  const out = [];
+  for (const variant of [
+    structuralPercentDecode(s),
+    qpDecode(s),
+    qpDecode(structuralPercentDecode(s)),
+  ]) {
+    if (variant !== s && !out.includes(variant)) out.push(variant);
+  }
+  return out;
+}
+
 /** Paste mein kitne share nishan hain (0 = share li */
 export function sharePasteMarkerCount(input) {
   if (typeof input !== 'string' || input.length > MAX_SHARE_INPUT_CHARS) return 0;
-  return findShareMarkers(sharePasteText(input)).length;
+  const s = sharePasteText(input);
+  let count = shareCandidates(s).total;
+  for (const variant of shareVariantTexts(s)) {
+    count = Math.max(count, shareCandidates(variant).total);
+  }
+  return count;
 }
 
 /** Roman shabd se chipka bare payload (khelog1...., */
@@ -799,7 +836,6 @@ function bareShareLike(s) {
   let count = 0;
   while ((m = re.exec(s)) !== null && count < 8) {
     count++;
-    // Pehle kam se kam do akshar ka Roman shabd chi
     if (!/[A-Za-z]{2,}$/.test(s.slice(Math.max(0, m.index - 32), m.index))) {
       continue;
     }
@@ -815,7 +851,6 @@ export function hasSharePasteMarker(input) {
   const s = sharePasteText(input);
   if (findShareMarkers(s).length > 0 || bareShareLike(s) ||
       /(?:^|[^A-Za-z0-9])g\s*=\s*(?:$|[&;?#])/.test(s)) return true;
-  // Dohra URL-encoded link khulta nahi, par share-j
   const twice = structuralPercentDecode(s.replace(/%25/gi, '%'));
   return twice !== s && findShareMarkers(twice).length > 0;
 }
@@ -843,7 +878,6 @@ function tokenSegmentsDetailed(s, start) {
     }
     if (seg === '') break;
     segments.push(seg);
-    // Separator (Task 307): token-akshar chhod koi
     let j = i;
     let sep = '';
     while (j < s.length && sep.length < 64) {
@@ -892,7 +926,6 @@ function tokenVariants(token) {
   if (plus > 0) push(token.slice(0, plus));
   const slash = token.indexOf('/');
   if (slash > 0) push(token.slice(0, slash));
-  // Task 307: payload ke beech quoted-printable aks
   if (/=[0-9A-Fa-f]{2}/.test(token)) push(qpDecode(token));
   return out;
 }
@@ -940,7 +973,6 @@ function hindiDigitText(text) {
 /** Ek nishan ke baad ke tukdo se game kholne ki kos */
 function tryShareMarker(s, start) {
   const fail = (errors, warnings = []) => ({ ok: false, game: null, errors, warnings });
-  // Payload ka pehla ank Hindi ank ban gaya ho to w
   let segStart = start;
   while (segStart < s.length &&
       hindiDigitText(s[segStart]) !== '') segStart++;
@@ -951,7 +983,6 @@ function tryShareMarker(s, start) {
     return fail([err('SHARE_BAD_ENCODING', 'share payload is not valid base64url')]);
   }
   const trailingDigits = hindiDigitText(trailing);
-  // Ummeedvaar: pehla tukda (shabd alag), phir wrap
   const joins = [];
   let prefixJoins = [];
   if (segments[0].length > 20000) {
@@ -978,15 +1009,12 @@ function tryShareMarker(s, start) {
         lastLen: segments[segments.length - 1].length,
       });
     }
-    // Task 307/312 jod-ummeedvaar; har ek CRC+schem
     const maxK = Math.min(segments.length, 32);
-    // (a) Aakhir chipka '-'/ '=' hata kar jod.
     for (let k = 2; k <= maxK; k++) {
       joins.push(segments.slice(0, k)
         .map((seg, idx) => (idx < k - 1 ? seg.replace(/[-=]$/, '') : seg))
         .join(''));
     }
-    // (b) Smart-dash asal '-' tha: utne '-' wala jo
     const dashCount = (sep) =>
       (sep.match(/[\u2010\u2011\u2012\u2013\u2015\u2212]/g) || []).length;
     if (separators.some((sep) => dashCount(sep) > 0 || sep.includes('\u2014'))) {
@@ -1002,7 +1030,6 @@ function tryShareMarker(s, start) {
         }
       }
     }
-    // (c) Payload ka ank Hindi ank ban gaya ho (Tas
     if (separators.some((sep) => hindiDigitText(sep) !== '')) {
       for (let k = 2; k <= maxK; k++) {
         let joinedDigit = segments[0];
@@ -1012,7 +1039,6 @@ function tryShareMarker(s, start) {
         joins.push(joinedDigit);
       }
     }
-    // (d) Beech ka junk tukda chhod kar jod (Task 3
     const joinedLen = segments.slice(0, maxK)
       .reduce((n, seg) => n + seg.length, 0);
     const skipBudget = joinedLen > 8000 ? 32 : joinedLen > 2000 ? 128 : 512;
@@ -1029,7 +1055,6 @@ function tryShareMarker(s, start) {
       }
     }
   }
-  // Kinare ke Hindi ank (pehla/aakhri ank badla ho)
   if (leadingDigits) {
     for (const { join } of prefixJoins) joins.push(leadingDigits + join);
   }
@@ -1052,9 +1077,7 @@ function tryShareMarker(s, start) {
     const result = attempt(join);
     if (result) return result;
   }
-  // Task 312: Roman shabd link se chipak jaye (urlk
   for (const { join, lastLen } of prefixJoins) {
-    // Shabd aakhri tukde ke andar chipka ho, poora
     for (let strip = 3; strip <= 12 && strip < lastLen &&
         strip < join.length - 7; strip++) {
       const suffix = join.slice(-strip);
@@ -1081,44 +1104,38 @@ export function decodeShareHash(input) {
     return fail([err('SHARE_EMPTY', 'no share payload found')]);
   }
   const s = sharePasteText(input);
-  const markers = findShareMarkers(s);
+  const candidates = shareCandidates(s);
   const duplicate = () => fail([
     err('LANDING_DUPLICATE_GAME', 'share text carries more than one game'),
   ]);
-  if (markers.length > 8) return duplicate();
-  if (markers.length >= 1) {
-    // Task 312: do nishan hon to faisla CRC kare —
+  if (candidates.total > 8) return duplicate();
+  if (candidates.total >= 1) {
     const successes = new Map();
     let firstError = null;
-    for (const marker of markers) {
-      const result = tryShareMarker(s, marker);
-      if (result.ok) successes.set(JSON.stringify(result.game), result);
-      else if (!firstError) firstError = result.errors;
+    let multiCandidate = candidates.total > 1;
+    const scan = (text, cand) => {
+      for (const marker of [...cand.markers, ...cand.bare]) {
+        const result = tryShareMarker(text, marker);
+        if (result.ok) successes.set(JSON.stringify(result.game), result);
+        else if (!firstError) firstError = result.errors;
+      }
+    };
+    scan(s, candidates);
+    for (const variant of shareVariantTexts(s)) {
+      const variantCandidates = shareCandidates(variant);
+      if (variantCandidates.total <= candidates.total) continue;
+      if (variantCandidates.total > 8) return duplicate();
+      multiCandidate = true;
+      scan(variant, variantCandidates);
     }
     if (successes.size === 1) return [...successes.values()][0];
-    if (successes.size > 1 || markers.length > 1) return duplicate();
+    if (successes.size > 1 || multiCandidate) return duplicate();
     return fail(firstError);
   }
-  // Task 312: bare payload Roman shabd se chipka ho
-  const bareRe = /g[1\u0967١]\s*[.:]\s*/gi;
-  const bareSuccesses = new Map();
-  let bare;
-  let bareCount = 0;
-  while ((bare = bareRe.exec(s)) !== null && bareCount < 8) {
-    bareCount++;
-    // Pehle Roman shabd chipka ho; dohra-encoded ro
-    if (!/[A-Za-z]{2,}$/.test(
-        s.slice(Math.max(0, bare.index - 32), bare.index))) continue;
-    const result = tryShareMarker(s, bare.index + bare[0].length);
-    if (result.ok) bareSuccesses.set(JSON.stringify(result.game), result);
-  }
-  if (bareSuccesses.size === 1) return [...bareSuccesses.values()][0];
-  if (bareSuccesses.size > 1) return duplicate();
   if (/(?:^|[^A-Za-z0-9])g\s*=\s*(?:$|[&;?#])/.test(s)) {
     return fail([err('SHARE_EMPTY', 'no share payload found')]);
   }
   const payload = extractPayload(s);
-  // Task 296: 'G1.' haath se type kiya prefix bhi c
   if (payload.slice(0, 3).toLowerCase() !== 'g1.') {
     return fail([err('SHARE_BAD_FORMAT', 'share payload must start with "g1."')]);
   }
@@ -1152,7 +1169,6 @@ export function remixCopy(game, { lang = 'hi', idGen } = {}) {
   }
   const { game: copy } = sanitizeGame(game);
   const suffix = lang === 'en' ? ' (Remix)' : ' (रीमिक्स)';
-  // Grapheme-safe budget (Task 194): suffix poora l
   const baseName = cleanGameName(copy.name, MAX_NAME_CHARS - [...suffix].length) || 'मेरा गेम';
   copy.name = baseName + suffix;
   copy.id = typeof idGen === 'function' ? idGen() : defaultRemixId();

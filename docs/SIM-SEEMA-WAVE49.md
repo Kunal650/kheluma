@@ -1,5 +1,12 @@
 # Sim Seema Aur — Wave 49 Task 308
 
+> **Wave 51 sweep note:** neeche platform `active` band-flag
+> sirf `false/'false'/0` tak likha hai — Wave 50 Task 313 mein
+> `'False'/'FALSE'/' false '/'0'/'off'/'no'` roop bhi band
+> platform hue, aur boolean kinare (won/dead, input, door/
+> switch props) bhi band hue (`docs/SIM-BOOLEAN-WAVE50.md`).
+> Ye doc us samay ka record hai. Real phone ab bhi UNTESTED hai.
+
 Wave 47–48 (`docs/SIM-DT-SEEMA-WAVE47.md`,
 `docs/SIM-COORD-SEEMA-WAVE48.md`) ke baad bache kharab maan:
 gravity/jump/friction, enemy speed, platform, rules params — hang,

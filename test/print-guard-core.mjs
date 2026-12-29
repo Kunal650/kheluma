@@ -137,6 +137,21 @@
 // shield nahi hai). Purana guard teeno par PASS
 // deta tha jabki kagaz par safed chhapta tha.
 // Detail: docs/PRINT-CROSS-NESTED-WAVE50.md.
+// Wave 51 Task 319 mein annotation/foreign-content
+// ke aur kinare band hue: integration point
+// (desc/title/foreignObject, mtext/mi aadi,
+// annotation-xml encoding text/html) ke andar
+// basefont/bgsound turant band hone wale tatva
+// hain, isindex tatva banta hi nahi (form banta
+// hai) aur frameset token ignore hai (svg/math
+// frameset-ok band kar chuka hai) — purana guard
+// inhe special tatva stack mein rakh kar
+// </desc>/</mtext>/</annotation-xml> rok deta tha,
+// isliye uske baad wala foreign link/CDATA shield
+// asal maan kar PASS deta tha, jabki kagaz par
+// safed chhapta tha. Foreign jagah mein yehi naam
+// aam svg/math tatva hain, wahan kuch nahi badla.
+// Detail: docs/PRINT-ANNOTATION-WAVE51.md.
 import {
   readFileSync, readdirSync, mkdtempSync, mkdirSync,
   writeFileSync, rmSync,
@@ -2535,10 +2550,15 @@ const SPECIAL_TAGS = new Set([
   'mi', 'mo', 'mn', 'ms', 'mtext', 'annotation-xml',
   'foreignobject', 'desc', 'title',
 ]);
+// basefont/bgsound HTML jagah mein turant band
+// hote hain (in-head niyam, Wave 51); foreign
+// jagah mein woh aam svg/math tatva hain —
+// pushStackEntry ka foreign raasta pehle aata hai,
+// isliye ye soochi unhe wahan nahi rok-ti.
 const VOID_TAGS = new Set([
-  'area', 'base', 'br', 'col', 'embed', 'hr', 'img',
-  'input', 'keygen', 'link', 'meta', 'param', 'source',
-  'track', 'wbr',
+  'area', 'base', 'basefont', 'bgsound', 'br', 'col',
+  'embed', 'hr', 'img', 'input', 'keygen', 'link',
+  'meta', 'param', 'source', 'track', 'wbr',
 ]);
 // Scope wale end tag: implied band karke apne tatva
 // tak pop karte hain (</div> span/p ke peeche bhi
@@ -2781,6 +2801,21 @@ function applyImpliedCloses(stack, name, floor = 0) {
 // CDATA asal hai aur shield chhupa hai (Wave 48).
 // Template ke andar caption/tr/td aadi tatva bante
 // hain, isliye inTemplate par woh rok nahi hai.
+// Wave 51: integration point ke andar basefont/
+// bgsound turant band hote hain (VOID_TAGS), isindex
+// tatva banta hi nahi (browser form/label/input
+// banata hai, form band karke laut-ta hai) aur
+// frameset token ignore hai (svg/math ancestor
+// frameset-ok pehle hi band kar chuka hai) — purana
+// guard inhe special tatva rakh kar </desc>/
+// </mtext>/</foreignObject>/</title>/
+// </annotation-xml> rok deta tha, isliye uske baad
+// wala foreign link shield aur CDATA ke peeche
+// chhupa shield asal maan kar PASS deta tha, aur
+// SVG style ke andar desc ke peeche CDATA ka safed
+// rule adrishya tha. Foreign jagah mein yehi naam
+// aam svg/math tatva hain (upar wala raasta), aur
+// saadi HTML jagah mein frameset pehle jaisa hai.
 //
 // Cross-nested svg/math (Wave 49): foreign tatva ke
 // andar <math>/<svg> token apna namespace nahi
@@ -2853,7 +2888,14 @@ function pushStackEntry(stack, tag, opts = {}) {
     return;
   }
   applyImpliedCloses(stack, tag.name, floor);
-  if (['html', 'head', 'body', 'image'].includes(tag.name)) {
+  if (['html', 'head', 'body', 'image', 'isindex']
+      .includes(tag.name)) {
+    return;
+  }
+  if (tag.name === 'frameset' &&
+      stack.some((e) => e.foreign || e.integration)) {
+    // Integration/foreign ke neeche frameset ignore
+    // hai (Wave 51, upar wala niyam).
     return;
   }
   if (!opts.inTemplate &&

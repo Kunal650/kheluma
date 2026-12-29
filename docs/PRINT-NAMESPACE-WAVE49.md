@@ -1,5 +1,13 @@
 # Print Namespace Aur — Wave 49 Task 309
 
+> **Wave 51 sweep note:** neeche namespace-stack model ke
+> cross-nested kinare Wave 50 Task 314 mein aage band hue
+> (`docs/PRINT-CROSS-NESTED-WAVE50.md`) — annotation-xml,
+> nested print style aur noscript-template nakli shield ab
+> guard pakadta hai. Sim ki seema (adoption agency, foster
+> parenting, shadow DOM fail-closed) ab bhi waisi hai. Ye doc
+> us samay ka record hai. Asal print ab bhi UNTESTED hai.
+
 Wave 48 mein namespace poore element stack se tay
 hua tha (`docs/PRINT-NAMESPACE-WAVE48.md`). Is task
 mein bacha hua namespace chhed synthetic case se

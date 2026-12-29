@@ -42,8 +42,7 @@ export function sanitizeThumbnailName(name, fallback = FALLBACK_THUMBNAIL_NAME) 
   }
   return text;
 }
-/** Size: "share"|"square"|{width,height} (16..2048 clamp);
- * kharab input -> share. Copy milti hai, constants safe. */
+/** Size: "share"|"square"|{width,height} (16..2048 clamp); */
 export function thumbnailSize(option) {
   if (option === "square") return { ...THUMBNAIL_SIZES.square };
   if (option && typeof option === "object") {

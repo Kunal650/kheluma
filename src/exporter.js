@@ -1,4 +1,3 @@
-// Kheluma single-file HTML export: buildExportHtml(
 import { validateGame } from './schema.js';
 import { sanitizeGame, gameFilename } from './transfer.js';
 import { escapeHTML } from './signboard.js';
@@ -15,7 +14,6 @@ export function normalizeExportLang(lang) {
   return EXPORT_LANGS.includes(lang) ? lang : 'hi';
 }
 
-// Task 272: h1 lang game-naam ki script ka, export
 function nameLang(name, lang) {
   const dev = (String(name).match(/[\u0900-\u097F]/g) || []).length;
   const lat = (String(name).match(/[A-Za-z]/g) || []).length;
@@ -24,7 +22,6 @@ function nameLang(name, lang) {
   return lang === 'hinglish' ? 'hi-Latn' : lang;
 }
 
-// Exported so test/hindi-copy-guard.test.mjs can au
 export const EXPORT_UI = {
   hi: {
     htmlLang: 'hi',
@@ -310,7 +307,6 @@ const NEWLINE_AFTER_KEYWORD = new Set([
   'with', 'static', 'get', 'set', 'of',
 ]);
 const WORD_CHAR_RE = /[A-Za-z0-9_$]/;
-// Sticky: slice(i) match har number par string flat
 const NUMBER_RE =
   /(?:0[xX][0-9a-fA-F_]+|0[bB][01_]+|0[oO][0-7_]+|(?:[0-9][0-9_]*)?(?:\.[0-9_]*)?(?:[eE][+-]?[0-9_]+)?|\.[0-9_]+(?:[eE][+-]?[0-9_]+)?)n?/y;
 const PUNCT3 = ['...', '===', '!==', '**=', '<<=', '>>=', '&&=', '||=', '??=', '>>>'];
@@ -565,7 +561,6 @@ function tokenizeJsUncached(source) {
   return tokens;
 }
 
-// Tokenize memoize (bandha cache); tokens mutate na
 const tokenCache = new Map();
 let tokenCacheChars = 0;
 function tokenizeJs(source) {
@@ -587,7 +582,6 @@ function minifyJs(source) {
   let out = '';
   let prev = null;
   for (let k = 0; k < tokens.length; k++) {
-    // ';' seedha '}' se pehle khaali statement hai
     if (tokens[k].text === ';' && tokens[k + 1]?.text === '}') continue;
     if (prev) out += minifySeparator(prev, tokens[k]);
     out += tokens[k].text;
@@ -648,12 +642,10 @@ function minifyCss(source) {
   return out.trim();
 }
 
-// Export runtime shrink (docs/EXPORT-RUNTIME-SHRINK
 const PLAYER_STRING_KEYS = ['score', 'won', 'restart', 'sound'];
 const DEPTH_DELTA = { '{': [1, 0, 0], '}': [-1, 0, 0], '(': [0, 1, 0],
   ')': [0, -1, 0], '[': [0, 0, 1], ']': [0, 0, -1] };
 
-// Declaration at tokens[k], null, ya 'failed'.
 function matchDecl(src, tokens, k) {
   let j = k;
   let kind = tokens[j].text;
@@ -729,7 +721,6 @@ function blankLiterals(src, replacer) {
       ? replacer(t.kind, t.text) : t.text).join(' ');
 }
 
-// Actual references only: comments/string/regex bla
 const WORD_MATCH_RE = /[A-Za-z_$][\w$]*/g;
 function refWordCounts(src, counts = new Map()) {
   for (const t of tokenizeJs(src)) {
@@ -753,7 +744,6 @@ function refWordCounts(src, counts = new Map()) {
 }
 const refWords = (src) => new Set(refWordCounts(src).keys());
 
-// Droppable, no observable effect? Data/function va
 function pureVarDecl(src, decl) {
   const text = blankLiterals(src.slice(decl.start, decl.end),
     (kind) => (kind === 'template' ? '`0`' : '0'));
@@ -767,7 +757,6 @@ function pureVarDecl(src, decl) {
   if (/[A-Za-z_$][\w$]*\s*`/.test(text)) return false; // tagged template
   const eqs = text.match(/(?<![=!<>+\-*/%&|^])=(?![=>])/g);
   if (!eqs || eqs.length !== 1) return false;
-  // Object.keys(dataTable) bhi pure hai (MUSIC_LOOP
   const scan = text.replace(/\bObject\s*\.\s*keys\s*\(/g, 'freeze(');
   for (const call of scan.matchAll(/([A-Za-z_$][\w$]*)\s*\(/g)) {
     if (!/^(tri|triTable|freeze|if|for|while|switch|catch|function|return|typeof|new|delete|void|in|of|instanceof|else|do|async|await|yield)$/.test(call[1])) {
@@ -777,7 +766,6 @@ function pureVarDecl(src, decl) {
   return true;
 }
 
-// Spans ek pass mein hatao (overlap: purana descend
 function removeSpans(code, spans) {
   const parts = [];
   let pos = 0;
@@ -796,7 +784,6 @@ function removeSpans(code, spans) {
   return parts.join('');
 }
 
-// Drop declarations unreachable from roots.
 function dropDeadDecls(code, keepNames) {
   const { decls } = topDecls(code);
   if (!decls.length) return code;
@@ -832,7 +819,6 @@ function pruneImports(code, keepNames) {
         !/^\s*(\/\/|\/\*|\*)/.test(line)) inHeader = false;
     if (match) importAt.set(idx, match);
   });
-  // Import line par module dobara tokenize na ho: k
   let counts = null;
   if (importAt.size) {
     const seen = new Map();
@@ -900,7 +886,6 @@ function slimStrings(code) {
     `const ROWS = ${JSON.stringify(slim)};` + code.slice(rows.end);
 }
 
-// Wave 49: rules editor copy (label/phrase/HINGLISH
 const PLAYER_RULE_EXPORTS = new Set(['createRuleEngine', 'validateRules',
   'MAX_RULES', 'MAX_RULE_TEXT_CHARS', 'RULE_SOUNDS', 'normalizeRuleLang',
   'truncateGraphemes']);
@@ -911,7 +896,6 @@ function slimRules(code) {
     'PARAM_FORM_META'];
   if (failed || !need.every((n) => byName.has(n))) return code;
   const tokens = tokenizeJs(code);
-  // Copy-merge loop ke alawa statement ho to slim n
   let loop = null;
   for (let k = 0; k < tokens.length && !loop; k++) {
     if (tokens[k].text !== 'for' || code[tokens[k].index - 1] !== '\n') continue;
@@ -997,7 +981,6 @@ function shrinkRuntime(transformed) {
   for (const [mod, names] of refs) {
     for (const exported of names) markUsed(mod, exported);
   }
-  // Wave 48 DCE: import tabhi used hai jab dead-dec
   const keepNamesFor = (name) => {
     const mod = transformed.get(name);
     const keepNames = new Set();
@@ -1066,7 +1049,6 @@ function shrinkRuntime(transformed) {
     const mod = transformed.get(name);
     const used = usedExports.get(name) || new Set();
     const keepNames = keepNamesFor(name);
-    // Fixpoint pruned code hi final (strings slim a
     let code = name === 'strings' && canSlimStrings
       ? pruneImports(dropDeadDecls(slimStrings(mod.code), keepNames), keepNames)
       : name === 'rules' &&
@@ -1095,7 +1077,6 @@ function khelumaExportBootstrap(exportLang) {
   var M = __kheluma_modules;
   var game = __KHELUMA_GAME__;
   var lang = exportLang === 'en' || exportLang === 'hinglish' ? exportLang : 'hi';
-  // Jeet/haar/darwaza copy export ki apni (Task 222
   var FALLBACK = {
     hi: { score: 'सिक्के', won: '🎉 मंज़िल मिल गई!', dead: '💥 ओह! फिर कोशिश करो — 🔁 फिर से शुरू करो दबाओ', deadLives: '💥 जान खत्म! 🔁 फिर से शुरू करो दबाकर दोबारा खेलो', deadTime: '⏱ समय खत्म! 🔁 फिर से शुरू करो दबाकर दोबारा खेलो', doorLocked: '🔒 दरवाज़ा बंद है — पहले चाबी लो', doorSwitch: '🔒 दरवाज़ा बंद है — बटन दबाओ', doorClosed: '🔒 दरवाज़ा बंद है', sharePrompt: '🔗 ये गेम दोस्तों को भेजो — ये फ़ाइल आगे भेज दो', restart: '🔁 फिर से शुरू करो', sound: 'आवाज़' },
     en: { score: 'Coins', won: '🎉 You reached the goal!', dead: '💥 Ouch! Try again — press 🔁 Restart', deadLives: '💥 Out of lives! Press 🔁 Restart to play again', deadTime: '⏱ Time up! Press 🔁 Restart to play again', doorLocked: '🔒 The door is locked — get the key first', doorSwitch: '🔒 The door is locked — press the switch', doorClosed: '🔒 The door is locked', sharePrompt: '🔗 Send this game to your friends — forward this file', restart: '🔁 Restart', sound: 'Sound' },
@@ -1105,7 +1086,6 @@ function khelumaExportBootstrap(exportLang) {
   var bundled = (M.strings && M.strings.STRINGS && M.strings.STRINGS[lang]) || {};
   for (var fk in FALLBACK[lang]) S[fk] = FALLBACK[lang][fk];
   for (var bk in bundled) S[bk] = bundled[bk];
-  // Export copy STRINGS se na badle: STRINGS.dead e
   var exportOnly = ['dead', 'deadLives', 'deadTime', 'doorLocked', 'doorSwitch', 'doorClosed', 'sharePrompt'];
   for (var ei = 0; ei < exportOnly.length; ei++) S[exportOnly[ei]] = FALLBACK[lang][exportOnly[ei]];
   function localizeChrome(html) {
@@ -1206,14 +1186,12 @@ function khelumaExportBootstrap(exportLang) {
   var cardOpen = false;
 
   function hideCard() {
-    // Task 237: khaali card baar-baar saaf na karo
     if (cardEl) { cardEl.hidden = true; if (cardEl.innerHTML !== '') cardEl.innerHTML = ''; }
     cardOpen = false;
   }
   function showCard(html) {
     if (!cardEl) return;
     var localized = localizeChrome(html);
-    // Task 237: wahi card dobara na likho (app Task
     if (cardOpen && !cardEl.hidden && cardEl.innerHTML === localized) return;
     cardEl.innerHTML = localized;
     cardEl.hidden = false;
@@ -1221,7 +1199,6 @@ function khelumaExportBootstrap(exportLang) {
     var btn = cardEl.querySelector('[data-dismiss], [data-action="dismiss-signboard"]');
     if (btn) btn.addEventListener('click', hideCard);
   }
-  // Band darwaze par wajah batao, HUD chup na rahe.
   function lockedDoorText() {
     var p = sim.player;
     if (!p || !sim.openedDoors || !sim.keys) return null;
@@ -1260,7 +1237,6 @@ function khelumaExportBootstrap(exportLang) {
       : sim.lostReason === 'lives' ? S.deadLives : S.dead;
     if (M.sim.endTextFor) {
       var end = M.sim.endTextFor(sim, { won: S.won, dead: deadText });
-      // Creator endText jeet-ta hai; share line phi
       if (end) return sim.won ? end + ' · ' + S.sharePrompt : end;
     } else if (sim.won) return S.won + ' · ' + S.sharePrompt;
     else if (sim.dead) return deadText;
@@ -1273,7 +1249,6 @@ function khelumaExportBootstrap(exportLang) {
   }
   function draw() {
     M.renderer.drawGame(ctx, sim.game, sim, viewport, { freshStats: true });
-    // Status aria-live: sirf badlaav par likho, rea
     var text = hud();
     if (status.textContent !== text) status.textContent = text;
   }
@@ -1311,7 +1286,6 @@ function khelumaExportBootstrap(exportLang) {
     if (sim.pendingText) {
       var p = sim.pendingText;
       var text = lang === 'en' ? p.textEn || p.textHi : p.textHi || p.textEn;
-      // Task 252: ek-tarfa text par lang asal field
       if (text) showCard(M.signboard.signboardCardHTML({ id: 'rule-text', text: text, lang: lang === 'en' ? (p.textEn ? 'en' : 'hi') : (p.textHi ? 'hi' : 'en') }, lang));
       sim.pendingText = null;
     }
@@ -1374,7 +1348,6 @@ const FALLBACK_CSS = [
 const EXPORT_CSS = '.export-bar{display:flex;gap:6px;align-items:center;margin:6px 0}'
   + ':focus-visible{outline:3px solid #1c6b3c;outline-offset:2px}';
 
-// Bundle sirf sources par; aakhri cache, hit wahi s
 function buildRuntimeBundle(provided, css) {
   const transformed = new Map();
   for (const [name, source] of provided) {
@@ -1382,21 +1355,34 @@ function buildRuntimeBundle(provided, css) {
     if (result.error) return { errors: [result.error], externalRequests: 0 };
     transformed.set(name, result);
   }
+  for (const name of MODULE_ORDER) {
+    const result = transformed.get(name);
+    if (!result || result.exportMap.size) continue;
+    if (name === 'sfx') { transformed.delete(name); continue; }
+    return { externalRequests: 0, errors: [err('EXPORT_MISSING_RUNTIME',
+      `module "${name}" has no exports (empty or wrong file)`)] };
+  }
+  const ordered = orderModules(transformed);
+  if (!ordered) {
+    return { externalRequests: 0,
+      errors: [err('EXPORT_CYCLE', 'runtime modules have an import cycle')] };
+  }
   const unresolved = [];
   for (const [name, result] of transformed) {
     for (const dep of result.deps) {
       if (!transformed.has(dep)) unresolved.push(`${name} -> ${dep}`);
+    }
+    for (const { dep, exported } of result.imports) {
+      const target = transformed.get(dep);
+      if (target && !target.exportMap.has(exported)) {
+        unresolved.push(`${name} -> ${dep}.${exported}`);
+      }
     }
   }
   if (unresolved.length) {
     return { externalRequests: 0, errors: [err('EXPORT_MISSING_RUNTIME',
       `unresolved ${unresolved.length} ` +
         `import${unresolved.length === 1 ? '' : 's'}: ${unresolved.join(', ')}`)] };
-  }
-  const ordered = orderModules(transformed);
-  if (!ordered) {
-    return { externalRequests: 0,
-      errors: [err('EXPORT_CYCLE', 'runtime modules have an import cycle')] };
   }
 
   const findings = [];
@@ -1420,7 +1406,6 @@ function buildRuntimeBundle(provided, css) {
     message: 'css contains a URL in text/comments (loads nothing)',
   });
 
-  // Sirf player-reachable inline; scans har module
   const shrunk = shrinkRuntime(transformed);
   const moduleCode = ordered.filter((name) => shrunk.has(name))
     .map((name) => {
@@ -1447,7 +1432,6 @@ function runtimeBundle(provided, css) {
   return bundleCache.bundle;
 }
 
-// Wave 44/45: 1024 KB nahi, kharab maan par 0 B; as
 export function formatKb(bytes) {
   const n = Number.isFinite(bytes) && bytes > 0 ? bytes : 0;
   if (n < 1024) return `${n} B`;
@@ -1498,7 +1482,11 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
     sources.jsModules && typeof sources.jsModules === 'object' ? sources.jsModules : {};
   const provided = new Map();
   for (const [key, source] of Object.entries(jsModules)) {
-    if (typeof source === 'string') provided.set(normalizeModuleName(key), source);
+    if (typeof source !== 'string') continue;
+    const name = normalizeModuleName(key);
+    const head = source.trimStart();
+    if (MODULE_ORDER.includes(name) && (!head || head.startsWith('<'))) continue;
+    provided.set(name, source);
   }
   let runtimeChars = typeof sources.css === 'string' ? sources.css.length : 0;
   for (const source of provided.values()) runtimeChars += source.length;
@@ -1519,7 +1507,6 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
       [
         err(
           'EXPORT_MISSING_RUNTIME',
-          // Wave 40 Task 264: count jaante hue (s)
           `missing ${missing.length} runtime module ` +
             `source${missing.length === 1 ? '' : 's'}: ${missing.join(', ')}`
         ),
@@ -1529,7 +1516,8 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
   }
 
   const css =
-    typeof sources.css === 'string' && sources.css.trim() ? sources.css : FALLBACK_CSS;
+    typeof sources.css === 'string' && sources.css.trim() &&
+    !sources.css.trimStart().startsWith('<') ? sources.css : FALLBACK_CSS;
   const bundle = runtimeBundle(provided, css);
   if (bundle.errors) {
     return fail(bundle.errors.map((e) => ({ ...e })), warnings,
@@ -1562,7 +1550,6 @@ export function buildExportHtml(game, runtimeSources = {}, options = {}) {
     '<body>',
     '<header>',
     `<h1 lang="${nameLang(clean.name, lang)}">${title}</h1>`,
-    // Task 252: descriptor English hissa lang="en".
     `<p class="descriptor"><span lang="en">${escapeHTML(ui.descriptorLine.split(' · ')[0])}</span> · ${escapeHTML(ui.descriptorLine.split(' · ').slice(1).join(' · '))}</p>`,
     '</header>',
     '<main>',

@@ -1,5 +1,12 @@
 # Share Paste Aur Roop — Wave 50 (Task 312)
 
+> **Wave 51 sweep note:** neeche seema mein likha "size pin
+> merge par dobara naapna hoga" integration se pehle ki haalat
+> hai — Wave 50 integration par size dobara naapa gaya,
+> current naap `docs/PERF-GATE.md` ke Wave 50 re-naap mein hai
+> (pin/cap nahi badhaya). Ye doc us samay ka record hai. Real
+> phone/browser ab bhi UNTESTED hai.
+
 Wave 48/49 (`docs/SHARE-PASTE-SAAF-WAVE48.md`,
 `docs/SHARE-PASTE-WAVE49.md`) ne vaakya mein chipka link,
 wrapper, emoji, line-break, Hindi vaakya, QR text, entity/
